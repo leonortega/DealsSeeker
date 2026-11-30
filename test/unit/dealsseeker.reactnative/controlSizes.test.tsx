@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { MD3LightTheme } from 'react-native-paper';
 import { StyleSheet } from 'react-native';
 import { AppFooterBar } from '../../../src/DealsSeeker.ReactNative/src/components/AppFooterBar';
+import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import { platformTouchFloor } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 import { ImmersiveOfferFeed } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
@@ -125,7 +126,7 @@ describe('touch target and label floors', () => {
     await render(<OffersScreen />);
 
     const input = screen.getByPlaceholderText('offers.searchPlaceholder');
-    expect(styleOf(input).borderRadius).toBe(999);
+    expect(styleOf(input).borderRadius).toBe(radius.full);
   });
 
   it('keeps the selected coverage value legible against the muted fill', async () => {

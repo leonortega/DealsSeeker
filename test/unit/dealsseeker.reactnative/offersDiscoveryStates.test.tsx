@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Button, IconButton, Searchbar, Text as PaperText } from 'react-native-paper';
+import { Button, Card, IconButton, Searchbar, Text as PaperText } from 'react-native-paper';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
 
 function hasComponent(node: any, component: unknown): boolean {
@@ -159,6 +159,17 @@ describe('Offers discovery states', () => {
     expect(screen.getByText('offers.emptyHint')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'offers.createFirstOffer' })).toBeTruthy();
     expect(screen.getByPlaceholderText('offers.searchPlaceholder')).toBeTruthy();
+  });
+
+  it('renders discovery guidance with card title and actions (APP.PLATFORM.CHROME.001-R18)', async () => {
+    const view = await render(<OffersScreen />);
+    await chooseFallbackArea();
+
+    expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
+    expect(hasComponent(view.root, Card.Title)).toBe(true);
+    expect(hasComponent(view.root, Card.Actions)).toBe(true);
+    expect(screen.getByText('offers.emptyHint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'offers.createFirstOffer' })).toBeTruthy();
   });
 });
 

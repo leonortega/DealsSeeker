@@ -96,4 +96,27 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
     const status = await screen.findByText('suggestions.failed');
     expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.error);
   });
+
+  it('renders report status without a hand-picked weight over its M3 label role (APP.TYPOGRAPHY.001-R7)', async () => {
+    mockSubmitReport.mockResolvedValue({ success: false });
+    const draft = {
+      offer: { offerId: 'o9', businessName: 'Draft Cafe', description: 'Draft offer' },
+      userId: 'u1',
+      reportedAtUtc: '2026-01-01T00:00:00.000Z',
+      initialMessage: '',
+    };
+    await render(<OfferReportSheet draft={draft} onClose={jest.fn()} visible />);
+
+    await fireEvent.press(screen.getByTestId('report-reason-reports.reason.closed'));
+    await fireEvent.changeText(screen.getByTestId('report-message'), 'Not available');
+    await fireEvent.press(screen.getByTestId('report-submit'));
+    await fireEvent.press(screen.getByTestId('report-confirm-send'));
+
+    const status = await screen.findByText('reports.failed');
+    expect(StyleSheet.flatten(status.props.style)).toEqual(
+      expect.objectContaining(MD3LightTheme.fonts.labelLarge)
+    );
+    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.error);
+    expect(status.props.accessibilityLiveRegion).toBeUndefined();
+  });
 });

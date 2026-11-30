@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
+import { radius, spacing } from '../theme';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Appbar, BottomNavigation, Surface, Text, useTheme, type MD3Theme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,15 +16,16 @@ import { LoadingOverlay } from '../components/LoadingOverlay';
 import { PlatformTabIcon } from '../components/PlatformTabIcon';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
-import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useDestinationFocus } from '../hooks/useDestinationFocus';
-import { resolveTabBarPosition } from '../utils/layout';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import type { MainTab } from '../api/types';
 import { AccountScreen } from '../screens/AccountScreen';
 import { AddOfferScreen } from '../screens/AddOfferScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { OffersScreen } from '../screens/OffersScreen';
 import { SuggestionsScreen } from '../screens/SuggestionsScreen';
+import { platformTouchFloor } from '../utils/layout';
+import { resolveTabBarPosition } from '../utils/layout';
 import { modalScreenOptions, stackScreenOptions, tabScreenOptions } from './shellOptions';
 import { MAIN_TAB_DESTINATIONS } from './tabs';
 
@@ -38,7 +40,7 @@ type MainTabParamList = Record<MainTab, undefined>;
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<MainTabParamList>();
 
-function routeAppBarTitle(title: string, theme: MD3Theme) {
+function AppBarTitle({ title, theme }: { title: string; theme: MD3Theme }) {
   return (
     <Text
       accessibilityRole="header"
@@ -50,10 +52,10 @@ function routeAppBarTitle(title: string, theme: MD3Theme) {
   );
 }
 
-function StandardAppbar({ title, theme }: { title: string; theme: MD3Theme }) {
+function DestinationAppBar({ title, theme }: { title: string; theme: MD3Theme }) {
   return (
     <Appbar.Header mode="medium" style={{ backgroundColor: theme.colors.surface }}>
-      <Appbar.Content title={routeAppBarTitle(title, theme)} />
+      <Appbar.Content title={<AppBarTitle title={title} theme={theme} />} />
     </Appbar.Header>
   );
 }
@@ -74,19 +76,20 @@ function MainView() {
   const theme = useTheme();
   const navigation = useNavigation();
   const containerRef = useRef<ComponentRef<typeof View>>(null);
+  const previousTab = useRef<MainTab | null>(null);
+
   useDestinationFocus(containerRef, activeTab, overlayRoute, t);
+
   const immersiveFeedVisible = immersiveOffers && activeTab === 'offers';
   const surfaceColor =
     immersiveFeedVisible && !theme.dark ? theme.colors.inverseSurface : theme.colors.surface;
   const destination = MAIN_TAB_DESTINATIONS.find((item) => item.name === activeTab);
 
-  const lastActiveTab = useRef<MainTab | null>(null);
-
   useEffect(() => {
-    if (activeTab && lastActiveTab.current && activeTab !== lastActiveTab.current) {
+    if (activeTab && previousTab.current && activeTab !== previousTab.current) {
       (navigation.navigate as (...args: unknown[]) => void)('Main', { screen: activeTab });
     }
-    lastActiveTab.current = activeTab;
+    previousTab.current = activeTab;
   }, [activeTab, navigation]);
 
   useEffect(() => {
@@ -107,7 +110,7 @@ function MainView() {
       style={[styles.root, { backgroundColor: surfaceColor, paddingTop: insets.top }]}
     >
       {!immersiveFeedVisible && destination ? (
-        <StandardAppbar theme={theme} title={t(destination.labelKey)} />
+        <DestinationAppBar title={t(destination.labelKey)} theme={theme} />
       ) : null}
       <View
         testID="app-shell-content"
@@ -124,14 +127,13 @@ function MainView() {
             ...tabScreenOptions(),
             tabBarPosition: resolveTabBarPosition(width),
           }}
-          tabBar={({ navigation, state, descriptors, insets }) => {
-            const labelForRoute = (route: (typeof state.routes)[number]) => {
+          tabBar={({ navigation: tabNavigation, state, descriptors, insets }) => {
+            const label = (route: (typeof state.routes)[number]) => {
               const { options } = descriptors[route.key];
-              return typeof options.tabBarLabel === 'string'
-                ? options.tabBarLabel
-                : typeof options.title === 'string'
-                  ? options.title
-                  : route.name;
+              if (typeof options.tabBarLabel === 'string') {
+                return options.tabBarLabel;
+              }
+              return typeof options.title === 'string' ? options.title : route.name;
             };
 
             return (
@@ -139,7 +141,7 @@ function MainView() {
                 navigationState={state}
                 safeAreaInsets={insets}
                 onTabPress={({ route, preventDefault }) => {
-                  const event = navigation.emit({
+                  const event = tabNavigation.emit({
                     type: 'tabPress',
                     target: route.key,
                     canPreventDefault: true,
@@ -147,7 +149,7 @@ function MainView() {
                   if (event.defaultPrevented) {
                     preventDefault();
                   } else {
-                    navigation.dispatch({
+                    tabNavigation.dispatch({
                       ...CommonActions.navigate(route.name, route.params),
                       target: state.key,
                     });
@@ -156,8 +158,8 @@ function MainView() {
                 renderIcon={({ route, focused, color }) =>
                   descriptors[route.key].options.tabBarIcon?.({ focused, color, size: 24 }) ?? null
                 }
-                getLabelText={({ route }) => labelForRoute(route)}
-                getAccessibilityLabel={({ route }) => labelForRoute(route)}
+                getLabelText={({ route }) => label(route)}
+                getAccessibilityLabel={({ route }) => label(route)}
               />
             );
           }}
@@ -186,7 +188,7 @@ function MainView() {
         </Tabs.Navigator>
       </View>
       {sheetCount === 0 ? (
-        <Surface elevation={0} style={[styles.createSlot, { bottom: insets.bottom + 76 }]}>
+        <Surface elevation={0} style={[styles.createSlot, { bottom: insets.bottom + platformTouchFloor * 2 }]}>
           <CreateOfferFab label={t('nav.createOffer')} onPress={() => openAddOffer()} />
         </Surface>
       ) : null}
@@ -231,21 +233,6 @@ export function AppNavigator() {
   const lastOverlay = useRef<string | null>(null);
   const dismissGuard = useRef<() => boolean>(() => true);
 
-  function overlayHeader(title: string) {
-    return (
-      <Appbar.Header mode="small" style={{ backgroundColor: theme.colors.surface }}>
-        <Appbar.Action
-          accessibilityLabel={t('common.back')}
-          icon={({ size }) => (
-            <PlatformTabIcon color={theme.colors.onSurface} name="chevronBackward" size={size} />
-          )}
-          onPress={() => navigationRef.goBack()}
-        />
-        <Appbar.Content title={routeAppBarTitle(title, theme)} />
-      </Appbar.Header>
-    );
-  }
-
   useEffect(() => {
     if (!navigationRef.isReady()) {
       return;
@@ -271,6 +258,18 @@ export function AppNavigator() {
   function syncDismiss() {
     lastOverlay.current = null;
     closeOverlay();
+  }
+
+  function overlayHeader(title: string) {
+    return (
+      <Appbar.Header mode="small" style={{ backgroundColor: theme.colors.surface }}>
+        <Appbar.BackAction
+          accessibilityLabel={t('common.back')}
+          onPress={() => navigationRef.goBack()}
+        />
+        <Appbar.Content title={<AppBarTitle title={title} theme={theme} />} />
+      </Appbar.Header>
+    );
   }
 
   return (
@@ -322,7 +321,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
   immersiveContent: {
     paddingHorizontal: 0,
@@ -334,6 +333,6 @@ const styles = StyleSheet.create({
   createSlot: {
     alignItems: 'flex-end',
     position: 'absolute',
-    right: 16,
+    right: spacing.lg,
   },
 });

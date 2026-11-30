@@ -5,6 +5,7 @@ import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens
 import { OfferDetailModal } from '../../../src/DealsSeeker.ReactNative/src/components/OfferDetailModal';
 import { ImmersiveSearchOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveSearchOverlay';
 import { ImmersiveFeedTabs } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveFeedTabs';
+import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import * as layout from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
 const mockRegisterUser = jest.fn();
@@ -189,7 +190,7 @@ describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)',
     );
 
     const input = screen.getByLabelText('offers.searchPlaceholder');
-    expect(StyleSheet.flatten(input.props.style).borderRadius).toBe(999);
+    expect(StyleSheet.flatten(input.props.style).borderRadius).toBe(radius.full);
   });
 
   it('does not auto-focus the search input when the sheet is hidden', async () => {

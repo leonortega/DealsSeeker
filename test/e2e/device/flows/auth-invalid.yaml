@@ -2,25 +2,20 @@ appId: com.anonymous.dealsseekerreactnative
 ---
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
-- extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: { text: "DealsSeeker", index: 1, optional: true }
+      - tapOn: { point: "88%,47%", optional: true }
+      - tapOn: { text: "Continue", optional: true }
+      - extendedWaitUntil:
+          visible: "Sign in"
+          timeout: 10000
 - tapOn: "Email"
 - inputText: ${EMAIL}
 - tapOn: "Password"
 - inputText: "wrong-password"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
+- tapOn: "Login"
 - assertVisible: "Login failed."

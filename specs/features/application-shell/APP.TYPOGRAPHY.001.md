@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Material 3 Type Scale and Reading-Size Scaling
-- **Version**: `v3.0`
+- **Version**: `v3.1`
 - **Status**: Approved
 - **Context/View**: Application Shell, all views
 - **Priority**: Medium
 
 ## Purpose
-Use the Material 3 type scale and its default typeface as the only typographic system, retiring the serif landmark exception, while text follows the user's reading-size setting beyond a 1.2× cap.
+Use the Material 3 type scale and one bundled custom typeface mapped onto every role as the only typographic system, retiring the serif landmark exception, while text follows the user's reading-size setting beyond a 1.2× cap.
 
 ## Preconditions
 - A view, sheet, dialog or offer card is rendered.
@@ -19,8 +19,8 @@ Use the Material 3 type scale and its default typeface as the only typographic s
 - A screen title, offer name, section title, dialog title, label or body string is displayed.
 
 ## Requirements
-- `APP.TYPOGRAPHY.001-R1`: All text shall render with the Material 3 default typeface; no serif landmark face, Georgia, Roboto Serif or other second typeface family shall be used for any text role.
-- `APP.TYPOGRAPHY.001-R2`: Every role — Display, Headline, Title, Body and Label — shall share the same Material 3 typeface; there shall be no brand/plain face split and no string class that changes face.
+- `APP.TYPOGRAPHY.001-R1`: All text shall render with one bundled custom typeface supplied through a font-loading mechanism and mapped onto the Material 3 type scale; no serif landmark face, Georgia, Roboto Serif, device-default face or other second typeface family shall be used for any text role.
+- `APP.TYPOGRAPHY.001-R2`: Every role — Display, Headline, Title, Body and Label — shall share that same bundled typeface on both platforms; there shall be no brand/plain face split and no string class that changes face.
 - `APP.TYPOGRAPHY.001-R3`: Visual hierarchy shall come solely from Material 3 type roles, their sizes, weights and line heights as defined by `DESIGN.md`; no authored landmark weight or hierarchy rule shall apply.
 - `APP.TYPOGRAPHY.001-R4`: Long localized text shall wrap at word boundaries rather than truncate; no glyph shall be clipped by its container.
 - `APP.TYPOGRAPHY.001-R5`: Text shall follow the user's system reading-size setting beyond a 1.2× cap; no fixed maximum scale shall prevent meaningful growth at the largest system setting.
@@ -32,11 +32,11 @@ Use the Material 3 type scale and its default typeface as the only typographic s
 
 ## Acceptance Criteria (BDD)
 ```gherkin
-Scenario: All text uses the Material 3 default typeface
+Scenario: All text uses the one bundled typeface
   Given the same screen is displayed on iOS and Android
   When the views are rendered
-  Then every text role uses the Material 3 default typeface
-  And no serif, Georgia or Roboto Serif face appears
+  Then every text role uses the bundled custom typeface
+  And no serif, Georgia, Roboto Serif or device-default face appears
 
 Scenario: No brand and plain face split remains
   Given a view with titles, descriptions, metadata and buttons
@@ -84,7 +84,7 @@ Scenario: No legacy serif fallback is introduced
   Given a device where a serif face is available
   When text is rendered
   Then no text role selects that serif face
-  And the Material 3 default face is used for every role
+  And the bundled custom typeface is used for every role
 
 Scenario: Line height adapts without clipping
   Given a language script with tall glyphs at an elevated reading size

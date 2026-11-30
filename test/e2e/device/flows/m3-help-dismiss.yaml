@@ -1,0 +1,12 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers APP.HELP.001 and APP.SHELL.003 modal dismissal/focus return.
+- assertVisible: "Feed"
+- tapOn: "Help"
+- assertVisible: "How DealsSeeker works"
+- assertVisible: "Find nearby deals"
+- takeScreenshot: "m3-help.png"
+- back
+- assertNotVisible: "How DealsSeeker works"
+- assertVisible: "Feed"
+- takeScreenshot: "m3-after-help.png"

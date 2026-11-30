@@ -124,7 +124,7 @@ Rules:
 
 ## Typography
 
-The Material 3 type scale is the only type system. Its roles — Display, Headline, Title, Body and Label in Large, Medium and Small, plus emphasized variants — cover every string in the app. The M3 default typeface is used for all roles; there is no second face and no serif landmark exception. Emphasized variants are reserved for selection, actions, headlines and other editorial emphasis; Material 3 components do not use them by default.
+The Material 3 type scale is the only type system. Its roles — Display, Headline, Title, Body and Label in Large, Medium and Small, plus emphasized variants — cover every string in the app. One bundled custom typeface, loaded through the app's font mechanism, is mapped onto all roles; there is no second face and no serif landmark exception. Emphasized variants are reserved for selection, actions, headlines and other editorial emphasis; Material 3 components do not use them by default.
 
 | Family | Large | Medium | Small | Use |
 |---|---|---|---|---|
@@ -151,7 +151,7 @@ Structural panels and the controls they contain use the shape tokens their Mater
 
 ## Elevation & depth
 
-Elevation is tonal, not shadow-based. Material 3 surfaces are differentiated with `surface`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest` roles; their tone, not a cast shadow, communicates hierarchy. On Android, Paper `Surface` and its elevation tokens supply the raised tonal level for cards, sheets, dialogs and menus, where the component pattern calls for one.
+Elevation is tonal, not shadow-based. Material 3 surfaces are differentiated with `surface`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest` roles; their tone, not a cast shadow, communicates hierarchy. On Android, the native Material 3 components of the approved UI stack supply the raised tonal level for cards, sheets, dialogs and menus, where the component pattern calls for one; React Native Paper is a documented fallback only, where Expo UI lacks an API.
 
 There is no single authored ambient card shadow, no stacked shadows and no hard-offset shadows. Scrims use the M3 `scrim` role. Immersive surfaces use the active scheme's tonal surface roles rather than a fixed dark backdrop; overlay text uses the matching on-surface role so it stays legible in both appearances.
 
@@ -163,7 +163,7 @@ The system **Remove animations** setting is honored: when it is enabled, transit
 
 ## Material Symbols vocabulary
 
-Android uses the Material Symbols set obtained by keyword lookup from the Design MCP `search_icons` tool rather than guessed names. Verified names for DealsSeeker's roles:
+All platforms use the Material Symbols set obtained by keyword lookup from the Design MCP `search_icons` tool rather than guessed names. Verified names for DealsSeeker's roles:
 
 | Role | Verified symbol name |
 |---|---|
@@ -215,7 +215,7 @@ The replacement changes the design system only. The following remain exactly as 
 
 ### Do:
 - **Do** use Material 3 color roles as the only app colors and verify contrast for all three seeds in both appearances.
-- **Do** use the M3 type scale roles with the default typeface, with no serif or second-family exception.
+- **Do** use the M3 type scale roles with one bundled custom typeface, with no serif or second-family exception.
 - **Do** use M3 shape tokens, including `full` where Material 3 specifies, and tonal elevation for depth.
 - **Do** use Material 3 motion physics and honor the system Remove animations setting.
 - **Do** put a Material 3 app bar on every destination and use the M3 navigation bar/rail with Material Symbols.

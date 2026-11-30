@@ -1,0 +1,15 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers OFFERS.PHOTOS.CAROUSEL.001: swipe to next/previous photo and dot state.
+- assertVisible: "Feed"
+- tapOn: { text: "Use my location", optional: true }
+- tapOn: { text: "Got it", optional: true }
+- assertVisible: "offer-image"
+- takeScreenshot: "m3-photo-1.png"
+- swipe: { from: { id: "offer-image" }, direction: LEFT, duration: 400 }
+- waitForAnimationToEnd
+- takeScreenshot: "m3-photo-2.png"
+- swipe: { from: { id: "offer-image" }, direction: RIGHT, duration: 400 }
+- waitForAnimationToEnd
+- assertVisible: "offer-image"
+- takeScreenshot: "m3-photo-back.png"

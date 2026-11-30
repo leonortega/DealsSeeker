@@ -2,10 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Platform } from 'react-native';
 import { decorativeProps } from '../utils/decorativeProps';
 
-/**
- * The one Android symbol vocabulary. Keys are verified Material Symbols roles;
- * values are the Material Community Icons names used by Paper components.
- */
+/** Verified Material symbols roles shared with React Native Paper's icon props. */
 export const MATERIAL_SYMBOL_ICONS = {
   create: 'plus',
   search: 'magnify',

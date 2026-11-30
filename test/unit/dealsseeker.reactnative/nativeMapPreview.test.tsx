@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import { NativeMapPreview } from '../../../src/DealsSeeker.ReactNative/src/components/NativeMapPreview';
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
@@ -41,7 +42,7 @@ describe('NativeMapPreview', () => {
     await render(<NativeMapPreview {...baseProps} />);
 
     expect(StyleSheet.flatten(screen.getByTestId('native-map').props.style)).toMatchObject({
-      borderRadius: 28,
+      borderRadius: radius.xl,
       overflow: 'hidden',
     });
   });

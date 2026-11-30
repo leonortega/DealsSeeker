@@ -36,6 +36,36 @@ Source: Context7 library `/websites/oss_callstack_react-native-paper` (React Nat
 - `Searchbar`: `value`, `onChangeText`, `placeholder`, `loading`, `inputStyle`, `testID`.
 - `HelperText`: `type="error" | "info"`, `visible`, placed under a Paper `TextInput`.
 
+## Ten-loop catalog findings (2026-11-28)
+Verified with Context7 while auditing for further direct equivalents:
+- `ToggleButton` / `ToggleButton.Group`: icon toggle with `status` (`checked`/`unchecked`), `value`, `onPress`, `accessibilityLabel`, `rippleColor`. Only a real toggle-group semantic should adopt it; radio groups and tab bars are not equivalents.
+- `Menu`: `visible`, `anchor`, `onDismiss`, `Menu.Item`, `Divider`; use for overflow actions anchored to a button, not for navigation destinations.
+- `Tooltip`: `title` + a single ref-able child (typically an `IconButton`); short hints only, never a replacement for visible labels.
+- `Divider`: no required props; a content separator, not an outline, indicator or immersive rail.
+- `List.Section` / `List.Subheader` / `List.Item` / `List.Icon`: grouped settings rows; `List.Item` supplies title/description and left/right slots.
+- `Surface`: `elevation` 0–5, `mode` `flat`/`elevated`, `testID`; grouped content elevation via M3 roles, no authored shadow.
+- `Text` variants remain the correct replacement for every hand-picked `fontSize`/`fontWeight`; do not override a variant's typography tokens.
+
+## Catalog coverage matrix (exhaustive pass)
+Context7-verified RNP 5.x component families and their DealsSeeker status:
+
+| Family | Status |
+|---|---|
+| Appbar / Appbar.Content / Appbar.Action / BackAction | Used (standard routes + overlay back) |
+| BottomNavigation.Bar | Used (compact nav) |
+| Button / IconButton / TouchableRipple / FAB | Used (all actions, presses, single Create action) |
+| Text / TextInput / HelperText | Used (all MD3 roles, entry fields, counters/errors) |
+| Card / Card.Title / Card.Content / Card.Actions | Used (offer/state/suggestion/favorites surfaces) |
+| Surface / Divider / List (Section/Subheader/Item/Icon) | Used (settings and grouped content) |
+| Avatar.Text / Badge / Chip | Used (emoji content, counts, status/filter labels) |
+| RadioButton / Checkbox / Switch | Used (world/theme, add-offer, navigation mode) |
+| Snackbar / Dialog / Portal | Used (feedback, decisions, overlay mounting) |
+| ActivityIndicator / ProgressBar | Used (loading, step/form progress) |
+| Searchbar | Used (offer and help search) |
+| Menu / Tooltip / ToggleButton | Audited no-op — no true hand-built equivalent; adopting would change roles/states or add speculative UI |
+| gorhom bottom sheet | Retained — no RNP bottom-sheet equivalent; themed with M3 roles |
+| Hand-drawn offer-rail glyphs | Retained — `APP.SYMBOL.VOCABULARY.001-R7` spec exception |
+
 ## Guardrails
 - Keep existing testIDs, accessibility labels/roles/states, touch floors and behavior when substituting components.
 - Prefer direct RNP equivalents over bespoke visuals; no second icon vocabulary (use the verified Material symbols from `PlatformTabIcon` / `MATERIAL_SYMBOL_ICONS`).

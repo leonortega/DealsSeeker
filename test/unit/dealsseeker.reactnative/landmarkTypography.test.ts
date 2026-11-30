@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { materialTypeScale } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+import { typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
 
 describe('Material 3 type system (APP.TYPOGRAPHY.001-R1)', () => {
   const sourceRoot = path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src');
@@ -25,17 +25,27 @@ describe('Material 3 type system (APP.TYPOGRAPHY.001-R1)', () => {
   });
 
   it('uses the Material 3 type scale tokens for every role', () => {
-    expect(Object.keys(materialTypeScale).sort()).toEqual([
+    expect(Object.keys(typeScale).sort()).toEqual([
       'bodyLarge',
       'bodyMedium',
+      'bodySmall',
+      'displayLarge',
+      'displayMedium',
+      'displaySmall',
+      'headlineLarge',
+      'headlineMedium',
       'headlineSmall',
       'labelLarge',
       'labelMedium',
+      'labelSmall',
       'titleLarge',
+      'titleMedium',
+      'titleSmall',
     ]);
-    Object.values(materialTypeScale).forEach((token) => {
+    Object.values(typeScale).forEach((token) => {
       expect(token.fontSize).toBeGreaterThan(0);
       expect(token.lineHeight).toBeGreaterThan(0);
+      expect(token.fontFamily).toBe('RobotoFlex');
     });
   });
 });

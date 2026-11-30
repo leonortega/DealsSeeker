@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { radius, spacing } from '../theme';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import type { Palette } from '../utils/theme';
@@ -15,9 +16,9 @@ export interface PresentationModeSwitchProps {
 
 export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }: PresentationModeSwitchProps) {
   const theme = useTheme();
-  const options: { key: PresentationMode; label: string }[] = [
-    { key: 'feed', label: feedLabel },
-    { key: 'map', label: mapLabel },
+  const options = [
+    { key: 'feed' as const, label: feedLabel },
+    { key: 'map' as const, label: mapLabel },
   ];
 
   return (
@@ -25,15 +26,15 @@ export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }:
       accessibilityRole="tablist"
       style={[styles.container, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
     >
-      {options.map((option) => {
-        const selected = option.key === value;
+      {options.map(({ key, label }) => {
+        const selected = key === value;
         return (
           <TouchableRipple
-            accessibilityLabel={option.label}
+            accessibilityLabel={label}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            key={option.key}
-            onPress={() => onChange(option.key)}
+            key={key}
+            onPress={() => onChange(key)}
             rippleColor={theme.colors.primary}
             style={[
               styles.segment,
@@ -44,7 +45,7 @@ export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }:
               style={{ color: selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant }}
               variant="labelLarge"
             >
-              {option.label}
+              {label}
             </Text>
           </TouchableRipple>
         );
@@ -56,19 +57,19 @@ export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }:
 const styles = StyleSheet.create({
   container: {
     alignSelf: 'flex-start',
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 2,
+    gap: spacing.xs,
     padding: 2,
   },
   segment: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
     flexShrink: 1,
     justifyContent: 'center',
     minHeight: platformTouchFloor,
     minWidth: 66,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
   },
 });

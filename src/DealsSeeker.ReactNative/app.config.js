@@ -1,5 +1,11 @@
 module.exports = ({ config }) => ({
   ...config,
+  plugins: [
+    ...(config.plugins ?? []),
+    ['expo-font', { fonts: ['./assets/fonts/RobotoFlex.ttf'] }],
+    'expo-image',
+    'expo-router',
+  ],
   android: {
     ...config.android,
     config: {

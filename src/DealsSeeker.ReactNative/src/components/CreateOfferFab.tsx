@@ -13,12 +13,5 @@ export function CreateOfferFab({
     return null;
   }
 
-  return (
-    <FAB
-      accessibilityLabel={label}
-      testID="create-offer-fab"
-      icon="plus"
-      onPress={onPress}
-    />
-  );
+  return <FAB icon="plus" accessibilityLabel={label} onPress={onPress} testID="create-offer-fab" />;
 }

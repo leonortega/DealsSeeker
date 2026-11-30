@@ -1,20 +1,22 @@
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Avatar,
   Button,
   HelperText,
+  Surface,
   Text,
   TextInput,
   useTheme,
 } from 'react-native-paper';
 import { OfferCommentDto, OfferItemDto } from '../api/types';
 import { useApp } from '../hooks/useApp';
-import { platformTouchFloor } from '../utils/layout';
-import { restoreFocus } from '../utils/focusReturn';
-import { NativeBottomSheet } from './NativeBottomSheet';
 import { avatarEmoji } from '../utils/avatars';
+import { restoreFocus } from '../utils/focusReturn';
+import { platformTouchFloor } from '../utils/layout';
+import { NativeBottomSheet } from './NativeBottomSheet';
 
 const bodyMaxLength = 120;
 
@@ -34,14 +36,34 @@ function formatCommentDate(value: string) {
   return parsed.toLocaleString();
 }
 
+function CommentRow({ comment }: { comment: OfferCommentDto }) {
+  const theme = useTheme();
+  return (
+    <Surface
+      elevation={0}
+      style={[
+        styles.comment,
+        {
+          backgroundColor: theme.colors.surfaceVariant,
+          borderColor: theme.colors.outlineVariant,
+        },
+      ]}
+    >
+      <Avatar.Text label={avatarEmoji(comment.avatarId)} size={40} style={styles.avatar} />
+      <View style={styles.commentBody}>
+        <Text variant="labelLarge">{comment.displayName}</Text>
+        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
+          {formatCommentDate(comment.createdAtUtc)}
+        </Text>
+        <Text variant="bodyMedium">{comment.body}</Text>
+      </View>
+    </Surface>
+  );
+}
+
 export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: OfferCommentsModalProps) {
   const { api, t } = useApp();
   const theme = useTheme();
-
-  function close() {
-    onClose();
-    restoreFocus(returnFocusRef);
-  }
   const [comments, setComments] = useState<OfferCommentDto[]>([]);
   const [body, setBody] = useState('');
   const [status, setStatus] = useState<string | null>(null);
@@ -93,13 +115,17 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
     };
   }, [visible, offerId]);
 
+  function close() {
+    onClose();
+    restoreFocus(returnFocusRef);
+  }
+
   async function loadMore() {
     if (!offerId || !nextCursor || loadingMore) {
       return;
     }
 
     setLoadingMore(true);
-
     try {
       const response = await apiRef.current.getOfferComments(offerId, undefined, nextCursor);
       setComments((current) => [...current, ...(response?.comments ?? [])]);
@@ -139,8 +165,9 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
 
   return (
     <NativeBottomSheet visible={visible} onClose={close}>
-      <View
+      <Surface
         accessibilityViewIsModal
+        elevation={0}
         style={[styles.sheet, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
       >
         <View style={styles.header}>
@@ -187,26 +214,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
               </Button>
             ) : undefined
           }
-          renderItem={({ item }: { item: OfferCommentDto }) => (
-            <View
-              style={[
-                styles.comment,
-                {
-                  backgroundColor: theme.colors.surfaceVariant,
-                  borderColor: theme.colors.outlineVariant,
-                },
-              ]}
-            >
-              <Avatar.Text label={avatarEmoji(item.avatarId)} size={40} style={styles.avatar} />
-              <View style={styles.commentBody}>
-                <Text variant="labelLarge">{item.displayName}</Text>
-                <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
-                  {formatCommentDate(item.createdAtUtc)}
-                </Text>
-                <Text variant="bodyMedium">{item.body}</Text>
-              </View>
-            </View>
-          )}
+          renderItem={({ item }: { item: OfferCommentDto }) => <CommentRow comment={item} />}
         />
 
         <TextInput
@@ -233,13 +241,14 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
         <Button
           accessibilityLabel={t('comments.publish')}
           accessibilityRole="button"
+          testID="comments-publish-button"
           mode="contained"
           onPress={() => void publish()}
           style={[styles.publishButton, { backgroundColor: theme.colors.primary }]}
         >
           {t('comments.publish')}
         </Button>
-      </View>
+      </Surface>
     </NativeBottomSheet>
   );
 }

@@ -1,0 +1,18 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers APP.SHELL.001 / APP.SHELL.002 native tab shell and destination focus.
+# The shared-session runner supplies login and stops at this marker.
+- assertVisible: "Feed"
+- takeScreenshot: "m3-feed.png"
+- tapOn: { text: "Suggestions" }
+- assertVisible: "Suggestions"
+- assertVisible: "Suggestion"
+- takeScreenshot: "m3-suggestions.png"
+- tapOn: { text: "My Account" }
+- assertVisible: "Settings"
+- assertVisible: "Palette"
+- takeScreenshot: "m3-account.png"
+- tapOn: { text: "Offers" }
+- assertVisible: "Feed"
+- assertVisible: "View all"
+- takeScreenshot: "m3-back-to-feed.png"

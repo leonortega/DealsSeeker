@@ -35,11 +35,11 @@ Feature: Visible labels for offer actions
     And the remaining actions sit behind one control labelled More
     And the actions inside More keep the canonical order
 
-  Scenario: Offer rail is the sole exception to the platform symbol vocabulary
+  Scenario: Offer rail and chrome share one Material Symbols vocabulary
     Given the offer action rail and shell chrome controls are rendered on both platforms
     When their glyphs are displayed
-    Then the rail uses only this vocabulary
-    And the shell chrome uses the one platform symbol vocabulary
+    Then the rail uses only the verified Material Symbols in this vocabulary
+    And the shell chrome uses the same Material Symbols vocabulary
     And no rail glyph is reused as a second chrome vocabulary
 
   Scenario: Every action has one canonical label, role, state and order

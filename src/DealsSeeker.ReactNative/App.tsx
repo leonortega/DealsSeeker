@@ -1,33 +1,50 @@
+import { useMemo, type ReactNode } from 'react';
 import { StatusBar, StyleSheet, useColorScheme } from 'react-native';
+import { PaperProvider } from 'react-native-paper';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { BackNavigationHandler } from './src/components/BackNavigationHandler';
+import { useDynamicPaperColors } from './src/theme/useDynamicPaperColors';
 import { LoadingOverlay } from './src/components/LoadingOverlay';
 import { AppProvider } from './src/context/AppContext';
-import { useMemo, type ReactNode } from 'react';
-import { PaperProvider } from 'react-native-paper';
 import { useApp } from './src/hooks/useApp';
-import { resolvePaperTheme, resolveRouteChrome } from './src/utils/theme';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
+import { resolvePaperTheme, resolveRouteChrome } from './src/utils/theme';
+
+function currentSurface(
+  bootstrapped: boolean,
+  isAuthenticated: boolean,
+  guestMode: boolean,
+  immersiveOffers: boolean,
+  activeTab: string
+) {
+  if (!bootstrapped) {
+    return 'splash';
+  }
+  if (!isAuthenticated && !guestMode) {
+    return 'auth';
+  }
+  if (immersiveOffers && activeTab === 'offers') {
+    return 'immersive';
+  }
+  return 'standard';
+}
 
 function AppStatusBar() {
   const { activeTab, bootstrapped, guestMode, immersiveOffers, isAuthenticated, palette } = useApp();
-  const surface =
-    !bootstrapped
-      ? 'splash'
-      : !isAuthenticated && !guestMode
-        ? 'auth'
-        : immersiveOffers && activeTab === 'offers'
-          ? 'immersive'
-          : 'standard';
+  const surface = currentSurface(
+    bootstrapped,
+    isAuthenticated,
+    guestMode,
+    immersiveOffers,
+    activeTab
+  );
   const chrome = resolveRouteChrome(surface, palette);
 
-  const barStyle = chrome.statusBarStyle === 'light' ? 'light-content' : 'dark-content';
-
-  return <StatusBar barStyle={barStyle} />;
+  return <StatusBar barStyle={chrome.statusBarStyle === 'light' ? 'light-content' : 'dark-content'} />;
 }
 
 function AuthRoot() {
@@ -51,27 +68,28 @@ function AppRoot() {
   return isAuthenticated || guestMode ? <AppNavigator /> : <AuthRoot />;
 }
 
-
-/** Bridges the authored palette worlds into React Native Paper's MD3 theme. */
-function AppPaperProvider({ children }: { children: ReactNode }) {
+function ThemedApp({ children }: { children: ReactNode }) {
   const { preferences } = useApp();
   const systemScheme = useColorScheme();
-  const theme = useMemo(
-    () => resolvePaperTheme(preferences.themeMode, systemScheme, preferences.themeWorld),
-    [preferences.themeMode, preferences.themeWorld, systemScheme]
-  );
+  const dynamicColors = useDynamicPaperColors();
+  const theme = useMemo(() => {
+    const base = resolvePaperTheme(preferences.themeMode, systemScheme, preferences.themeWorld);
+    return dynamicColors ? { ...base, colors: { ...base.colors, ...dynamicColors } } : base;
+  }, [preferences.themeMode, preferences.themeWorld, systemScheme, dynamicColors]);
+
   return <PaperProvider theme={theme}>{children}</PaperProvider>;
 }
+
 export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <AppProvider>
-          <AppPaperProvider>
+          <ThemedApp>
             <AppStatusBar />
             <BackNavigationHandler />
             <AppRoot />
-          </AppPaperProvider>
+          </ThemedApp>
         </AppProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

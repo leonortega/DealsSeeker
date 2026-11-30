@@ -1,3 +1,4 @@
+import { radius, spacing } from '../theme';
 import { platformTouchFloor } from '../utils/layout';
 import { type ElementRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -23,6 +24,7 @@ import { ImmersiveFeedTab } from '../components/ImmersiveFeedTabs';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import { OfferTopBar } from '../components/OfferTopBar';
 import { OfferCard } from '../components/OfferCard';
+import { OfferFeedSkeleton } from '../components/OfferFeedSkeleton';
 import { OfferDetailModal } from '../components/OfferDetailModal';
 import { OfferCommentsModal } from '../components/OfferCommentsModal';
 import { OfferReportSheet } from '../components/OfferReportSheet';
@@ -33,6 +35,7 @@ import { OFFER_ACTION_LABEL_KEYS } from '../components/OfferActionVocabulary';
 import { PresentationModeSwitch, type PresentationMode } from '../components/PresentationModeSwitch';
 import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
+import { useAppStatus } from '../hooks/useAppStatus';
 import { STATUS_DWELL_MS, useStatusNotice } from '../hooks/useStatusNotice';
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
 import { formatDistanceMeters, partitionOffers } from '../utils/format';
@@ -79,6 +82,8 @@ export function OffersScreen() {
     clearStatus,
   } = useStatusNotice();
   const [searchFailed, setSearchFailed] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const { loadingCount } = useAppStatus();
   const [helpVisible, setHelpVisible] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | undefined>(undefined);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
@@ -180,8 +185,6 @@ export function OffersScreen() {
 
     const sequence = searchSequence.current + 1;
     searchSequence.current = sequence;
-
-    // A new search supersedes the one still in flight.
     const signal = searchRequest.begin();
 
     try {
@@ -270,9 +273,13 @@ export function OffersScreen() {
         setResults(response);
         setActionStatus(null);
         setSearchFailed(false);
+        setOffline(false);
       } catch (error) {
         if (!isRequestAborted(error)) {
-          setSearchFailed(true);
+          const networkFailure =
+            error instanceof TypeError || /network|failed to fetch/i.test(String(error));
+          setOffline(networkFailure);
+          setSearchFailed(!networkFailure);
         }
       }
     });
@@ -297,6 +304,7 @@ export function OffersScreen() {
     hasActiveFilters: query.trim().length > 0 || favoritesOnly,
     hasOffers: results.offers.length > 0,
     searchFailed,
+    offline,
   });
 
   const presentationMode: PresentationMode = immersiveOffers ? 'feed' : 'map';
@@ -497,6 +505,10 @@ export function OffersScreen() {
       });
     }
 
+    if (state.kind === 'offline') {
+      return panel(t('offers.offlineTitle'), t('offers.offlineHint'), t('offers.retry'), () => void search());
+    }
+
     if (state.kind === 'search-error') {
       return panel(t('offers.searchFailed'), t('offers.searchFailedHint'), t('offers.retry'), () => void search());
     }
@@ -507,7 +519,6 @@ export function OffersScreen() {
 
     return null;
   }
-
 
   const gridColumns = resolveOffersGridColumns(viewportWidth);
   const cardWidth = Math.max(
@@ -605,8 +616,6 @@ export function OffersScreen() {
         setActionStatus(t('offers.voteUndone'));
       },
     });
-    // The API has no retract endpoint, so the vote is committed only after the
-    // undo window closes. This keeps the optimistic change reversible.
     const previousTimer = voteTimers.current[offer.offerId];
     if (previousTimer) {
       clearTimeout(previousTimer);
@@ -830,7 +839,8 @@ export function OffersScreen() {
   if (immersiveOffers) {
     return (
       <View style={[styles.immersiveWrapper, { backgroundColor: palette.backdrop }]} testID="immersive-content">
-        {locationUnavailable || state.kind !== 'none' ? (
+        {locationUnavailable ||
+        (state.kind !== 'none' && !(state.kind === 'empty' && loadingCount > 0)) ? (
           <View pointerEvents="box-none" style={styles.immersiveStateOverlay} testID="immersive-state-overlay">
             {locationUnavailable ? locationUnavailablePanel : renderStatePanel()}
           </View>
@@ -838,6 +848,7 @@ export function OffersScreen() {
         {statusSurface}
         <ImmersiveOfferFeed
           feedTab={feedTab}
+          loading={loadingCount > 0 && combinedOffers.length === 0}
           headerControl={modeSwitch}
           helpControl={helpButton}
           returnFocusRef={helpButtonRef}
@@ -912,7 +923,7 @@ export function OffersScreen() {
       {statusSurface}
       <SectionList
         testID="offers-scroll"
-        contentContainerStyle={[styles.content, { paddingBottom: 180 + insets.bottom, paddingHorizontal: 16, paddingTop: 68 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: 180 + insets.bottom, paddingHorizontal: spacing.lg, paddingTop: 68 }]}
         sections={listSections}
         keyExtractor={(item) => item.offerId}
         showsHorizontalScrollIndicator={false}
@@ -921,140 +932,144 @@ export function OffersScreen() {
         ListHeaderComponent={
           <>
             {locationUnavailable ? locationUnavailablePanel : null}
-        <View style={styles.heroRow}>
-          <View style={{ flex: 1 }}>
-            <Text variant="headlineMedium" style={{ color: palette.ink }}>
-              {t('offers.title')}
-            </Text>
-            <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
-              {t('offers.location')}: {userLocationLabel}
-            </Text>
-          </View>
-        </View>
-        <View style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Searchbar
-            accessibilityLabel={t('offers.searchPlaceholder')}
-            accessibilityHint={searchValidationMessage ?? undefined}
-            inputStyle={[styles.input, { backgroundColor: palette.panel, borderColor: searchValidationMessage ? palette.danger : palette.border, color: palette.ink }]}
-            maxLength={queryMaxLength}
-            onChangeText={(value) => {
-              const next = value.slice(0, queryMaxLength);
-              setQuery(next);
-              scheduleSearch(next, radiusMeters, favoritesOnly);
-            }}
-            placeholder={t('offers.searchPlaceholder')}
-            placeholderTextColor={palette.inkMuted}
-            testID="offers-search-input"
-            value={query}
-          />
-          {searchValidationMessage ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              variant="bodySmall"
-              style={{ color: palette.danger }}
-              testID="offers-search-validation"
-            >
-              {searchValidationMessage}
-            </Text>
-          ) : null}
-          <View style={styles.filterRow}>
-            <CoverageDistanceControl
-              onChange={(option) => {
-                setRadiusMeters(option);
-                void search(query, option, favoritesOnly);
-              }}
-              palette={palette}
-              radiusMeters={radiusMeters}
-              t={t}
-            />
-          </View>
-          <View style={styles.actionRow}>
-            <Button
-              accessibilityLabel={t('common.search')}
-              accessibilityRole="button"
-              buttonColor={palette.accent}
-              mode="contained"
-              onPress={() => void search()}
-              style={styles.actionButton}
-              textColor={palette.onAccent}
-            >
-              {t('common.search')}
-            </Button>
-            <Button
-              accessibilityLabel={t('offers.favoritesOnly')}
-              accessibilityRole="button"
-              buttonColor={favoritesOnly ? palette.accentMuted : palette.panel}
-              mode="contained"
-              onPress={() => {
-                const next = !favoritesOnly;
-                setFavoritesOnly(next);
-                setFeedTab(next ? 'favorites' : 'viewAll');
-                void search(query, radiusMeters, next);
-              }}
-              style={styles.actionButton}
-              textColor={favoritesOnly ? palette.accentText : palette.ink}
-            >
-              {t('offers.favoritesOnly')}
-            </Button>
-          </View>
-          {renderSearchAccelerators()}
-          <View style={styles.actionRow}>
-            {selectionMode ? (
-              <>
-                <Button
-                  accessibilityLabel={t('offers.batchDone')}
-                  accessibilityRole="button"
-                  buttonColor={palette.panel}
-                  mode="contained"
-                  onPress={exitSelection}
-                  style={styles.actionButton}
-                  textColor={palette.ink}
+            <View style={styles.heroRow}>
+              <View style={{ flex: 1 }}>
+                <Text variant="headlineMedium" style={{ color: palette.ink }}>
+                  {t('offers.title')}
+                </Text>
+                <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
+                  {t('offers.location')}: {userLocationLabel}
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <Searchbar
+                accessibilityLabel={t('offers.searchPlaceholder')}
+                accessibilityHint={searchValidationMessage ?? undefined}
+                inputStyle={[styles.input, { backgroundColor: palette.panel, borderColor: searchValidationMessage ? palette.danger : palette.border, color: palette.ink }]}
+                maxLength={queryMaxLength}
+                onChangeText={(value) => {
+                  const next = value.slice(0, queryMaxLength);
+                  setQuery(next);
+                  scheduleSearch(next, radiusMeters, favoritesOnly);
+                }}
+                placeholder={t('offers.searchPlaceholder')}
+                placeholderTextColor={palette.inkMuted}
+                testID="offers-search-input"
+                value={query}
+              />
+              {searchValidationMessage ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  variant="bodySmall"
+                  style={{ color: palette.danger }}
+                  testID="offers-search-validation"
                 >
-                  {t('offers.batchDone')}
+                  {searchValidationMessage}
+                </Text>
+              ) : null}
+              <View style={styles.filterRow}>
+                <CoverageDistanceControl
+                  onChange={(option) => {
+                    setRadiusMeters(option);
+                    void search(query, option, favoritesOnly);
+                  }}
+                  palette={palette}
+                  radiusMeters={radiusMeters}
+                  t={t}
+                />
+              </View>
+              <View style={styles.actionRow}>
+                <Button
+                  accessibilityLabel={t('common.search')}
+                  accessibilityRole="button"
+                  buttonColor={palette.accent}
+                  mode="contained"
+                  onPress={() => void search()}
+                  style={styles.actionButton}
+                  textColor={palette.onAccent}
+                >
+                  {t('common.search')}
                 </Button>
                 <Button
-                  accessibilityLabel={t('offers.batchFavorite')}
+                  accessibilityLabel={t('offers.favoritesOnly')}
                   accessibilityRole="button"
-                  buttonColor={palette.panel}
-                  disabled={selectedOfferIds.length === 0}
+                  buttonColor={favoritesOnly ? palette.accentMuted : palette.panel}
                   mode="contained"
-                  onPress={() => void saveSelectedFavorites()}
+                  onPress={() => {
+                    const next = !favoritesOnly;
+                    setFavoritesOnly(next);
+                    setFeedTab(next ? 'favorites' : 'viewAll');
+                    void search(query, radiusMeters, next);
+                  }}
                   style={styles.actionButton}
-                  textColor={palette.ink}
+                  textColor={favoritesOnly ? palette.accentText : palette.ink}
                 >
-                  {t('offers.batchFavorite')}
+                  {t('offers.favoritesOnly')}
                 </Button>
-                <Button
-                  accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.available)}
-                  accessibilityRole="button"
-                  buttonColor={palette.panel}
-                  disabled={selectedOfferIds.length === 0}
-                  mode="contained"
-                  onPress={() => void voteSelectedAvailable()}
-                  style={styles.actionButton}
-                  textColor={palette.ink}
-                >
-                  {t(OFFER_ACTION_LABEL_KEYS.available)}
-                </Button>
-              </>
-            ) : (
-              <Button
-                accessibilityLabel={t('offers.select')}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: selectionMode }}
-                buttonColor={palette.panel}
-                mode="contained"
-                onPress={() => setSelectionMode(true)}
-                style={styles.actionButton}
-                textColor={palette.ink}
-              >
-                {t('offers.select')}
-              </Button>
-            )}
-          </View>
-        </View>
+              </View>
+              {renderSearchAccelerators()}
+              <View style={styles.actionRow}>
+                {selectionMode ? (
+                  <>
+                    <Button
+                      accessibilityLabel={t('offers.batchDone')}
+                      accessibilityRole="button"
+                      buttonColor={palette.panel}
+                      mode="contained"
+                      onPress={exitSelection}
+                      style={styles.actionButton}
+                      textColor={palette.ink}
+                    >
+                      {t('offers.batchDone')}
+                    </Button>
+                    <Button
+                      accessibilityLabel={t('offers.batchFavorite')}
+                      accessibilityRole="button"
+                      buttonColor={palette.panel}
+                      disabled={selectedOfferIds.length === 0}
+                      mode="contained"
+                      onPress={() => void saveSelectedFavorites()}
+                      style={styles.actionButton}
+                      textColor={palette.ink}
+                    >
+                      {t('offers.batchFavorite')}
+                    </Button>
+                    <Button
+                      accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.available)}
+                      accessibilityRole="button"
+                      buttonColor={palette.panel}
+                      disabled={selectedOfferIds.length === 0}
+                      mode="contained"
+                      onPress={() => void voteSelectedAvailable()}
+                      style={styles.actionButton}
+                      textColor={palette.ink}
+                    >
+                      {t(OFFER_ACTION_LABEL_KEYS.available)}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    accessibilityLabel={t('offers.select')}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: selectionMode }}
+                    buttonColor={palette.panel}
+                    mode="contained"
+                    onPress={() => setSelectionMode(true)}
+                    style={styles.actionButton}
+                    textColor={palette.ink}
+                  >
+                    {t('offers.select')}
+                  </Button>
+                )}
+              </View>
+            </View>
 
-        {renderStatePanel()}
+            {loadingCount > 0 && results.offers.length === 0 && !offline ? (
+              <OfferFeedSkeleton />
+            ) : (
+              renderStatePanel()
+            )}
 
             {userLocation ? (
               <View style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border, padding: 0 }]}>
@@ -1069,29 +1084,29 @@ export function OffersScreen() {
             ) : null}
           </>
         }
-      renderSectionHeader={({ section }) => (
-        <Text variant="headlineSmall" style={{ color: palette.ink }}>
-          {section.title}
-        </Text>
-      )}
-      renderItem={({ item: offer }) => (
-        <View style={gridColumns === 1 ? styles.gridCellFull : [styles.gridCell, { width: cardWidth }]}>
-          <OfferCard
-            offer={offer}
-            onComments={openOfferComments}
-            onDirections={openOfferDirections}
-            onFavorite={toggleFavorite}
-            onOpenDetail={setDetailOffer}
-            onReport={(offer) => { if (requireSession()) { setReportDraft(offer); } }}
-            onVote={vote}
-            query={query}
-            selectionMode={selectionMode}
-            selected={selectionMode && selectedOfferIds.includes(offer.offerId)}
-            onToggleSelection={toggleSelection}
-          />
-        </View>
-      )}
-    />
+        renderSectionHeader={({ section }) => (
+          <Text variant="headlineSmall" style={{ color: palette.ink }}>
+            {section.title}
+          </Text>
+        )}
+        renderItem={({ item: offer }) => (
+          <View style={gridColumns === 1 ? styles.gridCellFull : [styles.gridCell, { width: cardWidth }]}>
+            <OfferCard
+              offer={offer}
+              onComments={openOfferComments}
+              onDirections={openOfferDirections}
+              onFavorite={toggleFavorite}
+              onOpenDetail={setDetailOffer}
+              onReport={(offer) => { if (requireSession()) { setReportDraft(offer); } }}
+              onVote={vote}
+              query={query}
+              selectionMode={selectionMode}
+              selected={selectionMode && selectedOfferIds.includes(offer.offerId)}
+              onToggleSelection={toggleSelection}
+            />
+          </View>
+        )}
+      />
 
       <OfferDetailModal
         offer={detailOffer}
@@ -1100,13 +1115,13 @@ export function OffersScreen() {
         onDirections={openOfferDirections}
         onFavorite={toggleFavorite}
         returnFocusRef={helpButtonRef}
-          visible={detailOffer !== null}
+        visible={detailOffer !== null}
       />
       <OfferCommentsModal
         offer={commentsOffer}
         onClose={() => setCommentsOffer(null)}
         returnFocusRef={helpButtonRef}
-          visible={commentsOffer !== null}
+        visible={commentsOffer !== null}
       />
       <HelpSheet onClose={() => setHelpVisible(false)} returnFocusRef={helpButtonRef} topic={helpTopic} visible={helpVisible} />
       <OfferReportSheet
@@ -1124,7 +1139,7 @@ export function OffersScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    gap: 16,
+    gap: spacing.lg,
     paddingBottom: 24,
   },
   immersiveWrapper: {
@@ -1140,7 +1155,7 @@ const styles = StyleSheet.create({
   heroRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 14,
+    gap: spacing.md,
   },
   screenRoot: {
     flex: 1,
@@ -1154,110 +1169,111 @@ const styles = StyleSheet.create({
   },
   helpButton: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: 1,
     height: platformTouchFloor,
     justifyContent: 'center',
     width: platformTouchFloor,
   },
   fallbackNotice: {
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
-    gap: 4,
+    gap: spacing.xs,
     marginHorizontal: 16,
-    marginTop: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   removeChip: {
     minHeight: platformTouchFloor,
     minWidth: platformTouchFloor,
   },
   statusSurface: {
-    left: 16,
+    left: spacing.lg,
     position: 'absolute',
-    right: 16,
+    right: spacing.lg,
     top: 116,
     zIndex: 6,
   },
   statusCard: {
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   statusLine: {
     alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: spacing.md,
   },
   accelerators: {
-    borderRadius: 16,
-    gap: 8,
+    borderRadius: radius.lg,
+    gap: spacing.sm,
   },
   acceleratorSection: {
-    gap: 6,
+    gap: spacing.sm,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   chip: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing.sm,
     minHeight: platformTouchFloor,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
   },
   feedbackToast: {
     alignItems: 'flex-start',
     bottom: 176,
-    left: 16,
+    left: spacing.lg,
     maxWidth: '70%',
     position: 'absolute',
-    right: 16,
+    right: spacing.lg,
     zIndex: 5,
   },
   panel: {
-    borderRadius: 28,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    gap: 12,
-    padding: 16,
+    gap: spacing.md,
+    padding: spacing.lg,
   },
   input: {
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
   filterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   actionRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
+    marginRight: spacing.lg,
   },
   actionButton: {
-    borderRadius: 999,
+    borderRadius: radius.full,
     flex: 1,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    flexShrink: 1,
+    minHeight: platformTouchFloor,
+    paddingHorizontal: spacing.sm,
   },
   section: {
-    gap: 10,
+    gap: spacing.sm,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: spacing.md,
   },
   gridCell: {
     minWidth: 0,
@@ -1269,6 +1285,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: platformTouchFloor,
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
 });

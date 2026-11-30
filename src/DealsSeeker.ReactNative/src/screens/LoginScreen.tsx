@@ -30,6 +30,11 @@ export function LoginScreen() {
   const { status, reportStatus: setStatus } = useStatusNotice();
   const sessionMessage = sessionNotice ? t(sessionNotice) : null;
 
+  function reportFailure(message: string) {
+    setStatus(message);
+    announceStatus(message);
+  }
+
   async function submit() {
     setStatus(null);
 
@@ -40,19 +45,17 @@ export function LoginScreen() {
       });
 
       if (!session) {
-        const message = t('auth.invalidCredentials');
-        setStatus(message);
-        announceStatus(message);
+        reportFailure(t('auth.invalidCredentials'));
         return;
       }
 
       await setSession(session);
     } catch {
-      const message = t('auth.loginFailed');
-      setStatus(message);
-      announceStatus(message);
+      reportFailure(t('auth.loginFailed'));
     }
   }
+
+  const passwordLabel = t(showPassword ? 'auth.hidePassword' : 'auth.showPassword');
 
   return (
     <KeyboardAvoidingView behavior={keyboardAvoidanceBehavior(Platform.OS)} style={styles.root}>
@@ -118,14 +121,14 @@ export function LoginScreen() {
           </HelperText>
         ) : null}
         <TouchableRipple
-          accessibilityLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+          accessibilityLabel={passwordLabel}
           accessibilityRole="button"
           accessibilityState={{ expanded: showPassword }}
           onPress={() => setShowPassword((shown) => !shown)}
           style={styles.inlineAffordance}
         >
           <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-            {t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+            {passwordLabel}
           </Text>
         </TouchableRipple>
         <Button

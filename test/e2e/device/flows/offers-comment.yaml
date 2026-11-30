@@ -28,13 +28,16 @@ appId: com.anonymous.dealsseekerreactnative
     optional: true
 - assertVisible: "Feed"
 - tapOn: { text: "Use my location", optional: true }
+- tapOn: { text: "Clear filters", optional: true }
 - waitForAnimationToEnd
+- tapOn: { id: "rail-action-comments" }
 - scrollUntilVisible:
-    element:
-      id: "offer-comments-button"
+    element: { text: "Publish" }
     direction: DOWN
-- tapOn: { id: "offer-comments-button" }
+    timeout: 15000
 - assertVisible: "Publish"
-- inputText: "E2E device comment"
-- tapOn: "Publish"
-- assertVisible: "E2E device comment"
+- tapOn: { id: "comments-input" }
+- inputText: "m3comment"
+- hideKeyboard
+- tapOn: { text: "Publish" }
+- assertVisible: "m3comment"

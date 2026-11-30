@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { radius, spacing } from '../theme';
 import { Image, StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
+import { useApp } from '../hooks/useApp';
 import { platformTouchFloor } from '../utils/layout';
 import type { Palette } from '../utils/theme';
 
@@ -28,6 +30,7 @@ export function OfferTopBar({
   titleColor,
 }: OfferTopBarProps) {
   const theme = useTheme();
+  const { t } = useApp();
 
   return (
     <View
@@ -36,6 +39,8 @@ export function OfferTopBar({
       testID="offer-top-bar"
     >
       <Image
+        accessible
+        accessibilityLabel={t('app.title')}
         source={require('../../assets/brand/logo-icon.png')}
         style={[styles.logo, { backgroundColor: palette.panel }]}
         testID="brand-mark"
@@ -45,7 +50,9 @@ export function OfferTopBar({
           {title}
         </Text>
       )}
-      <View pointerEvents="box-none" style={styles.modeSlot}>{headerControl}</View>
+      <View pointerEvents="box-none" style={styles.modeSlot}>
+        {headerControl}
+      </View>
       <View pointerEvents="box-none" style={styles.actions}>
         {onSearch ? (
           <IconButton
@@ -75,13 +82,13 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   logo: {
-    borderRadius: 999,
+    borderRadius: radius.full,
     height: 40,
     resizeMode: 'contain',
     width: 40,
@@ -92,11 +99,11 @@ const styles = StyleSheet.create({
   actions: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   iconButton: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: 1,
     height: platformTouchFloor,
     justifyContent: 'center',

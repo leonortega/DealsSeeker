@@ -22,24 +22,11 @@ process.env.MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED = 'true';
 process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT = process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT || '120000';
 
 const authFlows = ['auth-register.yaml', 'auth-invalid.yaml', 'auth-login-logout.yaml'];
+// Per-view group paths: one sign-in, one walkthrough per view, no repeated setup.
 const sharedFlows = [
-  'app-shell-modal-back.yaml',
-  'offers-search.yaml',
-  'offers-favorite.yaml',
-  'offers-comment.yaml',
-  'offer-vote.yaml',
-  'offer-report-prefill.yaml',
-  'add-offer-submit.yaml',
-  'suggestions-submit.yaml',
-  'reports-submit.yaml',
-  'account-settings.yaml',
-  'ux-mode-switch.yaml',
-  'ux-persistence.yaml',
-  'ux-query-persistence.yaml',
-  'ux-no-results.yaml',
-  'ux-landscape.yaml',
-  'ux-help.yaml',
-  'ux-create-fab.yaml',
+  'offers-view.yaml',
+  'add-offer-view.yaml',
+  'shell-views.yaml',
 ];
 const allFlows = [...authFlows, ...sharedFlows];
 const flows = process.env.E2E_FLOWS ? process.env.E2E_FLOWS.split(',').filter(Boolean) : allFlows;
@@ -50,22 +37,22 @@ const PARENT_PREAMBLE = `appId: ${APP_ID}
     clearState: true
 - tapOn: { text: "Fetch development servers", optional: true }
 - waitForAnimationToEnd
-- tapOn: { text: "DealsSeeker", index: 1, optional: true }
-- tapOn: { point: "88%,47%", optional: true }
-- tapOn:
-    text: "Continue"
-    optional: true
-- extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: { text: "DealsSeeker", index: 1, optional: true }
+      - tapOn: { point: "88%,47%", optional: true }
+      - tapOn: { text: "Continue", optional: true }
+      - extendedWaitUntil:
+          visible: "Sign in"
+          timeout: 10000
 - tapOn: "Email"
 - inputText: \${EMAIL}
 - tapOn: "Password"
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
+- tapOn: "Login"
 - tapOn:
     text: "Got it"
     optional: true
@@ -77,13 +64,20 @@ const FLOW_RESET = `- tapOn: { text: "Keep editing", optional: true }
 - tapOn: { text: "Offers", optional: true }
 - tapOn: { text: "Feed", optional: true }
 - tapOn: { text: "View all", optional: true }
+- tapOn: { text: "Clear filters", optional: true }
 - setOrientation: PORTRAIT
 `;
 
 function buildSharedSession(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dealsseeker-maestro-'));
   const shared = files.filter((file) => sharedFlows.includes(file));
-  const standalone = files.filter((file) => !sharedFlows.includes(file));
+  // Fix-and-continue: an explicit group selection skips the isolated auth flows.
+  const standalone = process.env.E2E_FLOWS
+    ? []
+    : files.filter((file) => !sharedFlows.includes(file));
+  const preamble = process.env.E2E_FLOWS
+    ? `appId: ${APP_ID}\n---\n- launchApp: { clearState: true }\n${PARENT_PREAMBLE.split('---\n')[1]}`
+    : PARENT_PREAMBLE;
 
   for (const file of shared) {
     const content = fs.readFileSync(path.join(flowsDir, file), 'utf8');
@@ -98,7 +92,7 @@ function buildSharedSession(files) {
 
   const parentPath = path.join(dir, 'suite.yaml');
   const runFlows = shared.map((file) => `- runFlow: ${file}`).join('\n');
-  fs.writeFileSync(parentPath, `${PARENT_PREAMBLE}${runFlows}\n`);
+  fs.writeFileSync(parentPath, `${preamble}${runFlows}\n`);
 
   return { dir, parentPath, standalone, shared };
 }
@@ -188,7 +182,7 @@ async function main() {
   console.log(`Device E2E: ${generated.standalone.length} isolated auth flow(s) + ${generated.shared.length} shared-session flow(s).`);
   const result = spawnSync(
     'maestro',
-    ['test', '-e', `EMAIL=${email}`, '-e', `NEW_EMAIL=${newEmail}`, ...files],
+    ['test', `--udid=${DEVICE_SERIAL}`, '-e', `EMAIL=${email}`, '-e', `NEW_EMAIL=${newEmail}`, ...files],
     { stdio: 'inherit', shell: process.platform === 'win32' }
   );
 

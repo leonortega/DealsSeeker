@@ -1,10 +1,16 @@
 import { StyleSheet, View } from 'react-native';
+import { radius, spacing } from '../theme';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { platformTouchFloor } from '../utils/layout';
 import { immersiveInk, immersiveInkMuted, immersivePhotoNav } from '../utils/theme';
 
 export type ImmersiveFeedTab = 'favorites' | 'viewAll';
+
+interface FeedTabDefinition {
+  key: ImmersiveFeedTab;
+  label: string;
+}
 
 export function ImmersiveFeedTabs({
   activeTab,
@@ -13,48 +19,63 @@ export function ImmersiveFeedTabs({
   activeTab: ImmersiveFeedTab;
   onChangeTab: (tab: ImmersiveFeedTab) => void;
 }) {
-  const { palette, t } = useApp();
+  const { t } = useApp();
   const theme = useTheme();
 
-  const tabs: Array<{ key: ImmersiveFeedTab; label: string }> = [
+  const tabs: FeedTabDefinition[] = [
     { key: 'favorites', label: t('offers.tabFavorites') },
     { key: 'viewAll', label: t('offers.tabViewAll') },
   ];
 
-  // The immersive feed uses a fixed forest backdrop, so its chrome stays light in both themes.
-  const activeColor = immersiveInk;
-  const inactiveColor = immersiveInkMuted;
-
   return (
     <View style={styles.tabs}>
-      {tabs.map((tab) => {
-        const selected = tab.key === activeTab;
-
-        return (
-          <TouchableRipple
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => onChangeTab(tab.key)}
-            rippleColor={theme.colors.primary}
-            style={styles.tab}
-          >
-            <View style={styles.tabContent}>
-              <Text
-                numberOfLines={1}
-                variant="labelLarge"
-                style={[styles.tabLabel, { color: selected ? activeColor : inactiveColor }]}
-              >
-                {tab.label}
-              </Text>
-              <View
-                style={[styles.tabIndicator, { backgroundColor: selected ? palette.accent : 'transparent' }]}
-              />
-            </View>
-          </TouchableRipple>
-        );
-      })}
+      {tabs.map((tab) => (
+        <FeedTab
+          key={tab.key}
+          label={tab.label}
+          onPress={() => onChangeTab(tab.key)}
+          rippleColor={theme.colors.primary}
+          selected={tab.key === activeTab}
+        />
+      ))}
     </View>
+  );
+}
+
+function FeedTab({
+  label,
+  onPress,
+  rippleColor,
+  selected,
+}: {
+  label: string;
+  onPress: () => void;
+  rippleColor: string;
+  selected: boolean;
+}) {
+  const { palette } = useApp();
+
+  return (
+    <TouchableRipple
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      rippleColor={rippleColor}
+      style={styles.tab}
+    >
+      <View style={styles.tabContent}>
+        <Text
+          numberOfLines={1}
+          variant="labelLarge"
+          style={[styles.tabLabel, { color: selected ? immersiveInk : immersiveInkMuted }]}
+        >
+          {label}
+        </Text>
+        <View
+          style={[styles.tabIndicator, { backgroundColor: selected ? palette.accent : 'transparent' }]}
+        />
+      </View>
+    </TouchableRipple>
   );
 }
 
@@ -62,7 +83,7 @@ const styles = StyleSheet.create({
   tabs: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 14,
+    gap: spacing.md,
   },
   tab: {
     justifyContent: 'center',
@@ -71,11 +92,9 @@ const styles = StyleSheet.create({
   },
   tabContent: {
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.xs,
   },
   tabLabel: {
-    fontSize: 13,
-    fontWeight: '700',
     textShadowColor: immersivePhotoNav,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,

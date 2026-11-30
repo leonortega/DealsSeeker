@@ -5,6 +5,7 @@ import {
   Card,
   Chip,
   IconButton,
+  List,
   MD3LightTheme,
   PaperProvider,
   Text as PaperText,
@@ -39,6 +40,44 @@ function hasAncestor(instance: any, component: unknown): boolean {
     fiber = fiber.return;
   }
   return false;
+}
+
+function findComponents(root: any, component: unknown): any[] {
+  const found: any[] = [];
+  const visit = (fiber: any): void => {
+    if (!fiber) {
+      return;
+    }
+    if (fiber.type === component) {
+      found.push(fiber);
+    }
+    visit(fiber.child);
+    visit(fiber.sibling);
+  };
+  let top = root.unstable_fiber;
+  while (top?.return) {
+    top = top.return;
+  }
+  visit(top);
+  return found;
+}
+
+function hasFiberAncestor(fiber: any, component: unknown): boolean {
+  let current = fiber?.return;
+  while (current) {
+    if (current.type === component) {
+      return true;
+    }
+    current = current.return;
+  }
+  return false;
+}
+
+function settingsChevrons(): any[] {
+  return findComponents(screen.root, List.Icon).filter((fiber) => {
+    const props = fiber.pendingProps ?? fiber.memoizedProps;
+    return props?.icon === 'chevron-right';
+  });
 }
 
 function hasVariant(instance: any, variant: keyof typeof MD3LightTheme.fonts): boolean {
@@ -161,11 +200,11 @@ describe('AccountScreen', () => {
     mockDeleteOffer.mockResolvedValue({ success: true });
   });
 
-  it('shows a platform chevron on each settings control', async () => {
+  it('shows Paper Material chevrons on each settings control', async () => {
     setPlatform('ios');
     await renderAccount();
 
-    expect(glyphs('ionicon-chevron-forward-outline')).toHaveLength(2);
+    expect(settingsChevrons()).toHaveLength(2);
     expect(screen.queryByText('›')).toBeNull();
     expect(screen.queryByText('app.title')).toBeNull();
   });
@@ -174,8 +213,22 @@ describe('AccountScreen', () => {
     setPlatform('android');
     await renderAccount();
 
-    expect(glyphs('materialicon-chevron-right')).toHaveLength(2);
+    expect(settingsChevrons()).toHaveLength(2);
     expect(screen.queryByText('›')).toBeNull();
+  });
+
+  it('uses Paper List.Subheader and List.Icon in the settings list', async () => {
+    setPlatform('android');
+    await renderAccount();
+
+    expect(hasAncestor(screen.getByText('settings.world'), List.Subheader)).toBe(true);
+    expect(hasAncestor(screen.getByText('settings.theme'), List.Subheader)).toBe(true);
+
+    const chevrons = settingsChevrons();
+    expect(chevrons).toHaveLength(2);
+    for (const chevron of chevrons) {
+      expect(hasFiberAncestor(chevron, List.Item)).toBe(true);
+    }
   });
 
   it('bounds the email to two lines so no fragment is stranded', async () => {
@@ -217,6 +270,32 @@ describe('AccountScreen', () => {
     expect(await screen.findByText('Tester')).toBeTruthy();
     expect(screen.getByText('tester@example.com')).toBeTruthy();
     expect(screen.getByText('Main Street Cafe')).toBeTruthy();
+  });
+
+  it('renders error status copy in the M3 label role with the error tone (APP.TYPOGRAPHY.001-R7)', async () => {
+    mockSaveAvatar.mockResolvedValue(false);
+    await renderAccount();
+
+    await fireEvent.press(screen.getByLabelText('settings.avatar cat'));
+    const status = await screen.findByText('account.avatarSaveFailed');
+    expect(StyleSheet.flatten(status.props.style)).toEqual(
+      expect.objectContaining(MD3LightTheme.fonts.labelLarge)
+    );
+    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.error);
+    expect(status.props.accessibilityLiveRegion).toBeUndefined();
+  });
+
+  it('renders neutral status copy in the M3 label role without changing tone (APP.PLATFORM.CHROME.001-R14/R19)', async () => {
+    await renderAccount();
+    await screen.findByText('Main Street Cafe');
+
+    await fireEvent.press(screen.getByText('account.removeOffer'));
+    await fireEvent.press(screen.getByText('common.yes'));
+    const status = await screen.findByText('account.offerRemoved');
+    expect(StyleSheet.flatten(status.props.style)).toEqual(
+      expect.objectContaining(MD3LightTheme.fonts.labelLarge)
+    );
+    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.inverseOnSurface);
   });
 
   it('shows a newly saved avatar immediately', async () => {

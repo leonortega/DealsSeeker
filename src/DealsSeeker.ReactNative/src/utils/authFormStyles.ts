@@ -16,7 +16,6 @@ export const authFormStyles = StyleSheet.create({
   input: {
     borderRadius: 16,
     borderWidth: 1,
-    fontSize: 16,
     paddingHorizontal: 14,
     paddingVertical: 14,
   },
@@ -28,20 +27,12 @@ export const authFormStyles = StyleSheet.create({
     paddingVertical: 15,
   },
   primaryButtonLabel: {
-    fontSize: 16,
-    fontWeight: '800',
     textAlign: 'center',
   },
   link: {
     alignItems: 'center',
-    fontSize: 14,
-    fontWeight: '700',
     justifyContent: 'center',
     minHeight: platformTouchFloor,
     textAlign: 'center',
-  },
-  status: {
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

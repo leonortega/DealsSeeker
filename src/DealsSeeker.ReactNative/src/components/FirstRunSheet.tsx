@@ -4,18 +4,16 @@ import { Button, Text, useTheme } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import { useApp } from '../hooks/useApp';
 import { restoreFocus } from '../utils/focusReturn';
-import { materialTypeScale } from '../utils/theme';
+import { typeScale } from '../theme';
 import { NativeBottomSheet } from './NativeBottomSheet';
 
-export function FirstRunSheet({
-  visible,
-  onDismiss,
-  returnFocusRef,
-}: {
+interface FirstRunSheetProps {
   visible: boolean;
   onDismiss: () => void;
   returnFocusRef?: RefObject<unknown>;
-}) {
+}
+
+export function FirstRunSheet({ visible, onDismiss, returnFocusRef }: FirstRunSheetProps) {
   const { t } = useApp();
   const theme = useTheme();
 
@@ -34,10 +32,7 @@ export function FirstRunSheet({
         <Text variant="headlineSmall" style={styles.title}>
           {t('onboarding.title')}
         </Text>
-        <Text
-          variant="bodyMedium"
-          style={[styles.body, { color: theme.colors.onSurfaceVariant }]}
-        >
+        <Text variant="bodyMedium" style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>
           {t('onboarding.body')}
         </Text>
         <Button
@@ -68,10 +63,10 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   title: {
-    ...materialTypeScale.headlineSmall,
+    ...typeScale.headlineSmall,
   },
   body: {
-    ...materialTypeScale.bodyMedium,
+    ...typeScale.bodyMedium,
   },
   action: {
     alignItems: 'center',
@@ -82,6 +77,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   actionLabel: {
-    ...materialTypeScale.labelLarge,
+    ...typeScale.labelLarge,
   },
 });

@@ -2,7 +2,7 @@
 
 ## Project Overview
 DealsSeeker is a .NET 10 app:
-- `DealsSeeker.ReactNative`: Expo/React Native mobile client (iOS and Android).
+- `DealsSeeker.ReactNative`: Expo/React Native mobile client (iOS and Android). Android is the design-lead platform and targets Material 3 Expressive.
 - `DealsSeeker.Api`: ASP.NET Core 10 Minimal API.
 - `DealsSeeker.Shared`: shared contracts/models.
 
@@ -31,7 +31,7 @@ Implementation-agnostic, AI-friendly behavioral specs.
 3. Use `shall` for normative requirements.
 4. Include positive and edge scenarios.
 5. Add data contracts only when data shape is relevant.
-6. Do not describe implementation details (frameworks, storage engines, classes).
+6. Do not describe implementation details (frameworks, storage engines, classes). UI libraries, component names and visual tokens belong in "UI/UX Standards" below, never in specs.
 7. Coordinate privacy: Add Offer and Offers views must not expose raw `lat`/`lng`.
 
 ### Spec File Format (from `specs/templates/FEATURE_SPEC_TEMPLATE.md`)
@@ -95,6 +95,84 @@ Theme, localization, logging, map provider config, navigation mode (pedestrian/c
 - Changes SHALL target the API (`DealsSeeker.Api`) and React Native (`DealsSeeker.ReactNative`) projects.
 - The React Native project is the mobile-only client (iOS and Android); all client work targets `DealsSeeker.ReactNative`.
 
+## UI/UX Standards (Material 3 Expressive)
+Implementation-level rules for `DealsSeeker.ReactNative`. They define *how the UI looks and feels*; the specs still define *what it does*. If a rule here conflicts with an approved spec, the spec wins.
+
+### Approved UI stack (no justification needed)
+- Expo (latest SDK) + Expo Router. Use native tabs for the bottom navigation. TypeScript strict.
+- UI components: `@expo/ui/jetpack-compose` (real native Material 3). Every Compose component SHALL be wrapped in `Host`.
+- Color: `useMaterialColors` (Material 3 dynamic color, follows the system theme).
+- Icons: `@expo/material-symbols`.
+- Motion and gestures: Reanimated + Gesture Handler. Use spring animations; never the legacy `Animated` API.
+- Supporting: `expo-haptics`, `expo-image`, FlashList, `expo-font`, `react-native-safe-area-context`. Lottie only for sparing micro-interactions.
+- Prefer Expo UI drop-in replacements (bottom sheet, date picker, slider, segmented control, picker) over community packages when the API fits.
+- Fallback: React Native Paper only when Expo UI lacks a needed component. Check the Expo UI docs first, and state the gap in the PR description.
+- Install packages with `npx expo install` so versions match the SDK. Use a development build, not Expo Go.
+- Anything outside this list is a new dependency: `ponytail` applies and the PR must say why.
+
+### Design rules
+- Follow Material 3 Expressive (expressive shapes, spring motion, dynamic color, clear hierarchy). Reference: m3.material.io.
+- A single theme module is the source of truth for color roles, type scale, shape scale (corner radii), spacing, elevation and motion durations. Never hardcode colors, spacing, radii, durations or font sizes in screens.
+- One custom font through `expo-font`, mapped onto the M3 type scale.
+- Minimum touch target 48dp; spacing on a 4dp baseline.
+- Support dark mode and dynamic color on every screen.
+- Handle edge-to-edge system insets with `react-native-safe-area-context`.
+- No hardcoded user-facing strings: everything goes through localization, and layouts SHALL survive longer translations and 200% font scale.
+- Coordinate privacy still applies to the UI: never render raw `lat`/`lng` in Add Offer or Offers views.
+
+### Required states
+Every screen and async component SHALL define, and be reviewed in:
+- Loading (skeleton for content; a Material loading indicator only for short waits).
+- Empty (with a useful next action).
+- Error (with retry).
+- Offline.
+
+### Interaction and feel
+- Haptic feedback on toggles, favorites, confirmations and long-press.
+- Shared-element or equivalent continuity transitions between list/grid cards and detail.
+- Optimistic UI for favorites and other fast, reversible actions.
+- `expo-image` with placeholders for offer images and the photo carousel.
+- FlashList for grids and long lists; no heavy inline functions or unstable props in list items.
+- System back and back gestures SHALL behave predictably on every screen and modal.
+
+### Accessibility and performance
+- Every icon and image has an accessibility label; verify with TalkBack.
+- Meet color-contrast requirements in light, dark and dynamic color.
+- Verify layouts at 200% font scale.
+- Check performance on a low-end physical device, not only the emulator.
+
+### UI verification loop (required for any UI change)
+1. Build or change the screen.
+2. Take a screenshot through Expo MCP.
+3. Compare it against the design rules, required states and checklist below, and fix every gap.
+4. Report the screen done only after step 3 passes.
+
+Delegate steps 2-3 to a `ui-reviewer` subagent with only the Expo MCP tools enabled, so the main agent's context stays small.
+
+Per-screen checklist:
+- Loading, empty, error and offline states covered.
+- Dark mode and dynamic color verified.
+- No hardcoded colors, spacing, radii, durations or strings.
+- Touch targets at least 48dp; font scale 200% holds.
+- Motion present where meaningful; haptics on key actions.
+- TalkBack labels present.
+
+## MCP Servers
+- Enabled: `expo-mcp` (`https://mcp.expo.dev/mcp`) for simulator screenshots, tapping elements, and DevTools; `context7` for current library docs (Reanimated, Expo Router, Expo UI). Check Context7 before using an unfamiliar API.
+- Optional and disabled by default: Figma MCP, enabled only when working from Figma frames.
+- Keep the enabled set small; every server adds tokens to every turn. Prefer per-agent enablement over global.
+- Expo MCP local capabilities need the Metro dev server. After any Metro start or stop, reconnect or restart the Expo MCP connection.
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "expo-mcp": { "type": "remote", "url": "https://mcp.expo.dev/mcp", "enabled": true },
+    "context7": { "type": "remote", "url": "https://mcp.context7.com/mcp", "enabled": true }
+  }
+}
+```
+
 ## Local Device / Emulator Workflow
 - Before starting the emulator or the app with a script, check whether they are already running. Never start a second emulator, API or Metro instance.
   - Emulator: `adb devices` (for example `emulator-5554`).
@@ -103,6 +181,7 @@ Theme, localization, logging, map provider config, navigation mode (pedestrian/c
 - When a clean start is needed (or nothing is running), use `scripts/run-reactnative-android.ps1` rather than ad-hoc commands. It starts the API (`-Target api`), Metro and the app (`-Target app`) and the AVD with the project's expected resolution, host and ports.
 - If only some pieces are missing, start only those; leave already-running ones alone.
 - Re-establish `adb reverse tcp:8081 tcp:8081` and `adb reverse tcp:5005 tcp:5005` after any emulator or adb restart — these mappings are session-local.
+- After restarting Metro, reconnect Expo MCP (see MCP Servers). Prefer Expo MCP screenshots for UI verification; use `adb` screenshots only as a fallback.
 
 ## Skills (Agent Playbook)
 The installed skills listed below are part of the DealsSeeker workflow. Load the
@@ -115,22 +194,24 @@ specs and this file define *what* is done.
 | Writing any production code (API + React Native) | `solid` | Default quality bar: SOLID, professional design, TDD, clean code. |
 | Writing new code, reviewing a PR, or cleaning legacy code | `clean-code` | Meaningful names, small single-purpose functions, no needless comments, remove smells. |
 | New feature, bug fix, endpoint, component, or refactor | `tdd-workflow` | RED → GREEN → REFACTOR; target 80%+ coverage across unit / integration / E2E; BDD scenarios are the test source of truth. |
-| Every implementation task (standing guardrail) | `ponytail` | Laziest solution that works: YAGNI; reuse existing helpers; stdlib/native first; no new dependency for a few lines. Stop at the first rung that holds. |
+| Every implementation task (standing guardrail) | `ponytail` | Laziest solution that works: YAGNI; reuse existing helpers; stdlib/native first; no new dependency for a few lines. Stop at the first rung that holds. The approved UI stack above is pre-approved. |
 | Behavior-preserving refactor (allowed by the spec-first rule) | `safe-refactor` | Keep feature work out; move one ownership boundary at a time; preserve public interfaces, failure behavior and ordering; keep intermediate states buildable and re-run the same proof. |
 | Before merging (diff review) | `ponytail-review` | One-line findings on the diff: delete/simplify over-engineering; complements correctness review. |
 | Periodic / repo-wide complexity cleanup | `ponytail-audit` | One-shot ranked report of what to delete, simplify, or replace; applies nothing. |
 | Manual verification of API behavior | `browser` | Open the endpoint, exercise the BDD scenario, check console + network logs where relevant. Hand off for login/2FA/captcha/payment. |
+| Any UI change (screen, component, theme) | UI verification loop (this file) | Expo MCP screenshot, review against the checklist, fix, then report done. Use the `ui-reviewer` subagent. |
 
 Not part of this project's workflow: `opencode` (questions about OpenCode itself)
 and `report` (filing OpenCode issues) — they concern the harness, not DealsSeeker.
 
 ### Precedence when skills overlap
 1. This file + the approved specs/BDD — authoritative on *what* and on behavior; win over any skill.
-2. `tdd-workflow` / `solid` — the proof (tests first) and the quality bar for code that exists.
-3. `clean-code` — readability and smell removal within that code.
-4. `ponytail` — limits *how much* code, abstraction, and dependency is added; it does not lower the test/quality bar. Reuse beats reimplementation; minimal beats speculative.
-5. `design-pattern-review` / `safe-refactor` — advisory on structure; reconcile with specs before applying.
-6. `ponytail-review` / `ponytail-audit` — advisory complexity reports; never override a spec requirement.
+2. "UI/UX Standards" in this file — authoritative on visual and interaction implementation within what the specs allow.
+3. `tdd-workflow` / `solid` — the proof (tests first) and the quality bar for code that exists.
+4. `clean-code` — readability and smell removal within that code.
+5. `ponytail` — limits *how much* code, abstraction, and dependency is added; it does not lower the test/quality bar. Reuse beats reimplementation; minimal beats speculative.
+6. `design-pattern-review` / `safe-refactor` — advisory on structure; reconcile with specs before applying.
+7. `ponytail-review` / `ponytail-audit` — advisory complexity reports; never override a spec requirement.
 
 If `ponytail` and `solid`/`clean-code` pull in opposite directions, keep the
 smallest design that is still testable and satisfies the spec; do not add
@@ -143,7 +224,7 @@ abstractions for hypothetical future needs.
   2. Validate design choices against the architecture using `design-pattern-review` when structure is affected.
   3. Only after the spec change is in place, implement the code change (see Skills for implementation, refactor and review skills).
 - No code change is valid without a corresponding spec change having been made first.
-- If a change is purely non-behavioral (formatting, comments, internal rename with no observable effect), it is exempt, but must be justified as such.
+- If a change is purely non-behavioral (formatting, comments, internal rename with no observable effect), it is exempt, but must be justified as such. Purely visual changes that stay within an approved spec and the UI/UX Standards (theme tokens, spacing, motion, component swaps) count as non-behavioral, but still require the UI verification loop.
 
 ## BDD Flow
 - Every change SHALL follow this BDD-driven flow before any code is touched:
@@ -152,14 +233,23 @@ abstractions for hypothetical future needs.
      - Spec ID follows `<VIEW>.<AREA>.<NNN>` and is registered in `specs/traceability/TRACEABILITY.md`.
      - Every spec ID has at least one BDD scenario; contracts/examples reference the spec ID.
      - Related specs are linked bidirectionally; contracts and fixtures added when data shape is relevant.
-     - No implementation details (frameworks, storage engines, classes); coordinate privacy respected (no raw `lat`/`lng` in Add Offer / Offers views).
-     - Positive and edge scenarios present.
+     - No implementation details (frameworks, storage engines, classes, UI libraries); coordinate privacy respected (no raw `lat`/`lng` in Add Offer / Offers views).
+     - Positive and edge scenarios present, including the loading, empty, error and offline states for user-visible views.
   3. **Approve**: Set the spec `Status` metadata from `Draft` to `Approved` (and keep BDD scenarios aligned) only after validation passes. No implementation may start while status is `Draft`.
-  4. **Implement**: Only after approval, implement the code change in the API / React Native projects per Implementation Scope. Follow `tdd-workflow` (tests first, 80%+ coverage), `solid` + `clean-code` for quality, and `ponytail` for the minimal solution. Keep any behavior-preserving refactor under `safe-refactor`.
-  5. **Review & verify**: Run `ponytail-review` on the diff (and `ponytail-audit` for periodic repo-wide cleanup). Verify the BDD scenarios on device with `test:e2e` (Maestro) and the API where applicable, and reconcile any structural findings with `design-pattern-review` before merging.
+  4. **Implement**: Only after approval, implement the code change in the API / React Native projects per Implementation Scope. Follow `tdd-workflow` (tests first, 80%+ coverage), `solid` + `clean-code` for quality, and `ponytail` for the minimal solution. Follow "UI/UX Standards" for any client UI. Keep any behavior-preserving refactor under `safe-refactor`.
+  5. **Review & verify**: Run `ponytail-review` on the diff (and `ponytail-audit` for periodic repo-wide cleanup). Verify the BDD scenarios on device with `test:e2e` (Maestro, capturing screenshots at key steps) and the API where applicable. For UI changes, also run the UI verification loop. Reconcile any structural findings with `design-pattern-review` before merging.
 - A change is not complete until its spec is `Approved`, its BDD scenarios reflect the implemented behavior, and the skill-driven review/verification above passes. If behavior changes during implementation, update the spec/BDD and re-validate/re-approve before merging.
+
+## E2E Test Rules (Maestro)
+- **Group by view, one path per view**: flows that exercise the same view SHALL be grouped into a single walkthrough. Each test is one step in that group's path, following the user's journey through the view's functionality. Do not repeat the same login/setup/navigation prefix in every test of a view.
+- **Shared session**: a group signs in once; its flows share that session and each flow resumes from the state the previous one left. Reset only what the next step needs (for example clear active filters), not the whole app state.
+- **Happy-path baseline**: the grouped walkthroughs cover the happy path first. Edge states (loading, empty, error, offline, permission denial, large text) get their own steps in the same group path and are added with their approved BDD scenario, not as separate full runs of the view.
+- **Fix-and-continue on failure**: when a flow fails, fix that flow (or the app bug it reveals) and re-run **from the failed step onward**. Do not re-run the whole suite from the beginning after each fix. Use Maestro MCP (`list_devices` → `inspect_screen` → `run`) to resume a single flow or a subgroup; run the full suite only as a final gate.
+- **No weakened assertions**: fix the selector, fixture, or app behaviour — never relax or delete an assertion just to get a green run.
+- **Screenshots**: capture at key steps of each view path and keep them with the run artefacts.
 
 ## Conventions
 - Implementation-agnostic specs; no framework/storage/class details.
 - `shall` for normative requirements.
 - Positive + edge scenarios required.
+- UI/UX implementation rules live in this file, never in specs.

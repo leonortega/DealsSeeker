@@ -1,10 +1,30 @@
 import { render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { MD3LightTheme, Text as PaperText } from 'react-native-paper';
 import {
+  ImmersiveActionCaption,
   ImmersiveActionIconGlyph,
   type ImmersiveActionIcon,
 } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveActionGlyphs';
 import { ImmersiveOfferFeed } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed';
+import { immersiveInkMuted } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+
+function hasComponent(node: any, component: unknown): boolean {
+  const visit = (fiber: any): boolean => {
+    if (!fiber) {
+      return false;
+    }
+    if (fiber.type === component) {
+      return true;
+    }
+    return visit(fiber.child) || visit(fiber.sibling);
+  };
+  let top = node.unstable_fiber;
+  while (top?.return) {
+    top = top.return;
+  }
+  return visit(top);
+}
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
@@ -76,6 +96,23 @@ describe('ImmersiveActionIconGlyph', () => {
     expect(screen.root.type).toMatch(/^RNSVGSvgView/u);
     expect(JSON.stringify(screen.toJSON())).not.toContain('ionicon-');
     expect(JSON.stringify(screen.toJSON())).not.toContain('materialicon-');
+  });
+});
+
+describe('ImmersiveActionCaption (APP.TYPOGRAPHY.001-R7)', () => {
+  it('uses the M3 labelSmall role with immersive muted ink on a Paper Text', async () => {
+    await render(<ImmersiveActionCaption label="offers.favorite" />);
+
+    const caption = screen.getByText('offers.favorite', { includeHiddenElements: true });
+    expect(hasComponent(screen.root, PaperText)).toBe(true);
+    expect(StyleSheet.flatten(caption.props.style)).toEqual(
+      expect.objectContaining(MD3LightTheme.fonts.labelSmall)
+    );
+    expect(StyleSheet.flatten(caption.props.style).color).toBe(immersiveInkMuted);
+    expect(caption.props.numberOfLines).toBe(1);
+    expect(caption.props.accessible).toBe(false);
+    expect(caption.props.accessibilityElementsHidden).toBe(true);
+    expect(caption.props.testID).toBeUndefined();
   });
 });
 

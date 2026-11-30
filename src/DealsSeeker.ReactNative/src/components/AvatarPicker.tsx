@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Avatar, TouchableRipple, useTheme } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import { useApp } from '../hooks/useApp';
 import { AVATAR_OPTIONS } from '../utils/avatars';
@@ -33,9 +33,7 @@ export function AvatarPicker({ selectedAvatarId, onSelect }: AvatarPickerProps) 
               },
             ]}
           >
-            <Text variant="bodyLarge" style={styles.emoji}>
-              {option.emoji}
-            </Text>
+            <Avatar.Text label={option.emoji} size={platformTouchFloor - 8} />
           </TouchableRipple>
         );
       })}
@@ -56,8 +54,5 @@ const styles = StyleSheet.create({
     height: platformTouchFloor,
     justifyContent: 'center',
     width: platformTouchFloor,
-  },
-  emoji: {
-    fontSize: 22,
   },
 });

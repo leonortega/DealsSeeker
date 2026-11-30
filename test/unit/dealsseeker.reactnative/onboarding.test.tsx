@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { Button, Text as PaperText } from 'react-native-paper';
 import { FirstRunSheet } from '../../../src/DealsSeeker.ReactNative/src/components/FirstRunSheet';
-import { materialTypeScale } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+import { typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
 
 const mockOpenSheet = jest.fn();
 const mockCloseSheet = jest.fn();
@@ -106,10 +106,10 @@ describe('first-run guidance (APP.ONBOARD.001)', () => {
     const actionLabel = StyleSheet.flatten(screen.getByText('onboarding.gotIt').props.style);
     const action = StyleSheet.flatten(screen.getByTestId('first-run-action-container').props.style);
 
-    expect(title.fontSize).toBe(materialTypeScale.headlineSmall.fontSize);
-    expect(body.fontSize).toBe(materialTypeScale.bodyMedium.fontSize);
-    expect(body.lineHeight).toBe(materialTypeScale.bodyMedium.lineHeight);
-    expect(actionLabel.fontSize).toBe(materialTypeScale.labelLarge.fontSize);
+    expect(title.fontSize).toBe(typeScale.headlineSmall.fontSize);
+    expect(body.fontSize).toBe(typeScale.bodyMedium.fontSize);
+    expect(body.lineHeight).toBe(typeScale.bodyMedium.lineHeight);
+    expect(actionLabel.fontSize).toBe(typeScale.labelLarge.fontSize);
     expect(action.minHeight).toBeGreaterThanOrEqual(44);
     expect(action.minWidth).toBe(action.minHeight);
   });

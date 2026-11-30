@@ -45,6 +45,17 @@ jest.mock('react-native-paper', () => {
   const RadioButton = { Group: basic('radio-group', View, 'radiogroup') };
   RadioButton.Android = basic('radio', Pressable, 'radio');
   RadioButton.Item = RadioButton.Android;
+  const card = Object.assign(basic('card', View), {
+    Title: ({ title, subtitle, titleStyle, subtitleStyle }: any) =>
+      React.createElement(
+        View,
+        null,
+        title ? React.createElement(Text, { style: titleStyle }, title) : null,
+        subtitle ? React.createElement(Text, { style: subtitleStyle }, subtitle) : null
+      ),
+    Content: basic('card-content', View),
+    Actions: basic('card-actions', View),
+  });
   return {
     useTheme: () => ({ colors: { primary: '#b85c38', onPrimary: '#ffffff', surface: '#fffdf8', surfaceVariant: '#f5ded6', background: '#fffdf8', onSurface: '#1f3128', onSurfaceVariant: '#53433e', outline: '#d7c9b5', error: '#ba1a1a' }, fonts: {} }),
     Text: basic('text', Text),
@@ -56,7 +67,7 @@ jest.mock('react-native-paper', () => {
     Searchbar: basic('searchbar', TextInput),
     Chip: basic('chip', Pressable, 'button'),
     Button: basic('button', Pressable, 'button'),
-    Card: basic('card', View),
+    Card: card,
     Badge: basic('badge', View),
     FAB: basic('fab', Pressable, 'button'),
     RadioButton,
@@ -161,5 +172,23 @@ describe('Offers device findings', () => {
 
     expect(hasComponent(screen.root, Card)).toBe(true);
     expect(hasComponent(screen.root, Button)).toBe(false);
+  });
+
+  it('places the caption, hint and recovery action in card subcomponents', async () => {
+    await render(
+      <OffersStatePanel
+        title="No offers"
+        hint="Clear the filters"
+        actionLabel="Clear filters"
+        onAction={jest.fn()}
+        palette={palette}
+      />
+    );
+
+    expect(hasComponent(screen.root, Card.Title)).toBe(true);
+    expect(hasComponent(screen.root, Card.Actions)).toBe(true);
+    expect(screen.getByText('No offers')).toBeTruthy();
+    expect(screen.getByText('Clear the filters')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
   });
 });

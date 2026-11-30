@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { radius, spacing } from '../theme';
 import { Text, useTheme } from 'react-native-paper';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { BusinessMarkerDto, GeoPoint } from '../api/types';
@@ -108,7 +109,7 @@ export function NativeMapPreview({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 28,
+    borderRadius: radius.xl,
     flex: 1,
     overflow: 'hidden',
   },

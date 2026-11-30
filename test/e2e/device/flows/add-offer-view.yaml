@@ -1,0 +1,60 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Add Offer view — one walkthrough path: open, abandon a draft, then complete.
+- assertVisible: "Feed"
+
+# First pass: open, enter text on the Details step, abandon with Back
+- tapOn: "Create"
+- assertVisible: "Add Offer"
+- tapOn: { text: "Next" }
+- scrollUntilVisible:
+    element: { text: "Next" }
+    direction: DOWN
+    timeout: 15000
+- tapOn: { text: "Next" }
+- assertVisible: { id: "add-description-input" }
+- tapOn: { id: "add-description-input" }
+- inputText: "unsaved e2e draft"
+- hideKeyboard
+- takeScreenshot: "add-offer-01-draft.png"
+- back
+- assertVisible: "Discard this offer?"
+- tapOn: "Discard"
+- assertVisible: "Feed"
+
+# Second pass: complete submission
+- tapOn: "Create"
+- assertVisible: "Add Offer"
+- tapOn: { text: "Next" }
+- scrollUntilVisible:
+    element: { text: "Next" }
+    direction: DOWN
+    timeout: 15000
+- tapOn: { text: "Next" }
+- assertVisible: { id: "add-description-input" }
+- tapOn: { id: "add-description-input" }
+- inputText: "coffee shop 50% discount"
+- hideKeyboard
+- evalScript: ${output.found = false}
+- evalScript: ${output.n = 0}
+- repeat:
+    while:
+      true: ${output.found == false && output.n < 12}
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "add-submit-button"
+          commands:
+            - evalScript: ${output.found = true}
+      - evalScript: ${output.n = output.n + 1}
+      - swipe: { start: "50%,90%", end: "50%,75%" }
+- tapOn: { id: "add-submit-button" }
+- tapOn: { text: "Back" }
+- tapOn: { text: "Back" }
+- assertVisible: { id: "add-error-photo" }
+- takeScreenshot: "add-offer-02-validation.png"
+- back
+- assertVisible: "Discard this offer?"
+- tapOn: "Discard"
+- assertVisible: "Feed"

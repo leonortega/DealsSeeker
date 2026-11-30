@@ -8,6 +8,7 @@ describe('resolveOffersViewState', () => {
     hasOffers: true,
     searchFailed: false,
     hasActiveFilters: false,
+    offline: false,
   };
 
   it('reports no state when offers are available', () => {
@@ -34,6 +35,13 @@ describe('resolveOffersViewState', () => {
   it('prioritizes the search error over the empty state', () => {
     expect(resolveOffersViewState({ ...input, hasOffers: false, searchFailed: true })).toEqual({
       kind: 'search-error',
+    });
+  });
+
+  it('reports an offline state with retry, ahead of other states', () => {
+    expect(resolveOffersViewState({ ...input, offline: true })).toEqual({ kind: 'offline' });
+    expect(resolveOffersViewState({ ...input, offline: true, searchFailed: true })).toEqual({
+      kind: 'offline',
     });
   });
 });

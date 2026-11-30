@@ -1,6 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
-import { RadioButton, Text as PaperText, TouchableRipple } from 'react-native-paper';
+import { MD3LightTheme, RadioButton, Text as PaperText, TouchableRipple } from 'react-native-paper';
 
 function hasComponent(node: any, component: unknown): boolean {
   const visit = (fiber: any): boolean => {
@@ -108,5 +110,30 @@ describe('CoverageDistanceControl (OFFERS.FILTER.SIMPLIFICATION.001)', () => {
 
     expect(hasComponent(screen.root, TouchableRipple)).toBe(true);
     expect(hasComponent(screen.root, PaperText)).toBe(true);
+  });
+
+  it('uses Material 3 text variants without hand-picked text sizing', () => {
+    const source = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        '../../../src/DealsSeeker.ReactNative/src/components/CoverageDistanceControl.tsx'
+      ),
+      'utf8'
+    );
+    expect(source).not.toMatch(/font(Size|Weight):/u);
+  });
+
+  it('renders the coverage labels with Material 3 type roles', async () => {
+    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
+    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
+
+    const pillStyle = StyleSheet.flatten(screen.getByText('offers.coverageDistance: 1500 m').props.style);
+    expect(pillStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
+
+    const plainStyle = StyleSheet.flatten(screen.getByText('offers.coverage ≈ 1.5 km').props.style);
+    expect(plainStyle.fontSize).toBe(MD3LightTheme.fonts.labelMedium.fontSize);
+
+    const optionStyle = StyleSheet.flatten(screen.getByText('1500 m').props.style);
+    expect(optionStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
   });
 });

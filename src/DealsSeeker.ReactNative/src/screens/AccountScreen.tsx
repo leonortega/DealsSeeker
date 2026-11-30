@@ -24,7 +24,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { avatarEmoji } from '../utils/avatars';
 import { shorten } from '../utils/format';
 import { platformTouchFloor } from '../utils/layout';
-import { PlatformTabIcon } from '../components/PlatformTabIcon';
 
 const themeOptions: Array<{ mode: ThemeMode; labelKey: string }> = [
   { mode: 'system', labelKey: 'nav.systemTheme' },
@@ -68,6 +67,23 @@ export function AccountScreen() {
     setProfile((current) => (current ? { ...current, avatarId: nextAvatarId } : current));
   }
 
+  async function confirmRemoval() {
+    const offer = pendingRemoval;
+    setPendingRemoval(null);
+    if (!offer) {
+      return;
+    }
+
+    const result = await api.deleteOffer(offer.offerId);
+    if (!result.success) {
+      reportStatus(t('account.offerRemoveFailed'), 'error');
+      return;
+    }
+
+    setOffers((current) => current.filter((item) => item.offerId !== offer.offerId));
+    reportStatus(t('account.offerRemoved'));
+  }
+
   useEffect(() => {
     if (activeTab !== 'account') {
       return;
@@ -87,29 +103,14 @@ export function AccountScreen() {
     return null;
   }
 
-  async function confirmRemoval() {
-    const offer = pendingRemoval;
-    setPendingRemoval(null);
-    if (!offer) {
-      return;
-    }
-
-    const result = await api.deleteOffer(offer.offerId);
-    if (!result.success) {
-      reportStatus(t('account.offerRemoveFailed'), 'error');
-      return;
-    }
-
-    setOffers((current) => current.filter((item) => item.offerId !== offer.offerId));
-    reportStatus(t('account.offerRemoved'));
-  }
-
   const statusColor =
     statusTone === 'error'
       ? theme.colors.error
       : statusTone === 'success'
         ? theme.colors.primary
         : theme.colors.inverseOnSurface;
+
+  const panelStyle = [styles.panel, { backgroundColor: theme.colors.surface }];
 
   return (
     <View style={styles.root}>
@@ -121,7 +122,7 @@ export function AccountScreen() {
         testID="account-scroll"
         ListHeaderComponent={
           <>
-            <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+            <Surface elevation={1} style={panelStyle}>
               <View style={styles.heroTop}>
                 <Avatar.Text
                   color={theme.colors.onPrimaryContainer}
@@ -149,10 +150,10 @@ export function AccountScreen() {
               </View>
             </Surface>
 
-            <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+            <Surface elevation={1} style={panelStyle}>
               <Text variant="titleLarge">{t('account.settings')}</Text>
               <List.Section>
-                <Text variant="labelMedium">{t('settings.world')}</Text>
+                <List.Subheader>{t('settings.world')}</List.Subheader>
                 <RadioButton.Group
                   onValueChange={(value) => void setThemeWorld(value as ThemeWorld)}
                   value={preferences.themeWorld}
@@ -168,7 +169,7 @@ export function AccountScreen() {
                   ))}
                 </RadioButton.Group>
                 <Divider />
-                <Text variant="labelMedium">{t('settings.theme')}</Text>
+                <List.Subheader>{t('settings.theme')}</List.Subheader>
                 <RadioButton.Group
                   onValueChange={(value) => void setThemeMode(value as ThemeMode)}
                   value={preferences.themeMode}
@@ -189,9 +190,7 @@ export function AccountScreen() {
                   accessibilityRole="button"
                   left={() => <Text variant="labelLarge">{preferences.language.toUpperCase()}</Text>}
                   onPress={() => void setLanguage(preferences.language === 'en' ? 'es' : 'en')}
-                  right={() => (
-                    <PlatformTabIcon color={theme.colors.onSurfaceVariant} name="chevronForward" size={18} />
-                  )}
+                  right={() => <List.Icon icon="chevron-right" />}
                   style={styles.listItem}
                   title={t('nav.language')}
                 />
@@ -204,9 +203,10 @@ export function AccountScreen() {
                       <Switch
                         accessibilityLabel={carMode ? t('nav.car') : t('nav.pedestrian')}
                         onValueChange={toggleNavigationMode}
+                        testID="navigation-mode-switch"
                         value={carMode}
                       />
-                      <PlatformTabIcon color={theme.colors.onSurfaceVariant} name="chevronForward" size={18} />
+                      <List.Icon icon="chevron-right" />
                     </View>
                   )}
                   style={styles.listItem}
@@ -215,12 +215,15 @@ export function AccountScreen() {
               </List.Section>
             </Surface>
 
-            <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+            <Surface elevation={1} style={panelStyle}>
               <Text variant="titleLarge">{t('settings.avatar')}</Text>
-              <AvatarPicker selectedAvatarId={avatarId} onSelect={(nextAvatarId) => void selectAvatar(nextAvatarId)} />
+              <AvatarPicker
+                selectedAvatarId={avatarId}
+                onSelect={(nextAvatarId) => void selectAvatar(nextAvatarId)}
+              />
             </Surface>
 
-            <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+            <Surface elevation={1} style={panelStyle}>
               <Text variant="titleLarge">{t('account.offers')}</Text>
               {offers.length === 0 ? <Text variant="bodyMedium">{t('account.noOffers')}</Text> : null}
             </Surface>
@@ -274,7 +277,9 @@ export function AccountScreen() {
         visible={Boolean(status)}
         wrapperStyle={styles.statusWrapper}
       >
-        <Text style={{ color: statusColor, fontWeight: '700' }}>{status}</Text>
+        <Text style={{ color: statusColor }} variant="labelLarge">
+          {status}
+        </Text>
       </Snackbar>
     </View>
   );

@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { Button, HelperText, Surface, Text, TextInput, TouchableRipple, useTheme } from 'react-native-paper';
+import {
+  Button,
+  HelperText,
+  Surface,
+  Text,
+  TextInput,
+  TouchableRipple,
+  useTheme,
+} from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
@@ -77,6 +85,7 @@ export function RegisterScreen() {
   const nameError = status === t('auth.nameRequired');
   const emailError = status === t('auth.emailRequired');
   const passwordError = Boolean(status) && !nameError && !emailError;
+  const passwordLabel = t(showPassword ? 'auth.hidePassword' : 'auth.showPassword');
 
   return (
     <KeyboardAvoidingView behavior={keyboardAvoidanceBehavior(Platform.OS)} style={styles.root}>
@@ -129,14 +138,14 @@ export function RegisterScreen() {
           </HelperText>
         ) : null}
         <TouchableRipple
-          accessibilityLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+          accessibilityLabel={passwordLabel}
           accessibilityRole="button"
           accessibilityState={{ expanded: showPassword }}
           onPress={() => setShowPassword((shown) => !shown)}
           style={styles.inlineAffordance}
         >
           <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-            {t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+            {passwordLabel}
           </Text>
         </TouchableRipple>
         <Button

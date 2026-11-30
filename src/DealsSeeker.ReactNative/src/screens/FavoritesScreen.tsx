@@ -15,6 +15,9 @@ import { OFFER_ACTION_LABEL_KEYS } from '../components/OfferActionVocabulary';
 import { shorten } from '../utils/format';
 import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 
+type Tone = 'neutral' | 'error' | 'success';
+type StatusAction = { label: string; onPress: () => void };
+
 export function FavoritesScreen() {
   const { api, overlayRoute, palette, preferences, t } = useApp();
   const theme = useTheme();
@@ -33,7 +36,7 @@ export function FavoritesScreen() {
     clearStatus,
   } = useStatusNotice();
 
-  function reportStatus(message: string | null, tone: 'neutral' | 'error' | 'success' = 'neutral', action: { label: string; onPress: () => void } | null = null) {
+  function reportStatus(message: string | null, tone: Tone = 'neutral', action: StatusAction | null = null) {
     reportNotice(message, tone, action);
     announceStatus(message);
   }
@@ -84,18 +87,6 @@ export function FavoritesScreen() {
     }
   }
 
-  useEffect(() => {
-    if (overlayRoute?.name !== 'favorites') {
-      return;
-    }
-
-    void load();
-  }, [overlayRoute, preferences.language]);
-
-  if (overlayRoute?.name !== 'favorites') {
-    return null;
-  }
-
   async function removeFavorite(offer: OfferItemDto) {
     reportPending(t('common.saving'));
     const previousIndex = offers.findIndex((item) => item.offerId === offer.offerId);
@@ -129,35 +120,58 @@ export function FavoritesScreen() {
     selectionFeedback();
   }
 
+  useEffect(() => {
+    if (overlayRoute?.name !== 'favorites') {
+      return;
+    }
+
+    void load();
+  }, [overlayRoute, preferences.language]);
+
   useEffect(() => () => clearStatus(), [clearStatus]);
+
+  if (overlayRoute?.name !== 'favorites') {
+    return null;
+  }
 
   if (locationUnavailable) {
     return (
       <View style={[styles.unavailableScreen, { backgroundColor: palette.background }]} testID="favorites-location-unavailable">
         <Card style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text variant="headlineSmall" style={{ color: palette.ink }}>
-            {t('favorites.title')}
-          </Text>
-          <View accessible accessibilityRole="alert" style={styles.unavailableCopy}>
-            <Text variant="titleMedium" style={{ color: palette.ink }}>
-              {t('offers.locationUnavailable')}
-            </Text>
-            <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
-              {retryFailed ? t('offers.locationRetryFailed') : t('offers.locationUnavailableHint')}
-            </Text>
-          </View>
-          <Button
-            accessibilityLabel={t('offers.retryLocation')}
-            accessibilityRole="button"
-            buttonColor={palette.panelAlt}
-            mode="contained"
-            onPress={() => void load(true)}
-            style={styles.retryButton}
-            testID="favorites-location-retry"
-            textColor={palette.ink}
-          >
-            {t('offers.retryLocation')}
-          </Button>
+          <Card.Title
+            title={t('favorites.title')}
+            titleNumberOfLines={0}
+            titleStyle={{ color: palette.ink }}
+            titleVariant="headlineSmall"
+          />
+          <Card.Content>
+            <View accessible accessibilityRole="alert" style={styles.unavailableCopy}>
+              <Card.Title
+                title={t('offers.locationUnavailable')}
+                titleNumberOfLines={0}
+                titleStyle={{ color: palette.ink }}
+                titleVariant="titleMedium"
+                subtitle={retryFailed ? t('offers.locationRetryFailed') : t('offers.locationUnavailableHint')}
+                subtitleNumberOfLines={0}
+                subtitleStyle={{ color: palette.inkMuted }}
+                subtitleVariant="bodyMedium"
+              />
+            </View>
+          </Card.Content>
+          <Card.Actions>
+            <Button
+              accessibilityLabel={t('offers.retryLocation')}
+              accessibilityRole="button"
+              buttonColor={palette.panelAlt}
+              mode="contained"
+              onPress={() => void load(true)}
+              style={styles.retryButton}
+              testID="favorites-location-retry"
+              textColor={palette.ink}
+            >
+              {t('offers.retryLocation')}
+            </Button>
+          </Card.Actions>
         </Card>
       </View>
     );
@@ -170,16 +184,16 @@ export function FavoritesScreen() {
       keyExtractor={(item) => item.offerId}
       ListHeaderComponent={
         <Card style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <View style={styles.header}>
-            <Text variant="headlineSmall" style={{ color: palette.ink }}>
-              {t('favorites.title')}
-            </Text>
-          </View>
-          {offers.length === 0 ? (
-            <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
-              {t('favorites.empty')}
-            </Text>
-          ) : null}
+          <Card.Title
+            title={t('favorites.title')}
+            titleNumberOfLines={0}
+            titleStyle={{ color: palette.ink }}
+            titleVariant="headlineSmall"
+            subtitle={offers.length === 0 ? t('favorites.empty') : undefined}
+            subtitleNumberOfLines={0}
+            subtitleStyle={{ color: palette.inkMuted }}
+            subtitleVariant="bodyMedium"
+          />
         </Card>
       }
       ListFooterComponent={
@@ -209,13 +223,17 @@ export function FavoritesScreen() {
       }
       renderItem={({ item: offer }) => (
         <Card style={[styles.card, { backgroundColor: palette.panel, borderColor: palette.border }]}>
-          <Text variant="titleMedium" style={{ color: palette.ink }}>
-            {offer.businessName}
-          </Text>
-          <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
-            {shorten(offer.description, 110)}
-          </Text>
-          <View style={styles.actionRow}>
+          <Card.Title
+            title={offer.businessName}
+            titleNumberOfLines={0}
+            titleStyle={{ color: palette.ink }}
+            titleVariant="titleMedium"
+            subtitle={shorten(offer.description, 110)}
+            subtitleNumberOfLines={0}
+            subtitleStyle={{ color: palette.inkMuted }}
+            subtitleVariant="bodyMedium"
+          />
+          <Card.Actions>
             <Button
               accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.directions)}
               accessibilityRole="button"
@@ -252,7 +270,7 @@ export function FavoritesScreen() {
                 </Text>
               </View>
             </TouchableRipple>
-          </View>
+          </Card.Actions>
         </Card>
       )}
       style={{ backgroundColor: palette.background }}
@@ -272,20 +290,11 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 18,
   },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
   card: {
     borderRadius: 18,
     borderWidth: 1,
     gap: 8,
     padding: 14,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
   },
   buttonContent: {
     alignItems: 'center',

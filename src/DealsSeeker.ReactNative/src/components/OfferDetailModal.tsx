@@ -1,30 +1,34 @@
-import { platformTouchFloor } from '../utils/layout';
-import { immersiveInk } from '../utils/theme';
-import React, { type RefObject, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Animated,
+  FlatList,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { Image } from 'expo-image';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import type {
   GestureResponderEvent,
-  Image,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
-  FlatList,
-  StyleSheet,
-  useWindowDimensions,
-  View,
 } from 'react-native';
-import { Button, IconButton, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Badge, Button, Chip, IconButton, Surface, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { OfferItemDto } from '../api/types';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { useApp } from '../hooks/useApp';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import { isSvgImageUri, resolveOfferImageUri } from '../utils/images';
-import { resolveMotionPreferences } from '../utils/motion';
-import { restoreFocus } from '../utils/focusReturn';
-import { NativeBottomSheet } from './NativeBottomSheet';
-import { PlatformTabIcon } from './PlatformTabIcon';
-import { OfferActionGlyph, OFFER_ACTION_GLYPHS, OFFER_ACTION_LABEL_KEYS } from './OfferActionVocabulary';
 import { formatDistanceMeters } from '../utils/format';
+import { restoreFocus } from '../utils/focusReturn';
+import { isSvgImageUri, resolveOfferImageUri } from '../utils/images';
+import { motion as motionTokens, radius, spacing } from '../theme';
+import { platformTouchFloor } from '../utils/layout';
+import { resolveMotionPreferences } from '../utils/motion';
+import { immersiveInk } from '../utils/theme';
+import { NativeBottomSheet } from './NativeBottomSheet';
+import { OfferActionGlyph, OFFER_ACTION_GLYPHS, OFFER_ACTION_LABEL_KEYS } from './OfferActionVocabulary';
+import { PlatformTabIcon } from './PlatformTabIcon';
 
 interface OfferDetailModalProps {
   visible: boolean;
@@ -34,6 +38,29 @@ interface OfferDetailModalProps {
   onFavorite: (offer: OfferItemDto) => void;
   onDirections: (offer: OfferItemDto) => void;
   onComments: (offer: OfferItemDto) => void;
+}
+
+type GestureMode = 'none' | 'pan' | 'pinch';
+
+interface GestureState {
+  mode: GestureMode;
+  startDistance: number;
+  startScale: number;
+  startX: number;
+  startY: number;
+  startTranslateX: number;
+  startTranslateY: number;
+}
+
+interface DetailActionProps {
+  accessibilityLabel: string;
+  accessibilityState?: { selected?: boolean };
+  backgroundColor: string;
+  glyph: React.ReactNode;
+  label: string;
+  labelColor: string;
+  onPress: () => void;
+  testID: string;
 }
 
 function clampScale(value: number) {
@@ -49,6 +76,14 @@ function getTouchDistance(touches: readonly { pageX: number; pageY: number }[]) 
   return Math.hypot(secondTouch.pageX - firstTouch.pageX, secondTouch.pageY - firstTouch.pageY);
 }
 
+function firstTouchPosition(event: GestureResponderEvent) {
+  const touch = event.nativeEvent.touches[0];
+  return {
+    x: touch?.pageX ?? event.nativeEvent.pageX,
+    y: touch?.pageY ?? event.nativeEvent.pageY,
+  };
+}
+
 function ZoomableImage({
   imageUrl,
   placeholderSymbol,
@@ -60,14 +95,21 @@ function ZoomableImage({
   const motion = resolveMotionPreferences(useReduceMotion());
   const imageUri = useOfferImageUri(imageUrl);
   const canRenderImage = Boolean(imageUri) && !isSvgImageUri(imageUri);
-  const scale = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(0)).current;
+  const scale = useSharedValue(1);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const animatedImageStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+      { scale: scale.value },
+    ],
+  }));
   const scaleRef = useRef(1);
   const translateRef = useRef({ x: 0, y: 0 });
   const boundsRef = useRef({ width: 1, height: 1 });
-  const gestureRef = useRef({
-    mode: 'none' as 'none' | 'pan' | 'pinch',
+  const gestureRef = useRef<GestureState>({
+    mode: 'none',
     startDistance: 0,
     startScale: 1,
     startX: 0,
@@ -80,10 +122,10 @@ function ZoomableImage({
     setImageFailed(false);
     scaleRef.current = 1;
     translateRef.current = { x: 0, y: 0 };
-    scale.setValue(1);
-    translateX.setValue(0);
-    translateY.setValue(0);
-  }, [imageUri, scale, translateX, translateY]);
+    scale.value = 1;
+    translateX.value = 0;
+    translateY.value = 0;
+  }, [imageUri]);
 
   function clampOffset(axis: 'x' | 'y', value: number, nextScale = scaleRef.current) {
     const size = axis === 'x' ? boundsRef.current.width : boundsRef.current.height;
@@ -94,15 +136,13 @@ function ZoomableImage({
   function applyTransform(nextScale: number, nextTranslateX: number, nextTranslateY: number) {
     scaleRef.current = nextScale;
     translateRef.current = { x: nextTranslateX, y: nextTranslateY };
-    scale.setValue(nextScale);
-    translateX.setValue(nextTranslateX);
-    translateY.setValue(nextTranslateY);
+    scale.value = nextScale;
+    translateX.value = nextTranslateX;
+    translateY.value = nextTranslateY;
   }
 
-  function zoomAnimation(value: Animated.Value, toValue: number) {
-    return motion.springEnabled
-      ? Animated.spring(value, { damping: 18, stiffness: 170, toValue, useNativeDriver: true })
-      : Animated.timing(value, { duration: 0, toValue, useNativeDriver: true });
+  function zoomTarget(toValue: number) {
+    return motion.springEnabled ? withSpring(toValue, motionTokens.springStandard) : toValue;
   }
 
   function settleTransform() {
@@ -113,11 +153,9 @@ function ZoomableImage({
     scaleRef.current = nextScale <= 1.01 ? 1 : nextScale;
     translateRef.current = { x: nextTranslateX, y: nextTranslateY };
 
-    Animated.parallel([
-      zoomAnimation(scale, scaleRef.current),
-      zoomAnimation(translateX, translateRef.current.x),
-      zoomAnimation(translateY, translateRef.current.y),
-    ]).start();
+    scale.value = zoomTarget(scaleRef.current);
+    translateX.value = zoomTarget(translateRef.current.x);
+    translateY.value = zoomTarget(translateRef.current.y);
   }
 
   function beginGesture(event: GestureResponderEvent) {
@@ -136,13 +174,13 @@ function ZoomableImage({
       return;
     }
 
-    const touch = touches[0];
+    const position = firstTouchPosition(event);
     gestureRef.current = {
       mode: 'pan',
       startDistance: 0,
       startScale: scaleRef.current,
-      startX: touch?.pageX ?? event.nativeEvent.pageX,
-      startY: touch?.pageY ?? event.nativeEvent.pageY,
+      startX: position.x,
+      startY: position.y,
       startTranslateX: translateRef.current.x,
       startTranslateY: translateRef.current.y,
     };
@@ -175,9 +213,9 @@ function ZoomableImage({
       beginGesture(event);
     }
 
-    const touch = touches[0];
-    const nextX = (touch?.pageX ?? event.nativeEvent.pageX) - gestureRef.current.startX;
-    const nextY = (touch?.pageY ?? event.nativeEvent.pageY) - gestureRef.current.startY;
+    const position = firstTouchPosition(event);
+    const nextX = position.x - gestureRef.current.startX;
+    const nextY = position.y - gestureRef.current.startY;
     applyTransform(
       scaleRef.current,
       clampOffset('x', gestureRef.current.startTranslateX + nextX),
@@ -208,12 +246,7 @@ function ZoomableImage({
         <Animated.Image
           resizeMode="contain"
           source={{ uri: imageUri ?? undefined }}
-          style={[
-            styles.zoomImage,
-            {
-              transform: [{ translateX }, { translateY }, { scale }],
-            },
-          ]}
+          style={[styles.zoomImage, animatedImageStyle]}
           onError={() => setImageFailed(true)}
         />
       </View>
@@ -247,7 +280,7 @@ function OfferGalleryImage({
   if (canRenderImage && !imageFailed) {
     return (
       <Image
-        resizeMode="cover"
+        contentFit="cover"
         source={{ uri: imageUri ?? undefined }}
         style={styles.galleryImage}
         onError={() => setImageFailed(true)}
@@ -264,7 +297,6 @@ function OfferGalleryImage({
   );
 }
 
-/** Paper Button fixes its own accessibilityState, so the ripple carries the announced state. */
 function M3DetailAction({
   accessibilityLabel,
   accessibilityState,
@@ -274,16 +306,7 @@ function M3DetailAction({
   labelColor,
   onPress,
   testID,
-}: {
-  accessibilityLabel: string;
-  accessibilityState?: { selected?: boolean };
-  backgroundColor: string;
-  glyph: React.ReactNode;
-  label: string;
-  labelColor: string;
-  onPress: () => void;
-  testID: string;
-}) {
+}: DetailActionProps) {
   const theme = useTheme();
   return (
     <TouchableRipple
@@ -307,20 +330,74 @@ function M3DetailAction({
   );
 }
 
-export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onComments, visible, returnFocusRef }: OfferDetailModalProps) {
+interface GalleryNavButtonProps {
+  label: string;
+  disabled?: boolean;
+  name: 'chevronBackward' | 'chevronForward';
+  onPress: () => void;
+  fullscreen?: boolean;
+}
+
+function GalleryNavButton({ label, disabled, name, onPress, fullscreen = false }: GalleryNavButtonProps) {
+  const { palette } = useApp();
+  return (
+    <IconButton
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={disabled === undefined ? undefined : { disabled }}
+      contentStyle={styles.galleryTouchable}
+      disabled={disabled}
+      icon={() => <PlatformTabIcon color={palette.ink} name={name} size={24} />}
+      onPress={onPress}
+      size={24}
+      style={[
+        fullscreen ? styles.fullscreenNavButton : styles.galleryButton,
+        disabled && styles.galleryButtonDisabled,
+      ]}
+    />
+  );
+}
+
+function ImageCounter({ total, selected, fullscreen = false }: { total: number; selected: number; fullscreen?: boolean }) {
+  const { palette } = useApp();
+  return (
+    <View style={[styles.galleryCounter, fullscreen && styles.fullscreenCounter, { backgroundColor: palette.overlay }]}>
+      <Text style={styles.galleryCounterLabel} variant="labelSmall">
+        {total === 0 ? '0 / 0' : `${selected + 1} / ${total}`}
+      </Text>
+    </View>
+  );
+}
+
+function StatusBadges({ promoted, reported }: { promoted: boolean; reported: boolean }) {
+  const { palette, t } = useApp();
+  return (
+    <View testID="offer-detail-badges" style={styles.badges}>
+      {promoted ? (
+        <Badge style={[styles.badge, { backgroundColor: palette.highlight, color: palette.onHighlight }]}>
+          {t('offers.promoted')}
+        </Badge>
+      ) : null}
+      {reported ? (
+        <Badge style={[styles.badge, { backgroundColor: palette.danger, color: palette.onDanger }]}>
+          {t('offers.reported')}
+        </Badge>
+      ) : null}
+    </View>
+  );
+}
+
+export function OfferDetailModal({
+  offer,
+  onClose,
+  onDirections,
+  onFavorite,
+  onComments,
+  visible,
+  returnFocusRef,
+}: OfferDetailModalProps) {
   const { palette, preferences, t } = useApp();
   const theme = useTheme();
-
-  function close() {
-    onClose();
-    restoreFocus(returnFocusRef);
-  }
-
-  function closeFullscreen() {
-    setFullscreenVisible(false);
-    restoreFocus(fullscreenReturnRef);
-  }
-
   const motion = resolveMotionPreferences(useReduceMotion());
   const { width: viewportWidth } = useWindowDimensions();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -339,6 +416,18 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
       )
     : [];
   const carouselWidth = Math.max(220, viewportWidth - 132);
+  const hasMultipleImages = detailImages.length > 1;
+  const currentImage = detailImages[Math.min(selectedImageIndex, Math.max(detailImages.length - 1, 0))] ?? offer?.imageUrl;
+
+  function close() {
+    onClose();
+    restoreFocus(returnFocusRef);
+  }
+
+  function closeFullscreen() {
+    setFullscreenVisible(false);
+    restoreFocus(fullscreenReturnRef);
+  }
 
   function scrollToImage(index: number, animated: boolean) {
     detailScrollRef.current?.scrollToOffset({ offset: index * carouselWidth, animated: animated && motion.animatedScroll });
@@ -353,7 +442,6 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
     if (!hasMultipleImages) {
       return;
     }
-
     updateSelectedImage((selectedImageIndex - 1 + detailImages.length) % detailImages.length, true);
   }
 
@@ -361,7 +449,6 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
     if (!hasMultipleImages) {
       return;
     }
-
     updateSelectedImage((selectedImageIndex + 1) % detailImages.length, true);
   }
 
@@ -369,7 +456,6 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
     if (carouselWidth <= 0) {
       return;
     }
-
     const nextIndex = Math.round(event.nativeEvent.contentOffset.x / carouselWidth);
     setSelectedImageIndex(Math.max(0, Math.min(nextIndex, Math.max(detailImages.length - 1, 0))));
   }
@@ -378,11 +464,9 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
     if (!visible) {
       return;
     }
-
     const handle = setTimeout(() => {
       scrollToImage(selectedImageIndex, false);
     }, 0);
-
     return () => clearTimeout(handle);
   }, [carouselWidth, selectedImageIndex, visible]);
 
@@ -390,30 +474,27 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
     return null;
   }
 
-  const hasMultipleImages = detailImages.length > 1;
-  const currentImage = detailImages[Math.min(selectedImageIndex, Math.max(detailImages.length - 1, 0))] ?? offer.imageUrl;
-
   return (
     <>
       <NativeBottomSheet visible={visible} onClose={close}>
-          <View accessibilityViewIsModal testID="offer-detail-sheet" style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Surface
+          accessibilityViewIsModal
+          elevation={0}
+          testID="offer-detail-sheet"
+          style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border }]}
+        >
           <View style={styles.header}>
-            <Text numberOfLines={2} variant="headlineSmall" style={{ color: palette.ink, flex: 1, marginRight: 12 }}>
+            <Text numberOfLines={2} variant="headlineSmall" style={{ color: palette.ink, flex: 1, marginRight: spacing.md }}>
               {offer.businessName}
             </Text>
           </View>
 
           <View style={[styles.gallery, { backgroundColor: palette.accentMuted }]}>
-            <IconButton
-              accessibilityLabel={t('offers.previousImage')}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !hasMultipleImages }}
-              contentStyle={styles.galleryTouchable}
+            <GalleryNavButton
               disabled={!hasMultipleImages}
-              icon={() => <PlatformTabIcon color={palette.ink} name="chevronBackward" size={24} />}
+              label={t('offers.previousImage')}
+              name="chevronBackward"
               onPress={showPreviousImage}
-              size={24}
-              style={[styles.galleryButton, !hasMultipleImages && styles.galleryButtonDisabled]}
             />
 
             <View style={styles.galleryPanel}>
@@ -437,42 +518,18 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
                 showsHorizontalScrollIndicator={false}
                 onMomentumScrollEnd={handleCarouselEnd}
               />
-              <View style={[styles.galleryCounter, { backgroundColor: palette.overlay }]}>
-                <Text style={styles.galleryCounterLabel} variant="labelSmall">
-                  {detailImages.length === 0 ? '0 / 0' : `${selectedImageIndex + 1} / ${detailImages.length}`}
-                </Text>
-              </View>
+              <ImageCounter selected={selectedImageIndex} total={detailImages.length} />
             </View>
 
-            <IconButton
-              accessibilityLabel={t('offers.nextImage')}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !hasMultipleImages }}
-              contentStyle={styles.galleryTouchable}
+            <GalleryNavButton
               disabled={!hasMultipleImages}
-              icon={() => <PlatformTabIcon color={palette.ink} name="chevronForward" size={24} />}
+              label={t('offers.nextImage')}
+              name="chevronForward"
               onPress={showNextImage}
-              size={24}
-              style={[styles.galleryButton, !hasMultipleImages && styles.galleryButtonDisabled]}
             />
           </View>
 
-          <View testID="offer-detail-badges" style={styles.badges}>
-            {offer.isPromoted ? (
-              <View style={[styles.badge, { backgroundColor: palette.highlight }]}>
-                <Text variant="labelSmall" style={{ color: palette.onHighlight }}>
-                  {t('offers.promoted')}
-                </Text>
-              </View>
-            ) : null}
-            {offer.isReported ? (
-              <View style={[styles.badge, { backgroundColor: palette.danger }]}>
-                <Text variant="labelSmall" style={{ color: palette.onDanger }}>
-                  {t('offers.reported')}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+          <StatusBadges promoted={offer.isPromoted} reported={offer.isReported} />
           <Text variant="bodyMedium" style={{ color: palette.ink }}>
             {offer.description}
           </Text>
@@ -487,11 +544,13 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
 
           <View style={styles.tags}>
             {offer.tags.map((tag) => (
-              <View key={tag} style={[styles.tag, { backgroundColor: palette.panel, borderColor: palette.border }]}>
-                <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
-                  {tag}
-                </Text>
-              </View>
+              <Chip
+                key={tag}
+                style={[styles.tag, { backgroundColor: palette.panel, borderColor: palette.border }]}
+                textStyle={{ color: palette.inkMuted }}
+              >
+                {tag}
+              </Chip>
             ))}
           </View>
 
@@ -525,17 +584,18 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
               testID="offer-detail-action-comments"
             />
           </View>
-        </View>
+        </Surface>
       </NativeBottomSheet>
 
       <NativeBottomSheet visible={fullscreenVisible} onClose={closeFullscreen}>
-        <View
+        <Surface
           accessibilityViewIsModal
+          elevation={0}
           testID="offer-fullscreen-sheet"
           style={[styles.fullscreenSheet, { backgroundColor: palette.card, borderColor: palette.border }]}
         >
           <View style={styles.header}>
-            <Text numberOfLines={1} variant="headlineSmall" style={{ color: palette.ink, flex: 1, marginRight: 12 }}>
+            <Text numberOfLines={1} variant="headlineSmall" style={{ color: palette.ink, flex: 1, marginRight: spacing.md }}>
               {offer.businessName}
             </Text>
             <Button
@@ -554,39 +614,19 @@ export function OfferDetailModal({ offer, onClose, onDirections, onFavorite, onC
 
           <View style={styles.fullscreenFrame}>
             {hasMultipleImages ? (
-              <IconButton
-                accessibilityLabel={t('offers.previousImage')}
-                accessibilityRole="button"
-                contentStyle={styles.galleryTouchable}
-                icon={() => <PlatformTabIcon color={palette.ink} name="chevronBackward" size={24} />}
-                onPress={showPreviousImage}
-                size={24}
-                style={styles.fullscreenNavButton}
-              />
+              <GalleryNavButton label={t('offers.previousImage')} name="chevronBackward" onPress={showPreviousImage} fullscreen />
             ) : null}
 
             <View style={styles.fullscreenImageWrap}>
               <ZoomableImage imageUrl={currentImage} placeholderSymbol={hasMultipleImages ? '▣' : '▤'} />
-              <View style={[styles.galleryCounter, styles.fullscreenCounter, { backgroundColor: palette.overlay }]}>
-                <Text style={styles.galleryCounterLabel} variant="labelSmall">
-                  {detailImages.length === 0 ? '0 / 0' : `${selectedImageIndex + 1} / ${detailImages.length}`}
-                </Text>
-              </View>
+              <ImageCounter fullscreen selected={selectedImageIndex} total={detailImages.length} />
             </View>
 
             {hasMultipleImages ? (
-              <IconButton
-                accessibilityLabel={t('offers.nextImage')}
-                accessibilityRole="button"
-                contentStyle={styles.galleryTouchable}
-                icon={() => <PlatformTabIcon color={palette.ink} name="chevronForward" size={24} />}
-                onPress={showNextImage}
-                size={24}
-                style={styles.fullscreenNavButton}
-              />
+              <GalleryNavButton label={t('offers.nextImage')} name="chevronForward" onPress={showNextImage} fullscreen />
             ) : null}
           </View>
-        </View>
+        </Surface>
       </NativeBottomSheet>
     </>
   );
@@ -598,15 +638,15 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 32,
     borderWidth: 1,
     flex: 1,
-    gap: 14,
-    padding: 20,
+    gap: spacing.md,
+    padding: spacing.xl,
   },
   fullscreenSheet: {
-    borderRadius: 28,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    gap: 14,
+    gap: spacing.md,
     maxHeight: '94%',
-    padding: 20,
+    padding: spacing.xl,
     width: '100%',
   },
   header: {
@@ -622,16 +662,16 @@ const styles = StyleSheet.create({
   },
   gallery: {
     alignItems: 'center',
-    borderRadius: 24,
+    borderRadius: radius.lg,
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
     minHeight: 220,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   galleryButton: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
     height: platformTouchFloor,
     justifyContent: 'center',
     width: platformTouchFloor,
@@ -655,12 +695,12 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   galleryCounter: {
-    borderRadius: 999,
-    bottom: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: radius.full,
+    bottom: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
     position: 'absolute',
-    right: 12,
+    right: spacing.md,
   },
   galleryCounterLabel: {
     color: immersiveInk,
@@ -675,7 +715,7 @@ const styles = StyleSheet.create({
   fullscreenFrame: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
     minHeight: 320,
   },
   fullscreenImageWrap: {
@@ -691,14 +731,14 @@ const styles = StyleSheet.create({
   },
   fullscreenNavButton: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
     height: platformTouchFloor,
     justifyContent: 'center',
     width: platformTouchFloor,
   },
   fullscreenCounter: {
-    bottom: 16,
-    right: 16,
+    bottom: spacing.lg,
+    right: spacing.lg,
   },
   zoomSurface: {
     alignItems: 'center',
@@ -713,39 +753,38 @@ const styles = StyleSheet.create({
   tags: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   tag: {
-    borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   badges: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   badge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
   },
   actionContent: {
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.xs,
   },
   actionButton: {
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: radius.lg,
     flex: 1,
     minHeight: platformTouchFloor,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
   m3Action: {
     margin: 0,

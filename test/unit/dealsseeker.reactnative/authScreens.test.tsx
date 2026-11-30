@@ -269,6 +269,25 @@ describe('Material 3 controls on auth screens (APP.PLATFORM.CHROME.001-R14/R18/R
       expect(source).not.toMatch(/landmarkFontFamily/u);
     }
   );
+
+  it('keeps the shared auth form styles free of hand-picked typography', () => {
+    const stylesPath = path.resolve(
+      __dirname,
+      '../../../src/DealsSeeker.ReactNative/src/utils/authFormStyles.ts'
+    );
+    const source = fs.readFileSync(stylesPath, 'utf8');
+    expect(source).not.toMatch(/font(Size|Weight):/u);
+  });
+
+  it('maps auth headings and actions to Material 3 type roles', async () => {
+    await render(<LoginScreen />);
+
+    const titleStyle = StyleSheet.flatten(screen.getByText('auth.loginTitle').props.style);
+    expect(titleStyle.fontSize).toBe(MD3LightTheme.fonts.titleLarge.fontSize);
+
+    const showPasswordStyle = StyleSheet.flatten(screen.getByText('auth.showPassword').props.style);
+    expect(showPasswordStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
+  });
 });
 
 describe('authentication forms keyboard avoidance', () => {

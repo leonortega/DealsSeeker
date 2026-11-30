@@ -19,8 +19,8 @@ export function SuggestionsScreen() {
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
-  const { status, statusTone, reportStatus: reportNotice } = useStatusNotice();
   const [submitted, setSubmitted] = useState(false);
+  const { status, statusTone, reportStatus: reportNotice } = useStatusNotice();
   const returnToOffers = useDelayedOffersRedirect(activeTab, 'suggestions', openTab);
 
   function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
@@ -68,39 +68,47 @@ export function SuggestionsScreen() {
         style={{ backgroundColor: theme.colors.background }}
       >
         <Card elevation={1} style={styles.card} testID="suggestions-card">
-          <Text variant="titleLarge">{t('suggestions.title')}</Text>
-          <TextInput
-            accessibilityLabel={t('suggestions.message')}
-            label={t('suggestions.message')}
-            maxLength={messageMaxLength}
-            multiline
-            onChangeText={(value) => setMessage(value.slice(0, messageMaxLength))}
-            placeholder={t('suggestions.message')}
-            style={styles.textarea}
-            testID="suggestions-message"
-            value={message}
+          <Card.Title
+            title={t('suggestions.title')}
+            titleNumberOfLines={0}
+            titleVariant="titleLarge"
           />
-          <HelperText style={styles.counter} testID="suggestions-message-counter" type="info">
-            {`${message.length}/${messageMaxLength}`}
-          </HelperText>
-          <TextInput
-            accessibilityLabel={t('suggestions.contact')}
-            label={t('suggestions.contact')}
-            maxLength={contactMaxLength}
-            onChangeText={(value) => setContact(value.slice(0, contactMaxLength))}
-            placeholder={t('suggestions.contact')}
-            testID="suggestions-contact"
-            value={contact}
-          />
-          <Button
-            accessibilityLabel={t('suggestions.submit')}
-            mode="contained"
-            onPress={() => void submit()}
-            style={styles.button}
-            testID="suggestions-submit"
-          >
-            {t('suggestions.submit')}
-          </Button>
+          <Card.Content>
+            <TextInput
+              accessibilityLabel={t('suggestions.message')}
+              label={t('suggestions.message')}
+              maxLength={messageMaxLength}
+              multiline
+              onChangeText={(value) => setMessage(value.slice(0, messageMaxLength))}
+              placeholder={t('suggestions.message')}
+              style={styles.textarea}
+              testID="suggestions-message"
+              value={message}
+            />
+            <HelperText style={styles.counter} testID="suggestions-message-counter" type="info">
+              {`${message.length}/${messageMaxLength}`}
+            </HelperText>
+            <TextInput
+              accessibilityLabel={t('suggestions.contact')}
+              label={t('suggestions.contact')}
+              maxLength={contactMaxLength}
+              onChangeText={(value) => setContact(value.slice(0, contactMaxLength))}
+              placeholder={t('suggestions.contact')}
+              testID="suggestions-contact"
+              value={contact}
+            />
+          </Card.Content>
+          <Card.Actions>
+            <Button
+              accessibilityLabel={t('suggestions.submit')}
+              mode="contained"
+              onPress={() => void submit()}
+              style={styles.button}
+              testID="suggestions-submit"
+            >
+              {t('suggestions.submit')}
+            </Button>
+          </Card.Actions>
           {submitted ? (
             <View testID="suggestions-success" style={styles.success}>
               <Text accessibilityLiveRegion="polite" variant="labelLarge" style={{ color: theme.colors.primary }}>
@@ -144,7 +152,6 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: 8,
-    padding: 18,
   },
   textarea: {
     minHeight: 140,

@@ -1,0 +1,64 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Offers view — one walkthrough path. Steps follow the user's journey:
+# discover -> act on an offer -> search -> recover -> help.
+# The runner supplies a single sign-in and stops at this marker.
+- assertVisible: "Feed"
+- tapOn: { text: "Use my location", optional: true }
+- tapOn: { text: "Clear filters", optional: true }
+- tapOn: { text: "Got it", optional: true }
+- takeScreenshot: "offers-01-feed.png"
+
+# Discovery: the full-bleed image and labelled rail actions
+- assertVisible: { id: "offer-image" }
+- assertVisible: { id: "rail-action-directions" }
+- assertVisible: { id: "rail-action-favorite" }
+- assertVisible: { id: "rail-action-comments" }
+- takeScreenshot: "offers-02-offer.png"
+
+# Comments sheet opens and system Back returns to the feed
+- tapOn: { id: "rail-action-comments" }
+- extendedWaitUntil:
+    visible: "Comments"
+    timeout: 15000
+- takeScreenshot: "offers-03-comments.png"
+- back
+- assertVisible: "Feed"
+
+# Availability vote and favorite are reversible from the rail
+- tapOn: { id: "offer-available-button", optional: true }
+- tapOn: { id: "rail-action-favorite" }
+- assertVisible: "Favorites"
+- tapOn: { text: "View all", optional: true }
+- assertVisible: "Feed"
+- takeScreenshot: "offers-04-favorite.png"
+
+# Search, empty state and recovery
+- tapOn: "Map"
+- assertVisible: "Search by tag or keyword"
+- tapOn: "Search by tag or keyword"
+- inputText: "coffee"
+- pressKey: Enter
+- assertVisible: "Nearby offers"
+- takeScreenshot: "offers-05-search.png"
+- tapOn: "Search by tag or keyword"
+- eraseText
+- inputText: "zzzznotreal"
+- pressKey: Enter
+- swipe: { direction: UP }
+- extendedWaitUntil:
+    visible: "No offers matched the current filters."
+    timeout: 25000
+- takeScreenshot: "offers-06-no-results.png"
+- tapOn: "Clear filters"
+- swipe: { direction: DOWN }
+- tapOn: "Feed"
+- assertVisible: "Feed"
+
+# Help is reachable from the Offers top bar and dismisses with Back
+- tapOn: "Help"
+- assertVisible: "How DealsSeeker works"
+- takeScreenshot: "offers-07-help.png"
+- back
+- assertNotVisible: "How DealsSeeker works"
+- assertVisible: "Feed"

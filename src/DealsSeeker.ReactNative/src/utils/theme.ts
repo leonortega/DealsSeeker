@@ -1,5 +1,6 @@
 import { MD3DarkTheme as PaperDarkBase, MD3LightTheme as PaperLightBase, type MD3Theme } from 'react-native-paper';
 import { ThemeMode, ThemeWorld } from '../api/types';
+import { typeScale } from '../theme';
 
 export interface Palette {
   mode: 'light' | 'dark';
@@ -186,26 +187,15 @@ const palettes: Record<ThemeWorld, { light: Palette; dark: Palette }> = {
 export const immersiveInk = '#f7f1e8';
 export const immersiveInkMuted = '#c6d0c9';
 export const immersiveScrim = 'rgba(0, 0, 0, 0.28)';
-export const immersiveDivider = 'rgba(255, 255, 255, 0.28)';
 export const immersiveTagSurface = 'rgba(255, 255, 255, 0.2)';
 export const immersivePhotoNav = 'rgba(0, 0, 0, 0.45)';
 export const immersiveDot = 'rgba(255, 255, 255, 0.45)';
-
-/** Material 3 type roles shared by chrome and content; fontSize is in scalable sp units. */
-export const materialTypeScale = {
-  headlineSmall: { fontSize: 24, lineHeight: 32, fontWeight: '400' as const },
-  titleLarge: { fontSize: 22, lineHeight: 28, fontWeight: '400' as const },
-  bodyLarge: { fontSize: 16, lineHeight: 24, fontWeight: '400' as const },
-  bodyMedium: { fontSize: 14, lineHeight: 20, fontWeight: '400' as const },
-  labelLarge: { fontSize: 14, lineHeight: 20, fontWeight: '500' as const },
-  labelMedium: { fontSize: 12, lineHeight: 16, fontWeight: '500' as const },
-} as const;
 
 function relativeLuminance(color: string): number {
   if (typeof color !== 'string') {
     return 0.18;
   }
-  const hex = color.replace('#', '');
+  const hex = color.replace('#', '').slice(0, 6);
   if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
     // Non-hex values come from test palettes or platform color tokens;
     // treat them as mid-gray rather than producing NaN contrast math.
@@ -429,5 +419,6 @@ export function resolvePaperTheme(
   return {
     ...base,
     colors: { ...base.colors, ...roles },
+    fonts: { ...base.fonts, ...typeScale },
   } as MD3Theme;
 }

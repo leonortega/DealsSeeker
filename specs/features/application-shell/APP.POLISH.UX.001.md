@@ -24,7 +24,7 @@ Close the remaining conformance and recovery gaps with Material 3 shape, elevati
 - `APP.POLISH.UX.001-R5`: The bottommost control in a scrollable view shall not be hidden by display cutouts or system bars.
 - `APP.POLISH.UX.001-R6`: Equivalent controls in different views shall use the same placeholder treatment and the same Material 3 component pattern.
 - `APP.POLISH.UX.001-R7`: Error status messages shall be visually distinguishable from neutral and success messages through Material 3 semantic roles, while their meaning shall also be conveyed by text.
-- `APP.POLISH.UX.001-R8`: Embedded web documents shall use the Material 3 default typeface stack.
+- `APP.POLISH.UX.001-R8`: Embedded web documents shall use the same bundled custom typeface stack as native text, with no second face.
 - `APP.POLISH.UX.001-R9`: Every scrollable surface shall keep its bottommost control clear of display cutouts and system bars.
 - `APP.POLISH.UX.001-R10`: Search inputs and filter controls shall use the Material 3 shape tokens their component patterns specify, including full rounding where Material 3 defines it; structural panels shall use their own M3 shape tokens. No authored pill-only rule or fixed corner range shall apply.
 - `APP.POLISH.UX.001-R11`: Embedded map surfaces shall be presented within a Material 3 surface using an M3 shape token and the active outline role; the map shall fill that surface edge-to-edge with no padding between the map and its boundary, and its content shall be clipped to the surface shape.
@@ -66,7 +66,7 @@ Scenario: Error status is visually distinct
 Scenario: Embedded web documents share the app font stack
   Given an embedded document is rendered
   When the document is loaded
-  Then it uses the Material 3 default typeface stack
+  Then it uses the same bundled custom typeface stack as native text
 
 Scenario: Keyboard and cutouts do not hide controls
   Given the on-screen keyboard is open or the device has a bottom cutout

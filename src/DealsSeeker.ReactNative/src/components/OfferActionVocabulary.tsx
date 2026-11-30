@@ -2,10 +2,6 @@ import { StyleSheet, View } from 'react-native';
 import type { ImmersiveActionIcon } from './ImmersiveActionGlyphs';
 import { ImmersiveActionIconGlyph } from './ImmersiveActionGlyphs';
 
-/**
- * The single action vocabulary shared by cards, the feed rail and the detail sheet.
- * The order is the canonical order required by OFFERS.ACTIONS.LABELS.001-R7.
- */
 export const OFFER_ACTION_ORDER = ['directions', 'favorite', 'comments', 'available', 'report'] as const;
 
 export type OfferActionKind = (typeof OFFER_ACTION_ORDER)[number];
@@ -26,17 +22,14 @@ export const OFFER_ACTION_LABEL_KEYS: Record<OfferActionKind, string> = {
   report: 'offers.action.report',
 };
 
-export function OfferActionGlyph({
-  glyph,
-  testID,
-  active,
-  prominent,
-}: {
+interface OfferActionGlyphProps {
   glyph: ImmersiveActionIcon;
   testID?: string;
   active?: boolean;
   prominent?: boolean;
-}) {
+}
+
+export function OfferActionGlyph({ glyph, testID, active, prominent }: OfferActionGlyphProps) {
   return (
     <View testID={testID} style={styles.glyph}>
       <ImmersiveActionIconGlyph active={active} kind={glyph} prominent={prominent} />

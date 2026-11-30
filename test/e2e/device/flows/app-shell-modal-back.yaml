@@ -29,9 +29,14 @@ appId: com.anonymous.dealsseekerreactnative
 - assertVisible: "Feed"
 - tapOn: "Create"
 - assertVisible: "Add Offer"
-- swipe: { direction: UP }
-- swipe: { direction: UP }
-- tapOn: "Describe the offer"
+- tapOn: { text: "Next" }
+- scrollUntilVisible:
+    element: { text: "Next" }
+    direction: DOWN
+    timeout: 15000
+- tapOn: { text: "Next" }
+- assertVisible: { id: "add-description-input" }
+- tapOn: { id: "add-description-input" }
 - inputText: "unsaved draft"
 - hideKeyboard
 - back

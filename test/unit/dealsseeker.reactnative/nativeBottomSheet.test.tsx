@@ -60,7 +60,7 @@ describe('NativeBottomSheet', () => {
     expect(StyleSheet.flatten(sheet.props.backgroundStyle).backgroundColor).toBe(MD3LightTheme.colors.surface);
   });
 
-  it('leaves system Back to the native sheet lifecycle instead of a per-sheet handler', async () => {
+  it('owns system Back while open so the router does not exit the app', async () => {
     const addEventListener = jest.spyOn(BackHandler, 'addEventListener');
     const onClose = jest.fn();
 
@@ -70,7 +70,7 @@ describe('NativeBottomSheet', () => {
       </NativeBottomSheet>
     );
 
-    expect(addEventListener).not.toHaveBeenCalled();
+    expect(addEventListener).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
     await fireEvent(screen.getByTestId('native-bottom-sheet'), 'close');
     expect(onClose).toHaveBeenCalledTimes(1);
   });

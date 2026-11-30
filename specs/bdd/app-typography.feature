@@ -1,13 +1,13 @@
 Feature: Material 3 type scale and reading-size scaling
   As a DealsSeeker user on either iOS or Android
-  I want every string to use the Material 3 type scale and default typeface
+  I want every string to use the Material 3 type scale and one bundled custom typeface
   So that the visual system is consistent and stays legible at my reading size
 
-  Scenario: All text uses the Material 3 default typeface
+  Scenario: All text uses the one bundled typeface
     Given the same screen is displayed on iOS and Android
     When the views are rendered
-    Then every text role uses the Material 3 default typeface
-    And no serif, Georgia or Roboto Serif face appears
+    Then every text role uses the bundled custom typeface
+    And no serif, Georgia, Roboto Serif or device-default face appears
 
   Scenario: No brand and plain face split remains
     Given a view with titles, descriptions, metadata and buttons
@@ -55,7 +55,7 @@ Feature: Material 3 type scale and reading-size scaling
     Given a device where a serif face is available
     When text is rendered
     Then no text role selects that serif face
-    And the Material 3 default face is used for every role
+    And the bundled custom typeface is used for every role
 
   Scenario: Line height adapts without clipping
     Given a language script with tall glyphs at an elevated reading size

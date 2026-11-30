@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Surface, Text, useTheme } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
 
@@ -14,10 +14,15 @@ export function LoadingOverlay({ visible = false }: { visible?: boolean }) {
 
   return (
     <View style={[styles.backdrop, { backgroundColor: theme.colors.backdrop }]}>
-      <View style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+      <Surface
+        elevation={2}
+        style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
+      >
         <ActivityIndicator color={theme.colors.primary} size="large" />
-        <Text style={styles.text} variant="titleMedium">{t('app.loading')}</Text>
-      </View>
+        <Text style={{ color: theme.colors.onSurface }} variant="titleMedium">
+          {t('app.loading')}
+        </Text>
+      </Surface>
     </View>
   );
 }
@@ -41,9 +46,5 @@ const styles = StyleSheet.create({
     minWidth: 180,
     paddingHorizontal: 24,
     paddingVertical: 24,
-  },
-  text: {
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

@@ -74,6 +74,17 @@ jest.mock('react-native-paper', () => {
   const RadioButton = { Group: basic(View) };
   RadioButton.Android = radioItem;
   RadioButton.Item = radioItem;
+  const card = Object.assign(basic(View), {
+    Title: ({ title, subtitle, titleStyle, subtitleStyle }: any) =>
+      React.createElement(
+        View,
+        null,
+        title ? React.createElement(Text, { style: titleStyle }, title) : null,
+        subtitle ? React.createElement(Text, { style: subtitleStyle }, subtitle) : null
+      ),
+    Content: basic(View),
+    Actions: basic(View),
+  });
   return {
     useTheme: () => ({ colors: { primary: '#b85c38', onPrimary: '#ffffff', primaryContainer: '#ffdbcf', surface: '#fffdf8', surfaceVariant: '#f5ded6', background: '#fffdf8', onSurface: '#1f3128', onSurfaceVariant: '#53433e', outline: '#d7c9b5', outlineVariant: '#d8c2bb', error: '#ba1a1a', onError: '#ffffff', elevation: { level1: '#fff' } }, fonts: {} }),
     MD3LightTheme: { colors: {}, fonts: {} },
@@ -83,7 +94,7 @@ jest.mock('react-native-paper', () => {
     Chip: basic(Pressable),
     Button: button,
     TouchableRipple: basic(Pressable),
-    Card: basic(View),
+    Card: card,
     Badge: basic(View),
     FAB: basic(Pressable),
     TextInput: basic(TextInput),
@@ -380,6 +391,28 @@ describe('FavoritesScreen', () => {
     expect(await screen.findByText('offers.favoriteReverted')).toBeTruthy();
     expect(hasComponent(screen.root, Snackbar)).toBe(true);
   });
+
+  it('uses card title and actions for each favorite offer row (APP.PLATFORM.CHROME.001-R18)', async () => {
+    await render(<FavoritesScreen />);
+    await screen.findByText('Main Street Cafe');
+
+    expect(hasComponent(screen.root, Card.Title)).toBe(true);
+    expect(hasComponent(screen.root, Card.Actions)).toBe(true);
+    expect(screen.getByText('Coffee and snacks')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'offers.favoriteRemove' })).toBeTruthy();
+  });
+
+  it('keeps the location alert inside a card body with card actions (APP.PLATFORM.CHROME.001-R18)', async () => {
+    requestPermission.mockResolvedValue({ granted: false });
+    await render(<FavoritesScreen />);
+    await screen.findByText('offers.locationUnavailable');
+
+    expect(hasComponent(screen.root, Card.Title)).toBe(true);
+    expect(hasComponent(screen.root, Card.Content)).toBe(true);
+    expect(hasComponent(screen.root, Card.Actions)).toBe(true);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'offers.retryLocation' })).toBeTruthy();
+  });
 });
 
 describe('SuggestionsScreen', () => {
@@ -456,6 +489,17 @@ describe('SuggestionsScreen', () => {
     expect(await screen.findByText('suggestions.failed')).toBeTruthy();
     expect(mockOpenTab).not.toHaveBeenCalled();
     expect(mockSuccessFeedback).not.toHaveBeenCalled();
+  });
+
+  it('uses card title, content and actions for the suggestion form (APP.PLATFORM.CHROME.001-R18)', async () => {
+    const view = await render(<SuggestionsScreen />);
+
+    expect(hasComponent(view.root, Card.Title)).toBe(true);
+    expect(hasComponent(view.root, Card.Content)).toBe(true);
+    expect(hasComponent(view.root, Card.Actions)).toBe(true);
+    expect(screen.getByText('suggestions.title')).toBeTruthy();
+    expect(screen.getByPlaceholderText('suggestions.message')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'suggestions.submit' })).toBeTruthy();
   });
 });
 

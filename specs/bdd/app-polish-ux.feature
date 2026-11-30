@@ -28,7 +28,7 @@ Feature: Material 3 conformance and dialog recovery
   Scenario: Embedded web documents share the app font stack
     Given an embedded document is rendered
     When the document is loaded
-    Then it uses the Material 3 default typeface stack
+    Then it uses the same bundled custom typeface stack as native text
 
   Scenario: Keyboard and cutouts do not hide controls
     Given the on-screen keyboard is open or the device has a bottom cutout

@@ -28,6 +28,7 @@ export function CoverageDistanceControl({
 }) {
   const [expanded, setExpanded] = useState(false);
   const theme = useTheme();
+  const distanceLabel = `${t('offers.coverageDistance')}: ${formatDistanceMeters(radiusMeters)}`;
 
   function select(nextRadius: number) {
     onChange(nextRadius);
@@ -37,7 +38,7 @@ export function CoverageDistanceControl({
   return (
     <View style={styles.wrapper}>
       <TouchableRipple
-        accessibilityLabel={`${t('offers.coverageDistance')}: ${formatDistanceMeters(radiusMeters)}`}
+        accessibilityLabel={distanceLabel}
         accessibilityRole="button"
         onPress={() => setExpanded((current) => !current)}
         rippleColor={theme.colors.primary}
@@ -45,14 +46,10 @@ export function CoverageDistanceControl({
         testID="coverage-distance-control"
       >
         <View style={styles.pillContent}>
-          <Text variant="labelLarge" style={[styles.pillLabel, { color: palette.accentText }]}>
-            {t('offers.coverageDistance')}: {formatDistanceMeters(radiusMeters)}
+          <Text variant="labelLarge" style={{ color: palette.accentText }}>
+            {distanceLabel}
           </Text>
-          <Text
-            variant="labelMedium"
-            style={[styles.plainLabel, { color: palette.accentText }]}
-            testID="coverage-distance-plain"
-          >
+          <Text variant="labelMedium" style={{ color: palette.accentText }} testID="coverage-distance-plain">
             {t('offers.coverage')} ≈ {formatPlainCoverage(radiusMeters)}
           </Text>
         </View>
@@ -85,10 +82,7 @@ export function CoverageDistanceControl({
                         value={String(option)}
                       />
                     </View>
-                    <Text
-                      variant="labelLarge"
-                      style={{ color: selected ? palette.accentText : palette.ink, fontWeight: '700' }}
-                    >
+                    <Text variant="labelLarge" style={{ color: selected ? palette.accentText : palette.ink }}>
                       {option} m
                     </Text>
                   </View>
@@ -119,14 +113,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     justifyContent: 'center',
-  },
-  pillLabel: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  plainLabel: {
-    fontSize: 12,
-    fontWeight: '700',
   },
   options: {
     borderRadius: 18,

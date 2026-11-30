@@ -91,7 +91,9 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     expect(source).toMatch(/\bAppbar\b/);
     expect(source).toMatch(/Appbar\.Header/);
     expect(source).toMatch(/Appbar\.Content/);
-    expect(source).toMatch(/Appbar\.Action/);
+    expect(source).toMatch(/Appbar\.BackAction/);
+    expect(source).toMatch(/accessibilityLabel=\{t\('common\.back'\)\}/);
+    expect(source).toMatch(/onPress=\{\(\) => navigationRef\.goBack\(\)\}/);
     expect(source).toMatch(/tabScreenOptions\(\)/);
     expect(read('navigation/shellOptions.ts')).toMatch(/headerShown: false as const/);
   });

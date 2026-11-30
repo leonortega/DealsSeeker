@@ -64,14 +64,12 @@ interface LocationSearchResult {
 const maxPhotos = 4;
 const minAutoTagLength = 3;
 const maxTagLength = 40;
-const stepOrder = ['photo', 'place', 'details'] as const;
-type AddOfferStep = (typeof stepOrder)[number];
 const descriptionMaxLength = 500;
 const locationQueryMaxLength = 120;
+const stepOrder = ['photo', 'place', 'details'] as const;
+type AddOfferStep = (typeof stepOrder)[number];
 
 const fallbackMapCenter: GeoPoint = { lat: 0, lng: 0 };
-const pinnedAreaRadiusMeters = 500;
-const unpinnedAreaRadiusMeters = 20000;
 
 function resolveImagePreviewUri(image: OfferImageDto) {
   const candidate = image.dataUrl?.trim();
@@ -208,6 +206,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const helpButtonRef = useRef<ElementRef<typeof View>>(null);
   const tRef = useRef(t);
   tRef.current = t;
+
   const isVisible = overlayRoute?.name === 'add-offer';
   const editingOfferId = overlayRoute?.name === 'add-offer' ? overlayRoute.offerId : undefined;
   const hasDraftContent =
@@ -216,6 +215,23 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     tags.length > 0 ||
     locationConfirmed ||
     (location !== null && location.source !== 'auto');
+  const searchFeedbackVisible = isVisible && !locationConfirmed && locationQuery.trim().length >= 3;
+  const isSearching = searchFeedbackVisible && !suggestionsSuppressed && isPending('locations-search');
+  const statusColor =
+    statusTone === 'error'
+      ? theme.colors.error
+      : statusTone === 'success'
+        ? theme.colors.primary
+        : theme.colors.onSurface;
+  const detectedWords = extractWords(description).filter((word) => !tags.includes(normalizeTag(word)));
+  const tagSuggestions = getSuggestedTags(seedTags, preferences.language).filter(
+    (tag) =>
+      normalizeTag(tag).length >= minAutoTagLength &&
+      !tags.includes(tag) &&
+      !dismissedTags.includes(tag)
+  );
+  const previewImage = images[selectedImageIndex];
+  const activeStepIndex = stepOrder.indexOf(activeStep);
 
   function currentSnapshot(): AddOfferDraftSnapshot {
     return {
@@ -269,6 +285,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     setFocusTarget(null);
     setGuidanceField(null);
     setActiveStep('photo');
+  }
+
+  function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
+    reportNotice(message, tone);
+    announceStatus(message);
   }
 
   useEffect(() => {
@@ -399,81 +420,6 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     });
   }, [hasDraftContent, isVisible, onDismissGuard, t]);
 
-  function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
-    reportNotice(message, tone);
-    announceStatus(message);
-  }
-
-  const statusColor =
-    statusTone === 'error'
-      ? theme.colors.error
-      : statusTone === 'success'
-        ? theme.colors.primary
-        : theme.colors.onSurface;
-
-  const searchFeedbackVisible = isVisible && !locationConfirmed && locationQuery.trim().length >= 3;
-  const isSearching = searchFeedbackVisible && !suggestionsSuppressed && isPending('locations-search');
-
-  function handleCancel() {
-    if (discardDialog) {
-      return;
-    }
-
-    if (!hasDraftContent) {
-      closeOverlay();
-      return;
-    }
-
-    setDiscardDialog('cancel');
-  }
-
-  function confirmDiscard() {
-    const target = discardDialog;
-    setDiscardDialog(null);
-
-    if (target === 'cancel') {
-      dismissApproved.current = true;
-      void clearAddOfferDraft();
-      closeOverlay();
-      return;
-    }
-
-    if (target === 'draft') {
-      void clearAddOfferDraft();
-      resetFields();
-      setResumeDraft(null);
-      reportStatus(null);
-    }
-  }
-
-  function resumeRetainedDraft() {
-    if (!resumeDraft) {
-      return;
-    }
-    applySnapshot(resumeDraft);
-    touchedFields.current = {};
-    setFieldErrors({});
-    setResumeDraft(null);
-    reportStatus(t('add.draftRestored'), 'success');
-  }
-
-  function discardRetainedDraft() {
-    if (!resumeDraft || discardDialog) {
-      return;
-    }
-    setDiscardDialog('draft');
-  }
-
-  function handleRetryLoad() {
-    setLoadFailed(false);
-    setLoadAttempt((current) => current + 1);
-  }
-
-  function handleRetrySearch() {
-    setSearchFailed(false);
-    setSearchAttempt((current) => current + 1);
-  }
-
   useEffect(() => {
     if (!isVisible) {
       return;
@@ -593,7 +539,6 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     locationSearchSequence.current = sequence;
 
     const timeoutId = setTimeout(() => {
-      // A new lookup supersedes the one still in flight.
       const signal = locationSearchRequest.begin();
 
       void (async () => {
@@ -637,6 +582,101 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       reportStatus(t('add.tagsLimit'));
     }
   }, [tags.length, t]);
+
+  function handleCancel() {
+    if (discardDialog) {
+      return;
+    }
+
+    if (!hasDraftContent) {
+      closeOverlay();
+      return;
+    }
+
+    setDiscardDialog('cancel');
+  }
+
+  function confirmDiscard() {
+    const target = discardDialog;
+    setDiscardDialog(null);
+
+    if (target === 'cancel') {
+      dismissApproved.current = true;
+      void clearAddOfferDraft();
+      closeOverlay();
+      return;
+    }
+
+    if (target === 'draft') {
+      void clearAddOfferDraft();
+      resetFields();
+      setResumeDraft(null);
+      reportStatus(null);
+    }
+  }
+
+  function resumeRetainedDraft() {
+    if (!resumeDraft) {
+      return;
+    }
+    applySnapshot(resumeDraft);
+    touchedFields.current = {};
+    setFieldErrors({});
+    setResumeDraft(null);
+    reportStatus(t('add.draftRestored'), 'success');
+  }
+
+  function discardRetainedDraft() {
+    if (!resumeDraft || discardDialog) {
+      return;
+    }
+    setDiscardDialog('draft');
+  }
+
+  function handleRetryLoad() {
+    setLoadFailed(false);
+    setLoadAttempt((current) => current + 1);
+  }
+
+  function handleRetrySearch() {
+    setSearchFailed(false);
+    setSearchAttempt((current) => current + 1);
+  }
+
+  function selectLocation(result: LocationSearchResult) {
+    touchedFields.current.location = true;
+    setLocation({
+      source: 'search',
+      label: result.label,
+      position: result.position,
+    });
+    setLocationQuery(result.label);
+    setLocationConfirmed(false);
+    setLocationResults([]);
+    setSuggestionsSuppressed(true);
+    setMapCenter(result.position);
+    reportStatus(t('add.locationSelected'));
+  }
+
+  function confirmLocation() {
+    touchedFields.current.location = true;
+    setFocusTarget(null);
+    setGuidanceField(null);
+    setLocationConfirmed(true);
+    reportStatus(t('add.locationConfirmed'));
+  }
+
+  function editLocation() {
+    setLocationConfirmed(false);
+    reportStatus(t('add.locationEditEnabled'));
+  }
+
+  function changeLocationQuery(value: string) {
+    touchedFields.current.location = true;
+    setFocusTarget(null);
+    setLocationQuery(value);
+    setSuggestionsSuppressed(false);
+  }
 
   function handleMapDragEnd(point: GeoPoint) {
     const current = location?.position;
@@ -682,47 +722,6 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
       reportStatus(t('add.mapPinAddressUnavailable'), 'error');
     }
-  }
-
-  if (!isVisible) {
-    return null;
-  }
-
-  if (loadFailed) {
-    return (
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
-        style={{ backgroundColor: theme.colors.background }}
-      >
-        <View style={styles.header}>
-          <Text variant="titleLarge">{t('add.editTitle')}</Text>
-        </View>
-        <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-          <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
-            {t('add.loadFailed')}
-          </Text>
-          <View style={styles.actionRow}>
-            <Button
-              accessibilityLabel={t('add.retry')}
-              mode="contained-tonal"
-              onPress={handleRetryLoad}
-              style={styles.button}
-              testID="add-retry-load"
-            >
-              {t('add.retry')}
-            </Button>
-            <Button
-              accessibilityLabel={t('add.cancel')}
-              mode="outlined"
-              onPress={handleCancel}
-              style={styles.button}
-            >
-              {t('add.cancel')}
-            </Button>
-          </View>
-        </Surface>
-      </ScrollView>
-    );
   }
 
   function addTag(value: string, source: 'description' | 'manual' | 'suggestion' = 'description') {
@@ -787,6 +786,44 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     const finalTag = getFinalWordTag();
     if (finalTag) {
       addTag(finalTag);
+    }
+  }
+
+  function changeDescription(value: string) {
+    const next = value.slice(0, descriptionMaxLength);
+    touchedFields.current.description = true;
+    setFocusTarget(null);
+    setDescription(next);
+    if (!next.trim()) {
+      setTags([]);
+      setSuggestionTags([]);
+      setSeedTags([]);
+      setDismissedTags([]);
+      return;
+    }
+
+    const completedWord = extractCompletedWord(next);
+    if (completedWord) {
+      const normalized = normalizeTag(completedWord);
+      if (normalized.length >= minAutoTagLength) {
+        addTag(normalized);
+      }
+      return;
+    }
+
+    const lastWord = extractWords(next).at(-1);
+    if (lastWord && /[^\p{L}\p{Nd}]$/u.test(lastWord)) {
+      const normalized = normalizeTag(lastWord);
+      if (normalized.length >= minAutoTagLength) {
+        addTag(normalized);
+      }
+    }
+  }
+
+  function blurDescription() {
+    commitFinalWordTag();
+    if (description.trim()) {
+      setGuidanceField(null);
     }
   }
 
@@ -964,618 +1001,533 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     setSubmitted(true);
   }
 
-  const detectedWords = extractWords(description).filter((word) => !tags.includes(normalizeTag(word)));
-  const tagSuggestions = getSuggestedTags(seedTags, preferences.language).filter(
-    (tag) =>
-      normalizeTag(tag).length >= minAutoTagLength &&
-      !tags.includes(tag) &&
-      !dismissedTags.includes(tag)
-  );
-  const previewImage = images[selectedImageIndex];
-  const activeStepIndex = stepOrder.indexOf(activeStep);
+  function goBackStep() {
+    if (activeStepIndex === 0) {
+      handleCancel();
+      return;
+    }
+    setActiveStep((current) => stepOrder[Math.max(0, stepOrder.indexOf(current) - 1)]);
+  }
 
-  return (
-    <KeyboardAvoidingView
-      behavior={keyboardAvoidanceBehavior(Platform.OS)}
-      style={styles.keyboardView}
-      testID="add-offer-keyboard-view"
-    >
+  function goNextStep() {
+    setActiveStep((current) =>
+      stepOrder[Math.min(stepOrder.length - 1, stepOrder.indexOf(current) + 1)]
+    );
+  }
+
+  function renderLoadFailure() {
+    return (
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
-        keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: theme.colors.background }}
-        testID="add-offer-scroll"
       >
         <View style={styles.header}>
-          <Text variant="titleLarge">{editingOfferId ? t('add.editTitle') : t('add.title')}</Text>
-          <Button
-            accessibilityLabel={t('add.cancel')}
-            mode="text"
-            onPress={handleCancel}
-            testID="add-cancel"
-          >
-            {t('add.cancel')}
-          </Button>
-          <IconButton
-            accessibilityLabel={t('common.why')}
-            icon={({ size, color }) => (
-              <PlatformTabIcon color={color} name="help" size={size} />
-            )}
-            onPress={() => setHelpVisible(true)}
-            ref={helpButtonRef as never}
-            testID="add-help"
-          />
+          <Text variant="titleLarge">{t('add.editTitle')}</Text>
         </View>
-
-        {resumeDraft ? (
-          <Surface elevation={1} testID="add-draft-resume" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-            <Text accessibilityLiveRegion="polite" variant="bodyMedium">
-              {t('add.draftRestored')}
-            </Text>
-            <View style={styles.actionRow}>
-              <Button
-                accessibilityLabel={t('common.resume')}
-                mode="contained-tonal"
-                onPress={resumeRetainedDraft}
-                style={styles.button}
-                testID="add-draft-resume-button"
-              >
-                {t('common.resume')}
-              </Button>
-              <Button
-                accessibilityLabel={t('add.discardConfirm')}
-                mode="outlined"
-                onPress={discardRetainedDraft}
-                style={styles.button}
-                testID="add-draft-discard"
-              >
-                {t('add.discardConfirm')}
-              </Button>
-            </View>
-          </Surface>
-        ) : null}
-
-        <View testID="add-step-progress" style={styles.stepProgress}>
-          <ProgressBar
-            progress={(activeStepIndex + 1) / stepOrder.length}
-            style={styles.progress}
-            testID="add-progress-indicator"
-          />
-          {stepOrder.map((step, index) => (
-            <Text
-              key={step}
-              testID={index === activeStepIndex ? 'add-active-step' : undefined}
-              variant="labelMedium"
-              style={[
-                styles.stepLabel,
-                index === activeStepIndex
-                  ? { backgroundColor: theme.colors.primary, color: theme.colors.onPrimary }
-                  : { backgroundColor: theme.colors.surfaceVariant, color: theme.colors.onSurfaceVariant },
-              ]}
-            >
-              {t(`add.step.${step}`)}
-            </Text>
-          ))}
-          <Text testID="add-steps-remaining" variant="labelSmall" style={styles.stepRemaining}>
-            {stepOrder.length - activeStepIndex - 1} {t('add.stepsRemaining')}
+        <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+          <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
+            {t('add.loadFailed')}
           </Text>
-        </View>
-
-        <View
-          style={columns === 2 ? styles.tabletRow : styles.stack}
-          testID={columns === 2 ? 'add-offer-tablet-columns' : undefined}
-        >
-          <View style={styles.column} testID="add-offer-column-primary">
-        {activeStep === 'photo' ? (
-        <Surface elevation={1} testID="add-step-photo" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-          <Text variant="titleLarge">{t('add.images')}</Text>
-          {fieldErrors.photo ? (
-            <HelperText
-              accessibilityLiveRegion="polite"
-              testID="add-error-photo"
-              type="error"
-              visible
-            >
-              {fieldErrors.photo}
-            </HelperText>
-          ) : null}
-          <View style={[styles.imageStage, { backgroundColor: theme.colors.surfaceVariant }]}>
-            {previewImage?.previewUri ? (
-              <Image source={{ uri: previewImage.previewUri }} style={styles.previewImage} />
-            ) : (
-              <Text variant="bodyMedium">{t('add.noPhoto')}</Text>
-            )}
-          </View>
-          {images.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbnailRow}>
-              {images.map((image, index) => (
-                <TouchableRipple
-                  key={`${image.previewUri}-${index}`}
-                  accessibilityLabel={`${t('offers.goToImage')} ${index + 1}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: index === selectedImageIndex }}
-                  onPress={() => setSelectedImageIndex(index)}
-                  style={[
-                    styles.thumbnailWrap,
-                    {
-                      borderColor:
-                        index === selectedImageIndex ? theme.colors.primary : theme.colors.outlineVariant,
-                    },
-                  ]}
-                >
-                  {image.previewUri ? (
-                    <Image source={{ uri: image.previewUri }} style={styles.thumbnail} />
-                  ) : (
-                    <View style={[styles.thumbnailPlaceholder, { backgroundColor: theme.colors.surfaceVariant }]}>
-                      <Text variant="labelSmall">{t('add.photoPlaceholder')}</Text>
-                    </View>
-                  )}
-                </TouchableRipple>
-              ))}
-            </ScrollView>
-          ) : null}
           <View style={styles.actionRow}>
             <Button
-              buttonColor={theme.colors.primaryContainer}
-              contentStyle={styles.buttonContent}
+              accessibilityLabel={t('add.retry')}
               mode="contained-tonal"
-              onPress={() => void pickFromCamera()}
+              onPress={handleRetryLoad}
               style={styles.button}
-              testID="add-take-photo"
-              textColor={theme.colors.onPrimaryContainer}
+              testID="add-retry-load"
             >
-              {t('add.takePhoto')}
+              {t('add.retry')}
             </Button>
             <Button
-              buttonColor={theme.colors.primaryContainer}
-              contentStyle={styles.buttonContent}
-              mode="contained-tonal"
-              onPress={() => void pickFromGallery()}
+              accessibilityLabel={t('add.cancel')}
+              mode="outlined"
+              onPress={handleCancel}
               style={styles.button}
-              testID="add-upload"
-              textColor={theme.colors.onPrimaryContainer}
-              touchableRef={photoButtonRef as never}
             >
-              {t('add.upload')}
+              {t('add.cancel')}
             </Button>
           </View>
-          {images.length > 0 ? (
-            <View style={styles.actionRow}>
-              <Button
-                accessibilityLabel={t('add.moveLeft')}
-                buttonColor={theme.colors.surfaceVariant}
-                contentStyle={styles.buttonContent}
-                mode="outlined"
-                onPress={() => moveImage(-1)}
-                style={styles.secondaryAction}
-                testID="add-move-left"
-              >
-                {t('add.moveLeft')}
-              </Button>
-              <Button
-                accessibilityLabel={t('add.moveRight')}
-                buttonColor={theme.colors.surfaceVariant}
-                contentStyle={styles.buttonContent}
-                mode="outlined"
-                onPress={() => moveImage(1)}
-                style={styles.secondaryAction}
-                testID="add-move-right"
-              >
-                {t('add.moveRight')}
-              </Button>
-              <Button
-                accessibilityLabel={t('common.remove')}
-                buttonColor={theme.colors.surfaceVariant}
-                contentStyle={styles.buttonContent}
-                mode="outlined"
-                onPress={removeCurrentImage}
-                style={styles.secondaryAction}
-                testID="add-remove-image"
-                textColor={theme.colors.error}
-              >
-                {t('common.remove')}
-              </Button>
-            </View>
-          ) : null}
         </Surface>
-        ) : null}
+      </ScrollView>
+    );
+  }
 
-        {activeStep === 'place' ? (
-        <Surface elevation={1} testID="add-step-place" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-          <Text variant="titleLarge">{t('add.location')}</Text>
-          {fieldErrors.location ? (
-            <HelperText
-              accessibilityLiveRegion="polite"
-              testID="add-error-location"
-              type="error"
-              visible
-            >
-              {fieldErrors.location}
-            </HelperText>
-          ) : null}
-          <Text variant="bodyMedium">
-            {t('add.currentAddress')}: {location?.label ?? t('add.locationUnavailable')}
-          </Text>
-          {guidanceField === 'location' ? (
-            <Text
-              accessibilityLabel={t('add.guidance.location')}
-              accessibilityLiveRegion="polite"
-              testID="add-guidance-location"
-            >
-              {t('add.guidance.location')}
-            </Text>
-          ) : null}
-          <TextInput
-            accessibilityLabel={t('add.locationSearch')}
-            autoFocus={focusTarget === 'location'}
-            editable={!locationConfirmed}
-            error={Boolean(fieldErrors.location)}
-            label={t('add.locationSearch')}
-            maxLength={locationQueryMaxLength}
-            onChangeText={(value) => {
-              touchedFields.current.location = true;
-              setFocusTarget(null);
-              setLocationQuery(value);
-              setSuggestionsSuppressed(false);
-            }}
-            onBlur={() => {
-              if (locationConfirmed) {
-                setGuidanceField(null);
-              }
-            }}
-            onFocus={() => setGuidanceField('location')}
-            placeholder={t('add.locationSearch')}
-            ref={locationInputRef as never}
-            testID="add-location-input"
-            value={locationQuery}
-          />
-          {locationQuery.trim().length > 0 && locationQuery.trim().length < 3 ? (
-            <Text variant="bodyMedium">{t('add.locationPlaceholder')}</Text>
-          ) : null}
-          {isSearching ? (
-            <Text accessibilityLiveRegion="polite" variant="bodyMedium">
-              {t('add.searchingLocations')}
-            </Text>
-          ) : null}
-          {!isSearching && searchFailed && searchFeedbackVisible ? (
-            <View style={styles.searchFeedback}>
-              <Text accessibilityLiveRegion="polite" variant="bodyMedium" style={{ color: theme.colors.error }}>
-                {t('add.locationSearchFailed')}
-              </Text>
-              <Button
-                accessibilityLabel={t('add.retry')}
-                mode="text"
-                onPress={handleRetrySearch}
-                style={styles.inlineAction}
-              >
-                {t('add.retry')}
-              </Button>
-            </View>
-          ) : null}
-          {!isSearching && !searchFailed && searchCompleted && searchFeedbackVisible ? (
-            <Text variant="bodyMedium">{t('add.noLocationResults')}</Text>
-          ) : null}
-          {locationResults.map((result) => (
-            <TouchableRipple
-              key={getLocationSearchResultKey(result)}
-              accessibilityRole="button"
-              style={[styles.resultRow, { backgroundColor: theme.colors.surfaceVariant }]}
-              onPress={() => {
-                touchedFields.current.location = true;
-                setLocation({
-                  source: 'search',
-                  label: result.label,
-                  position: result.position,
-                });
-                setLocationQuery(result.label);
-                setLocationConfirmed(false);
-                setLocationResults([]);
-                setSuggestionsSuppressed(true);
-                setMapCenter(result.position);
-                reportStatus(t('add.locationSelected'));
-              }}
-            >
-              <Text variant="bodyMedium">{result.label}</Text>
-            </TouchableRipple>
-          ))}
-          <Text variant="bodyMedium">{t('add.mapPinHint')}</Text>
-          {location || mapCenter ? (
-            <NativeMapPreview
-              businesses={
-                location
-                  ? [
-                      {
-                        businessId: 'selected',
-                        distanceMeters: 0,
-                        location: location.position,
-                        name: location.label ?? t('add.pinnedLocation'),
-                      },
-                    ]
-                  : []
-              }
-              center={location?.position ?? mapCenter ?? fallbackMapCenter}
-              height={300}
-              radiusMeters={500}
-              showUserMarker={false}
-              showCoverage={false}
-              interactive
-              onMapTap={(point) => void handleMapTap(point)}
-              onMapDragEnd={handleMapDragEnd}
-            />
-          ) : null}
+  function renderDraftRecovery() {
+    return (
+      <Surface elevation={1} testID="add-draft-resume" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+        <Text accessibilityLiveRegion="polite" variant="bodyMedium">
+          {t('add.draftRestored')}
+        </Text>
+        <View style={styles.actionRow}>
           <Button
-            accessibilityLabel={t('add.setPinAtCenter')}
+            accessibilityLabel={t('common.resume')}
             mode="contained-tonal"
-            onPress={() => void handleMapTap(location?.position ?? mapCenter ?? fallbackMapCenter)}
+            onPress={resumeRetainedDraft}
             style={styles.button}
+            testID="add-draft-resume-button"
           >
-            {t('add.setPinAtCenter')}
+            {t('common.resume')}
           </Button>
+          <Button
+            accessibilityLabel={t('add.discardConfirm')}
+            mode="outlined"
+            onPress={discardRetainedDraft}
+            style={styles.button}
+            testID="add-draft-discard"
+          >
+            {t('add.discardConfirm')}
+          </Button>
+        </View>
+      </Surface>
+    );
+  }
+
+  function renderStepProgress() {
+    return (
+      <View testID="add-step-progress" style={styles.stepProgress}>
+        <ProgressBar
+          progress={(activeStepIndex + 1) / stepOrder.length}
+          style={styles.progress}
+          testID="add-progress-indicator"
+        />
+        {stepOrder.map((step, index) => (
+          <Text
+            key={step}
+            testID={index === activeStepIndex ? 'add-active-step' : undefined}
+            variant="labelMedium"
+            style={[
+              styles.stepLabel,
+              index === activeStepIndex
+                ? { backgroundColor: theme.colors.primary, color: theme.colors.onPrimary }
+                : { backgroundColor: theme.colors.surfaceVariant, color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            {t(`add.step.${step}`)}
+          </Text>
+        ))}
+        <Text testID="add-steps-remaining" variant="labelSmall" style={styles.stepRemaining}>
+          {stepOrder.length - activeStepIndex - 1} {t('add.stepsRemaining')}
+        </Text>
+      </View>
+    );
+  }
+
+  function renderPhotoStep() {
+    return (
+      <Surface elevation={1} testID="add-step-photo" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+        <Text variant="titleLarge">{t('add.images')}</Text>
+        {fieldErrors.photo ? (
+          <HelperText accessibilityLiveRegion="polite" testID="add-error-photo" type="error" visible>
+            {fieldErrors.photo}
+          </HelperText>
+        ) : null}
+        <Surface elevation={0} style={[styles.imageStage, { backgroundColor: theme.colors.surfaceVariant }]}>
+          {previewImage?.previewUri ? (
+            <Image source={{ uri: previewImage.previewUri }} style={styles.previewImage} />
+          ) : (
+            <Text variant="bodyMedium">{t('add.noPhoto')}</Text>
+          )}
+        </Surface>
+        {images.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbnailRow}>
+            {images.map((image, index) => (
+              <TouchableRipple
+                key={`${image.previewUri}-${index}`}
+                accessibilityLabel={`${t('offers.goToImage')} ${index + 1}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: index === selectedImageIndex }}
+                onPress={() => setSelectedImageIndex(index)}
+                style={[
+                  styles.thumbnailWrap,
+                  {
+                    borderColor:
+                      index === selectedImageIndex ? theme.colors.primary : theme.colors.outlineVariant,
+                  },
+                ]}
+              >
+                {image.previewUri ? (
+                  <Image source={{ uri: image.previewUri }} style={styles.thumbnail} />
+                ) : (
+                  <Surface elevation={0} style={[styles.thumbnailPlaceholder, { backgroundColor: theme.colors.surfaceVariant }]}>
+                    <Text variant="labelSmall">{t('add.photoPlaceholder')}</Text>
+                  </Surface>
+                )}
+              </TouchableRipple>
+            ))}
+          </ScrollView>
+        ) : null}
+        <View style={styles.actionRow}>
+          <Button
+            buttonColor={theme.colors.primaryContainer}
+            contentStyle={styles.buttonContent}
+            mode="contained-tonal"
+            onPress={() => void pickFromCamera()}
+            style={styles.button}
+            testID="add-take-photo"
+            textColor={theme.colors.onPrimaryContainer}
+          >
+            {t('add.takePhoto')}
+          </Button>
+          <Button
+            buttonColor={theme.colors.primaryContainer}
+            contentStyle={styles.buttonContent}
+            mode="contained-tonal"
+            onPress={() => void pickFromGallery()}
+            style={styles.button}
+            testID="add-upload"
+            textColor={theme.colors.onPrimaryContainer}
+            touchableRef={photoButtonRef as never}
+          >
+            {t('add.upload')}
+          </Button>
+        </View>
+        {images.length > 0 ? (
           <View style={styles.actionRow}>
-            <TouchableRipple
-              accessibilityLabel={t('add.confirmLocation')}
-              accessibilityRole="button"
-              accessibilityState={{ selected: locationConfirmed, disabled: !location || locationConfirmed }}
-              disabled={!location || locationConfirmed}
-              style={[
-                styles.button,
-                {
-                  backgroundColor: locationConfirmed ? theme.colors.surfaceVariant : theme.colors.primaryContainer,
-                  opacity: !location || locationConfirmed ? 0.45 : 1,
-                },
-              ]}
-              onPress={() => {
-                touchedFields.current.location = true;
-                setFocusTarget(null);
-                setGuidanceField(null);
-                setLocationConfirmed(true);
-                reportStatus(t('add.locationConfirmed'));
-              }}
-            >
-              <Text variant="labelLarge">{t('add.confirmLocation')}</Text>
-            </TouchableRipple>
             <Button
-              accessibilityLabel={t('add.editLocation')}
+              accessibilityLabel={t('add.moveLeft')}
               buttonColor={theme.colors.surfaceVariant}
               contentStyle={styles.buttonContent}
-              disabled={!locationConfirmed}
               mode="outlined"
-              onPress={() => {
-                setLocationConfirmed(false);
-                reportStatus(t('add.locationEditEnabled'));
-              }}
-              style={styles.button}
+              onPress={() => moveImage(-1)}
+              style={styles.secondaryAction}
+              testID="add-move-left"
             >
-              {t('add.editLocation')}
+              {t('add.moveLeft')}
             </Button>
-          </View>
-        </Surface>
-        ) : null}
-
-          </View>
-          <View style={styles.column} testID="add-offer-column-secondary">
-        {activeStep === 'details' ? (
-        <Surface elevation={1} testID="add-step-details" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-          <Text variant="titleLarge">{t('add.description')}</Text>
-          {fieldErrors.description ? (
-            <HelperText
-              accessibilityLiveRegion="polite"
-              testID="add-error-description"
-              type="error"
-              visible
-            >
-              {fieldErrors.description}
-            </HelperText>
-          ) : null}
-          {guidanceField === 'description' ? (
-            <Text
-              accessibilityLabel={t('add.guidance.description')}
-              accessibilityLiveRegion="polite"
-              testID="add-guidance-description"
-            >
-              {t('add.guidance.description')}
-            </Text>
-          ) : null}
-          <TextInput
-            accessibilityLabel={t('add.description')}
-            autoFocus={focusTarget === 'description'}
-            error={Boolean(fieldErrors.description)}
-            label={t('add.description')}
-            maxLength={descriptionMaxLength}
-            multiline
-            onChangeText={(value) => {
-              const next = value.slice(0, descriptionMaxLength);
-              touchedFields.current.description = true;
-              setFocusTarget(null);
-              setDescription(next);
-              if (!next.trim()) {
-                setTags([]);
-                setSuggestionTags([]);
-                setSeedTags([]);
-                setDismissedTags([]);
-                return;
-              }
-
-              const completedWord = extractCompletedWord(next);
-              if (completedWord) {
-                const normalized = normalizeTag(completedWord);
-                if (normalized.length >= minAutoTagLength) {
-                  addTag(normalized);
-                }
-              } else {
-                const lastWord = extractWords(next).at(-1);
-                if (lastWord && /[^\p{L}\p{Nd}]$/u.test(lastWord)) {
-                  const normalized = normalizeTag(lastWord);
-                  if (normalized.length >= minAutoTagLength) {
-                    addTag(normalized);
-                  }
-                }
-              }
-            }}
-            onBlur={() => {
-              commitFinalWordTag();
-              if (description.trim()) {
-                setGuidanceField(null);
-              }
-            }}
-            onFocus={() => setGuidanceField('description')}
-            placeholder={t('add.descriptionPlaceholder')}
-            ref={descriptionInputRef as never}
-            style={styles.textarea}
-            testID="add-description-input"
-            value={description}
-          />
-          <HelperText style={styles.counter} testID="add-description-counter" type="info">
-            {`${description.length}/${descriptionMaxLength}`}
-          </HelperText>
-          <HelperText type="info">{t('add.descriptionMaxHint')}</HelperText>
-          <Text variant="labelMedium">{t('add.detectedWords')}</Text>
-          <View style={styles.wordGrid}>
-            {detectedWords.map((word) => (
-              <Button
-                key={word}
-                buttonColor={theme.colors.surfaceVariant}
-                contentStyle={styles.buttonContent}
-                mode="contained-tonal"
-                onPress={() => addTag(word, 'manual')}
-                style={styles.wordChip}
-              >
-                {word}
-              </Button>
-            ))}
-          </View>
-
-          <View style={styles.header}>
-            <Text variant="labelMedium">{t('add.tags')}</Text>
             <Button
-              accessibilityLabel={t('common.why')}
+              accessibilityLabel={t('add.moveRight')}
+              buttonColor={theme.colors.surfaceVariant}
               contentStyle={styles.buttonContent}
-              mode="text"
-              onPress={() => setGuidanceField((current) => (current === 'tags' ? null : 'tags'))}
-              style={styles.inlineAction}
-              testID="add-tags-why"
-              textColor={theme.colors.primary}
+              mode="outlined"
+              onPress={() => moveImage(1)}
+              style={styles.secondaryAction}
+              testID="add-move-right"
             >
-              {t('common.why')}
+              {t('add.moveRight')}
+            </Button>
+            <Button
+              accessibilityLabel={t('common.remove')}
+              buttonColor={theme.colors.surfaceVariant}
+              contentStyle={styles.buttonContent}
+              mode="outlined"
+              onPress={removeCurrentImage}
+              style={styles.secondaryAction}
+              testID="add-remove-image"
+              textColor={theme.colors.error}
+            >
+              {t('common.remove')}
             </Button>
           </View>
-          {guidanceField === 'tags' && tags.length === 0 ? (
-            <Text
-              accessibilityLabel={t('add.guidance.tags')}
-              accessibilityLiveRegion="polite"
-              testID="add-guidance-tags"
-            >
-              {t('add.guidance.tags')} {t('add.tagsHint')}
+        ) : null}
+      </Surface>
+    );
+  }
+
+  function renderPlaceStep() {
+    return (
+      <Surface elevation={1} testID="add-step-place" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+        <Text variant="titleLarge">{t('add.location')}</Text>
+        {fieldErrors.location ? (
+          <HelperText accessibilityLiveRegion="polite" testID="add-error-location" type="error" visible>
+            {fieldErrors.location}
+          </HelperText>
+        ) : null}
+        <Text variant="bodyMedium">
+          {t('add.currentAddress')}: {location?.label ?? t('add.locationUnavailable')}
+        </Text>
+        {guidanceField === 'location' ? (
+          <Text
+            accessibilityLabel={t('add.guidance.location')}
+            accessibilityLiveRegion="polite"
+            testID="add-guidance-location"
+          >
+            {t('add.guidance.location')}
+          </Text>
+        ) : null}
+        <TextInput
+          accessibilityLabel={t('add.locationSearch')}
+          autoFocus={focusTarget === 'location'}
+          editable={!locationConfirmed}
+          error={Boolean(fieldErrors.location)}
+          label={t('add.locationSearch')}
+          maxLength={locationQueryMaxLength}
+          onChangeText={changeLocationQuery}
+          onBlur={() => {
+            if (locationConfirmed) {
+              setGuidanceField(null);
+            }
+          }}
+          onFocus={() => setGuidanceField('location')}
+          placeholder={t('add.locationSearch')}
+          ref={locationInputRef as never}
+          testID="add-location-input"
+          value={locationQuery}
+        />
+        {locationQuery.trim().length > 0 && locationQuery.trim().length < 3 ? (
+          <Text variant="bodyMedium">{t('add.locationPlaceholder')}</Text>
+        ) : null}
+        {isSearching ? (
+          <Text accessibilityLiveRegion="polite" variant="bodyMedium">
+            {t('add.searchingLocations')}
+          </Text>
+        ) : null}
+        {!isSearching && searchFailed && searchFeedbackVisible ? (
+          <View style={styles.searchFeedback}>
+            <Text accessibilityLiveRegion="polite" variant="bodyMedium" style={{ color: theme.colors.error }}>
+              {t('add.locationSearchFailed')}
             </Text>
-          ) : null}
-          <Text variant="bodyMedium">{t('add.tagsAutoHint')}</Text>
-          <Text variant="bodyMedium">{t('add.tagsLimitHint')}</Text>
-          {fieldErrors.tags ? (
-            <HelperText
-              accessibilityLiveRegion="polite"
-              testID="add-error-tags"
-              type="error"
-              visible
+            <Button
+              accessibilityLabel={t('add.retry')}
+              mode="text"
+              onPress={handleRetrySearch}
+              style={styles.inlineAction}
             >
-              {fieldErrors.tags}
-            </HelperText>
-          ) : null}
-          {tagSuggestions.length > 0 ? (
-            <View testID="add-suggestions" style={styles.suggestionSection}>
-              <Text variant="labelMedium">{t('add.suggestionsTitle')}</Text>
-              {tagSuggestions.map((tag) => (
-                <View key={tag} testID="add-suggestion" style={styles.suggestionRow}>
-                  <Text variant="bodyMedium" style={{ flex: 1 }}>
-                    {tag}
-                  </Text>
-                  <Checkbox.Item
-                    accessibilityLabel={`${t('add.suggestionAdd')} ${tag}`}
-                    label={t('add.suggestionAdd')}
-                    onPress={() => addTag(tag, 'suggestion')}
-                    status={tags.includes(tag) ? 'checked' : 'unchecked'}
-                    style={styles.suggestionAction}
-                    testID="add-suggestion-add"
-                  />
-                  <Button
-                    accessibilityLabel={`${t('add.suggestionDismiss')} ${tag}`}
-                    contentStyle={styles.buttonContent}
-                    mode="text"
-                    onPress={() => setDismissedTags((current) => [...current, tag])}
-                    style={styles.suggestionAction}
-                    testID="add-suggestion-dismiss"
-                  >
-                    {t('add.suggestionDismiss')}
-                  </Button>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          <View style={styles.wordGrid}>
-            {tags.length === 0 ? <Text variant="bodyMedium">{t('add.noTags')}</Text> : null}
-            {tags.map((tag) => (
-              <Button
-                key={tag}
-                buttonColor={theme.colors.primaryContainer}
-                contentStyle={styles.buttonContent}
-                mode="contained-tonal"
-                onPress={() => removeTag(tag)}
-                style={styles.wordChip}
-                testID="add-tag-chip"
-                textColor={theme.colors.onPrimaryContainer}
-              >
-                {tag}
-              </Button>
+              {t('add.retry')}
+            </Button>
+          </View>
+        ) : null}
+        {!isSearching && !searchFailed && searchCompleted && searchFeedbackVisible ? (
+          <Text variant="bodyMedium">{t('add.noLocationResults')}</Text>
+        ) : null}
+        {locationResults.map((result) => (
+          <TouchableRipple
+            key={getLocationSearchResultKey(result)}
+            accessibilityRole="button"
+            style={[styles.resultRow, { backgroundColor: theme.colors.surfaceVariant }]}
+            onPress={() => selectLocation(result)}
+          >
+            <Text variant="bodyMedium">{result.label}</Text>
+          </TouchableRipple>
+        ))}
+        <Text variant="bodyMedium">{t('add.mapPinHint')}</Text>
+        {location || mapCenter ? (
+          <NativeMapPreview
+            businesses={
+              location
+                ? [
+                    {
+                      businessId: 'selected',
+                      distanceMeters: 0,
+                      location: location.position,
+                      name: location.label ?? t('add.pinnedLocation'),
+                    },
+                  ]
+                : []
+            }
+            center={location?.position ?? mapCenter ?? fallbackMapCenter}
+            height={300}
+            radiusMeters={500}
+            showUserMarker={false}
+            showCoverage={false}
+            interactive
+            onMapTap={(point) => void handleMapTap(point)}
+            onMapDragEnd={handleMapDragEnd}
+          />
+        ) : null}
+        <Button
+          accessibilityLabel={t('add.setPinAtCenter')}
+          mode="contained-tonal"
+          onPress={() => void handleMapTap(location?.position ?? mapCenter ?? fallbackMapCenter)}
+          style={styles.button}
+        >
+          {t('add.setPinAtCenter')}
+        </Button>
+        <View style={styles.actionRow}>
+          <TouchableRipple
+            accessibilityLabel={t('add.confirmLocation')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: locationConfirmed, disabled: !location || locationConfirmed }}
+            disabled={!location || locationConfirmed}
+            style={[
+              styles.button,
+              {
+                backgroundColor: locationConfirmed ? theme.colors.surfaceVariant : theme.colors.primaryContainer,
+                opacity: !location || locationConfirmed ? 0.45 : 1,
+              },
+            ]}
+            onPress={confirmLocation}
+          >
+            <Text variant="labelLarge">{t('add.confirmLocation')}</Text>
+          </TouchableRipple>
+          <Button
+            accessibilityLabel={t('add.editLocation')}
+            buttonColor={theme.colors.surfaceVariant}
+            contentStyle={styles.buttonContent}
+            disabled={!locationConfirmed}
+            mode="outlined"
+            onPress={editLocation}
+            style={styles.button}
+          >
+            {t('add.editLocation')}
+          </Button>
+        </View>
+      </Surface>
+    );
+  }
+
+  function renderDetailsStep() {
+    return (
+      <Surface elevation={1} testID="add-step-details" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+        <Text variant="titleLarge">{t('add.description')}</Text>
+        {fieldErrors.description ? (
+          <HelperText accessibilityLiveRegion="polite" testID="add-error-description" type="error" visible>
+            {fieldErrors.description}
+          </HelperText>
+        ) : null}
+        {guidanceField === 'description' ? (
+          <Text
+            accessibilityLabel={t('add.guidance.description')}
+            accessibilityLiveRegion="polite"
+            testID="add-guidance-description"
+          >
+            {t('add.guidance.description')}
+          </Text>
+        ) : null}
+        <TextInput
+          accessibilityLabel={t('add.description')}
+          autoFocus={focusTarget === 'description'}
+          error={Boolean(fieldErrors.description)}
+          label={t('add.description')}
+          maxLength={descriptionMaxLength}
+          multiline
+          onChangeText={changeDescription}
+          onBlur={blurDescription}
+          onFocus={() => setGuidanceField('description')}
+          placeholder={t('add.descriptionPlaceholder')}
+          ref={descriptionInputRef as never}
+          style={styles.textarea}
+          testID="add-description-input"
+          value={description}
+        />
+        <HelperText style={styles.counter} testID="add-description-counter" type="info">
+          {`${description.length}/${descriptionMaxLength}`}
+        </HelperText>
+        <HelperText type="info">{t('add.descriptionMaxHint')}</HelperText>
+        <Text variant="labelMedium">{t('add.detectedWords')}</Text>
+        <View style={styles.wordGrid}>
+          {detectedWords.map((word) => (
+            <Button
+              key={word}
+              buttonColor={theme.colors.surfaceVariant}
+              contentStyle={styles.buttonContent}
+              mode="contained-tonal"
+              onPress={() => addTag(word, 'manual')}
+              style={styles.wordChip}
+            >
+              {word}
+            </Button>
+          ))}
+        </View>
+
+        <View style={styles.header}>
+          <Text variant="labelMedium">{t('add.tags')}</Text>
+          <Button
+            accessibilityLabel={t('common.why')}
+            contentStyle={styles.buttonContent}
+            mode="text"
+            onPress={() => setGuidanceField((current) => (current === 'tags' ? null : 'tags'))}
+            style={styles.inlineAction}
+            testID="add-tags-why"
+            textColor={theme.colors.primary}
+          >
+            {t('common.why')}
+          </Button>
+        </View>
+        {guidanceField === 'tags' && tags.length === 0 ? (
+          <Text
+            accessibilityLabel={t('add.guidance.tags')}
+            accessibilityLiveRegion="polite"
+            testID="add-guidance-tags"
+          >
+            {t('add.guidance.tags')} {t('add.tagsHint')}
+          </Text>
+        ) : null}
+        <Text variant="bodyMedium">{t('add.tagsAutoHint')}</Text>
+        <Text variant="bodyMedium">{t('add.tagsLimitHint')}</Text>
+        {fieldErrors.tags ? (
+          <HelperText accessibilityLiveRegion="polite" testID="add-error-tags" type="error" visible>
+            {fieldErrors.tags}
+          </HelperText>
+        ) : null}
+        {tagSuggestions.length > 0 ? (
+          <View testID="add-suggestions" style={styles.suggestionSection}>
+            <Text variant="labelMedium">{t('add.suggestionsTitle')}</Text>
+            {tagSuggestions.map((tag) => (
+              <View key={tag} testID="add-suggestion" style={styles.suggestionRow}>
+                <Text variant="bodyMedium" style={{ flex: 1 }}>
+                  {tag}
+                </Text>
+                <Checkbox.Item
+                  accessibilityLabel={`${t('add.suggestionAdd')} ${tag}`}
+                  label={t('add.suggestionAdd')}
+                  onPress={() => addTag(tag, 'suggestion')}
+                  status={tags.includes(tag) ? 'checked' : 'unchecked'}
+                  style={styles.suggestionAction}
+                  testID="add-suggestion-add"
+                />
+                <Button
+                  accessibilityLabel={`${t('add.suggestionDismiss')} ${tag}`}
+                  contentStyle={styles.buttonContent}
+                  mode="text"
+                  onPress={() => setDismissedTags((current) => [...current, tag])}
+                  style={styles.suggestionAction}
+                  testID="add-suggestion-dismiss"
+                >
+                  {t('add.suggestionDismiss')}
+                </Button>
+              </View>
             ))}
           </View>
-        </Surface>
         ) : null}
-
-        <View style={styles.stepNav}>
-          <Button
-            accessibilityLabel={activeStepIndex === 0 ? t('add.cancel') : t('add.step.back')}
-            mode="outlined"
-            onPress={() => {
-              if (activeStepIndex === 0) {
-                handleCancel();
-                return;
-              }
-              setActiveStep((current) => stepOrder[Math.max(0, stepOrder.indexOf(current) - 1)]);
-            }}
-            style={styles.stepNavButton}
-            testID="add-step-back"
-          >
-            {t('add.step.back')}
-          </Button>
-          <Button
-            accessibilityLabel={t('add.step.next')}
-            disabled={activeStepIndex === stepOrder.length - 1}
-            mode="contained-tonal"
-            onPress={() =>
-              setActiveStep((current) =>
-                stepOrder[Math.min(stepOrder.length - 1, stepOrder.indexOf(current) + 1)]
-              )
-            }
-            style={styles.stepNavButton}
-            testID="add-step-next"
-          >
-            {t('add.step.next')}
-          </Button>
+        <View style={styles.wordGrid}>
+          {tags.length === 0 ? <Text variant="bodyMedium">{t('add.noTags')}</Text> : null}
+          {tags.map((tag) => (
+            <Button
+              key={tag}
+              buttonColor={theme.colors.primaryContainer}
+              contentStyle={styles.buttonContent}
+              mode="contained-tonal"
+              onPress={() => removeTag(tag)}
+              style={styles.wordChip}
+              testID="add-tag-chip"
+              textColor={theme.colors.onPrimaryContainer}
+            >
+              {tag}
+            </Button>
+          ))}
         </View>
+      </Surface>
+    );
+  }
 
-        {activeStep === 'details' ? (
-          <Button
-            accessibilityLabel={editingOfferId ? t('add.submitEdit') : t('add.submitCreate')}
-            mode="contained"
-            onPress={() => void submit()}
-            style={styles.submitButton}
-            testID="add-submit-button"
-          >
-            {editingOfferId ? t('add.submitEdit') : t('add.submitCreate')}
-          </Button>
-        ) : null}
-          </View>
-        </View>
-      </ScrollView>
+  function renderStepNavigation() {
+    return (
+      <View style={styles.stepNav}>
+        <Button
+          accessibilityLabel={activeStepIndex === 0 ? t('add.cancel') : t('add.step.back')}
+          mode="outlined"
+          onPress={goBackStep}
+          style={styles.stepNavButton}
+          testID="add-step-back"
+        >
+          {t('add.step.back')}
+        </Button>
+        <Button
+          accessibilityLabel={t('add.step.next')}
+          disabled={activeStepIndex === stepOrder.length - 1}
+          mode="contained-tonal"
+          onPress={goNextStep}
+          style={styles.stepNavButton}
+          testID="add-step-next"
+        >
+          {t('add.step.next')}
+        </Button>
+      </View>
+    );
+  }
+
+  function renderSuccessDialog() {
+    return (
       <Dialog
         dismissable={false}
         dismissableBackButton={false}
@@ -1614,6 +1566,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           </Button>
         </Dialog.Actions>
       </Dialog>
+    );
+  }
+
+  function renderDiscardDialog() {
+    return (
       <Dialog
         dismissable={false}
         dismissableBackButton={false}
@@ -1646,6 +1603,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           </Button>
         </Dialog.Actions>
       </Dialog>
+    );
+  }
+
+  function renderStatusNotice() {
+    return (
       <Snackbar
         duration={Number.POSITIVE_INFINITY}
         onDismiss={() => {}}
@@ -1657,6 +1619,82 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           {status}
         </Text>
       </Snackbar>
+    );
+  }
+
+  if (!isVisible) {
+    return null;
+  }
+
+  if (loadFailed) {
+    return renderLoadFailure();
+  }
+
+  return (
+    <KeyboardAvoidingView
+      behavior={keyboardAvoidanceBehavior(Platform.OS)}
+      style={styles.keyboardView}
+      testID="add-offer-keyboard-view"
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+        style={{ backgroundColor: theme.colors.background }}
+        testID="add-offer-scroll"
+      >
+        <View style={styles.header}>
+          <Text variant="titleLarge">{editingOfferId ? t('add.editTitle') : t('add.title')}</Text>
+          <Button
+            accessibilityLabel={t('add.cancel')}
+            mode="text"
+            onPress={handleCancel}
+            testID="add-cancel"
+          >
+            {t('add.cancel')}
+          </Button>
+          <IconButton
+            accessibilityLabel={t('common.why')}
+            icon={({ size, color }) => (
+              <PlatformTabIcon color={color} name="help" size={size} />
+            )}
+            onPress={() => setHelpVisible(true)}
+            ref={helpButtonRef as never}
+            testID="add-help"
+          />
+        </View>
+
+        {resumeDraft ? renderDraftRecovery() : null}
+
+        {renderStepProgress()}
+
+        <View
+          style={columns === 2 ? styles.tabletRow : styles.stack}
+          testID={columns === 2 ? 'add-offer-tablet-columns' : undefined}
+        >
+          <View style={styles.column} testID="add-offer-column-primary">
+            {activeStep === 'photo' ? renderPhotoStep() : null}
+            {activeStep === 'place' ? renderPlaceStep() : null}
+          </View>
+          <View style={styles.column} testID="add-offer-column-secondary">
+            {activeStep === 'details' ? renderDetailsStep() : null}
+            {renderStepNavigation()}
+            {activeStep === 'details' ? (
+              <Button
+                accessibilityLabel={editingOfferId ? t('add.submitEdit') : t('add.submitCreate')}
+                mode="contained"
+                onPress={() => void submit()}
+                style={styles.submitButton}
+                testID="add-submit-button"
+              >
+                {editingOfferId ? t('add.submitEdit') : t('add.submitCreate')}
+              </Button>
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+      {renderSuccessDialog()}
+      {renderDiscardDialog()}
+      {renderStatusNotice()}
       <HelpSheet
         onClose={() => setHelpVisible(false)}
         returnFocusRef={helpButtonRef}

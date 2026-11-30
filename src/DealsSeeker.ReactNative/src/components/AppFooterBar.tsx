@@ -11,7 +11,6 @@ export interface FooterItem {
   active?: boolean;
 }
 
-/** Thin adapter from legacy footer items to the RNP Material 3 navigation bar. */
 export function AppFooterBar({ items }: { items: FooterItem[] }) {
   const activeIndex = Math.max(
     0,

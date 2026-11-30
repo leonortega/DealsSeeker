@@ -1,0 +1,23 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers OFFERS.DETAIL.ACTIONS.001, OFFERS.COMMENTS.001, OFFERS.FAVORITES.001 and
+# APP.ACCESSIBILITY.UX.003 focus return on the immersive rail.
+- assertVisible: "Feed"
+- tapOn: { text: "Use my location", optional: true }
+- tapOn: { text: "Got it", optional: true }
+- assertVisible: "Directions"
+- assertVisible: "Favorite"
+- assertVisible: "Comments"
+- takeScreenshot: "m3-offer-rail.png"
+- tapOn: "Comments"
+- extendedWaitUntil:
+    visible: "Comments"
+    timeout: 15000
+- back
+- assertNotVisible: "Comments"
+- assertVisible: "Feed"
+- tapOn: "Favorite"
+- assertVisible: "Favorites"
+- tapOn: { text: "View all", optional: true }
+- assertVisible: "Feed"
+- takeScreenshot: "m3-after-favorite.png"

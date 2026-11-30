@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
+import { Appbar } from 'react-native-paper';
 
 const listeners: Record<string, Array<(event: { preventDefault: () => void }) => void>> = {};
 const mockCloseImmersiveOffers = jest.fn();
@@ -377,5 +378,22 @@ describe('native shell Back handling', () => {
     expect(screen.getByText('add.title')).toBeTruthy();
     await fireEvent.press(screen.getAllByLabelText('common.back')[0]);
     expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it('uses the Paper Appbar.BackAction as the overlay back affordance', async () => {
+    mockOverlayRoute = { name: 'add-offer' };
+    await render(<AppNavigator />);
+
+    const back = screen.getAllByLabelText('common.back')[0];
+    let fiber = back.unstable_fiber;
+    let found = false;
+    while (fiber) {
+      if (fiber.type === Appbar.BackAction) {
+        found = true;
+        break;
+      }
+      fiber = fiber.return;
+    }
+    expect(found).toBe(true);
   });
 });

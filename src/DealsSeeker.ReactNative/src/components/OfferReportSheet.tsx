@@ -1,4 +1,5 @@
-import { type ElementRef, type RefObject, useEffect, useRef, useState } from 'react';
+import type { ElementRef, RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import {
   Button,
@@ -19,8 +20,8 @@ import { announceStatus } from '../utils/announce';
 import { restoreFocus } from '../utils/focusReturn';
 import { successFeedback } from '../utils/haptics';
 import { platformTouchFloor } from '../utils/layout';
-import { NativeBottomSheet } from './NativeBottomSheet';
 import { HelpSheet } from './HelpSheet';
+import { NativeBottomSheet } from './NativeBottomSheet';
 import { PlatformTabIcon } from './PlatformTabIcon';
 
 const messageMaxLength = 120;
@@ -31,11 +32,39 @@ const reasonKeys = [
   'reports.reason.other',
 ] as const;
 
+type StatusTone = 'neutral' | 'error' | 'success';
+
 interface OfferReportSheetProps {
   draft: OfferReportDraft | null;
   visible: boolean;
   onClose: () => void;
   returnFocusRef?: RefObject<unknown>;
+}
+
+function ReasonOptions({
+  reason,
+  onSelect,
+}: {
+  reason: string | null;
+  onSelect: (value: string) => void;
+}) {
+  const { t } = useApp();
+  return (
+    <RadioButton.Group onValueChange={onSelect} value={reason ?? ''}>
+      {reasonKeys.map((key) => (
+        <RadioButton.Item
+          accessibilityLabel={t(key)}
+          key={key}
+          label={t(key)}
+          onPress={() => onSelect(key)}
+          status={reason === key ? 'checked' : 'unchecked'}
+          style={styles.reasonItem}
+          testID={`report-reason-${key}`}
+          value={key}
+        />
+      ))}
+    </RadioButton.Group>
+  );
 }
 
 export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: OfferReportSheetProps) {
@@ -55,16 +84,6 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
   const helpButtonRef = useRef<ElementRef<typeof IconButton>>(null);
   apiRef.current = api;
   tRef.current = t;
-
-  function close() {
-    onClose();
-    restoreFocus(returnFocusRef);
-  }
-
-  function reportStatus(value: string | null, tone: 'neutral' | 'error' | 'success' = 'neutral') {
-    reportNotice(value, tone);
-    announceStatus(value);
-  }
 
   useEffect(() => {
     if (!visible || !draft) {
@@ -88,6 +107,16 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
     });
     return () => subscription.remove();
   }, [confirming, visible, submitted]);
+
+  function reportStatus(value: string | null, tone: StatusTone = 'neutral') {
+    reportNotice(value, tone);
+    announceStatus(value);
+  }
+
+  function close() {
+    onClose();
+    restoreFocus(returnFocusRef);
+  }
 
   function finish() {
     clearReportDraft();
@@ -179,20 +208,7 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
         {!confirming ? (
           <>
             <Text variant="labelLarge">{t('reports.reason.title')}</Text>
-            <RadioButton.Group onValueChange={(value) => setReason(value)} value={reason ?? ''}>
-              {reasonKeys.map((key) => (
-                <RadioButton.Item
-                  accessibilityLabel={t(key)}
-                  key={key}
-                  label={t(key)}
-                  onPress={() => setReason(key)}
-                  status={reason === key ? 'checked' : 'unchecked'}
-                  style={styles.reasonItem}
-                  testID={`report-reason-${key}`}
-                  value={key}
-                />
-              ))}
-            </RadioButton.Group>
+            <ReasonOptions reason={reason} onSelect={setReason} />
 
             <TextInput
               accessibilityLabel={t('reports.message')}
@@ -309,7 +325,9 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
         visible={Boolean(status) && !submitted}
         wrapperStyle={styles.snackbarWrapper}
       >
-        <Text style={{ color: statusColor, fontWeight: '700' }} variant="labelLarge">{status}</Text>
+        <Text style={{ color: statusColor }} variant="labelLarge">
+          {status}
+        </Text>
       </Snackbar>
       <HelpSheet
         onClose={() => setHelpVisible(false)}

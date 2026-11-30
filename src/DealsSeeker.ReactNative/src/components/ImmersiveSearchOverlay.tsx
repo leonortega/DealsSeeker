@@ -1,16 +1,16 @@
-import { keyboardAvoidanceBehavior, platformTouchFloor } from '../utils/layout';
 import type { RefObject } from 'react';
+import { radius, spacing } from '../theme';
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
-  View,
 } from 'react-native';
-import { Button, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Surface, Text, TextInput, useTheme } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
-import { CoverageDistanceControl } from './CoverageDistanceControl';
+import { keyboardAvoidanceBehavior, platformTouchFloor } from '../utils/layout';
 import { restoreFocus } from '../utils/focusReturn';
+import { CoverageDistanceControl } from './CoverageDistanceControl';
 import { NativeBottomSheet } from './NativeBottomSheet';
 
 const queryMaxLength = 200;
@@ -54,9 +54,12 @@ export function ImmersiveSearchOverlay({
           keyboardShouldPersistTaps="handled"
           testID="immersive-search-scroll"
         >
-          <View
+          <Surface
             accessibilityViewIsModal
-            style={[styles.sheet, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
+            style={[
+              styles.sheet,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline },
+            ]}
           >
             <Text style={{ color: theme.colors.onSurface }} variant="titleLarge">
               {t('offers.searchOffers')}
@@ -83,13 +86,16 @@ export function ImmersiveSearchOverlay({
               t={t}
             />
 
-            <View style={styles.actions}>
+            <Surface elevation={0} mode="flat" style={styles.actions}>
               <Button
                 accessibilityLabel={t('common.cancel')}
                 accessibilityRole="button"
                 mode="outlined"
                 onPress={close}
-                style={[styles.actionButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
+                style={[
+                  styles.actionButton,
+                  { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline },
+                ]}
               >
                 {t('common.cancel')}
               </Button>
@@ -102,8 +108,8 @@ export function ImmersiveSearchOverlay({
               >
                 {t('common.search')}
               </Button>
-            </View>
-          </View>
+            </Surface>
+          </Surface>
         </ScrollView>
       </KeyboardAvoidingView>
     </NativeBottomSheet>
@@ -118,24 +124,24 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   sheet: {
-    borderRadius: 20,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    gap: 12,
+    gap: spacing.md,
     maxWidth: 440,
-    padding: 18,
+    padding: spacing.xl,
     width: '100%',
   },
   input: {
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
     justifyContent: 'flex-end',
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   actionButton: {
     minHeight: platformTouchFloor,

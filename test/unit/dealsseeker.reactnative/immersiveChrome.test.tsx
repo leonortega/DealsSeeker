@@ -1,6 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
-import { Button as PaperButton, Text as PaperText, TextInput as PaperTextInput, TouchableRipple } from 'react-native-paper';
+import { Button as PaperButton, MD3LightTheme, Text as PaperText, TextInput as PaperTextInput, TouchableRipple } from 'react-native-paper';
 import { ImmersiveActionCaption } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveActionGlyphs';
 import { ImmersiveFeedTabs } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveFeedTabs';
 import { ImmersiveOfferFeed } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed';
@@ -134,6 +136,22 @@ describe('immersive chrome over the fixed dark backdrop', () => {
     expect(hasComponent(view.root, PaperText)).toBe(true);
   });
 
+  it('uses the M3 labelLarge role for feed tab labels without hand-picked typography', async () => {
+    await render(<ImmersiveFeedTabs activeTab="viewAll" onChangeTab={jest.fn()} />);
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0].props.accessibilityState.selected).toBe(false);
+    expect(tabs[1].props.accessibilityState.selected).toBe(true);
+
+    const label = screen.getByText('offers.tabViewAll');
+    const style = StyleSheet.flatten(label.props.style);
+    expect(style.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
+    expect(style.fontWeight).toBe(MD3LightTheme.fonts.labelLarge.fontWeight);
+    expect(style.color).toBe('#f7f1e8');
+    expect(style.textShadowColor).toBe('rgba(0, 0, 0, 0.45)');
+  });
+
   it('renders action captions in a light color even when the light theme is active', async () => {
     await render(<ImmersiveActionCaption label="Comments" />);
 
@@ -204,7 +222,7 @@ describe('immersive chrome over the fixed dark backdrop', () => {
       />
     );
 
-    expect(screen.getByTestId('offer-image').props.resizeMode).toBe('cover');
+    expect(screen.getByTestId('offer-image').props.contentFit).toBe('cover');
   });
 
   it('falls back to a placeholder when an offer image fails to load', async () => {
@@ -279,7 +297,20 @@ describe('immersive chrome over the fixed dark backdrop', () => {
     fireEvent(feedArea, 'layout', { nativeEvent: { layout: { height: 500 } } });
 
     await waitFor(() =>
-      expect(screen.getByTestId('immersive-offer-list').props.getItemLayout(null, 0).length).toBe(600)
+      expect(screen.getByTestId('immersive-offer-list').props.snapToInterval).toBe(600)
     );
+  });
+});
+
+describe('immersive status labels (APP.PLATFORM.CHROME.001-R18)', () => {
+  it('uses the Material 3 Chip component instead of hand-built status pills', () => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed.tsx'),
+      'utf8'
+    );
+    expect(source).toMatch(/import\s*\{[^}]*\bChip\b[^}]*\}\s*from\s*'react-native-paper'/u);
+    expect(source).toMatch(/<Chip[\s\S]*?offers\.promoted/u);
+    expect(source).toMatch(/<Chip[\s\S]*?offers\.reported/u);
+    expect(source).not.toMatch(/styles\.badge[\s\S]{0,200}<Text variant="labelSmall"/u);
   });
 });

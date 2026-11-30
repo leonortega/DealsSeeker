@@ -1,4 +1,5 @@
-import { resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+import { FONT_FAMILY } from '../../../src/DealsSeeker.ReactNative/src/theme';
+import { contrastRatio, resolvePaperTheme, resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 describe('theme utilities', () => {
   it('resolves explicit modes regardless of the system scheme', () => {
@@ -48,5 +49,21 @@ describe('theme utilities', () => {
 
   it('falls back to the default world for an unknown value', () => {
     expect(resolveTheme('dark', 'dark', 'unknown' as never).background).toBe('#121417');
+  });
+
+  it('maps every Paper type role onto the bundled font', () => {
+    const fonts = resolvePaperTheme('light', null, 'tangerine').fonts as Record<
+      string,
+      { fontFamily?: string }
+    >;
+    expect(fonts.titleLarge.fontFamily).toBe(FONT_FAMILY);
+    expect(fonts.labelSmall.fontFamily).toBe(FONT_FAMILY);
+    expect(Object.keys(fonts).length).toBeGreaterThanOrEqual(15);
+  });
+
+  it('measures contrast for 8-digit dynamic-color role strings', () => {
+    // useMaterialColors returns #RRGGBBAA; alpha must not break luminance math.
+    expect(contrastRatio('#000000FF', '#FFFFFFFF')).toBeCloseTo(21, 5);
+    expect(contrastRatio('#00000000', '#FFFFFFFF')).toBeCloseTo(21, 5);
   });
 });

@@ -1,0 +1,22 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers the cross-cutting coordinate-privacy rule in Add Offer and Offers views.
+# Asserts that no raw decimal coordinate pattern is rendered as user-facing text.
+- assertVisible: "Feed"
+- takeScreenshot: "m3-offers-privacy.png"
+- tapOn: "Create"
+- assertVisible: "Add Offer"
+- tapOn: { text: "Next" }
+- scrollUntilVisible:
+    element: { text: "Next" }
+    direction: DOWN
+    timeout: 15000
+- tapOn: { text: "Next" }
+- assertVisible: { id: "add-description-input" }
+- takeScreenshot: "m3-add-offer-privacy.png"
+- assertNotVisible:
+    text: "-?[0-9]{2,3}\\.[0-9]{4,}"
+- back
+- assertVisible: "Discard this offer?"
+- tapOn: "Discard"
+- assertVisible: "Feed"

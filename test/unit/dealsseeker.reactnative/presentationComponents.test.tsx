@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { MD3LightTheme } from 'react-native-paper';
 import { AvatarPicker } from '../../../src/DealsSeeker.ReactNative/src/components/AvatarPicker';
 import { LoadingOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay';
 import { SplashScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SplashScreen';
@@ -50,6 +52,16 @@ describe('LoadingOverlay', () => {
     mockLoadingCount = 1;
     await render(<LoadingOverlay />);
     expect(screen.getByText('app.loading')).toBeTruthy();
+  });
+
+  it('renders the pending message with an M3 type role and no hand-picked typography', async () => {
+    mockLoadingCount = 1;
+    await render(<LoadingOverlay />);
+
+    const style = StyleSheet.flatten(screen.getByText('app.loading').props.style);
+    expect(style.fontSize).toBe(MD3LightTheme.fonts.titleMedium.fontSize);
+    expect(style.fontWeight).toBe(MD3LightTheme.fonts.titleMedium.fontWeight);
+    expect(style.color).toBe(MD3LightTheme.colors.onSurface);
   });
 });
 

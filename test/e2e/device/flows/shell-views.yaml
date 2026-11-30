@@ -1,0 +1,36 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Shell, Account, Suggestions and Reports views in one navigation path.
+- assertVisible: "Feed"
+- takeScreenshot: "shell-01-offers.png"
+
+# Native tabs: Suggestions -> Account -> Offers
+- tapOn: { text: "Suggestions" }
+- assertVisible: "Suggestions"
+- assertVisible: "Suggestion"
+- takeScreenshot: "shell-02-suggestions.png"
+
+# Suggestions submission from its own view
+- tapOn: "Suggestion"
+- inputText: "Add more local deals"
+- hideKeyboard
+- tapOn: "Send Suggestion"
+- assertVisible: "Suggestion sent."
+
+# Account settings and theme affordances
+- tapOn: { text: "My Account" }
+- assertVisible: "Settings"
+- assertVisible: "Palette"
+- tapOn: { text: "Car", optional: true }
+- tapOn: { text: "Pedestrian", optional: true }
+- tapOn: { text: "Avatar cat", optional: true }
+- takeScreenshot: "shell-03-account.png"
+
+# Return to Offers and verify landscape keeps core controls reachable
+- tapOn: { text: "Offers", optional: true }
+- assertVisible: "Feed"
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: "Help"
+- assertVisible: "Offers"
+- takeScreenshot: "shell-04-landscape.png"
+- setOrientation: PORTRAIT

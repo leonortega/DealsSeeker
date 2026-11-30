@@ -1,0 +1,21 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers OFFERS.MODE.SWITCH.001, OFFERS.SEARCH.001 and OFFERS.EMPTY.001.
+- assertVisible: "Feed"
+- tapOn: { text: "Use my location", optional: true }
+- tapOn: { text: "Got it", optional: true }
+- tapOn: "Map"
+- assertVisible: "Search by tag or keyword"
+- assertVisible: "View all"
+- takeScreenshot: "m3-map-mode.png"
+- tapOn: { id: "offers-search-input", optional: true }
+- inputText: "no-such-tag-xyz"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "No results"
+    timeout: 20000
+- takeScreenshot: "m3-no-results.png"
+- tapOn: { text: "Clear filters", optional: true }
+- tapOn: "Feed"
+- assertVisible: "Feed"
+- takeScreenshot: "m3-feed-return.png"

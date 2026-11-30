@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Shared Offer Action Vocabulary and Visible Labels
-- **Version**: `v1.5`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed, offer cards, favorites and detail sheet)
 - **Priority**: Medium
 
 ## Material 3 action components (Android phase)
-The authored-view exception for the immersive action rail is retired. Every offer action, including those in the rail, shall be rendered with Material 3 button or icon-button components while keeping the canonical labels, roles, states and order defined by this spec. The separate symbol-vocabulary exception of R10 remains governed by `APP.SYMBOL.VOCABULARY.001` and is not changed here.
+The authored-view exception for the immersive action rail is retired. Every offer action, including those in the rail, shall be rendered with Material 3 button or icon-button components while keeping the canonical labels, roles, states and order defined by this spec. The symbol-vocabulary exception of R10 is also retired: rail glyphs now use the single Material Symbols vocabulary defined by `APP.SYMBOL.VOCABULARY.001`.
 
 ## Purpose
 Keep offer actions self-explanatory on a phone and identical across cards, feed, favorites and detail, with one canonical label, role, state and order for every action.
@@ -27,10 +27,10 @@ Keep offer actions self-explanatory on a phone and identical across cards, feed,
 - `OFFERS.ACTIONS.LABELS.001-R4`: Labels shall follow the system text size without clipping or overlapping adjacent controls.
 - `OFFERS.ACTIONS.LABELS.001-R5`: Every action shall keep its assistive-technology label regardless of whether the visible caption is shown.
 - `OFFERS.ACTIONS.LABELS.001-R6`: The system shall use one canonical action vocabulary across offer cards, the feed, favorites rows and the detail sheet; for each action the vocabulary shall fix the visible label, the glyph and the relative order.
-- `OFFERS.ACTIONS.LABELS.001-R7`: The canonical vocabulary shall be `Directions` (waypoint glyph), `Favorite` (heart glyph), `Comments` (speech-bubble glyph), `Available?` with thumbs-up and thumbs-down glyphs, and `Report` (flag glyph), in that order; the same label and glyph shall appear on every surface.
+- `OFFERS.ACTIONS.LABELS.001-R7`: The canonical vocabulary shall be `Directions` (`directions`), `Favorite` (`favorite`), `Comments` (`chat`), `Available?` (`thumb_up` and `thumb_down`) and `Report` (`report`), in that order; each glyph shall be a verified Material Symbol and the same label and glyph shall appear on every surface.
 - `OFFERS.ACTIONS.LABELS.001-R8`: No more than four actions shall be visible at once in an immersive action rail; every remaining action shall sit behind a single control visibly labelled `More` and shall keep its canonical order inside that control.
 - `OFFERS.ACTIONS.LABELS.001-R9`: No action shall change its label, glyph or relative order because of the surface that renders it.
-- `OFFERS.ACTIONS.LABELS.001-R10`: This canonical vocabulary governs the offer action rail only and is the sole exception to the platform symbol vocabulary; shell chrome and content glyphs outside the rail shall follow the one platform vocabulary defined by `APP.SYMBOL.VOCABULARY.001`, and a rail glyph shall not be reused as a second chrome vocabulary.
+- `OFFERS.ACTIONS.LABELS.001-R10`: This canonical vocabulary governs the offer action rail using the same Material Symbols vocabulary as shell chrome; it is no longer an exception to `APP.SYMBOL.VOCABULARY.001`, and a rail glyph shall not be reused as a second chrome vocabulary.
 - `OFFERS.ACTIONS.LABELS.001-R11`: For every action, the canonical vocabulary shall fix one visible label, one announced name, one announced role and one announced state; the favorite action shall announce whether the offer is saved, and the availability action shall announce the user's current vote.
 - `OFFERS.ACTIONS.LABELS.001-R12`: An action shall keep the same announced name, role and state on every surface; no surface shall supply a different assistive-technology value for the same action, and an action shall not be announced differently because it appears inside a disclosure.
 - `OFFERS.ACTIONS.LABELS.001-R13`: The canonical vocabulary shall also define the saved-offer removal action as `Remove favorite`; it shall appear only where removal is offered, shall be distinct from the favorite toggle, and shall keep the same label and announced state wherever it appears, as defined by `OFFERS.FAVORITES.001`.
@@ -72,11 +72,11 @@ Scenario: Immersive rail limits visible actions to four
   And the remaining actions sit behind one control labelled More
   And the actions inside More keep the canonical order
 
-Scenario: Offer rail is the sole exception to the platform symbol vocabulary
+Scenario: Offer rail and chrome share one Material Symbols vocabulary
   Given the offer action rail and shell chrome controls are rendered on both platforms
   When their glyphs are displayed
-  Then the rail uses only this spec's canonical vocabulary
-  And the shell chrome uses the one platform symbol vocabulary
+  Then the rail uses only the verified Material Symbols in this vocabulary
+  And the shell chrome uses the same Material Symbols vocabulary
   And no rail glyph is reused as a second chrome vocabulary
 
 Scenario: Every action has one canonical label, role, state and order

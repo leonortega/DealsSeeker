@@ -1,0 +1,21 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Covers APP.SHELL.004 native Back and ADD.OFFER.EXIT.001 draft discard.
+- assertVisible: "Feed"
+- tapOn: "Create"
+- assertVisible: "Add Offer"
+- tapOn: { text: "Next" }
+- scrollUntilVisible:
+    element: { text: "Next" }
+    direction: DOWN
+    timeout: 15000
+- tapOn: { text: "Next" }
+- assertVisible: { id: "add-description-input" }
+- tapOn: { id: "add-description-input" }
+- inputText: "unsaved m3 e2e draft"
+- hideKeyboard
+- back
+- assertVisible: "Discard this offer?"
+- tapOn: "Discard"
+- assertVisible: "Feed"
+- takeScreenshot: "m3-after-discard.png"

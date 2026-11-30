@@ -21,6 +21,7 @@ function hasComponent(node: any, component: unknown): boolean {
   return visit(top);
 }
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
+import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import { platformTouchFloor } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
 // Paper primitives keep testID/accessibilityRole/style so the authored assertions still hold.
@@ -47,6 +48,17 @@ jest.mock('react-native-paper', () => {
   const RadioButton = { Group: basic('radio-group', View, 'radiogroup') };
   RadioButton.Android = basic('radio', Pressable, 'radio');
   RadioButton.Item = RadioButton.Android;
+  const Card = Object.assign(basic('card', View), {
+    Title: ({ title, subtitle, titleStyle, subtitleStyle, ...rest }: any) =>
+      React.createElement(
+        View,
+        { ...rest, testID: rest.testID ?? 'm3-card-title' },
+        typeof title === 'string' ? React.createElement(Text, { style: titleStyle }, title) : title,
+        typeof subtitle === 'string' ? React.createElement(Text, { style: subtitleStyle }, subtitle) : subtitle
+      ),
+    Content: basic('card-content', View),
+    Actions: basic('card-actions', View),
+  });
   return {
     MD3LightTheme: { colors: {}, fonts: {} },
     MD3DarkTheme: { colors: {}, fonts: {} },
@@ -59,7 +71,7 @@ jest.mock('react-native-paper', () => {
     Text: basic('text', Text),
     TouchableRipple: basic('touchable-ripple', Pressable),
     Button: basic('button', Pressable, 'button'),
-    Card: basic('card', View),
+    Card,
     Badge: basic('badge', View),
     FAB: basic('fab', Pressable, 'button'),
     RadioButton,
@@ -199,7 +211,7 @@ describe('presentation mode switch', () => {
     });
     expect(StyleSheet.flatten(mark.props.style)).toMatchObject({
       backgroundColor: '#fff9f0',
-      borderRadius: 999,
+      borderRadius: radius.full,
       height: 40,
       width: 40,
     });
@@ -257,7 +269,7 @@ describe('presentation mode switch', () => {
     await render(<OffersScreen />);
 
     expect(StyleSheet.flatten(screen.getByTestId('native-map').parent.props.style)).toMatchObject({
-      borderRadius: 28,
+      borderRadius: radius.xl,
       borderWidth: 1,
       borderColor: '#d7c9b5',
       padding: 0,
