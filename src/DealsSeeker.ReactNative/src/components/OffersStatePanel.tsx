@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { radius, spacing } from '../theme';
-import { Button, Card, useTheme } from 'react-native-paper';
+import { Button, Card } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import type { Palette } from '../utils/theme';
 
@@ -12,20 +12,19 @@ export interface OffersStatePanelProps {
   palette: Palette;
 }
 
-export function OffersStatePanel({ actionLabel, hint, onAction, title }: OffersStatePanelProps) {
+export function OffersStatePanel({ actionLabel, hint, onAction, palette, title }: OffersStatePanelProps) {
   const hasAction = Boolean(actionLabel && onAction);
-  const theme = useTheme();
 
   return (
-    <Card style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+    <Card style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <Card.Title
         title={title}
         titleNumberOfLines={0}
-        titleStyle={{ color: theme.colors.onSurface }}
+        titleStyle={{ color: palette.ink }}
         titleVariant="titleMedium"
         subtitle={hint}
         subtitleNumberOfLines={0}
-        subtitleStyle={{ color: theme.colors.onSurfaceVariant }}
+        subtitleStyle={{ color: palette.inkMuted }}
         subtitleVariant="bodyMedium"
       />
       {hasAction ? (
@@ -33,11 +32,11 @@ export function OffersStatePanel({ actionLabel, hint, onAction, title }: OffersS
           <Button
             accessibilityLabel={actionLabel}
             accessibilityRole="button"
-            buttonColor={theme.colors.primary}
+            buttonColor={palette.accent}
             mode="contained"
             onPress={onAction}
             style={styles.action}
-            textColor={theme.colors.onPrimary}
+            textColor={palette.onAccent}
           >
             {actionLabel}
           </Button>

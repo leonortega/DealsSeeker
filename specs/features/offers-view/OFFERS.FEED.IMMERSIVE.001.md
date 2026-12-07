@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.5`
+- **Version**: `v2.7`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -45,7 +45,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R13`: When no offers are available, the system shall keep the feed surface uncluttered and shall present the guidance state defined by `OFFERS.EMPTY.001` instead of blank feed pages.
 - `OFFERS.FEED.IMMERSIVE.001-R14`: The view shall not expose raw `lat` or `lng` values to users.
 - `OFFERS.FEED.IMMERSIVE.001-R15`: The feed shall remain scrollable and responsive on small mobile screens.
-- `OFFERS.FEED.IMMERSIVE.001-R16`: The immersive feed shall be opened from the shared bottom footer view button labeled `New view` / `Nueva vista` with a ⭐ glyph; no new-view button shall be rendered in the Offers hero area.
+- `OFFERS.FEED.IMMERSIVE.001-R16`: The immersive feed shall be one of the two presentations selected by the Offers header switch defined by `OFFERS.MODE.SWITCH.001`; it shall not be opened from a footer view button, and no duplicate mode control shall be rendered in the Offers hero area.
 - `OFFERS.FEED.IMMERSIVE.001-R17`: The immersive feed shall provide a map entry point; selecting it shall open the standard offers view, which displays the map for the current offers/location context.
 - `OFFERS.FEED.IMMERSIVE.001-R18`: In the immersive feed, the immersive top bar shall be the only top bar; no standard application header shall be rendered.
 - `OFFERS.FEED.IMMERSIVE.001-R19`: The left section shall consolidate the entry points previously exposed by the header and bottom navigation, including search and the main navigation destinations.
@@ -63,7 +63,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R31`: The left panel shall occupy a dedicated side column; offers shall occupy the remaining screen width rather than rendering under the panel.
 - `OFFERS.FEED.IMMERSIVE.001-R32`: The top of the left panel shall display the application logo and application name.
 - `OFFERS.FEED.IMMERSIVE.001-R33`: The left panel shall not include language, theme, or navigation-mode toggle buttons; those controls shall remain in the Account destination.
-- `OFFERS.FEED.IMMERSIVE.001-R34`: The left panel shall display coverage distance buttons below the search input, using the same radius options as the standard offers view.
+- `OFFERS.FEED.IMMERSIVE.001-R34`: The left panel shall display the current coverage distance as a summary below the search input; selecting it shall open the Search destination, where the radius can be changed as defined by `OFFERS.FILTER.SIMPLIFICATION.001`.
 - `OFFERS.FEED.IMMERSIVE.001-R35`: Text in the left panel, including the application name, shall use the standard application UI text colors.
 - `OFFERS.FEED.IMMERSIVE.001-R36`: Offer images shall fill the page as a full-bleed background without leaving empty bands above or below the photo; when a platform cannot crop the image to fill, bars using the page background color shall cover any remaining space.
 - `OFFERS.FEED.IMMERSIVE.001-R37`: When an offer has more than one photo, the immersive feed shall allow changing the displayed photo using left and right keyboard arrow keys, a horizontal swipe gesture over the offer page, and a navigation control with one point per photo, displayed above the offer title and horizontally centered within the offer panel.
@@ -73,9 +73,9 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R38`: Photo navigation affordances, including the control with one point per photo, shall only be displayed when the offer has more than one photo.
 - `OFFERS.FEED.IMMERSIVE.001-R40`: The immersive feed photo carousel shall not display scrollbars.
 - `OFFERS.FEED.IMMERSIVE.001-R41`: When an offer has more than one photo, each photo of the carousel shall be rendered as a full-page background occupying the whole page area, matching the framing of a single-photo offer, and shall not be rendered as an empty or collapsed visual.
-- `OFFERS.FEED.IMMERSIVE.001-R42`: The left panel shall provide an option to create a new offer, placed as the last option of the left panel, labeled `Create` in English and `Crear` in Spanish, and selecting it shall open the Add Offer view.
+- `OFFERS.FEED.IMMERSIVE.001-R42`: The create action of `OFFERS.NAV.ADD.001` shall be available in the immersive feed as its single extended floating action button; it shall not be a left-panel or footer destination.
 - `OFFERS.FEED.IMMERSIVE.001-R43`: The immersive offers view shall be the default offers presentation of the application when it starts with an authenticated session.
-- `OFFERS.FEED.IMMERSIVE.001-R44`: The map entry point of the immersive feed shall be labeled `Map mode` in English and `Modo mapa` in Spanish, and selecting it shall open the standard offers view.
+- `OFFERS.FEED.IMMERSIVE.001-R44`: The presentation switch in the immersive feed shall show the `Feed` and `Map` options, and selecting `Map` shall open the standard offers view.
 - `OFFERS.FEED.IMMERSIVE.001-R45`: The left panel shall not display an application-menu option nor a back control.
 - `OFFERS.FEED.IMMERSIVE.001-R51`: The immersive top bar shall be positioned below the device system status area, so that system indicators (battery, signal, and similar) do not overlap its controls.
 - `OFFERS.FEED.IMMERSIVE.001-R52`: When an offer has more than one photo, the photo navigation control shall be horizontally centered within the visible offer page area.
@@ -84,7 +84,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R55`: The immersive offers view shall use the same color palette and surface treatment as the standard application UI for its side panel, top bar, footer, controls, status banners and search sheet.
 - `OFFERS.FEED.IMMERSIVE.001-R56`: The classic styling of the immersive offers view shall follow the active theme (light, dark or system) in the same way as the standard application UI.
 - `OFFERS.FEED.IMMERSIVE.001-R57`: The offer text overlay shall have no surrounding box, border or opaque background, so that the offer image remains unobstructed, while its text shall remain readable over offer images.
-- `OFFERS.FEED.IMMERSIVE.001-R58`: Text and labels placed directly over the fixed plum backdrop, including the top-bar title, feed tabs and action captions, shall use light foreground colors that hold contrast in both the light and dark themes.
+- `OFFERS.FEED.IMMERSIVE.001-R58`: Text and labels placed directly over the fixed plum backdrop, including the top-bar controls, filter labels and action captions, shall use light foreground colors that hold contrast in both the light and dark themes.
 - `OFFERS.FEED.IMMERSIVE.001-R59`: On wide screens the presentation mode control shall keep a compact width and shall not stretch across the full screen.
 - `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation so the full-bleed surface is not framed by a light band, in both themes.
 - `OFFERS.FEED.IMMERSIVE.001-R61`: At increased text sizes, every offer action in the side rail shall remain visible and independently tappable, with no overlapping labels or clipped controls; decorative captions may be omitted when the controls carry accessible names.
@@ -101,12 +101,12 @@ Scenario: Main page renders as vertical full-screen feed
   And the user shall be able to move vertically between offers
   And the previous grid layout shall not be used
 
-Scenario: Left side exposes identity and discovery controls
+Scenario: Top controls expose the shared Offers discovery controls
   Given the main page is displayed
-  When the user views the left side of the screen
-  Then the application name and logo shall be visible
-  And search options shall be available
-  And entry points for the main navigation destinations shall be available
+  When the user views the top of the screen
+  Then the Feed/Map presentation switch and the search control shall be visible
+  And the coverage summary chip and the Favorites-only control shall be visible in one filter row below the switch
+  And no application identity icon or name shall be displayed
 
 Scenario: Offer controls remain available in side rail
   Given an offer page is displayed
@@ -197,18 +197,18 @@ Scenario: Map entry point opens the standard offers view
   When the user selects the map entry point
   Then the standard offers view shall be displayed
   And the map shall be displayed for the current offers and location context
-  And the entry point shall be labeled `Map mode` in English and `Modo mapa` in Spanish
+  And the switch shall show the `Feed` and `Map` options
 
 Scenario: Immersive feed is the default offers presentation
   Given the application starts with an authenticated session
   When the first view is displayed
   Then the immersive offers feed shall be displayed
 
-Scenario: User can try the immersive feed from the shared footer
+Scenario: Presentation switch opens the immersive feed
   Given the user is on the standard Offers view
-  When the user selects the ⭐ New view button in the footer
+  When the user selects Feed in the Offers header switch
   Then the immersive feed view shall open
-  And no new-view button shall be displayed in the Offers hero area
+  And no duplicate mode control shall be displayed in the Offers hero area
 
 Scenario: Immersive view uses the classic application styling
   Given the user is on the immersive offers view
@@ -256,12 +256,12 @@ Scenario: Left panel is a static side column with classic surfaces
   And each option shall show an icon and text label
   And offers shall occupy the remaining screen width beside the panel
 
-Scenario: Left panel header and distance controls
+Scenario: Left panel header and coverage summary
   Given the user is on the immersive feed
   When the view loads
   Then the application logo and name shall be visible at the top of the left panel
   And language, theme, and navigation-mode toggle buttons shall not be present
-  And coverage distance buttons shall be visible below the search input
+  And the current coverage distance shall be visible as a summary below the search input
 
 Scenario: Left panel text and contained offer image
   Given the user is on the immersive feed
@@ -303,7 +303,7 @@ Scenario: Rail actions stay tappable at 200 percent font scale
 - Devices without a reported safe-area inset still clear the status area using a minimum top offset.
 - A vertical swipe over a multi-photo offer scrolls the feed without changing the displayed photo.
 - Offer text overlays remain readable over both light and dark offer images while their background stays transparent.
-- The new-offer and immersive-view buttons remain on the same row on narrow viewports, with the button labels truncating rather than wrapping.
+- The create action and the presentation switch remain reachable without overlapping each other on narrow viewports.
 - A rail action moved to a Material 3 component at 200 percent font scale — it stays visible, independently tappable and keeps its canonical announced state.
 
 ## Non-Functional Constraints
@@ -341,3 +341,4 @@ Scenario: Rail actions stay tappable at 200 percent font scale
 - `OFFERS.NAV.ADD.001`
 - `OFFERS.UX.002`
 - `APP.ADAPTIVE.UX.002`
+- `OFFERS.UX.003`

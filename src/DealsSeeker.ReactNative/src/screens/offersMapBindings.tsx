@@ -1,0 +1,258 @@
+/**
+ * APP.M3E.001 `of_map`: the mapping between the approved map frame and the real
+ * Offers data. Pure, so the frame wiring can be checked without Compose or a
+ * device (the `searchBindings`/`accountBindings` pattern).
+ */
+import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
+import { formatCoverageDistance } from '../components/CoverageDistanceControl';
+import { type HelpTopic } from '../components/HelpSheet';
+import { NativeMapPreview } from '../components/NativeMapPreview';
+import type { M3eFrameBinding } from '../m3e/frame.android';
+import type { M3eAndroidIconName } from '../m3e/m3eAndroidIcons.android';
+import { formatDistanceMeters, shorten } from '../utils/format';
+
+/** The designed list rows; a longer list scrolls inside the same area. */
+export const LIST_ROW_SLOTS = 3;
+
+const DRINK_TAG_PATTERN = /bar|drink|beer|cocktail|wine|happy.?hour/i;
+
+export const OFFERS_MAP_NAV: Array<{
+  icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person';
+  labelKey: string;
+  tab: MainTab;
+}> = [
+  { icon: 'explore', labelKey: 'nav.offers', tab: 'offers' },
+  { icon: 'favorite', labelKey: 'nav.favorites.short', tab: 'favorites' },
+  { icon: 'search', labelKey: 'nav.search', tab: 'search' },
+  { icon: 'chat', labelKey: 'nav.suggestions.short', tab: 'suggestions' },
+  { icon: 'person', labelKey: 'nav.account.short', tab: 'account' },
+];
+
+export function offersMapNavBinding(
+  t: (key: string) => string,
+  onNavigate: (tab: MainTab) => void
+): M3eFrameBinding {
+  return {
+    selected: 0,
+    tabs: OFFERS_MAP_NAV.map((item) => ({ icon: item.icon, label: t(item.labelKey) })),
+    onSelect: (selectedIndex) => onNavigate(OFFERS_MAP_NAV[selectedIndex]?.tab ?? 'offers'),
+  };
+}
+
+export type OffersMapStateKind = 'none' | 'empty' | 'offline' | 'search-error' | 'no-results-filtered';
+
+export interface OffersMapStateArgs {
+  locationUnavailable: boolean;
+  stateKind: OffersMapStateKind;
+  loading: boolean;
+  radiusMeters: number;
+  t: (key: string) => string;
+  onNavigate: (tab: MainTab) => void;
+  onRetry: () => void;
+  onRetryLocation: () => void;
+  onClearFilters: () => void;
+  onWidenSearch: () => void;
+  onOpenHelp: (topic?: HelpTopic) => void;
+}
+
+/** Design frames O9-O14: each state keeps the shared chrome and swaps the body. */
+export function offersMapStateFrame(args: OffersMapStateArgs): {
+  frameId: string;
+  bindings: Record<string, M3eFrameBinding>;
+} | null {
+  const navBinding = offersMapNavBinding(args.t, args.onNavigate);
+
+  if (args.locationUnavailable) {
+    return {
+      frameId: 'of_no_position',
+      bindings: {
+        'of_no_position:i0_0': navBinding,
+        // The frame's own help action opens finding deals first
+        // (APP.HELP.CONTEXTUAL.001-R3).
+        'of_no_position:i1_0': {
+          actionLabel: args.t('common.help'),
+          onActionPress: () => args.onOpenHelp('help.find'),
+        },
+        'of_no_position:i2_0': { label: args.t('offers.locationUnavailable') },
+        'of_no_position:i3_0': { label: args.t('offers.locationUnavailableHint') },
+        'of_no_position:i4_0': { hidden: true },
+        'of_no_position:i5_0': { label: args.t('offers.retryLocation'), onPress: args.onRetryLocation },
+        'of_no_position:i6_0': { hidden: true },
+      },
+    };
+  }
+
+  if (args.stateKind === 'offline') {
+    return {
+      frameId: 'st_offline',
+      bindings: {
+        'st_offline:i0_0': navBinding,
+        'st_offline:i2_0': { label: args.t('offers.offlineTitle') },
+        'st_offline:i3_0': { label: args.t('offers.offlineHint') },
+        'st_offline:i4_0': { hidden: true },
+        'st_offline:i5_0': { label: args.t('offers.retry'), onPress: args.onRetry },
+        'st_offline:i6_0': { hidden: true },
+      },
+    };
+  }
+
+  if (args.stateKind === 'search-error') {
+    return {
+      frameId: 'st_error',
+      bindings: {
+        'st_error:i0_0': navBinding,
+        'st_error:i1_0': {
+          icon2: 'help',
+          actionLabel: args.t('common.help'),
+          onActionPress: () => args.onOpenHelp(),
+        },
+        'st_error:i2_0': { label: args.t('offers.searchFailed') },
+        'st_error:i3_0': { label: args.t('offers.searchFailedHint') },
+        'st_error:i4_0': { hidden: true },
+        'st_error:i5_0': { label: args.t('offers.retry'), onPress: args.onRetry },
+        'st_error:i6_0': { hidden: true },
+      },
+    };
+  }
+
+  if (args.stateKind === 'no-results-filtered') {
+    return {
+      frameId: 'of_no_results',
+      bindings: {
+        'of_no_results:i0_0': navBinding,
+        'of_no_results:i1_0': {
+          icon2: 'help',
+          actionLabel: args.t('common.help'),
+          onActionPress: () => args.onOpenHelp('help.find'),
+        },
+        'of_no_results:i2_0': { label: args.t('offers.noResults') },
+        'of_no_results:i3_0': { label: args.t('offers.noResultsHint') },
+        'of_no_results:i4_0': { label: args.t('offers.clearFilters'), onPress: args.onClearFilters },
+        'of_no_results:i5_0': { label: args.t('offers.widenSearch'), onPress: args.onWidenSearch },
+        'of_no_results:i6_0': { hidden: true },
+      },
+    };
+  }
+
+  if (args.loading) {
+    return {
+      frameId: 'st_loading_map',
+      bindings: {
+        'st_loading_map:i0_0': navBinding,
+        'st_loading_map:i2_0': { selected: 1 },
+        'st_loading_map:i3_0': {
+          label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
+        },
+        'st_loading_map:i3_1': { label: args.t('offers.favoritesOnly') },
+      },
+    };
+  }
+
+  return null;
+}
+
+/** The designed rows carry a category icon; offers have tags instead of a category. */
+export function offerIcon(offer: OfferItemDto): M3eAndroidIconName {
+  return offer.tags.some((tag) => DRINK_TAG_PATTERN.test(tag)) ? 'local_bar' : 'restaurant';
+}
+
+export function offerSupporting(offer: OfferItemDto) {
+  const parts = [formatDistanceMeters(offer.distanceMeters), offer.businessName];
+  if (offer.tags.length > 0) {
+    parts.push(`#${offer.tags[0]}`);
+  }
+  return parts.join(' · ');
+}
+
+export interface OffersMapFrameArgs {
+  offers: OfferItemDto[];
+  userLocation: GeoPoint | null;
+  businesses: BusinessMarkerDto[];
+  radiusMeters: number;
+  favoritesOnly: boolean;
+  t: (key: string) => string;
+  notice?: { message: string; actionLabel?: string; onAction?: () => void };
+  onOpenSearch: () => void;
+  onToggleFavoritesOnly: () => void;
+  onOpenFeed: () => void;
+  onOpenHelp: (topic?: HelpTopic) => void;
+  onOpenDetail: (offer: OfferItemDto) => void;
+  onDirections: (offer: OfferItemDto) => void;
+  onCreate: () => void;
+  onSelectMarker: (marker: BusinessMarkerDto) => void;
+}
+
+export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string, M3eFrameBinding> {
+  const bindings: Record<string, M3eFrameBinding> = {
+    // APP.HELP.001-R1: the header help control the frame does not depict
+    // (APP.M3E.001-R9), offered in the app bar's action slot.
+    'of_map:i1_0': {
+      icon2: 'help',
+      actionLabel: args.t('common.help'),
+      onActionPress: () => args.onOpenHelp(),
+    },
+    'of_map:i2_0': {
+      selected: 1,
+      onSelect: (tabIndex) => {
+        if (tabIndex === 0) {
+          args.onOpenFeed();
+        }
+      },
+    },
+    'of_map:i3_0': {
+      label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
+      onPress: args.onOpenSearch,
+    },
+    'of_map:i3_1': {
+      label: args.t('offers.favoritesOnly'),
+      checked: args.favoritesOnly,
+      onPress: args.onToggleFavoritesOnly,
+    },
+    // The native map renderer of OFFERS.MAP.001-R4 lives at the designed slot.
+    'of_map:i4_0': args.userLocation
+      ? {
+          render: () => (
+            <NativeMapPreview
+              businesses={args.businesses}
+              center={args.userLocation as GeoPoint}
+              onSelectMarker={args.onSelectMarker}
+              radiusMeters={args.radiusMeters}
+              showCoverage
+              showUserMarker
+            />
+          ),
+        }
+      : { hidden: true },
+    // The promoted label heads the list and appears only while promoted offers
+    // exist (OFFERS.FEED.PROMOTED.001).
+    'of_map:i5_0': {
+      label: args.t('offers.promoted'),
+      hidden: !args.offers.some((offer) => offer.isPromoted),
+    },
+    'of_map:i7_0': { label: args.t('nav.createOffer'), onPress: args.onCreate },
+    'of_map:i8_0': args.notice
+      ? {
+          label: args.notice.message,
+          supporting: args.notice.actionLabel,
+          onPress: args.notice.onAction,
+        }
+      : { hidden: true },
+  };
+
+  const rowBindings = (offer: OfferItemDto): M3eFrameBinding => ({
+    label: shorten(offer.description, 60),
+    supporting: offerSupporting(offer),
+    icon: offerIcon(offer),
+    actionLabel: args.t('offers.action.directions'),
+    onPress: () => args.onOpenDetail(offer),
+    onTrailingPress: () => args.onDirections(offer),
+  });
+
+  const listOverflows = args.offers.length > LIST_ROW_SLOTS;
+  for (let slot = 0; slot < LIST_ROW_SLOTS; slot += 1) {
+    const offer = args.offers[slot];
+    bindings[`of_map:i6_${slot}`] = offer && !listOverflows ? rowBindings(offer) : { hidden: true };
+  }
+
+  return bindings;
+}

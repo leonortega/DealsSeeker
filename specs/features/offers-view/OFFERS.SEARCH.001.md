@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offers Search Execution and Radius Refresh
-- **Version**: `v1.11`
+- **Version**: `v1.13`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -21,7 +21,7 @@ Allow users to execute offer search and keep list/map results synchronized as se
 - User executes a search from the search bar or changes coverage radius, or selects a recent search or saved preset.
 
 ## Requirements
-- `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the Offers search bar.
+- `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the search field on the Search destination, which is the single query input for the Offers results.
 - `OFFERS.SEARCH.001-R2`: For non-empty query values, the system shall execute matching and scoring strategy defined in `OFFERS.SEARCH.SMART.001`.
 - `OFFERS.SEARCH.001-R3`: The system shall filter and rank offer list results according to search and distance constraints.
 - `OFFERS.SEARCH.001-R4`: The system shall update map markers to reflect the filtered offer set.
@@ -45,6 +45,7 @@ Allow users to execute offer search and keep list/map results synchronized as se
 - `OFFERS.SEARCH.001-R22`: Coverage/distance selection shall be presented with Material 3 radio/selection controls; no authored-view exception shall keep an option as an unlabelled custom control.
 - `OFFERS.SEARCH.001-R23`: Each coverage option shall expose a selected state that matches its visual selection, announce a canonical name and role through assistive technology, and keep a touch target of at least 48 by 48 dp with the separation defined by `APP.ACCESSIBILITY.UX.001`.
 - `OFFERS.SEARCH.001-R24`: The Material 3 selection controls shall keep the plain-language distance display of R16 and R21; no raw coordinate or internal identifier shall be exposed by the selection pattern.
+- `OFFERS.SEARCH.001-R25`: The search field on the Search destination shall display a leading search (magnifier) icon inside the field beside the existing trailing input action, and that icon shall not replace the field label.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -119,6 +120,12 @@ Scenario: Immersive search sheet keeps input and action above the keyboard
   Then the input and the primary search action remain visible above the keyboard
   And taps on visible sheet controls reach those controls
 
+Scenario: Search field shows a leading magnifier icon
+  Given the Search destination is displayed
+  When the search field is rendered
+  Then a search (magnifier) icon shall appear inside the field
+  And the field label and trailing input action shall remain visible
+
 Scenario: Coverage radius is shown in plain language
   Given a coverage radius is selected
   When the radius is displayed in the Offers view
@@ -146,13 +153,13 @@ Scenario: Recent searches do not replace typed input
   And no recent entry shall be applied
 
 Scenario: Search field and chips follow Material 3 patterns
-  Given the user is on Offers view with recent searches and presets displayed
+  Given the user is on the Search destination with recent searches and presets displayed
   When the search controls are rendered
   Then the search field shall follow a Material 3 search-field pattern
   And recent searches and presets shall follow a Material 3 chip pattern with the same behavior
 
 Scenario: Search pattern keeps the input cap and plain-language radius
-  Given the search field and a coverage radius control are displayed
+  Given the search field and the coverage radius control on the Search destination are displayed
   When the user enters text or changes the radius
   Then the 200-character cap shall still apply
   And the radius shall remain a human-readable distance with no raw coordinate or identifier shown
@@ -164,7 +171,7 @@ Scenario: Long localized chip labels keep controls usable
   And the input and primary search action shall remain visible above the keyboard
 
 Scenario: Coverage options use Material 3 selection controls
-  Given the Offers coverage controls are displayed
+  Given the coverage controls on the Search destination are displayed
   When the distance options are rendered
   Then each option shall use a Material 3 radio/selection control
   And no authored-view exception shall keep a custom option in its place

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Feed Responsive Presentation
-- **Version**: `v1.4`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: Offers View (Immersive)
 - **Priority**: High
@@ -21,16 +21,16 @@ Define how the immersive offers feed adapts its presentation to the available vi
 - `OFFERS.FEED.RESPONSIVE.001-R1`: The immersive offers view shall adapt its presentation to the available viewport width.
 - `OFFERS.FEED.RESPONSIVE.001-R2`: On a narrow viewport, the immersive offers view shall not render the fixed left side panel.
 - `OFFERS.FEED.RESPONSIVE.001-R3`: On a narrow viewport, the navigation options shall be presented in a bottom footer bar.
-- `OFFERS.FEED.RESPONSIVE.001-R4`: The bottom footer bar shall present My Account, Suggestions, Create, Offers, and Map mode in that order, using the same footer component, icons and visual style as the standard view.
+- `OFFERS.FEED.RESPONSIVE.001-R4`: The bottom footer bar shall present the shared bottom navigation defined by `APP.SHELL.001` (Offers, Favorites, Search, Suggestions and My Account) using the same footer component, icons and visual style as the standard view; Add Offer remains a single floating action as defined by `OFFERS.NAV.ADD.001` and is not a footer option.
 - `OFFERS.FEED.RESPONSIVE.001-R5`: On a narrow viewport, each footer option shall be presented as an icon with a short text label, and shall expose an accessible full label.
 - `OFFERS.FEED.RESPONSIVE.001-R6`: On a narrow viewport, the search input shall not be displayed inline; a search icon control shall be displayed in the top bar.
-- `OFFERS.FEED.RESPONSIVE.001-R7`: Selecting the search icon control shall open a search overlay containing the search input and the coverage distance buttons.
+- `OFFERS.FEED.RESPONSIVE.001-R7`: Selecting the search icon control shall open a search overlay containing the search input and its apply and cancel actions; the coverage and favorites controls remain in the top header row.
 - `OFFERS.FEED.RESPONSIVE.001-R8`: The search overlay shall provide a search action that applies the entered query, and a cancel action that closes the overlay without applying the query.
 - `OFFERS.FEED.RESPONSIVE.001-R9`: On a narrow viewport, the offer description overlay, the photo navigation control, and the offer action controls shall be displayed above the bottom footer bar and shall not be covered by it.
 - `OFFERS.FEED.RESPONSIVE.001-R10`: The offer action controls in the right side rail shall be presented as icons on every viewport size.
 - `OFFERS.FEED.RESPONSIVE.001-R11`: Every icon-only offer action control shall expose an accessible text label describing its action.
 - `OFFERS.FEED.RESPONSIVE.001-R12`: The availability vote icon controls shall display the corresponding vote count below the icon.
-- `OFFERS.FEED.RESPONSIVE.001-R13`: On a wide viewport, the left side panel shall continue to display the search input, the coverage distance buttons, and the navigation options.
+- `OFFERS.FEED.RESPONSIVE.001-R13`: On a wide viewport, the left side panel shall continue to display the search input, the current coverage distance as a summary, and the navigation options.
 - `OFFERS.FEED.RESPONSIVE.001-R14`: The responsive presentation shall not change the behavior of any navigation or offer action control.
 - `OFFERS.FEED.RESPONSIVE.001-R15`: On a wide viewport, each offer action control in the right side rail shall display a text caption below its icon, using the labels `favorite` / `Favorito`, `directions` / `¿Cómo llegar?`, `available` / `Sí existe`, `removed` / `No existe`, and `report` / `Reportar`.
 - `OFFERS.FEED.RESPONSIVE.001-R16`: On a narrow viewport, the offer action controls in the right side rail shall display icons only, without text captions.
@@ -40,18 +40,18 @@ Define how the immersive offers feed adapts its presentation to the available vi
 - `OFFERS.FEED.RESPONSIVE.001-R20`: On a wide viewport, the photo navigation control shall display previous and next arrow controls in addition to the photo position indicators.
 - `OFFERS.FEED.RESPONSIVE.001-R21`: On a narrow viewport, the photo navigation control shall display only the photo position indicators, without arrow controls.
 - `OFFERS.FEED.RESPONSIVE.001-R22`: On every viewport size, a horizontal swipe over the offer page shall change the displayed photo, and the swipe direction shall determine the adjacent photo.
-- `OFFERS.FEED.RESPONSIVE.001-R23`: On a narrow viewport, the top bar shall display feed filter tabs in the same row as the search icon control.
-- `OFFERS.FEED.RESPONSIVE.001-R24`: The feed filter tabs shall be `Favorites` and `View all`.
-- `OFFERS.FEED.RESPONSIVE.001-R25`: The `View all` tab shall be selected by default.
-- `OFFERS.FEED.RESPONSIVE.001-R26`: Selecting the `Favorites` tab shall show only favorited offers in the feed, and selecting the `View all` tab shall show all offers.
-- `OFFERS.FEED.RESPONSIVE.001-R27`: The bottom footer bar shall not display the favorites option.
-- `OFFERS.FEED.RESPONSIVE.001-R28`: On a wide viewport, the left side panel shall not display the favorites option either; the feed filter tabs replace it.
+- `OFFERS.FEED.RESPONSIVE.001-R23`: On a narrow viewport, the top bar shall display the Feed/Map presentation switch in the same row as the search icon control.
+- `OFFERS.FEED.RESPONSIVE.001-R24`: The presentation switch shall show exactly two labelled options, `Feed` and `Map`.
+- `OFFERS.FEED.RESPONSIVE.001-R25`: Below the switch, the current coverage distance as a summary chip and the Favorites-only control shall be displayed together in one inline filter row; selecting the coverage summary shall open the Search destination.
+- `OFFERS.FEED.RESPONSIVE.001-R26`: Enabling the Favorites-only control shall show only favorited offers in the feed, and disabling it shall show all offers; the coverage selection shall apply immediately.
+- `OFFERS.FEED.RESPONSIVE.001-R27`: The bottom footer bar shall include the Favorites destination as defined by `APP.SHELL.001`; the Favorites-only filter control remains in the top controls and is distinct from the destination.
+- `OFFERS.FEED.RESPONSIVE.001-R28`: On a wide viewport, the navigation rail or left panel shall include the Favorites destination as defined by `APP.SHELL.001`; the Favorites-only filter control remains in the top controls and is distinct from the destination.
 - `OFFERS.FEED.RESPONSIVE.001-R29`: On a narrow viewport, the immersive offers view shall render an application header that floats above the offer images, without reducing the size of the offer page.
-- `OFFERS.FEED.RESPONSIVE.001-R30`: On a narrow viewport, the application header shall display the application identity icon, the feed filter tabs, and the search icon control.
+- `OFFERS.FEED.RESPONSIVE.001-R30`: On a narrow viewport, the floating application header shall display the Feed/Map presentation switch, the search icon control, and the inline coverage and Favorites-only filter row; no application identity icon or name shall be displayed in it.
 - `OFFERS.FEED.RESPONSIVE.001-R31`: On a wide viewport, the application identity and application name shall remain in the left side panel.
 - `OFFERS.FEED.RESPONSIVE.001-R32`: All user-facing labels of the search overlay, including its title, search action, radius label and cancel action, shall be rendered from the active language's localization resources and shall never display a raw resource key.
 - `OFFERS.FEED.RESPONSIVE.001-R33`: The side action rail and the offer image surface shall keep a stable position while offers and their images load; caption visibility shall be derived from the viewport and text scale, not from a measured content height, and measured page geometry shall not change after the first layout.
-- `OFFERS.FEED.RESPONSIVE.001-R33`: On a narrow viewport, the bottom footer bar shall span the full width of the screen, shall distribute all five options evenly across that width, and shall keep the view button fully inside the footer, truncating long labels to a single line when needed.
+- `OFFERS.FEED.RESPONSIVE.001-R34`: On a narrow viewport, the bottom footer bar shall span the full width of the screen, shall distribute all five destinations evenly across that width, and shall keep every destination fully inside the footer, wrapping long labels to at most two centered lines.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -61,7 +61,8 @@ Scenario: Narrow viewport uses a bottom footer instead of the side panel
   When the view is rendered
   Then the fixed left side panel shall not be displayed
   And a bottom footer bar shall be displayed
-  And the footer shall offer My Account, Suggestions, Create, Offers, and Map mode in that order
+  And the footer shall offer the shared bottom navigation options (Offers, Favorites, Search, Suggestions and My Account)
+  And Add Offer shall not be a footer option
 
 Scenario: Narrow viewport search is an icon that opens a search overlay
   Given the user is on the immersive offers view
@@ -71,7 +72,7 @@ Scenario: Narrow viewport search is an icon that opens a search overlay
   And no inline search input shall be displayed
   When the user selects the search icon control
   Then a search overlay shall open
-  And the overlay shall contain the search input and the coverage distance buttons
+  And the overlay shall contain the search input and the current coverage distance summary
 
 Scenario: Search overlay applies or cancels the search
   Given the user is on the immersive offers view
@@ -146,8 +147,8 @@ Scenario: Narrow viewport renders a floating application header
   When the view is rendered
   Then an application header shall float above the offer images
   And the header shall not reduce the size of the offer page
-  And the application identity icon, the feed filter tabs, and the search icon shall be displayed in that header
-  And the application name text shall not be displayed
+  And the Feed/Map presentation switch, the search icon, and the inline coverage and Favorites-only filter row shall be displayed in that header
+  And no application identity icon or name shall be displayed
 
 Scenario: Wide viewport keeps the application identity in the side panel
   Given the user is on the immersive offers view
@@ -162,33 +163,34 @@ Scenario: Horizontal swipe changes the photo on every viewport size
   Then the displayed photo shall change to the adjacent photo
   And the direction of the swipe shall determine which photo is shown
 
-Scenario: Narrow viewport top bar shows feed filter tabs next to the search icon
+Scenario: Narrow viewport top bar shows the presentation switch next to the search icon
   Given the user is on the immersive offers view
   And the viewport is narrow
   When the top bar is rendered
-  Then the feed filter tabs shall be displayed in the same row as the search icon control
-  And the tabs shall be `Favorites` and `View all`
-  And the `View all` tab shall be selected by default
+  Then the Feed/Map presentation switch shall be displayed in the same row as the search icon control
+  And exactly two options shall be shown with Feed selected by default
+  And the coverage summary chip and the Favorites-only control shall be displayed together in one filter row directly below the switch
 
-Scenario: Selecting the favorites tab shows only favorites
+Scenario: Favorites-only filter changes the immersive feed
   Given the user is on the immersive offers view
-  When the user selects the `Favorites` tab
+  When the user enables the Favorites-only control
   Then the feed shall display only favorited offers
-  When the user selects the `View all` tab
+  When the user disables the Favorites-only control
   Then the feed shall display all offers
 
-Scenario: Bottom footer bar does not display the favorites option
+Scenario: Bottom footer bar includes the Favorites destination
   Given the user is on the immersive offers view
   And the viewport is narrow
   When the bottom footer bar is rendered
-  Then the favorites option shall not be displayed
+  Then the Favorites destination shall be displayed
+  And the Favorites-only filter control shall remain in the top controls
 
-Scenario: Wide viewport side panel does not display the favorites option
+Scenario: Wide viewport navigation includes the Favorites destination
   Given the user is on the immersive offers view
   And the viewport is wide
-  When the left side panel is rendered
-  Then the favorites option shall not be displayed
-  And the feed filter tabs shall be displayed instead
+  When the navigation rail or left side panel is rendered
+  Then the Favorites destination shall be displayed
+  And the Favorites-only filter control shall be displayed in the top controls
 
 Scenario: Offer text overlay reserves space for the promoted mark
   Given the user is on the immersive offers view
@@ -202,12 +204,12 @@ Scenario: Wide viewport keeps the side panel
   And the viewport is wide
   When the view is rendered
   Then the fixed left side panel shall be displayed
-  And the panel shall contain the search input, the coverage distance buttons, and the navigation options
+  And the panel shall contain the search input, the current coverage distance summary, and the navigation options
 ```
 
 ## Example Inputs/Outputs
 - Example input: Immersive feed rendered at a `390px` viewport width.
-- Expected output: A floating header over the feed with the identity icon, feed filter tabs and a search icon, the full-screen feed without a side panel, a bottom footer with the navigation options, and icon-based offer action controls.
+- Expected output: A floating header over the feed with the Feed/Map switch, search icon and the coverage and Favorites-only filter row, the full-screen feed without a side panel, a bottom footer with the navigation options, and icon-based offer action controls.
 - Example input: Immersive feed rendered at a `1280px` viewport width.
 - Expected output: Full-screen feed with the fixed black side panel and icon-based offer action controls.
 

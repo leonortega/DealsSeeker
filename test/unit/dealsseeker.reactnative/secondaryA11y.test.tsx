@@ -94,7 +94,7 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
     await render(<SuggestionsScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'suggestions.submit' }));
     const status = await screen.findByText('suggestions.failed');
-    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.error);
+    expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
   });
 
   it('renders report status without a hand-picked weight over its M3 label role (APP.TYPOGRAPHY.001-R7)', async () => {
@@ -116,7 +116,7 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
     expect(StyleSheet.flatten(status.props.style)).toEqual(
       expect.objectContaining(MD3LightTheme.fonts.labelLarge)
     );
-    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.error);
+    expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
     expect(status.props.accessibilityLiveRegion).toBeUndefined();
   });
 });

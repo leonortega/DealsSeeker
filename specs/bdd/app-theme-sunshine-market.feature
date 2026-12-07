@@ -10,11 +10,12 @@ Feature: Sunshine Market visual world
     And secondary panels use mint
     And offer highlights use coral with deep plum text
 
-  Scenario: Night navigation stays consistent
+  Scenario: Footer follows the active scheme
     Given either theme is active
     When the shared footer is rendered
-    Then it uses the fixed night-plum surface and hairline
-    And only its active tile uses the amber family
+    Then it uses the navigation-bar surface and active indicator of the active scheme
+    And no fixed night-plum surface or hairline is painted
+    And only the active destination uses the accent family
 
   Scenario: Contrast floors hold
     Given any theme is active

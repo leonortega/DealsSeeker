@@ -1,0 +1,559 @@
+﻿/**
+ * APP.M3E.001 `of_feed` / O1 · Feed (immersive) for Android.
+ *
+ * The frame comes straight from design.json; this screen only binds the real
+ * offer data and the existing Offers actions to the designed items.
+ */
+import { useMemo, useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
+import { formatCoverageDistance } from '../components/CoverageDistanceControl';
+import { type HelpTopic } from '../components/HelpSheet';
+import { useOfferImageUri } from '../hooks/useOfferImageUri';
+import { immersiveInk, type Palette } from '../utils/theme';
+import { formatDistanceMeters, shorten } from '../utils/format';
+import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
+import { M3eIconButton, M3eButton } from './kit.android';
+import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
+import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
+
+export interface M3eOffersFeedNotice {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+/** The Offers view states that have their own approved frame (APP.M3E.001). */
+export type M3eOffersStateKind = 'none' | 'empty' | 'offline' | 'search-error' | 'no-results-filtered';
+
+export interface M3eOffersFeedScreenProps {
+  offers: OfferItemDto[];
+  palette: Palette;
+  t: (key: string) => string;
+  radiusMeters: number;
+  favoritesOnly: boolean;
+  loading: boolean;
+  /** Read-only guest discovery (`of_guest`, OFFERS.GUEST.001). */
+  isGuest?: boolean;
+  stateKind?: M3eOffersStateKind;
+  locationUnavailable?: boolean;
+  notice?: M3eOffersFeedNotice;
+  onFavorite: (offer: OfferItemDto) => void;
+  onVote: (offer: OfferItemDto, voteType: OfferAvailabilityVoteType) => void;
+  onReport: (offer: OfferItemDto) => void;
+  onDirections: (offer: OfferItemDto) => void;
+  onComments: (offer: OfferItemDto) => void;
+  onOpenDetail: (offer: OfferItemDto) => void;
+  onCreate: () => void;
+  onOpenSearch: () => void;
+  onOpenMap: () => void;
+  onOpenHelp: (topic?: HelpTopic) => void;
+  onToggleFavoritesOnly: () => void;
+  onNavigate: (tab: MainTab) => void;
+  onSignIn: () => void;
+  onWhySignIn: () => void;
+  /** Long-press on a feed card/photo opens the batch selection mode (APP.M3E.001 `of_batch`). */
+  onLongPressOffer?: (offer: OfferItemDto) => void;
+  /** Tapping the feed photo opens the image viewer (APP.M3E.001 `of_carousel_zoom`). */
+  onOpenPhotoZoom?: (offer: OfferItemDto, photoIndex: number) => void;
+  onRetry: () => void;
+  onRetryLocation: () => void;
+  onClearFilters: () => void;
+  onWidenSearch: () => void;
+}
+
+const NAV: Array<{ icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person'; labelKey: string; tab: MainTab }> = [
+  { icon: 'explore', labelKey: 'nav.offers', tab: 'offers' },
+  { icon: 'favorite', labelKey: 'nav.favorites.short', tab: 'favorites' },
+  { icon: 'search', labelKey: 'nav.search', tab: 'search' },
+  { icon: 'chat', labelKey: 'nav.suggestions.short', tab: 'suggestions' },
+  { icon: 'person', labelKey: 'nav.account.short', tab: 'account' },
+];
+
+export function M3eOffersFeedScreen({
+  offers,
+  palette,
+  t,
+  radiusMeters,
+  favoritesOnly,
+  loading,
+  isGuest = false,
+  stateKind = 'none',
+  locationUnavailable = false,
+  notice,
+  onFavorite,
+  onVote,
+  onReport,
+  onDirections,
+  onComments,
+  onOpenDetail,
+  onCreate,
+  onOpenSearch,
+  onOpenMap,
+  onOpenHelp,
+  onToggleFavoritesOnly,
+  onNavigate,
+  onSignIn,
+  onWhySignIn,
+  onLongPressOffer,
+  onOpenPhotoZoom,
+  onRetry,
+  onRetryLocation,
+  onClearFilters,
+  onWidenSearch,
+}: M3eOffersFeedScreenProps) {
+  const [index, setIndex] = useState(0);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  // `st_reported`'s designed undo control: reports are irreversible, so the
+  // control answers with a status instead of a reversal (OFFERS.ACTION.UNDO.001-R12).
+  const [reportUndoUnavailable, setReportUndoUnavailable] = useState(false);
+  const viewport = useWindowDimensions();
+
+  const navBinding: M3eFrameBinding = {
+    selected: 0,
+    tabs: NAV.map((item) => ({ icon: item.icon, label: t(item.labelKey) })),
+    onSelect: (selectedIndex) => onNavigate(NAV[selectedIndex]?.tab ?? 'offers'),
+  };
+
+  // Design frames O9-O14: each state keeps the shared chrome and swaps the body.
+  function stateFrame(): { frameId: string; bindings: Record<string, M3eFrameBinding> } | null {
+    if (locationUnavailable) {
+      return {
+        frameId: 'of_no_position',
+        bindings: {
+          'of_no_position:i0_0': navBinding,
+          // The frame's own help action opens finding deals first
+          // (APP.HELP.CONTEXTUAL.001-R3).
+          'of_no_position:i1_0': { actionLabel: t('common.help'), onActionPress: () => onOpenHelp('help.find') },
+          'of_no_position:i2_0': { label: t('offers.locationUnavailable') },
+          'of_no_position:i3_0': { label: t('offers.locationUnavailableHint') },
+          'of_no_position:i4_0': { hidden: true },
+          'of_no_position:i5_0': { label: t('offers.retryLocation'), onPress: onRetryLocation },
+          'of_no_position:i6_0': { hidden: true },
+        },
+      };
+    }
+
+    if (stateKind === 'offline') {
+      return {
+        frameId: 'st_offline',
+        bindings: {
+          'st_offline:i0_0': navBinding,
+          'st_offline:i2_0': { label: t('offers.offlineTitle') },
+          'st_offline:i3_0': { label: t('offers.offlineHint') },
+          'st_offline:i4_0': { hidden: true },
+          'st_offline:i5_0': { label: t('offers.retry'), onPress: onRetry },
+          'st_offline:i6_0': { hidden: true },
+        },
+      };
+    }
+
+    if (stateKind === 'search-error') {
+      return {
+        frameId: 'st_error',
+        bindings: {
+          'st_error:i0_0': navBinding,
+          'st_error:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
+          'st_error:i2_0': { label: t('offers.searchFailed') },
+          'st_error:i3_0': { label: t('offers.searchFailedHint') },
+          'st_error:i4_0': { hidden: true },
+          'st_error:i5_0': { label: t('offers.retry'), onPress: onRetry },
+          'st_error:i6_0': { hidden: true },
+        },
+      };
+    }
+
+    if (stateKind === 'no-results-filtered') {
+      return {
+        frameId: 'of_no_results',
+        bindings: {
+          'of_no_results:i0_0': navBinding,
+          'of_no_results:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp('help.find') },
+          'of_no_results:i2_0': { label: t('offers.noResults') },
+          'of_no_results:i3_0': { label: t('offers.noResultsHint') },
+          'of_no_results:i4_0': { label: t('offers.clearFilters'), onPress: onClearFilters },
+          'of_no_results:i5_0': { label: t('offers.widenSearch'), onPress: onWidenSearch },
+          'of_no_results:i6_0': { hidden: true },
+        },
+      };
+    }
+
+    if (loading) {
+      return {
+        frameId: 'st_loading_immersive',
+        bindings: {
+          'st_loading_immersive:i0_0': { label: t('offers.loading') },
+          'st_loading_immersive:i2_0': { selected: 0 },
+          'st_loading_immersive:i3_0': { label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}` },
+          'st_loading_immersive:i3_1': { label: t('offers.favoritesOnly') },
+          'st_loading_immersive:i7_0': navBinding,
+        },
+      };
+    }
+
+    if (stateKind === 'empty' || offers.length === 0) {
+      return {
+        frameId: 'of_empty',
+        bindings: {
+          'of_empty:i0_0': navBinding,
+          'of_empty:i2_0': { label: t('offers.emptyTitle') },
+          'of_empty:i3_0': { label: t('offers.emptyHint') },
+          'of_empty:i4_0': { hidden: true },
+          'of_empty:i5_0': { label: t('offers.createFirstOffer'), onPress: onCreate },
+          'of_empty:i6_0': { label: t('offers.widenSearch'), onPress: onWidenSearch },
+        },
+      };
+    }
+
+    return null;
+  }
+
+  const offer = offers[Math.min(index, Math.max(0, offers.length - 1))];
+  const images = useMemo(() => {
+    if (!offer) {
+      return [];
+    }
+    return (offer.imageUrls?.length ? offer.imageUrls : [offer.imageUrl]).filter(Boolean);
+  }, [offer]);
+  const photo = images[Math.min(photoIndex, Math.max(0, images.length - 1))];
+  const imageUri = useOfferImageUri(photo);
+  const guestOffer = offers[0];
+  const guestImageUri = useOfferImageUri(guestOffer?.imageUrls?.[0] ?? guestOffer?.imageUrl);
+
+  // Adapt only the normal listing; the required empty, error, loading and
+  // no-position states keep their designed frames (APP.M3E.001-R9).
+  const adaptiveFrame =
+    offers.length > 0 && stateKind === 'none' && !loading && !locationUnavailable
+      ? resolveOffersAdaptiveFrame(viewport)
+      : null;
+
+  if (adaptiveFrame === 'adp_landscape') {
+    return (
+      <M3eOffersLandscape
+        favoritesOnly={favoritesOnly}
+        mode="feed"
+        offers={offers}
+        onComments={onComments}
+        onDirections={onDirections}
+        onFavorite={onFavorite}
+        onOpenFeed={() => undefined}
+        onOpenHelp={() => onOpenHelp()}
+        onOpenMap={onOpenMap}
+        onOpenSearch={onOpenSearch}
+        onReport={onReport}
+        onSelectOffer={onOpenDetail}
+        onToggleFavoritesOnly={onToggleFavoritesOnly}
+        onVote={onVote}
+        palette={palette}
+        radiusMeters={radiusMeters}
+        t={t}
+      />
+    );
+  }
+
+  if (adaptiveFrame === 'adp_tablet') {
+    return (
+      <M3eOffersTablet
+        favoritesOnly={favoritesOnly}
+        mode="feed"
+        offers={offers}
+        onComments={onComments}
+        onDirections={onDirections}
+        onFavorite={onFavorite}
+        onOpenFeed={() => undefined}
+        onOpenHelp={() => onOpenHelp()}
+        onOpenMap={onOpenMap}
+        onOpenSearch={onOpenSearch}
+        onReport={onReport}
+        onSelectOffer={onOpenDetail}
+        onToggleFavoritesOnly={onToggleFavoritesOnly}
+        onVote={onVote}
+        palette={palette}
+        radiusMeters={radiusMeters}
+        t={t}
+      />
+    );
+  }
+
+  const state = stateFrame();
+  if (state) {
+    return (
+      <M3eFrame
+        frameId={state.frameId}
+        palette={palette}
+        bindings={state.bindings}
+        footer="native"
+        testID="m3e-offers-state"
+      />
+    );
+  }
+
+  if (offers.length === 0) {
+    return null;
+  }
+
+  // APP.M3E.001 `of_guest` (O6): read-only discovery for a guest, with the
+  // sign-in prompt in place of the contribution rail (OFFERS.GUEST.001-R4/R8).
+  if (isGuest) {
+    const guestBindings: Record<string, M3eFrameBinding> = {
+      'of_guest:i0_0': navBinding,
+      'of_guest:i1_0': {
+        icon2: 'help',
+        actionLabel: t('common.help'),
+        onActionPress: () => onOpenHelp(),
+      },
+      'of_guest:i2_0': { label: t('offers.guest.browsing'), checked: true },
+      'of_guest:i3_0': {
+        label: shorten(guestOffer.description, 60),
+        supporting: guestOffer.tags.length
+          ? `${formatDistanceMeters(guestOffer.distanceMeters)} · ${guestOffer.tags[0]}`
+          : formatDistanceMeters(guestOffer.distanceMeters),
+        imageUri: guestImageUri,
+        onPress: () => onOpenDetail(guestOffer),
+      },
+      'of_guest:i4_0': { label: t('offers.guest.prompt') },
+      'of_guest:i5_0': { label: t('auth.loginButton'), onPress: onSignIn },
+      'of_guest:i6_0': { label: t('offers.guest.whySignIn'), onPress: onWhySignIn },
+    };
+
+    // The guest frame depicts no mode control; the map stays reachable after the
+    // listed parts (APP.M3E.001-R9, OFFERS.GUEST.001-R1).
+    const guestExtras: M3eFrameExtra[] = [
+      {
+        id: 'of_guest:map-action',
+        width: 380,
+        height: 48,
+        x: 16,
+        y: 541,
+        render: () => (
+          <M3eButton
+            icon="near_me"
+            label={t('offers.mode.map')}
+            onClick={onOpenMap}
+            variant="tonal"
+            width={380}
+          />
+        ),
+      },
+    ];
+
+    return (
+      <View style={{ flex: 1 }} testID="m3e-offers-guest">
+        <M3eFrame
+          bindings={guestBindings}
+          extras={guestExtras}
+          footer="native"
+          frameId="of_guest"
+          palette={palette}
+        />
+      </View>
+    );
+  }
+
+  function move(delta: number) {
+    setIndex((previous) => Math.min(offers.length - 1, Math.max(0, previous + delta)));
+    setPhotoIndex(0);
+    setReportUndoUnavailable(false);
+  }
+
+  function movePhoto(delta: number) {
+    setPhotoIndex((previous) => {
+      if (images.length === 0) {
+        return 0;
+      }
+      return (previous + delta + images.length) % images.length;
+    });
+  }
+
+  const gesture = Gesture.Pan()
+    .runOnJS(true)
+    .onEnd((event) => {
+      if (Math.abs(event.translationX) > Math.abs(event.translationY)) {
+        if (Math.abs(event.translationX) > 48) {
+          movePhoto(event.translationX < 0 ? 1 : -1);
+        }
+        return;
+      }
+      if (event.translationY < -48) {
+        move(1);
+      } else if (event.translationY > 48) {
+        move(-1);
+      }
+    });
+
+  // APP.M3E.001 `st_reported` (O15 · Reported offer): a reported offer keeps the
+  // shared chrome and states the demotion in text (OFFERS.REPORTED.DEMOTION.001-R3/R4).
+  // The designed undo control cannot reverse a report (no unreport action exists and
+  // OFFERS.ACTION.UNDO.001-R12 forbids an undo for irreversible actions), so it
+  // answers with a status instead of a fake reversal.
+  if (offer.isReported) {
+    const reportedBindings: Record<string, M3eFrameBinding> = {
+      'st_reported:i0_0': navBinding,
+      'st_reported:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
+      'st_reported:i2_0': { label: t('offers.reported'), checked: true },
+      'st_reported:i3_0': {
+        label: shorten(offer.description, 60),
+        supporting: `${formatDistanceMeters(offer.distanceMeters)} · ${t('offers.reported.lowerInFeed')}`,
+        imageUri,
+        onPress: () => onOpenDetail(offer),
+        onLongPress: () => onLongPressOffer?.(offer),
+      },
+      'st_reported:i4_0': { label: t('offers.reported.text') },
+      'st_reported:i5_0': { label: t('offers.reported.lowerNow') },
+      'st_reported:i6_0': { label: t('offers.reported.undo'), onPress: () => setReportUndoUnavailable(true) },
+      'st_reported:i7_0': reportUndoUnavailable
+        ? { label: t('offers.reported.undoUnavailable') }
+        : {
+            label: t('offers.reported.snackbar'),
+            supporting: t('common.undo'),
+            onPress: () => setReportUndoUnavailable(true),
+          },
+    };
+
+    // Swiping between offers still works here: the state keeps the feed operable
+    // (APP.M3E.001-R9, OFFERS.FEED.IMMERSIVE.001).
+    return (
+      <GestureDetector gesture={gesture}>
+        <View style={{ flex: 1 }} testID="m3e-offers-reported">
+          <M3eFrame bindings={reportedBindings} footer="native" frameId="st_reported" palette={palette} />
+        </View>
+      </GestureDetector>
+    );
+  }
+
+  const bindings: Record<string, M3eFrameBinding> = {
+    'of_feed:i0_0': {
+      imageUri,
+      label: t('offers.offerImage'),
+      onPress: () => onOpenPhotoZoom?.(offer, photoIndex),
+      onLongPress: () => onLongPressOffer?.(offer),
+    },
+    'of_feed:i1_0': navBinding,
+    // APP.HELP.001-R1: the header help control the frame does not depict
+    // (APP.M3E.001-R9), offered in the app bar's action slot.
+    'of_feed:i2_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
+    'of_feed:i3_0': {
+      selected: 0,
+      onSelect: (tabIndex) => {
+        if (tabIndex === 1) {
+          onOpenMap();
+        }
+      },
+    },
+    'of_feed:i4_0': {
+      label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`,
+      onPress: onOpenSearch,
+    },
+    'of_feed:i4_1': {
+      label: t('offers.favoritesOnly'),
+      checked: favoritesOnly,
+      onPress: onToggleFavoritesOnly,
+    },
+    'of_feed:i5_0': {
+      icon: 'favorite',
+      variant: offer.isFavorite ? 'filled' : 'tonal',
+      label: offer.isFavorite ? t('offers.favoriteRemove') : t('offers.action.favorite'),
+      onPress: () => onFavorite(offer),
+    },
+    'of_feed:i6_0': {
+      icon: 'directions',
+      label: t('offers.action.directions'),
+      onPress: () => onDirections(offer),
+    },
+    'of_feed:i7_0': {
+      icon: 'thumb_up',
+      label: t('offers.action.available'),
+      onPress: () => onVote(offer, 1),
+    },
+    'of_feed:i8_0': { label: String(offer.positiveAvailabilityCount) },
+    'of_feed:i9_0': {
+      icon: 'thumb_down',
+      label: t('offers.action.unavailable'),
+      onPress: () => onVote(offer, 2),
+    },
+    'of_feed:i10_0': { label: String(offer.negativeAvailabilityCount) },
+    'of_feed:i11_0': {
+      icon: 'report',
+      label: t('offers.action.report'),
+      onPress: () => onReport(offer),
+    },
+    'of_feed:i12_0': {
+      label: t('offers.promoted'),
+      hidden: !offer.isPromoted,
+      onPress: () => onOpenDetail(offer),
+    },
+    'of_feed:i14_0': {
+      label: shorten(offer.description, 60),
+      color: immersiveInk,
+      onPress: () => onOpenDetail(offer),
+    },
+    'of_feed:i15_0': {
+      label: `${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`,
+      color: immersiveInk,
+    },
+    'of_feed:i16_0': {
+      label: offer.tags.slice(0, 4).join(' · '),
+      color: immersiveInk,
+      hidden: offer.tags.length === 0,
+    },
+    'of_feed:i17_0': {
+      label: t('offers.action.more'),
+      color: immersiveInk,
+      onPress: () => onOpenDetail(offer),
+    },
+    'of_feed:i18_0': {
+      label: t('nav.createOffer'),
+      onPress: onCreate,
+    },
+    'of_feed:i19_0': notice
+      ? {
+          label: notice.message,
+          supporting: notice.actionLabel,
+          onPress: notice.onAction,
+        }
+      : { hidden: true },
+  };
+
+  // Photo selector chips: only as many as the offer has photos.
+  bindings['of_feed:i13_0'] = { hidden: images.length < 2 };
+  bindings['of_feed:i13_1'] = { hidden: images.length < 3 };
+  bindings['of_feed:i13_2'] = { hidden: images.length < 4 };
+  for (let chip = 0; chip < Math.min(3, Math.max(0, images.length - 1)); chip += 1) {
+    bindings[`of_feed:i13_${chip}`] = {
+      label: String(chip + 1),
+      checked: photoIndex === chip,
+      onPress: () => setPhotoIndex(chip),
+    };
+  }
+
+  // OFFERS.COMMENTS.001-R1 with APP.M3E.001-R9: the comments action the frame does
+  // not depict, offered above the favorite action with the rail's own structure and
+  // the designed rail/FAB positions untouched.
+  const extras: M3eFrameExtra[] = [
+    {
+      id: 'of_feed:comments-action',
+      width: 48,
+      height: 48,
+      x: 340,
+      y: 228,
+      render: () => (
+        <M3eIconButton
+          icon="chat"
+          label={t('comments.title')}
+          onClick={() => onComments(offer)}
+          testID="m3e-offers-feed-comments"
+        />
+      ),
+    },
+  ];
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <View style={{ flex: 1 }} testID="m3e-offers-feed">
+        <M3eFrame bindings={bindings} extras={extras} frameId="of_feed" palette={palette} footer="native" />
+      </View>
+    </GestureDetector>
+  );
+}
+

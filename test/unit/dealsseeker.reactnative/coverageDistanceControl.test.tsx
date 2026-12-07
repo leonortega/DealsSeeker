@@ -63,8 +63,8 @@ describe('CoverageDistanceControl (OFFERS.FILTER.SIMPLIFICATION.001)', () => {
   it('names the radius in plain language instead of a bare number (OFFERS.SEARCH.001-R16)', async () => {
     await render(<CoverageDistanceControl radiusMeters={2500} onChange={jest.fn()} palette={palette} t={t} />);
 
-    expect(screen.getByText('offers.coverageDistance: 2500 m')).toBeTruthy();
-    expect(screen.getByText('offers.coverage ≈ 2.5 km')).toBeTruthy();
+    expect(screen.getByText('offers.withinDistance 2.5 km')).toBeTruthy();
+    expect(screen.getByLabelText('offers.coverageDistance: 2500 m')).toBeTruthy();
     expect(screen.queryByText('2500')).toBeNull();
   });
 
@@ -127,11 +127,8 @@ describe('CoverageDistanceControl (OFFERS.FILTER.SIMPLIFICATION.001)', () => {
     await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
     await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
 
-    const pillStyle = StyleSheet.flatten(screen.getByText('offers.coverageDistance: 1500 m').props.style);
+    const pillStyle = StyleSheet.flatten(screen.getByText('offers.withinDistance 1.5 km').props.style);
     expect(pillStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
-
-    const plainStyle = StyleSheet.flatten(screen.getByText('offers.coverage ≈ 1.5 km').props.style);
-    expect(plainStyle.fontSize).toBe(MD3LightTheme.fonts.labelMedium.fontSize);
 
     const optionStyle = StyleSheet.flatten(screen.getByText('1500 m').props.style);
     expect(optionStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);

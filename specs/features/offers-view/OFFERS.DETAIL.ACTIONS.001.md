@@ -90,3 +90,4 @@ Scenario: Detail actions stay on the sheet until an explicit completion control
 - `OFFERS.LIST.ACTIONS.001`
 - `APP.MODALITY.UNIFICATION.001`
 - `APP.BOTTOM_SHEET.001`
+- `OFFERS.UX.003`

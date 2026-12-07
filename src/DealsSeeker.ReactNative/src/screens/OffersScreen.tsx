@@ -1,26 +1,33 @@
+import { immersiveScrim } from '../utils/theme';
 import { radius, spacing } from '../theme';
 import { platformTouchFloor } from '../utils/layout';
 import { type ElementRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SectionList, StyleSheet, Platform, BackHandler, useWindowDimensions, View } from 'react-native';
 import {
   Button,
   Chip,
   IconButton,
   ProgressBar,
-  Searchbar,
   Snackbar,
   Text,
   TouchableRipple,
-  useTheme,
 } from 'react-native-paper';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isRequestAborted } from '../api/client';
 import { type DevicePosition, getDevicePositionAsync } from '../utils/deviceLocation';
 import { OfferAvailabilityVoteType, OfferItemDto, SearchOffersResponse } from '../api/types';
-import { CoverageDistanceControl } from '../components/CoverageDistanceControl';
+import { COVERAGE_DISTANCE_OPTIONS, formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { ImmersiveOfferFeed, NARROW_BREAKPOINT } from '../components/ImmersiveOfferFeed';
 import { ImmersiveFeedTab } from '../components/ImmersiveFeedTabs';
+import { M3eOffersFeedScreen } from '../m3e/M3eOffersFeedScreen.android';
+import { M3eOffersMapScreen } from '../m3e/M3eOffersMapScreen.android';
+import { M3eOfferDetail } from '../m3e/M3eOfferDetail.android';
+import { M3eOffersBatchScreen } from '../m3e/M3eOffersBatchScreen.android';
+import { M3ePhotoZoomOverlay } from '../m3e/M3ePhotoZoomOverlay.android';
+import { M3eDetailStatusSheet } from '../m3e/M3eDetailStatusSheet.android';
+import { M3eSignInGuard } from '../m3e/M3eSignInGuard.android';
+import { M3eCommentsSheet } from '../m3e/M3eCommentsSheet.android';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import { OfferTopBar } from '../components/OfferTopBar';
 import { OfferCard } from '../components/OfferCard';
@@ -35,9 +42,7 @@ import { OFFER_ACTION_LABEL_KEYS } from '../components/OfferActionVocabulary';
 import { PresentationModeSwitch, type PresentationMode } from '../components/PresentationModeSwitch';
 import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
-import { useAppStatus } from '../hooks/useAppStatus';
 import { STATUS_DWELL_MS, useStatusNotice } from '../hooks/useStatusNotice';
-import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
 import { formatDistanceMeters, partitionOffers } from '../utils/format';
 import { selectionFeedback, successFeedback } from '../utils/haptics';
 import { openDirections } from '../utils/maps';
@@ -49,23 +54,34 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 import { restoreFocus } from '../utils/focusReturn';
 
 const searchDebounceMs = 300;
-const queryMaxLength = 200;
 
 export function OffersScreen() {
-  const { activeTab, api, clearReportDraft, closeImmersiveOffers, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, palette, preferences, reportDraft, runOperation, session, setReportDraft, t } =
+  const { activeTab, api, clearReportDraft, closeImmersiveOffers, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
     useApp();
+  const {
+    query,
+    radiusMeters,
+    favoritesOnly,
+    recentSearches,
+    presets,
+    revision: searchRevision,
+    setQuery,
+    setRadiusMeters,
+    setFavoritesOnly,
+    setRecentSearches,
+    setPresets,
+  } = searchState;
   const { width: viewportWidth } = useWindowDimensions();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
-  const [radiusMeters, setRadiusMeters] = useState(1500);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [feedTab, setFeedTab] = useState<ImmersiveFeedTab>('viewAll');
   const [results, setResults] = useState<SearchOffersResponse>({ offers: [], businesses: [] });
   const [detailOffer, setDetailOffer] = useState<OfferItemDto | null>(null);
   const [commentsOffer, setCommentsOffer] = useState<OfferItemDto | null>(null);
+  // APP.M3E.001 `of_carousel_zoom` / `of_detail_status` overlays.
+  const [photoZoom, setPhotoZoom] = useState<{ offer: OfferItemDto; photoIndex: number } | null>(null);
+  const [statusSheetOffer, setStatusSheetOffer] = useState<OfferItemDto | null>(null);
   const [userLocation, setUserLocation] = useState<DevicePosition | null>(null);
-  const [userLocationLabel, setUserLocationLabel] = useState(t('offers.locationUnavailable'));
+  const [, setUserLocationLabel] = useState(t('offers.locationUnavailable'));
   const {
     status,
     statusTone,
@@ -83,17 +99,15 @@ export function OffersScreen() {
   } = useStatusNotice();
   const [searchFailed, setSearchFailed] = useState(false);
   const [offline, setOffline] = useState(false);
-  const { loadingCount } = useAppStatus();
+  const [initialLoading, setInitialLoading] = useState(true);
   const [helpVisible, setHelpVisible] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | undefined>(undefined);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [firstRunVisible, setFirstRunVisible] = useState(false);
+  const [signInGuardVisible, setSignInGuardVisible] = useState(false);
   const searchRequest = useAbortableRequest();
   const searchSequence = useRef(0);
-  const debounceGeneration = useRef(0);
   const voteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([]);
   const activeUserId = session?.userId ?? 'guest';
@@ -112,6 +126,49 @@ export function OffersScreen() {
       clearStatus();
     }
   }, [activeTab, clearStatus]);
+
+  // System back closes the topmost M3E overlay before the tab route pops, so
+  // back and gesture back behave predictably on every sheet and zoom overlay.
+  useEffect(() => {
+    if (!photoZoom && !statusSheetOffer && !commentsOffer && !signInGuardVisible) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (photoZoom) {
+        setPhotoZoom(null);
+        return true;
+      }
+      if (statusSheetOffer) {
+        setStatusSheetOffer(null);
+        return true;
+      }
+      if (commentsOffer) {
+        setCommentsOffer(null);
+        return true;
+      }
+      if (signInGuardVisible) {
+        setSignInGuardVisible(false);
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [photoZoom, statusSheetOffer, commentsOffer, signInGuardVisible]);
+
+  // A change applied on the Search destination re-runs the search here (APP.SHELL.001-R39).
+  // The revision is only consumed once the search actually runs, so applying from
+  // another destination waits for the Offers tab (and a resolved location).
+  const appliedSearchRevision = useRef(0);
+  useEffect(() => {
+    if (searchRevision === appliedSearchRevision.current) {
+      return;
+    }
+    if (activeTab !== 'offers' || !userLocation) {
+      return;
+    }
+    appliedSearchRevision.current = searchRevision;
+    void search(query, radiusMeters, favoritesOnly);
+  }, [searchRevision, activeTab, userLocation]);
 
   async function resolveCurrentLocation(): Promise<DevicePosition | null> {
     const emulatorLocation = resolveEmulatorLocation();
@@ -205,7 +262,6 @@ export function OffersScreen() {
 
       setResults(response);
       setSearchFailed(false);
-      rememberSearch(nextQuery);
     } catch (error) {
       if (isRequestAborted(error) || sequence !== searchSequence.current) {
         return;
@@ -213,35 +269,6 @@ export function OffersScreen() {
 
       setSearchFailed(true);
     }
-  }
-
-  const searchDebounced = useDebouncedCallback(
-    (nextQuery: string, nextRadius: number, nextFavoritesOnly: boolean, generation: number) => {
-      if (generation !== debounceGeneration.current) {
-        return;
-      }
-      void search(nextQuery, nextRadius, nextFavoritesOnly);
-    },
-    searchDebounceMs
-  );
-
-  const scheduleSearch = (nextQuery: string, nextRadius: number, nextFavoritesOnly: boolean) =>
-    searchDebounced(nextQuery, nextRadius, nextFavoritesOnly, debounceGeneration.current);
-
-  function rememberSearch(nextQuery: string) {
-    const value = nextQuery.trim();
-    if (!value || value.length > queryMaxLength) {
-      return;
-    }
-    setRecentSearches((current) =>
-      [value, ...current.filter((entry) => entry.toLowerCase() !== value.toLowerCase())].slice(0, 5)
-    );
-  }
-
-  function runImmediateSearch(nextQuery: string, nextRadius: number, nextFavoritesOnly: boolean) {
-    debounceGeneration.current += 1;
-    searchSequence.current += 1;
-    void search(nextQuery, nextRadius, nextFavoritesOnly);
   }
 
   useEffect(() => {
@@ -257,7 +284,8 @@ export function OffersScreen() {
       return;
     }
 
-    void runOperation(null, async () => {
+    // Scoped, not blocking: the first load must never cover the other destinations with a modal spinner.
+    void runOperation('offers-initial-load', async () => {
       try {
         const location = await resolveCurrentLocation();
         if (!location) {
@@ -281,6 +309,8 @@ export function OffersScreen() {
           setOffline(networkFailure);
           setSearchFailed(!networkFailure);
         }
+      } finally {
+        setInitialLoading(false);
       }
     });
   }, [activeTab, preferences.language, runOperation]);
@@ -296,9 +326,6 @@ export function OffersScreen() {
     [sections, t]
   );
   const combinedOffers = useMemo(() => [...sections.promoted, ...sections.feed], [sections]);
-  if (activeTab !== 'offers') {
-    return null;
-  }
 
   const state = resolveOffersViewState({
     hasActiveFilters: query.trim().length > 0 || favoritesOnly,
@@ -308,9 +335,6 @@ export function OffersScreen() {
   });
 
   const presentationMode: PresentationMode = immersiveOffers ? 'feed' : 'map';
-  const searchValidationMessage =
-    query.trim().length > 0 && query.trim().length < 2 ? t('offers.searchMinLength') : null;
-
   function changePresentationMode(nextMode: PresentationMode) {
     if (nextMode === 'feed') {
       openImmersiveOffers();
@@ -377,7 +401,7 @@ export function OffersScreen() {
     void search('', radiusMeters, false);
   }
 
-  function openContextHelp(topic: HelpTopic) {
+  function openContextHelp(topic?: HelpTopic) {
     setHelpTopic(topic);
     setHelpVisible(true);
   }
@@ -410,23 +434,15 @@ export function OffersScreen() {
     if (isAuthenticated) {
       return true;
     }
-    setActionStatus(t('auth.signInToContribute'), 'error', null, { persistent: true });
+    // OFFERS.GUEST.001-R5: one persistent sign-in gate that keeps the query,
+    // radius, presentation mode and open offer (APP.M3E.001 `of_sign_in_guard`
+    // on Android; the standard view keeps its status surface).
+    if (Platform.OS === 'android') {
+      setSignInGuardVisible(true);
+    } else {
+      setActionStatus(t('auth.signInToContribute'), 'error', null, { persistent: true });
+    }
     return false;
-  }
-
-  function saveCurrentPreset() {
-    const preset = { id: `${radiusMeters}-${favoritesOnly}`, radiusMeters, favoritesOnly };
-    setPresets((current) =>
-      [preset, ...current.filter((entry) => entry.id !== preset.id)].slice(0, 5)
-    );
-  }
-
-  function removeRecent(value: string) {
-    setRecentSearches((current) => current.filter((entry) => entry !== value));
-  }
-
-  function removePreset(id: string) {
-    setPresets((current) => current.filter((entry) => entry.id !== id));
   }
 
   function toggleSelection(offerId: string) {
@@ -491,9 +507,42 @@ export function OffersScreen() {
         savedIds.includes(offer.offerId) ? { ...offer, isFavorite: true } : offer
       ),
     }));
-    setActionStatus(t('offers.favoriteUpdated'), 'success');
+    // APP.M3E.001 `of_batch`: the batch success carries the designed count and the
+    // one undo action (OFFERS.ACTION.UNDO.001-R1: favorite changes are reversible).
+    setActionStatus(`${savedIds.length} ${t('offers.batchSaved')}`, 'success', {
+      label: t('common.undo'),
+      onPress: () => {
+        void undoBatchSave(savedIds);
+      },
+    });
     selectionFeedback();
     exitSelection();
+  }
+
+  async function undoBatchSave(ids: string[]) {
+    const results = await Promise.all(
+      ids.map((offerId) => api.setOfferFavorite(offerId, { isFavorite: false }))
+    );
+    const undoneIds = ids.filter((_, index) => results[index]?.success);
+    if (undoneIds.length === 0) {
+      setActionStatus(t('offers.favoriteFailed'), 'error');
+      return;
+    }
+    setResults((previous) => ({
+      ...previous,
+      offers: favoritesOnly
+        ? previous.offers.filter((offer) => !undoneIds.includes(offer.offerId))
+        : previous.offers.map((offer) =>
+            undoneIds.includes(offer.offerId) ? { ...offer, isFavorite: false } : offer
+          ),
+    }));
+    setDetailOffer((current) =>
+      current && undoneIds.includes(current.offerId) ? { ...current, isFavorite: false } : current
+    );
+    setCommentsOffer((current) =>
+      current && undoneIds.includes(current.offerId) ? { ...current, isFavorite: false } : current
+    );
+    setActionStatus(t('offers.favoriteReverted'));
   }
 
   function renderStatePanel() {
@@ -656,19 +705,6 @@ export function OffersScreen() {
     void search(query, radiusMeters, nextFavoritesOnly);
   }
 
-  const guestHelpButton =
-    !isAuthenticated && persistentStatus === t('auth.signInToContribute') ? (
-      <Button
-        accessibilityLabel={t('common.why')}
-        accessibilityRole="button"
-        mode="text"
-        onPress={() => openContextHelp('help.contribute')}
-        textColor={palette.accentText}
-      >
-        {t('common.why')}
-      </Button>
-    ) : null;
-
   const hasStatus = Boolean(pending || status || persistentStatus);
   const statusSurface =
     hasStatus ? (
@@ -683,7 +719,6 @@ export function OffersScreen() {
               >
                 {persistentStatus}
               </Text>
-              {guestHelpButton}
               {persistentAction ? (
                 <Button
                   accessibilityLabel={persistentAction.label}
@@ -740,115 +775,156 @@ export function OffersScreen() {
       </Snackbar>
     ) : null;
 
-  function renderSearchAccelerators(): ReactNode {
-    return (
-      <View style={styles.accelerators} testID="search-accelerators">
-        {recentSearches.length > 0 ? (
-          <View style={styles.acceleratorSection}>
-            <Text variant="titleSmall" style={{ color: palette.ink }}>
-              {t('offers.recentSearches')}
-            </Text>
-            <View style={styles.chipRow}>
-              {recentSearches.map((entry) => (
-                <View key={entry} style={styles.chip}>
-                  <Chip
-                    accessibilityLabel={entry}
-                    accessibilityRole="button"
-                    selected={entry === query}
-                    onPress={() => {
-                      setQuery(entry);
-                      runImmediateSearch(entry, radiusMeters, favoritesOnly);
-                    }}
-                    textStyle={{ color: palette.ink }}
-                  >
-                    {entry}
-                  </Chip>
-                  <IconButton
-                    accessibilityLabel={`${t('common.remove')} ${entry}`}
-                    accessibilityRole="button"
-                    icon="close"
-                    iconColor={theme.colors.onSurfaceVariant}
-                    onPress={() => removeRecent(entry)}
-                    size={18}
-                    style={styles.removeChip}
-                  />
-                </View>
-              ))}
-            </View>
-            <Button
-              accessibilityLabel={t('offers.clearRecents')}
-              accessibilityRole="button"
-              mode="text"
-              onPress={() => setRecentSearches([])}
-              textColor={palette.inkMuted}
-            >
-              {t('offers.clearRecents')}
-            </Button>
-          </View>
-        ) : null}
-        {presets.length > 0 ? (
-          <View style={styles.acceleratorSection}>
-            <Text variant="titleSmall" style={{ color: palette.ink }}>
-              {t('offers.savedPresets')}
-            </Text>
-            <View style={styles.chipRow}>
-              {presets.map((preset) => (
-                <View key={preset.id} style={styles.chip}>
-                  <Chip
-                    accessibilityLabel={`${t('offers.savedPresets')} ${formatDistanceMeters(preset.radiusMeters)}`}
-                    accessibilityRole="button"
-                    selected={preset.radiusMeters === radiusMeters && preset.favoritesOnly === favoritesOnly}
-                    onPress={() => {
-                      setRadiusMeters(preset.radiusMeters);
-                      setFavoritesOnly(preset.favoritesOnly);
-                      setFeedTab(preset.favoritesOnly ? 'favorites' : 'viewAll');
-                      runImmediateSearch(query, preset.radiusMeters, preset.favoritesOnly);
-                    }}
-                    textStyle={{ color: palette.ink }}
-                  >
-                    {formatDistanceMeters(preset.radiusMeters)} · {preset.favoritesOnly ? t('offers.favoritesOnly') : t('nav.offers')}
-                  </Chip>
-                  <IconButton
-                    accessibilityLabel={`${t('common.remove')} ${formatDistanceMeters(preset.radiusMeters)}`}
-                    accessibilityRole="button"
-                    icon="close"
-                    iconColor={theme.colors.onSurfaceVariant}
-                    onPress={() => removePreset(preset.id)}
-                    size={18}
-                    style={styles.removeChip}
-                  />
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
-        <Button
-          accessibilityLabel={t('offers.savePreset')}
-          accessibilityRole="button"
-          mode="text"
-          onPress={saveCurrentPreset}
-          testID="save-preset"
-          textColor={palette.accentText ?? palette.ink}
-        >
-          {t('offers.savePreset')}
-        </Button>
-      </View>
-    );
-  }
+  // APP.M3E.001 + OFFERS.COMMENTS.001: Android presents comments through the
+  // approved st_comments sheet in every Offers presentation (immersive feed and map).
+  const commentsSheet = commentsOffer ? (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: immersiveScrim }]} testID="m3e-comments-overlay">
+      <M3eCommentsSheet
+        offer={commentsOffer}
+        palette={palette}
+        t={t}
+        createComment={(offerId, body) => api.createOfferComment(offerId, { body })}
+        getComments={(offerId, limit, after) => api.getOfferComments(offerId, limit, after)}
+        onClose={() => setCommentsOffer(null)}
+      />
+    </View>
+  ) : null;
+
+  // APP.M3E.001 `of_sign_in_guard`: the one sign-in gate for guest contributions.
+  const signInGuard = signInGuardVisible ? (
+    <M3eSignInGuard
+      onHelp={() => {
+        setSignInGuardVisible(false);
+        openContextHelp('help.contribute');
+      }}
+      onKeepBrowsing={() => setSignInGuardVisible(false)}
+      onSignIn={() => {
+        setSignInGuardVisible(false);
+        showLogin();
+      }}
+      palette={palette}
+      t={t}
+    />
+  ) : null;
 
   if (immersiveOffers) {
+    const androidFeed = Platform.OS === 'android';
+    const statusMessage = pending ? pendingLabel : status ?? persistentStatus;
+    const statusActionLabel = pending ? undefined : statusAction?.label ?? persistentAction?.label;
+    const statusActionHandler = pending ? undefined : statusAction?.onPress ?? persistentAction?.onPress;
+
     return (
       <View style={[styles.immersiveWrapper, { backgroundColor: palette.backdrop }]} testID="immersive-content">
-        {locationUnavailable ||
-        (state.kind !== 'none' && !(state.kind === 'empty' && loadingCount > 0)) ? (
+        {androidFeed ? null : locationUnavailable ||
+        (state.kind !== 'none' && !(state.kind === 'empty' && initialLoading)) ? (
           <View pointerEvents="box-none" style={styles.immersiveStateOverlay} testID="immersive-state-overlay">
             {locationUnavailable ? locationUnavailablePanel : renderStatePanel()}
           </View>
         ) : null}
-        {statusSurface}
+        {androidFeed ? null : statusSurface}
+        {androidFeed ? (
+          selectionMode ? (
+            // APP.M3E.001 `of_batch` (O8): the long-press selection mode replaces
+            // the feed with the designed checkbox list and batch actions.
+            <M3eOffersBatchScreen
+              notice={
+                statusMessage
+                  ? {
+                      message: statusMessage,
+                      actionLabel: statusActionLabel,
+                      onAction: statusActionHandler,
+                    }
+                  : undefined
+              }
+              offers={combinedOffers}
+              onExit={exitSelection}
+              onNavigate={openTab}
+              onSaveSelected={() => {
+                void saveSelectedFavorites();
+              }}
+              onToggleSelection={toggleSelection}
+              onVoteSelected={() => {
+                void voteSelectedAvailable();
+              }}
+              palette={palette}
+              selectedOfferIds={selectedOfferIds}
+              t={t}
+            />
+          ) : (
+            <M3eOffersFeedScreen
+              favoritesOnly={favoritesOnly}
+              isGuest={!isAuthenticated}
+              loading={initialLoading && combinedOffers.length === 0}
+              locationUnavailable={locationUnavailable}
+              onComments={openOfferComments}
+              onLongPressOffer={(offer) => {
+                setSelectionMode(true);
+                setSelectedOfferIds([offer.offerId]);
+              }}
+              onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
+              onSignIn={() => showLogin()}
+              onWhySignIn={() => openContextHelp('help.contribute')}
+              stateKind={
+                state.kind === 'empty' ||
+                state.kind === 'offline' ||
+                state.kind === 'search-error' ||
+                state.kind === 'no-results-filtered'
+                  ? state.kind
+                  : 'none'
+              }
+              onClearFilters={clearFilters}
+              onRetry={() => void search()}
+              onRetryLocation={() => void retryLocation()}
+              onWidenSearch={() => {
+                const next =
+                  COVERAGE_DISTANCE_OPTIONS.find((option) => option > radiusMeters) ??
+                  COVERAGE_DISTANCE_OPTIONS[COVERAGE_DISTANCE_OPTIONS.length - 1];
+                setRadiusMeters(next);
+                void search(query, next, favoritesOnly);
+              }}
+              notice={
+                statusMessage
+                  ? {
+                      message: statusMessage,
+                      actionLabel: statusActionLabel,
+                      onAction: statusActionHandler,
+                    }
+                  : undefined
+              }
+              offers={combinedOffers}
+              palette={palette}
+              radiusMeters={radiusMeters}
+              t={t}
+              onCreate={() => {
+                if (isAuthenticated) {
+                  openAddOffer();
+                }
+              }}
+              onDirections={openOfferDirections}
+              onFavorite={toggleFavorite}
+              onNavigate={openTab}
+              onOpenDetail={setDetailOffer}
+              onOpenMap={() => changePresentationMode('map')}
+              onOpenSearch={() => openTab('search')}
+              onOpenHelp={openContextHelp}
+              onReport={(offer) => {
+                if (requireSession()) {
+                  setReportDraft(offer);
+                }
+              }}
+              onToggleFavoritesOnly={() => {
+                const next = !favoritesOnly;
+                setFavoritesOnly(next);
+                setFeedTab(next ? 'favorites' : 'viewAll');
+                void search(query, radiusMeters, next);
+              }}
+              onVote={vote}
+            />
+          )
+        ) : (
         <ImmersiveOfferFeed
           feedTab={feedTab}
-          loading={loadingCount > 0 && combinedOffers.length === 0}
+          loading={initialLoading && combinedOffers.length === 0}
           headerControl={modeSwitch}
           helpControl={helpButton}
           returnFocusRef={helpButtonRef}
@@ -864,33 +940,82 @@ export function OffersScreen() {
           onReport={(offer) => { if (requireSession()) { setReportDraft(offer); } }}
           onSearch={(nextQuery) => {
             setQuery(nextQuery);
-            scheduleSearch(nextQuery, radiusMeters, favoritesOnly);
+            void search(nextQuery, radiusMeters, favoritesOnly);
           }}
           onVote={vote}
           query={query}
           radiusMeters={radiusMeters}
-          searchAccelerators={renderSearchAccelerators()}
+          onOpenSearchDestination={() => openTab('search')}
           selectionMode={selectionMode}
           selectedOfferIds={selectedOfferIds}
           onToggleSelection={toggleSelection}
-          onSelectMode={() => setSelectionMode(true)}
           onExitSelection={exitSelection}
         />
-        <OfferDetailModal
-          offer={detailOffer}
-          onClose={() => setDetailOffer(null)}
-          onComments={openOfferComments}
-          onDirections={openOfferDirections}
-          onFavorite={toggleFavorite}
-          returnFocusRef={helpButtonRef}
-          visible={detailOffer !== null}
-        />
-        <OfferCommentsModal
-          offer={commentsOffer}
-          onClose={() => setCommentsOffer(null)}
-          returnFocusRef={helpButtonRef}
-          visible={commentsOffer !== null}
-        />
+        )}
+        {androidFeed && detailOffer ? (
+          <View style={StyleSheet.absoluteFill} testID="m3e-offer-detail-overlay">
+            <M3eOfferDetail
+              offer={detailOffer}
+              palette={palette}
+              t={t}
+              onClose={() => setDetailOffer(null)}
+              onComments={openOfferComments}
+              onDirections={openOfferDirections}
+              onFavorite={toggleFavorite}
+              onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
+              onOpenStatusSheet={setStatusSheetOffer}
+              onReport={(offer) => {
+                if (requireSession()) {
+                  setReportDraft(offer);
+                }
+              }}
+              onVote={vote}
+            />
+          </View>
+        ) : null}
+        {androidFeed && photoZoom ? (
+          <View style={StyleSheet.absoluteFill} testID="m3e-photo-zoom-overlay">
+            <M3ePhotoZoomOverlay
+              initialPhotoIndex={photoZoom.photoIndex}
+              offer={photoZoom.offer}
+              onClose={() => setPhotoZoom(null)}
+              palette={palette}
+              t={t}
+            />
+          </View>
+        ) : null}
+        {androidFeed && statusSheetOffer ? (
+          <M3eDetailStatusSheet
+            offer={statusSheetOffer}
+            onDirections={openOfferDirections}
+            onClose={() => setStatusSheetOffer(null)}
+            palette={palette}
+            t={t}
+          />
+        ) : null}
+        {androidFeed ? commentsSheet : null}
+        {androidFeed ? signInGuard : null}
+        {androidFeed ? null : (
+          <>
+            <OfferDetailModal
+              offer={detailOffer}
+              onClose={() => setDetailOffer(null)}
+              onComments={openOfferComments}
+              onDirections={openOfferDirections}
+              onFavorite={toggleFavorite}
+              onVote={vote}
+              onReport={(offer) => { if (requireSession()) { setReportDraft(offer); } }}
+              returnFocusRef={helpButtonRef}
+              visible={detailOffer !== null}
+            />
+            <OfferCommentsModal
+              offer={commentsOffer}
+              onClose={() => setCommentsOffer(null)}
+              returnFocusRef={helpButtonRef}
+              visible={commentsOffer !== null}
+            />
+          </>
+        )}
         <HelpSheet onClose={() => setHelpVisible(false)} returnFocusRef={helpButtonRef} topic={helpTopic} visible={helpVisible} />
         <OfferReportSheet
           draft={reportDraft}
@@ -906,13 +1031,140 @@ export function OffersScreen() {
     );
   }
 
+  // APP.M3E.001 `of_map` (O2 · Map standard): the Android standard presentation.
+  if (Platform.OS === 'android') {
+    const mapStatusMessage = pending ? pendingLabel : status ?? persistentStatus;
+    const mapStatusActionLabel = pending ? undefined : statusAction?.label ?? persistentAction?.label;
+    const mapStatusActionHandler = pending ? undefined : statusAction?.onPress ?? persistentAction?.onPress;
+
+    return (
+      <View style={styles.screenRoot} testID="offers-map-content">
+        <M3eOffersMapScreen
+          businesses={results.businesses}
+          favoritesOnly={favoritesOnly}
+          loading={initialLoading && combinedOffers.length === 0}
+          locationUnavailable={locationUnavailable}
+          notice={
+            mapStatusMessage
+              ? {
+                  message: mapStatusMessage,
+                  actionLabel: mapStatusActionLabel,
+                  onAction: mapStatusActionHandler,
+                }
+              : undefined
+          }
+          offers={combinedOffers}
+          onClearFilters={clearFilters}
+          onDirections={openOfferDirections}
+          onCreate={() => {
+            if (isAuthenticated) {
+              openAddOffer();
+            }
+          }}
+          onNavigate={openTab}
+          onOpenDetail={setDetailOffer}
+          onOpenFeed={() => changePresentationMode('feed')}
+          onOpenHelp={openContextHelp}
+          onOpenSearch={() => openTab('search')}
+          onRetry={() => void search()}
+          onRetryLocation={() => void retryLocation()}
+          onSelectMarker={(marker) => void openDirections(marker.location, preferences.navigationMode)}
+          onToggleFavoritesOnly={() => {
+            const next = !favoritesOnly;
+            setFavoritesOnly(next);
+            setFeedTab(next ? 'favorites' : 'viewAll');
+            void search(query, radiusMeters, next);
+          }}
+          onWidenSearch={() => {
+            const next =
+              COVERAGE_DISTANCE_OPTIONS.find((option) => option > radiusMeters) ??
+              COVERAGE_DISTANCE_OPTIONS[COVERAGE_DISTANCE_OPTIONS.length - 1];
+            setRadiusMeters(next);
+            void search(query, next, favoritesOnly);
+          }}
+          palette={palette}
+          radiusMeters={radiusMeters}
+          stateKind={
+            state.kind === 'empty' ||
+            state.kind === 'offline' ||
+            state.kind === 'search-error' ||
+            state.kind === 'no-results-filtered'
+              ? state.kind
+              : 'none'
+          }
+          t={t}
+          userLocation={userLocation}
+        />
+        {detailOffer ? (
+          <View style={StyleSheet.absoluteFill} testID="m3e-offer-detail-overlay">
+            <M3eOfferDetail
+              offer={detailOffer}
+              palette={palette}
+              t={t}
+              onClose={() => setDetailOffer(null)}
+              onComments={openOfferComments}
+              onDirections={openOfferDirections}
+              onFavorite={toggleFavorite}
+              onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
+              onOpenStatusSheet={setStatusSheetOffer}
+              onReport={(offer) => {
+                if (requireSession()) {
+                  setReportDraft(offer);
+                }
+              }}
+              onVote={vote}
+            />
+          </View>
+        ) : null}
+        {photoZoom ? (
+          <View style={StyleSheet.absoluteFill} testID="m3e-photo-zoom-overlay">
+            <M3ePhotoZoomOverlay
+              initialPhotoIndex={photoZoom.photoIndex}
+              offer={photoZoom.offer}
+              onClose={() => setPhotoZoom(null)}
+              palette={palette}
+              t={t}
+            />
+          </View>
+        ) : null}
+        {statusSheetOffer ? (
+          <M3eDetailStatusSheet
+            offer={statusSheetOffer}
+            onDirections={openOfferDirections}
+            onClose={() => setStatusSheetOffer(null)}
+            palette={palette}
+            t={t}
+          />
+        ) : null}
+        {commentsSheet}
+        {signInGuard}
+        <HelpSheet
+          onClose={() => setHelpVisible(false)}
+          returnFocusRef={helpButtonRef}
+          topic={helpTopic}
+          visible={helpVisible}
+        />
+        <OfferReportSheet
+          draft={reportDraft}
+          onClose={() => {
+            clearReportDraft();
+            restoreFocus(helpButtonRef);
+          }}
+          returnFocusRef={helpButtonRef}
+          visible={reportDraft !== null}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screenRoot}>
       <View pointerEvents="box-none" style={styles.topBar}>
         <OfferTopBar
-          headerControl={modeSwitch}
+          headerControl={null}
           helpControl={helpButton}
           isNarrow={viewportWidth < NARROW_BREAKPOINT}
+          onSearch={() => openTab('search')}
           palette={palette}
           searchLabel={t('offers.search')}
           surfaceColor={palette.background}
@@ -931,141 +1183,95 @@ export function OffersScreen() {
         style={{ backgroundColor: palette.background }}
         ListHeaderComponent={
           <>
-            {locationUnavailable ? locationUnavailablePanel : null}
-            <View style={styles.heroRow}>
-              <View style={{ flex: 1 }}>
-                <Text variant="headlineMedium" style={{ color: palette.ink }}>
-                  {t('offers.title')}
-                </Text>
-                <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
-                  {t('offers.location')}: {userLocationLabel}
-                </Text>
-              </View>
+            <View style={styles.modeRow} testID="offers-mode-row">
+              {modeSwitch}
             </View>
-            <View style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-              <Searchbar
-                accessibilityLabel={t('offers.searchPlaceholder')}
-                accessibilityHint={searchValidationMessage ?? undefined}
-                inputStyle={[styles.input, { backgroundColor: palette.panel, borderColor: searchValidationMessage ? palette.danger : palette.border, color: palette.ink }]}
-                maxLength={queryMaxLength}
-                onChangeText={(value) => {
-                  const next = value.slice(0, queryMaxLength);
-                  setQuery(next);
-                  scheduleSearch(next, radiusMeters, favoritesOnly);
+            <View style={styles.filterRow} testID="offers-filter-row">
+              <Chip
+                accessibilityLabel={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
+                accessibilityRole="button"
+                icon="near-me"
+                onPress={() => openTab('search')}
+                style={[styles.filterChip, { backgroundColor: palette.accentMuted, borderColor: palette.border }]}
+                testID="offers-coverage-summary"
+                textStyle={{ color: palette.accentText }}
+              >
+                {`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
+              </Chip>
+              <Chip
+                accessibilityLabel={t('offers.favoritesOnly')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: favoritesOnly }}
+                icon="heart"
+                onPress={() => {
+                  const next = !favoritesOnly;
+                  setFavoritesOnly(next);
+                  setFeedTab(next ? 'favorites' : 'viewAll');
+                  void search(query, radiusMeters, next);
                 }}
-                placeholder={t('offers.searchPlaceholder')}
-                placeholderTextColor={palette.inkMuted}
-                testID="offers-search-input"
-                value={query}
-              />
-              {searchValidationMessage ? (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  variant="bodySmall"
-                  style={{ color: palette.danger }}
-                  testID="offers-search-validation"
-                >
-                  {searchValidationMessage}
-                </Text>
-              ) : null}
-              <View style={styles.filterRow}>
-                <CoverageDistanceControl
-                  onChange={(option) => {
-                    setRadiusMeters(option);
-                    void search(query, option, favoritesOnly);
-                  }}
-                  palette={palette}
-                  radiusMeters={radiusMeters}
-                  t={t}
+                selected={favoritesOnly}
+                style={[styles.filterChip, { backgroundColor: favoritesOnly ? palette.accentMuted : palette.panel, borderColor: palette.border }]}
+                testID="offers-favorites-only"
+                textStyle={{ color: favoritesOnly ? palette.accentText : palette.ink }}
+              >
+                {t('offers.favoritesOnly')}
+              </Chip>
+              {selectionMode ? null : (
+                <IconButton
+                  accessibilityLabel={t('offers.select')}
+                  accessibilityRole="button"
+                  icon="playlist-check"
+                  iconColor={palette.ink}
+                  onPress={() => setSelectionMode(true)}
+                  style={[styles.filterChip, { backgroundColor: palette.panel, borderColor: palette.border }]}
+                  testID="offers-select-mode"
                 />
-              </View>
-              <View style={styles.actionRow}>
-                <Button
-                  accessibilityLabel={t('common.search')}
-                  accessibilityRole="button"
-                  buttonColor={palette.accent}
-                  mode="contained"
-                  onPress={() => void search()}
-                  style={styles.actionButton}
-                  textColor={palette.onAccent}
-                >
-                  {t('common.search')}
-                </Button>
-                <Button
-                  accessibilityLabel={t('offers.favoritesOnly')}
-                  accessibilityRole="button"
-                  buttonColor={favoritesOnly ? palette.accentMuted : palette.panel}
-                  mode="contained"
-                  onPress={() => {
-                    const next = !favoritesOnly;
-                    setFavoritesOnly(next);
-                    setFeedTab(next ? 'favorites' : 'viewAll');
-                    void search(query, radiusMeters, next);
-                  }}
-                  style={styles.actionButton}
-                  textColor={favoritesOnly ? palette.accentText : palette.ink}
-                >
-                  {t('offers.favoritesOnly')}
-                </Button>
-              </View>
-              {renderSearchAccelerators()}
-              <View style={styles.actionRow}>
-                {selectionMode ? (
-                  <>
-                    <Button
-                      accessibilityLabel={t('offers.batchDone')}
-                      accessibilityRole="button"
-                      buttonColor={palette.panel}
-                      mode="contained"
-                      onPress={exitSelection}
-                      style={styles.actionButton}
-                      textColor={palette.ink}
-                    >
-                      {t('offers.batchDone')}
-                    </Button>
-                    <Button
-                      accessibilityLabel={t('offers.batchFavorite')}
-                      accessibilityRole="button"
-                      buttonColor={palette.panel}
-                      disabled={selectedOfferIds.length === 0}
-                      mode="contained"
-                      onPress={() => void saveSelectedFavorites()}
-                      style={styles.actionButton}
-                      textColor={palette.ink}
-                    >
-                      {t('offers.batchFavorite')}
-                    </Button>
-                    <Button
-                      accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.available)}
-                      accessibilityRole="button"
-                      buttonColor={palette.panel}
-                      disabled={selectedOfferIds.length === 0}
-                      mode="contained"
-                      onPress={() => void voteSelectedAvailable()}
-                      style={styles.actionButton}
-                      textColor={palette.ink}
-                    >
-                      {t(OFFER_ACTION_LABEL_KEYS.available)}
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    accessibilityLabel={t('offers.select')}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: selectionMode }}
-                    buttonColor={palette.panel}
-                    mode="contained"
-                    onPress={() => setSelectionMode(true)}
-                    style={styles.actionButton}
-                    textColor={palette.ink}
-                  >
-                    {t('offers.select')}
-                  </Button>
-                )}
-              </View>
+              )}
             </View>
 
-            {loadingCount > 0 && results.offers.length === 0 && !offline ? (
+            {selectionMode ? (
+              <View style={styles.actionRow} testID="offers-batch-actions">
+                <Button
+                  accessibilityLabel={t('offers.batchDone')}
+                  accessibilityRole="button"
+                  buttonColor={palette.panel}
+                  mode="contained"
+                  onPress={exitSelection}
+                  style={styles.actionButton}
+                  textColor={palette.ink}
+                >
+                  {t('offers.batchDone')}
+                </Button>
+                <Button
+                  accessibilityLabel={t('offers.batchFavorite')}
+                  accessibilityRole="button"
+                  buttonColor={palette.panel}
+                  disabled={selectedOfferIds.length === 0}
+                  mode="contained"
+                  onPress={() => void saveSelectedFavorites()}
+                  style={styles.actionButton}
+                  textColor={palette.ink}
+                >
+                  {t('offers.batchFavorite')}
+                </Button>
+                <Button
+                  accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.available)}
+                  accessibilityRole="button"
+                  buttonColor={palette.panel}
+                  disabled={selectedOfferIds.length === 0}
+                  mode="contained"
+                  onPress={() => void voteSelectedAvailable()}
+                  style={styles.actionButton}
+                  textColor={palette.ink}
+                >
+                  {t(OFFER_ACTION_LABEL_KEYS.available)}
+                </Button>
+              </View>
+            ) : null}
+
+            {locationUnavailable ? locationUnavailablePanel : null}
+
+            {initialLoading && results.offers.length === 0 && !offline ? (
               <OfferFeedSkeleton />
             ) : (
               renderStatePanel()
@@ -1076,7 +1282,7 @@ export function OffersScreen() {
                 <NativeMapPreview
                   businesses={results.businesses}
                   center={userLocation}
-                  height={300}
+                  height={150}
                   onSelectMarker={(marker) => void openDirections(marker.location, preferences.navigationMode)}
                   radiusMeters={radiusMeters}
                 />
@@ -1084,14 +1290,17 @@ export function OffersScreen() {
             ) : null}
           </>
         }
-        renderSectionHeader={({ section }) => (
-          <Text variant="headlineSmall" style={{ color: palette.ink }}>
-            {section.title}
-          </Text>
-        )}
+        renderSectionHeader={({ section }) =>
+          section.key === 'promoted' ? (
+            <Text variant="titleMedium" style={{ color: palette.ink }}>
+              {section.title}
+            </Text>
+          ) : null
+        }
         renderItem={({ item: offer }) => (
           <View style={gridColumns === 1 ? styles.gridCellFull : [styles.gridCell, { width: cardWidth }]}>
             <OfferCard
+              compact
               offer={offer}
               onComments={openOfferComments}
               onDirections={openOfferDirections}
@@ -1114,6 +1323,8 @@ export function OffersScreen() {
         onComments={openOfferComments}
         onDirections={openOfferDirections}
         onFavorite={toggleFavorite}
+        onVote={vote}
+        onReport={(offer) => { if (requireSession()) { setReportDraft(offer); } }}
         returnFocusRef={helpButtonRef}
         visible={detailOffer !== null}
       />
@@ -1149,13 +1360,11 @@ const styles = StyleSheet.create({
     left: 0,
     position: 'absolute',
     right: 0,
-    top: 120,
+    top: 176,
     zIndex: 3,
   },
-  heroRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.md,
+  filterChip: {
+    alignSelf: 'center',
   },
   screenRoot: {
     flex: 1,
@@ -1184,10 +1393,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  removeChip: {
-    minHeight: platformTouchFloor,
-    minWidth: platformTouchFloor,
-  },
   statusSurface: {
     left: spacing.lg,
     position: 'absolute',
@@ -1208,27 +1413,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.md,
   },
-  accelerators: {
-    borderRadius: radius.lg,
-    gap: spacing.sm,
-  },
-  acceleratorSection: {
-    gap: spacing.sm,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  chip: {
-    alignItems: 'center',
-    borderRadius: radius.full,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.sm,
-    minHeight: platformTouchFloor,
-    paddingHorizontal: spacing.md,
-  },
   feedbackToast: {
     alignItems: 'flex-start',
     bottom: 176,
@@ -1244,16 +1428,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
   },
-  input: {
-    borderRadius: radius.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
   filterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    marginBottom: spacing.sm,
   },
   actionRow: {
     flexDirection: 'row',

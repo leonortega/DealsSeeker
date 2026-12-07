@@ -49,8 +49,8 @@ Scenario: Repeated navigation stays deterministic
 ```
 
 ## Example Inputs/Outputs
-- Example input: screen reader on, activate the Reports footer tab from Offers.
-- Expected output: "Reports" is announced; focus moves to the Reports heading, then its first control.
+- Example input: screen reader on, activate the Favorites footer destination from Offers.
+- Expected output: "Favorites" is announced; focus moves to the Favorites heading, then its first control.
 - Example input: open Favorites from Offers, then invoke system Back.
 - Expected output: Offers returns, "Offers" is announced, and focus lands on the Offers heading or container.
 

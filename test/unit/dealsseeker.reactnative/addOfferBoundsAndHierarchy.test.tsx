@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { MD3LightTheme } from 'react-native-paper';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
@@ -122,7 +122,7 @@ describe('Add Offer image hierarchy (ADD.OFFER.VISUAL.HIERARCHY.001)', () => {
 
   async function renderWithPhoto() {
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByText('Upload Photos'));
+    await fireEvent.press(screen.getByText('Choose from gallery'));
     await screen.findByTestId('add-move-left');
   }
 
@@ -144,9 +144,9 @@ describe('Add Offer image hierarchy (ADD.OFFER.VISUAL.HIERARCHY.001)', () => {
   it('uses Material 3 tonal roles for reorder and remove versus photo entry', async () => {
     await renderWithPhoto();
 
-    expect(buttonStyle('add-take-photo').backgroundColor).toBe(MD3LightTheme.colors.primaryContainer);
-    expect(buttonStyle('add-move-left').backgroundColor).toBe(MD3LightTheme.colors.surfaceVariant);
-    expect(buttonStyle('add-remove-image').backgroundColor).toBe(MD3LightTheme.colors.surfaceVariant);
+    expect(buttonStyle('add-take-photo').backgroundColor).toBe('#e9c9b8');
+    expect(buttonStyle('add-move-left').backgroundColor).toBe('#e6f0e6');
+    expect(buttonStyle('add-remove-image').backgroundColor).toBe('#e6f0e6');
   });
 
   it('keeps every image-panel control at least 44pt tall', async () => {

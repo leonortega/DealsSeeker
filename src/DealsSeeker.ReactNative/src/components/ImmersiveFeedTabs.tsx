@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, spacing } from '../theme';
-import { Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { platformTouchFloor } from '../utils/layout';
 import { immersiveInk, immersiveInkMuted, immersivePhotoNav } from '../utils/theme';
@@ -19,8 +19,7 @@ export function ImmersiveFeedTabs({
   activeTab: ImmersiveFeedTab;
   onChangeTab: (tab: ImmersiveFeedTab) => void;
 }) {
-  const { t } = useApp();
-  const theme = useTheme();
+  const { palette, t } = useApp();
 
   const tabs: FeedTabDefinition[] = [
     { key: 'favorites', label: t('offers.tabFavorites') },
@@ -34,7 +33,7 @@ export function ImmersiveFeedTabs({
           key={tab.key}
           label={tab.label}
           onPress={() => onChangeTab(tab.key)}
-          rippleColor={theme.colors.primary}
+          rippleColor={palette.accent}
           selected={tab.key === activeTab}
         />
       ))}

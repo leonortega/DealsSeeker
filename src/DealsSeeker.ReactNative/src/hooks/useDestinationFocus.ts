@@ -12,9 +12,6 @@ export function resolveDestinationKey(activeTab: MainTab, overlayRoute: Destinat
   if (overlayRoute?.name === 'add-offer') {
     return 'nav.addOffer';
   }
-  if (overlayRoute?.name === 'favorites') {
-    return 'nav.favorites';
-  }
   return MAIN_TAB_DESTINATIONS.find((destination) => destination.name === activeTab)?.labelKey ?? null;
 }
 

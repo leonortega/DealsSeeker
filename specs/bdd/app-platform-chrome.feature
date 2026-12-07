@@ -17,17 +17,18 @@ Feature: Full Material 3 platform shell chrome and conformance
     And the compact bar is not shipped unchanged
     And the same M3 roles and active indicator are retained
 
-  Scenario: Every destination presents a Material 3 app bar
-    Given standard top-level tabs, an overlay destination and the immersive presentation are available
+  Scenario: Standard destinations present a Material 3 app bar
+    Given standard top-level tabs and an overlay destination are available
     When each destination is rendered
-    Then each shows a Material 3 app bar with a readable title
+    Then each shows a Material 3 app bar without visible title text
+    And the destination name is announced to assistive technology
     And the standard tabs do not substitute a platform-native header
     And no destination is rendered without a Material 3 app bar
 
   Scenario: Overlay app bar adds a back affordance
     Given an overlay destination is opened
     When its screen is rendered
-    Then the Material 3 app bar shows its title and back affordance
+    Then the Material 3 app bar shows a back affordance and no visible title text
     And the destination's own content heading is unchanged
 
   Scenario: Immersive presentation stays headerless

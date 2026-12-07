@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { BackHandler } from 'react-native';
-import { useTheme } from 'react-native-paper';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import BottomSheet, { BottomSheetBackdrop, BottomSheetView } from '@gorhom/bottom-sheet';
 import type { BottomSheetMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 import { useApp } from '../hooks/useApp';
@@ -12,8 +11,7 @@ interface NativeBottomSheetProps {
 }
 
 export function NativeBottomSheet({ visible, onClose, children }: NativeBottomSheetProps) {
-  const { openSheet, closeSheet } = useApp();
-  const theme = useTheme();
+  const { openSheet, closeSheet, palette } = useApp();
   const sheetRef = useRef<BottomSheetMethods>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -36,20 +34,31 @@ export function NativeBottomSheet({ visible, onClose, children }: NativeBottomSh
   }, [visible, openSheet, closeSheet]);
 
   return (
-    <BottomSheet
-      ref={sheetRef}
-      index={visible ? 0 : -1}
-      snapPoints={['65%', '90%']}
-      enablePanDownToClose
-      onClose={onClose}
-      backdropComponent={(props) => (
-        <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.52} />
-      )}
-      backgroundStyle={{ backgroundColor: theme.colors.surface }}
-      containerStyle={{ zIndex: 1000 }}
-      handleIndicatorStyle={{ backgroundColor: theme.colors.onSurfaceVariant }}
-    >
-      <BottomSheetView>{children}</BottomSheetView>
-    </BottomSheet>
+    // The sheet stays mounted at index -1 while closed, and its full-screen backdrop is
+    // an accessible button that keeps answering taps. RN hit testing gives it the touch
+    // before the Compose views underneath, which made whole screens untappable, so the
+    // hidden subtree is taken out of hit testing entirely.
+    <View pointerEvents={visible ? 'auto' : 'none'} style={StyleSheet.absoluteFill}>
+      <BottomSheet
+        ref={sheetRef}
+        index={visible ? 0 : -1}
+        snapPoints={['65%', '90%']}
+        enablePanDownToClose
+        onClose={onClose}
+        backdropComponent={(props) => (
+          <BottomSheetBackdrop
+            {...props}
+            appearsOnIndex={0}
+            disappearsOnIndex={-1}
+            opacity={0.52}
+          />
+        )}
+        backgroundStyle={{ backgroundColor: palette.card }}
+        containerStyle={{ zIndex: 1000 }}
+        handleIndicatorStyle={{ backgroundColor: palette.inkMuted }}
+      >
+        <BottomSheetView>{children}</BottomSheetView>
+      </BottomSheet>
+    </View>
   );
 }

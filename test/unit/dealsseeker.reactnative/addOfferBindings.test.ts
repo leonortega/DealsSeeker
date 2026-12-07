@@ -1,0 +1,267 @@
+import {
+  addOfferBindings,
+  addOfferFrameId,
+  addOfferMissingParts,
+  addOfferStepLabel,
+  type AddOfferBindingsInput,
+  type AddOfferFrameState,
+} from '../../../src/DealsSeeker.ReactNative/src/screens/addOfferBindings';
+
+const t = (key: string) => key;
+
+const baseState: AddOfferFrameState = {
+  step: 'photo',
+  editing: false,
+  created: false,
+  validationVisible: false,
+  imageCount: 0,
+  cameraDenied: false,
+  loadFailed: false,
+};
+
+function baseInput(overrides: Partial<AddOfferBindingsInput> = {}): AddOfferBindingsInput {
+  const actions = {
+    takePhoto: jest.fn(),
+    chooseFromGallery: jest.fn(),
+    cancel: jest.fn(),
+    next: jest.fn(),
+    back: jest.fn(),
+    moveLeft: jest.fn(),
+    moveRight: jest.fn(),
+    removeImage: jest.fn(),
+    selectImage: jest.fn(),
+    changeLocationQuery: jest.fn(),
+    setPinAtCenter: jest.fn(),
+    confirmLocation: jest.fn(),
+    editLocation: jest.fn(),
+    publish: jest.fn(),
+    fixDetails: jest.fn(),
+    saveChanges: jest.fn(),
+    viewOffer: jest.fn(),
+    done: jest.fn(),
+    retryLoad: jest.fn(),
+    addTag: jest.fn(),
+    openSettings: jest.fn(),
+  };
+  return {
+    t,
+    frameId: 'ad_step_photo',
+    step: 'photo',
+    stepIndex: 0,
+    stepCount: 3,
+    images: [],
+    selectedImageIndex: 0,
+    maxPhotos: 4,
+    cameraDenied: false,
+    locationQuery: '',
+    locationLabel: null,
+    locationConfirmed: false,
+    hasLocation: false,
+    description: '',
+    descriptionMaxLength: 500,
+    tagCount: 0,
+    suggestions: [],
+    editing: false,
+    loadFailed: false,
+    missing: [],
+    actions,
+    ...overrides,
+  };
+}
+
+describe('addOfferFrameId', () => {
+  test('a completed submission shows the created frame', () => {
+    expect(addOfferFrameId({ ...baseState, created: true })).toBe('ad_created');
+  });
+
+  test('a failed draft load shows the edit frame with its recovery actions', () => {
+    expect(addOfferFrameId({ ...baseState, loadFailed: true })).toBe('ad_edit');
+  });
+
+  test('missing content shows the validation frame', () => {
+    expect(addOfferFrameId({ ...baseState, validationVisible: true })).toBe('ad_add_validation');
+  });
+
+  test('the photo step distinguishes empty, denied and picked states', () => {
+    expect(addOfferFrameId(baseState)).toBe('ad_step_photo');
+    expect(addOfferFrameId({ ...baseState, cameraDenied: true })).toBe('ad_add_photo');
+    expect(addOfferFrameId({ ...baseState, imageCount: 2 })).toBe('ad_photo_picker');
+  });
+
+  test('the remaining steps keep their designed frames in edit mode too', () => {
+    expect(addOfferFrameId({ ...baseState, step: 'place', editing: true })).toBe('ad_step_place');
+    expect(addOfferFrameId({ ...baseState, step: 'details', editing: true })).toBe('ad_step_details');
+  });
+});
+
+describe('addOfferBindings', () => {
+  test('the photo step binds the real actions and leaves the app bar to the header', () => {
+    const bindings = addOfferBindings(baseInput());
+    expect(bindings['ad_step_photo:i1_0']?.hidden).toBe(true);
+    expect(bindings['ad_step_photo:i5_0']?.label).toBe('add.takePhoto');
+    expect(bindings['ad_step_photo:i6_0']?.label).toBe('add.upload');
+    expect(bindings['ad_step_photo:i7_0']?.label).toBe('add.cancel');
+    expect(bindings['ad_step_photo:i7_1']?.label).toBe('add.step.next');
+    expect(bindings['ad_step_photo:i3_0']?.label).toBe('add.stepWord 1 add.ofWord 3 · add.step.photo');
+  });
+
+  test('the denied-camera frame keeps the gallery path and explains recovery', () => {
+    const input = baseInput({ frameId: 'ad_add_photo', cameraDenied: true });
+    const bindings = addOfferBindings(input);
+    expect(bindings['ad_add_photo:i3_0']?.label).toBe('add.takePhoto');
+    expect(bindings['ad_add_photo:i4_0']?.label).toBe('add.upload');
+    expect(bindings['ad_add_photo:i5_0']?.label).toBe('add.cameraDenied');
+    // The designed snackbar carries one action that opens the system settings.
+    expect(bindings['ad_add_photo:i5_0']?.supporting).toBe('add.openSettings');
+    bindings['ad_add_photo:i5_0']?.onPress?.();
+    expect(input.actions.openSettings).toHaveBeenCalled();
+  });
+
+  test('the photo picker selects, moves, removes and explains the cap', () => {
+    const input = baseInput({
+      frameId: 'ad_photo_picker',
+      images: [
+        { uri: 'a', label: 'Photo 1' },
+        { uri: 'b', label: 'Photo 2' },
+      ],
+      selectedImageIndex: 0,
+      maxPhotos: 2,
+    });
+    const bindings = addOfferBindings(input);
+    expect(bindings['ad_photo_picker:i2_0']?.imageUri).toBe('a');
+    expect(bindings['ad_photo_picker:i4_0']?.checked).toBe(true);
+    expect(bindings['ad_photo_picker:i4_2']?.disabled).toBe(true);
+    expect(bindings['ad_photo_picker:i5_0']?.disabled).toBe(true);
+    expect(bindings['ad_photo_picker:i5_1']?.disabled).toBe(false);
+    expect(bindings['ad_photo_picker:i7_0']?.hidden).toBe(false);
+
+    bindings['ad_photo_picker:i4_1']?.onPress?.();
+    expect(input.actions.selectImage).toHaveBeenCalledWith(1);
+  });
+
+  test('the place step binds the search, the pin actions and the confirmed state', () => {
+    const input = baseInput({
+      frameId: 'ad_step_place',
+      step: 'place',
+      stepIndex: 1,
+      locationQuery: 'Cór',
+      locationLabel: 'Córdoba',
+      hasLocation: true,
+      locationConfirmed: true,
+    });
+    const bindings = addOfferBindings(input);
+    expect(bindings['ad_step_place:i4_0']?.inputValue).toBe('Cór');
+    expect(bindings['ad_step_place:i6_0']?.label).toBe('Córdoba');
+    expect(bindings['ad_step_place:i8_0']?.disabled).toBe(true);
+    expect(bindings['ad_step_place:i8_1']?.disabled).toBe(false);
+    expect(bindings['ad_step_place:i10_0']?.hidden).toBe(false);
+  });
+
+  test('the place step disables confirm without a confirmed location', () => {
+    const bindings = addOfferBindings(baseInput({ frameId: 'ad_step_place', step: 'place', stepIndex: 1 }));
+    expect(bindings['ad_step_place:i8_0']?.disabled).toBe(true);
+    expect(bindings['ad_step_place:i8_1']?.disabled).toBe(true);
+    expect(bindings['ad_step_place:i10_0']?.hidden).toBe(true);
+  });
+
+  test('the details step publishes in create mode and saves in edit mode', () => {
+    const created = addOfferBindings(baseInput({ frameId: 'ad_step_details', step: 'details', stepIndex: 2 }));
+    expect(created['ad_step_details:i12_1']?.label).toBe('add.publish');
+    const edited = addOfferBindings(
+      baseInput({ frameId: 'ad_step_details', step: 'details', stepIndex: 2, editing: true })
+    );
+    expect(edited['ad_step_details:i12_1']?.label).toBe('add.saveChanges');
+  });
+
+  test('the details step hides the tag hint without tags and binds suggestions', () => {
+    const without = addOfferBindings(baseInput({ frameId: 'ad_step_details', step: 'details', stepIndex: 2 }));
+    expect(without['ad_step_details:i7_0']?.hidden).toBe(true);
+
+    const input = baseInput({
+      frameId: 'ad_step_details',
+      step: 'details',
+      stepIndex: 2,
+      tagCount: 1,
+      suggestions: ['tacos'],
+    });
+    const withTags = addOfferBindings(input);
+    expect(withTags['ad_step_details:i7_0']?.hidden).toBe(false);
+    expect(withTags['ad_step_details:i8_0']?.hidden).toBe(false);
+    expect(withTags['ad_step_details:i9_0']?.label).toBe('tacos');
+    expect(withTags['ad_step_details:i9_1']?.hidden).toBe(true);
+    withTags['ad_step_details:i9_0']?.onPress?.();
+    expect(input.actions.addTag).toHaveBeenCalledWith('tacos');
+  });
+
+  test('the validation frame lists the missing parts in the design order', () => {
+    const bindings = addOfferBindings(
+      baseInput({
+        frameId: 'ad_add_validation',
+        missing: ['add.missing.photo', 'add.missing.tag'],
+      })
+    );
+    expect(bindings['ad_add_validation:i3_0']?.label).toBe('add.missing.photo');
+    expect(bindings['ad_add_validation:i3_1']?.label).toBe('add.missing.tag');
+    expect(bindings['ad_add_validation:i3_2']?.hidden).toBe(true);
+    expect(bindings['ad_add_validation:i3_3']?.hidden).toBe(true);
+    expect(bindings['ad_add_validation:i4_0']?.label).toBe('add.nothingSent');
+    expect(bindings['ad_add_validation:i5_0']?.label).toBe('add.fixDetails');
+  });
+
+  test('a failed draft load offers retry instead of saving', () => {
+    const input = baseInput({ frameId: 'ad_edit', editing: true, loadFailed: true });
+    const bindings = addOfferBindings(input);
+    expect(bindings['ad_edit:i6_0']?.label).toBe('add.loadFailed');
+    expect(bindings['ad_edit:i10_1']?.label).toBe('add.retry');
+    bindings['ad_edit:i10_1']?.onPress?.();
+    expect(input.actions.retryLoad).toHaveBeenCalled();
+  });
+
+  test('the created frame names the offer and waits for an explicit completion', () => {
+    const input = baseInput({
+      frameId: 'ad_created',
+      created: false,
+      description: 'Taco Tuesday · 30% off',
+    });
+    const bindings = addOfferBindings(input);
+    expect(bindings['ad_created:i2_0']?.label).toBe('add.created');
+    expect(bindings['ad_created:i3_0']?.label).toBe('Taco Tuesday · 30% off');
+    expect(bindings['ad_created:i4_0']?.label).toBe('add.viewOffer');
+    expect(bindings['ad_created:i4_1']?.label).toBe('common.done');
+  });
+});
+
+describe('addOfferMissingParts', () => {
+  test('reports every missing part in the design order', () => {
+    expect(
+      addOfferMissingParts(t, {
+        hasImage: false,
+        hasDescription: false,
+        hasTag: false,
+        hasLocation: false,
+      })
+    ).toEqual([
+      'add.missing.photo',
+      'add.missing.description',
+      'add.missing.tag',
+      'add.missing.location',
+    ]);
+  });
+
+  test('reports nothing when the offer is complete', () => {
+    expect(
+      addOfferMissingParts(t, {
+        hasImage: true,
+        hasDescription: true,
+        hasTag: true,
+        hasLocation: true,
+      })
+    ).toEqual([]);
+  });
+});
+
+describe('addOfferStepLabel', () => {
+  test('follows the design wording with the real step order', () => {
+    expect(addOfferStepLabel(t, 'place', 1, 3)).toBe('add.stepWord 2 add.ofWord 3 · add.step.place');
+  });
+});

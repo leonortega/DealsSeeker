@@ -202,3 +202,4 @@ Scenario: Replacement preserves behavior and privacy
 - `APP.ADAPTIVE.UX.001`
 - `APP.ADAPTIVE.UX.002`
 - `APP.ADAPTIVE.LANDSCAPE.001`
+- `OFFERS.UX.003`

@@ -47,7 +47,7 @@ Feature: Adaptive touch, text, zoom, motion and font-scale verification
 
   Scenario: Navigation labels scale without breaking
     Given the system reading size is set to 150 percent
-    When the navigation surface, presentation switch and feed tabs are rendered
+    When the navigation surface, presentation switch and filter controls are rendered
     Then their labels remain readable on one line or wrap at word boundaries
     And no label overlaps an adjacent control
 

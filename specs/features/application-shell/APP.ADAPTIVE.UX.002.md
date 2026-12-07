@@ -160,3 +160,4 @@ Scenario: Material 3 overflow keeps actions labelled
 - `APP.SHELL.005`
 - `OFFERS.SEARCH.001`
 - `OFFERS.FEED.IMMERSIVE.001`
+- `OFFERS.UX.003`

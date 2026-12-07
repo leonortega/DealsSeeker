@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Favorites and My Favorites View
-- **Version**: `v0.7`
+- **Version**: `v0.10`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -27,7 +27,7 @@ Allow users to save offers and manage them from a dedicated favorites section, w
 - `OFFERS.FAVORITES.001-R7`: Each item in `My Favorites` shall provide an action to remove that offer from saved favorites.
 - `OFFERS.FAVORITES.001-R8`: Each item in `My Favorites` shall provide a directions action that opens navigation for the offer location using the configured travel mode.
 - `OFFERS.FAVORITES.001-R9`: Unauthenticated access to `My Favorites` shall redirect to `Login`.
-- `OFFERS.FAVORITES.001-R10`: The My Favorites view shall use the same panel, card, and button styling as other views such as the Suggestions view (panel wrapper, rounded cards, and consistent button styling).
+- `OFFERS.FAVORITES.001-R10`: The My Favorites view shall use the same panel, card, and button styling as the other views (panel wrapper, rounded cards, and consistent button styling).
 - `OFFERS.FAVORITES.001-R11`: My Favorites shall never run a search with a fabricated or substitute coordinate; when no usable position is available, it shall show no results and present the no-position state defined in `APP.LOCATION.UNAVAILABLE.001`, leaving the saved set unchanged.
 - `OFFERS.FAVORITES.001-R12`: Removing a saved favorite in My Favorites shall produce a success message with one undo action; selecting undo shall restore the offer to the saved set and to its previous position in the list, as defined by `APP.FEEDBACK.001` and `OFFERS.ACTION.UNDO.001`.
 - `OFFERS.FAVORITES.001-R13`: The removal action in My Favorites shall expose a canonical accessible name that identifies both the action and the offer, and an announced state, consistent with `OFFERS.ACTIONS.LABELS.001`.
@@ -35,6 +35,8 @@ Allow users to save offers and manage them from a dedicated favorites section, w
 - `OFFERS.FAVORITES.001-R15`: Offer cards and My Favorites list rows shall follow Material 3 card and list-row patterns with a consistent image, content and action structure, keeping the same actions, states and announced names, roles and states on every surface.
 - `OFFERS.FAVORITES.001-R16`: Favorite suggestion chips, where present, shall follow a Material 3 chip pattern and shall not block browsing or search, as defined by R6.
 - `OFFERS.FAVORITES.001-R17`: The Material 3 card, list-row and chip patterns shall not change favorite persistence and sync, authentication redirect, directions, removal with undo, no-fabricated-position behavior, coordinate privacy or announced labels defined by R1–R14.
+- `OFFERS.FAVORITES.001-R18`: `My Favorites` shall be a primary full-screen destination reached from the shared footer, presented with the shared footer and `Favorites` highlighted, without a back control or an overlay presentation, as defined by `APP.SHELL.001`.
+- `OFFERS.FAVORITES.001-R19`: The `Favorites` destination shall display an empty state with a useful next action when the saved set is empty.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -46,9 +48,17 @@ Scenario: User toggles favorite from offer card
 
 Scenario: My Favorites lists saved offers
   Given an authenticated user has saved offers
-  When the user opens My Favorites
+  When the user opens My Favorites from the shared footer
   Then all saved offers shall be listed
   And unsaved offers shall not appear
+  And Favorites shall be highlighted in the shared footer
+  And no back control shall be shown
+
+Scenario: Reopening My Favorites reflects the current saved set
+  Given an authenticated user saved or removed an offer after My Favorites was last shown
+  When the user opens My Favorites again from the shared footer
+  Then the destination shall list the current saved set
+  And a list left over from a previous visit shall not be shown
 
 Scenario: User removes an offer from My Favorites
   Given an authenticated user is on My Favorites
@@ -161,3 +171,4 @@ Scenario: Long localized action labels keep card and row actions usable
 - `OFFERS.ACTIONS.LABELS.001`
 - `OFFERS.ACTION.UNDO.001`
 - `SUGGESTIONS.SUBMIT.001`
+- `APP.SHELL.001`

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Avatar, TouchableRipple, useTheme } from 'react-native-paper';
+import { Avatar, TouchableRipple } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import { useApp } from '../hooks/useApp';
 import { AVATAR_OPTIONS } from '../utils/avatars';
@@ -10,8 +10,7 @@ interface AvatarPickerProps {
 }
 
 export function AvatarPicker({ selectedAvatarId, onSelect }: AvatarPickerProps) {
-  const { t } = useApp();
-  const theme = useTheme();
+  const { palette, t } = useApp();
 
   return (
     <View style={styles.row}>
@@ -24,12 +23,12 @@ export function AvatarPicker({ selectedAvatarId, onSelect }: AvatarPickerProps) 
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(option.avatarId)}
-            rippleColor={theme.colors.primary}
+            rippleColor={palette.accent}
             style={[
               styles.option,
               {
-                backgroundColor: active ? theme.colors.secondaryContainer : theme.colors.surface,
-                borderColor: active ? theme.colors.primary : theme.colors.outline,
+                backgroundColor: active ? palette.accentMuted : palette.card,
+                borderColor: active ? palette.accent : palette.border,
               },
             ]}
           >

@@ -65,13 +65,13 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
   });
 
   it('uses labelled Paper text inputs, buttons and feedback on the auth screens', () => {
-    for (const file of ['screens/LoginScreen.tsx', 'screens/RegisterScreen.tsx']) {
+    for (const file of ['screens/loginView.tsx', 'screens/RegisterScreen.tsx']) {
       const source = read(file);
       expect(source).toMatch(/from 'react-native-paper'/);
       expect(source).toMatch(/\bTextInput\b/);
       expect(source).toMatch(/\bButton\b/);
     }
-    expect(read('screens/LoginScreen.tsx')).toMatch(/\bSnackbar\b/);
+    expect(read('screens/loginView.tsx')).toMatch(/\bSnackbar\b/);
   });
 
   it('uses Paper components for the splash and the RNP navigation bar', () => {

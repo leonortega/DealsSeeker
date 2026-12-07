@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Add Offer View Layout Composition
-- **Version**: `v2.5`
+- **Version**: `v2.6`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
@@ -26,7 +26,7 @@ Define required UI blocks for add-offer data entry in both create and edit modes
 - `ADD.OFFER.LAYOUT.001-R7`: `Confirm Location` and `Edit Location` actions shall be positioned below the mini map.
 - `ADD.OFFER.LAYOUT.001-R8`: After a successful create-offer response (no errors), the system shall show explicit `View offer` and `Done` controls and shall not redirect until one of them is selected, following `ADD.OFFER.UX.001`.
 - `ADD.OFFER.LAYOUT.001-R9`: The Add Offer view shall support an edit mode for an existing user-owned offer.
-- `ADD.OFFER.LAYOUT.001-R10`: In edit mode, the primary view title shall be `Edit Offer`.
+- `ADD.OFFER.LAYOUT.001-R10`: In edit mode, the view name shall be announced as `Edit Offer`; no visible title text is rendered in the app bar.
 - `ADD.OFFER.LAYOUT.001-R11`: In edit mode, the system shall prefill the existing offer description, tags, images, and location before the user saves changes.
 - `ADD.OFFER.LAYOUT.001-R12`: After a successful edit-offer response (no errors), the system shall show explicit `View offer` and `Done` controls and shall not redirect until one of them is selected, following `ADD.OFFER.UX.001`.
 - `ADD.OFFER.LAYOUT.001-R13`: The save action shall validate required offer content before submitting the create-offer or edit-offer request.
@@ -58,7 +58,7 @@ Scenario: Successful add-offer submission waits for explicit completion
 Scenario: Edit Offer view loads existing offer data
   Given the user opens Add Offer view in edit mode for a user-owned offer
   When the view loads
-  Then the view title shall be `Edit Offer`
+  Then the view name shall be announced as `Edit Offer`
   And the existing description, selected tags, images, and location shall be prefilled
   And the mini map shall show the persisted offer location
 

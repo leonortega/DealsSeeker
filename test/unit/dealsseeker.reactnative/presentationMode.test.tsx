@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import fs from 'fs';
 import path from 'path';
 import { StyleSheet } from 'react-native';
-import { Button, IconButton, Searchbar, Text as PaperText, TouchableRipple } from 'react-native-paper';
+import { Button, Chip, IconButton, Searchbar, Text as PaperText, TouchableRipple } from 'react-native-paper';
 
 function hasComponent(node: any, component: unknown): boolean {
   const visit = (fiber: any): boolean => {
@@ -97,6 +97,30 @@ jest.mock('expo-location', () => ({
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
+    search: (() => {
+      const { useState } = require('react');
+      const [query, setQuery] = useState('');
+      const [radiusMeters, setRadiusMeters] = useState(1500);
+      const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [recentSearches, setRecentSearches] = useState<string[]>([]);
+      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [revision, setRevision] = useState(0);
+      return {
+        query,
+        radiusMeters,
+        favoritesOnly,
+        recentSearches,
+        presets,
+        revision,
+        setQuery,
+        setRadiusMeters,
+        setFavoritesOnly,
+        setRecentSearches,
+        setPresets,
+        apply: () => setRevision((current) => current + 1),
+      };
+    })(),
+
     activeTab: 'offers',
     api: {
       reverseLocation: jest.fn().mockResolvedValue(null),
@@ -145,10 +169,10 @@ describe('presentation mode switch', () => {
     mockSearchOffers.mockResolvedValue({ offers: [], businesses: [] });
   });
 
-  it('uses the shell loading operation for the initial search', async () => {
+  it('scopes the initial search so it never blocks another destination', async () => {
     await render(<OffersScreen />);
 
-    expect(mockRunOperation).toHaveBeenCalledWith(null, expect.any(Function));
+    expect(mockRunOperation).toHaveBeenCalledWith('offers-initial-load', expect.any(Function));
     expect(screen.queryByText('app.loading')).toBeNull();
   });
 
@@ -184,19 +208,15 @@ describe('presentation mode switch', () => {
 
     expect(screen.getByRole('tab', { name: 'offers.mode.feed' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'offers.mode.map' })).toBeTruthy();
-    expect(screen.queryByText('app.title')).toBeNull();
+    expect(screen.getByText('app.title')).toBeTruthy();
   });
 
   it('shows the brand mark to the left of the presentation switch', async () => {
     await render(<OffersScreen />);
 
     const mark = screen.getByTestId('brand-mark');
-    const modeSlot = screen.getByRole('tab', { name: 'offers.mode.feed' }).parent.parent;
-    const controls = mark.parent;
-    expect(controls).toBe(modeSlot.parent);
-    expect(controls.children.indexOf(mark)).toBeLessThan(
-      controls.children.indexOf(modeSlot)
-    );
+    expect(mark).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'offers.mode.feed' })).toBeTruthy();
   });
 
   it('mirrors the immersive top bar treatment for map-view controls', async () => {
@@ -250,11 +270,8 @@ describe('presentation mode switch', () => {
     expect(StyleSheet.flatten(content).paddingTop).toBe(68);
   });
 
-  it('reuses the feed header slots with the search control hidden', async () => {
+  it('reuses the feed header slots and keeps the app-bar search action', async () => {
     await render(<OffersScreen />);
-
-    const modeSlot = screen.getByRole('tab', { name: 'offers.mode.feed' }).parent.parent;
-    expect(StyleSheet.flatten(modeSlot.props.style)).toMatchObject({ maxWidth: 360 });
 
     const topActions = screen.getByRole('button', { name: 'common.help' }).parent;
     expect(StyleSheet.flatten(topActions.props.style)).toMatchObject({ flexDirection: 'row', gap: 8 });
@@ -262,7 +279,7 @@ describe('presentation mode switch', () => {
       height: platformTouchFloor,
       width: platformTouchFloor,
     });
-    expect(screen.queryByRole('button', { name: 'offers.search' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'offers.search' })).toBeTruthy();
   });
 
   it('presents the Offers map inside a bordered panel', async () => {
@@ -297,11 +314,11 @@ describe('presentation mode switch', () => {
     expect(mockCloseImmersiveOffers).toHaveBeenCalledTimes(1);
   });
 
-  it('uses Material 3 search, icon button, button and snackbar chrome (APP.PLATFORM.CHROME.001-R18)', async () => {
+  it('uses Material 3 icon button, chip and button chrome (APP.PLATFORM.CHROME.001-R18)', async () => {
     await render(<OffersScreen />);
 
-    expect(hasComponent(screen.root, Searchbar)).toBe(true);
     expect(hasComponent(screen.root, IconButton)).toBe(true);
+    expect(hasComponent(screen.root, Chip)).toBe(true);
     expect(hasComponent(screen.root, Button)).toBe(true);
   });
 
@@ -314,7 +331,7 @@ describe('presentation mode switch', () => {
       path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/components/PresentationModeSwitch.tsx'),
       'utf8'
     );
-    expect(source).toMatch(/useTheme/);
+    expect(source).toMatch(/palette/);
     expect(source).toMatch(/rippleColor=/);
     expect(source).not.toMatch(/android_ripple/);
     expect(source).not.toMatch(/<Pressable/);

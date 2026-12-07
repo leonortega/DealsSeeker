@@ -3,11 +3,18 @@ Feature: Single coverage-distance control
   I want one clear control for coverage distance
   So that I can decide quickly without scanning five options
 
-  Scenario: One coverage control replaces the chip row
-    Given the Offers view is displayed in either presentation
+  Scenario: One coverage control on the Search destination
+    Given the Search destination is displayed
     When the filter controls are rendered
     Then one control shows the current coverage distance
     And the five supported distances are not shown simultaneously
+
+  Scenario: Offers header shows a distance summary instead of a control
+    Given the Offers view is displayed in either presentation
+    When the filter row is rendered
+    Then the current coverage distance is shown as a summary chip
+    And selecting the summary chip opens the Search destination
+    And no distance-selection control is rendered on the Offers header
 
   Scenario: Changing the distance applies immediately
     Given the current coverage distance is 1500 m
@@ -17,11 +24,18 @@ Feature: Single coverage-distance control
 
   Scenario: Other filters stay reachable
     Given the standard Offers view is displayed
-    When the filter panel is rendered
-    Then the query input and Favorites-only control remain directly visible
+    When the filter row is rendered
+    Then the Favorites-only control remains directly visible
+    And the query input remains directly visible on the Search destination
 
   Scenario: Assistive technology reads the current distance
     Given a coverage distance is selected
     When the control is focused
     Then its accessible name includes the current distance
     And its selected state is announced
+
+  Scenario: The immersive header carries both filter chips
+    Given the immersive offers presentation is displayed
+    When the Offers header is rendered
+    Then the distance summary chip and the Favorites-only chip are shown in one row
+    And no separate favorites and view-all tab pair is rendered

@@ -156,3 +156,4 @@ Scenario: Material 3 components keep canonical labels, roles and states
 - `APP.PLATFORM.CHROME.001`
 - `OFFERS.FAVORITES.001`
 - `OFFERS.GRID.CARDS.001`
+- `OFFERS.UX.003`

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { Appbar } from 'react-native-paper';
 
 const listeners: Record<string, Array<(event: { preventDefault: () => void }) => void>> = {};
@@ -32,9 +32,11 @@ const mockState = {
   key: 'MainTabs',
   index: 2,
   routes: [
-    { key: 'account-key', name: 'account' },
-    { key: 'suggestions-key', name: 'suggestions' },
     { key: 'offers-key', name: 'offers' },
+    { key: 'favorites-key', name: 'favorites' },
+    { key: 'search-key', name: 'search' },
+    { key: 'suggestions-key', name: 'suggestions' },
+    { key: 'account-key', name: 'account' },
   ] as BarRoute[],
 };
 const mockTabBarIcon = jest.fn(() => 'tab-icon');
@@ -42,6 +44,8 @@ const mockDescriptors: Record<string, { options: Record<string, unknown> }> = {
   'account-key': { options: { title: 'nav.account', tabBarLabel: 'nav.account', tabBarIcon: mockTabBarIcon } },
   'suggestions-key': { options: { title: 'nav.suggestions', tabBarLabel: 'nav.suggestions', tabBarIcon: mockTabBarIcon } },
   'offers-key': { options: { title: 'nav.offers', tabBarLabel: 'nav.offers', tabBarIcon: mockTabBarIcon } },
+  'favorites-key': { options: { title: 'nav.favorites', tabBarLabel: 'nav.favorites', tabBarIcon: mockTabBarIcon } },
+  'search-key': { options: { title: 'nav.search', tabBarLabel: 'nav.search', tabBarIcon: mockTabBarIcon } },
 };
 
 jest.mock('@react-navigation/native', () => ({
@@ -170,6 +174,30 @@ jest.mock('react-native-paper', () => {
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
+    search: (() => {
+      const { useState } = require('react');
+      const [query, setQuery] = useState('');
+      const [radiusMeters, setRadiusMeters] = useState(1500);
+      const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [recentSearches, setRecentSearches] = useState<string[]>([]);
+      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [revision, setRevision] = useState(0);
+      return {
+        query,
+        radiusMeters,
+        favoritesOnly,
+        recentSearches,
+        presets,
+        revision,
+        setQuery,
+        setRadiusMeters,
+        setFavoritesOnly,
+        setRecentSearches,
+        setPresets,
+        apply: () => setRevision((current) => current + 1),
+      };
+    })(),
+
     activeTab: mockActiveTab,
     closeImmersiveOffers: mockCloseImmersiveOffers,
     closeOverlay: mockCloseOverlay,
@@ -247,7 +275,7 @@ describe('native shell Back handling', () => {
     await render(<AppNavigator />);
     expect(typeof tabNavigatorProps.tabBar).toBe('function');
     expect(screen.getByTestId('rnp-bottom-bar')).toBeTruthy();
-    expect(screen.getAllByTestId(/^rnp-tab-/)).toHaveLength(3);
+    expect(screen.getAllByTestId(/^rnp-tab-/)).toHaveLength(5);
   });
 
   it('wires the navigation state and safe-area insets into the bar', async () => {
@@ -270,9 +298,10 @@ describe('native shell Back handling', () => {
     mockDescriptors['offers-key'].options = {};
     await render(<AppNavigator />);
 
-    expect(mockBarProps.current?.getLabelText?.({ route: mockState.routes[0] })).toBe('Label');
-    expect(mockBarProps.current?.getLabelText?.({ route: mockState.routes[1] })).toBe('Title');
-    expect(mockBarProps.current?.getLabelText?.({ route: mockState.routes[2] })).toBe('offers');
+    const routeBy = (key: string) => mockState.routes.find((route) => route.key === key)!;
+    expect(mockBarProps.current?.getLabelText?.({ route: routeBy('account-key') })).toBe('Label');
+    expect(mockBarProps.current?.getLabelText?.({ route: routeBy('suggestions-key') })).toBe('Title');
+    expect(mockBarProps.current?.getLabelText?.({ route: routeBy('offers-key') })).toBe('offers');
   });
 
   it('keeps accessible destination names on the bar tabs', async () => {
@@ -284,7 +313,10 @@ describe('native shell Back handling', () => {
     await render(<AppNavigator />);
     const preventDefault = jest.fn();
 
-    mockBarProps.current?.onTabPress({ route: mockState.routes[1], preventDefault });
+    mockBarProps.current?.onTabPress({
+      route: mockState.routes.find((route) => route.key === 'suggestions-key')!,
+      preventDefault,
+    });
 
     expect(mockEmit).toHaveBeenCalledWith({
       type: 'tabPress',
@@ -333,6 +365,24 @@ describe('native shell Back handling', () => {
     expect(screen.queryByTestId('create-offer-fab')).toBeNull();
   });
 
+  it('leaves the Create action to the Offers frames on Android (OFFERS.NAV.ADD.001-R3)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockActiveTab = 'offers';
+    await render(<AppNavigator />);
+
+    // The M3E Offers frames carry the designed extended create FAB, so the
+    // shell must not show a second one.
+    expect(screen.queryByTestId('create-offer-fab')).toBeNull();
+  });
+
+  it('keeps the shell Create action on other Android tabs (OFFERS.NAV.ADD.001-R3)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockActiveTab = 'favorites';
+    await render(<AppNavigator />);
+
+    expect(screen.getByTestId('create-offer-fab')).toBeTruthy();
+  });
+
   it('resolves overlay dismissal through native navigation, not a hardware Back handler', async () => {
     const addEventListener = jest
       .spyOn(BackHandler, 'addEventListener')
@@ -345,12 +395,12 @@ describe('native shell Back handling', () => {
     await act(async () => {
       listeners.beforeRemove.forEach((handler) => handler({ preventDefault }));
     });
-    expect(mockCloseOverlay).toHaveBeenCalledTimes(2);
+    expect(mockCloseOverlay).toHaveBeenCalledTimes(1);
 
     addEventListener.mockRestore();
   });
 
-  it.each(['account', 'suggestions', 'offers'] as const)(
+  it.each(['offers', 'favorites', 'search', 'suggestions', 'account'] as const)(
     'names the standard %s destination in a Material 3 app bar with native headers off',
     async (tab) => {
       mockActiveTab = tab;
@@ -359,7 +409,7 @@ describe('native shell Back handling', () => {
       expect(tabNavigatorProps.screenOptions?.headerShown).toBe(false);
       expect(mockTabScreenOptions[tab].title).toBe(`nav.${tab}`);
       expect(mockTabScreenOptions[tab].headerShown).toBeUndefined();
-      expect(screen.getByText(`nav.${tab}`)).toBeTruthy();
+      expect(screen.getAllByText(`nav.${tab}`).length).toBeGreaterThan(0);
     }
   );
 

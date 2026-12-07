@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Sunshine Market Visual World
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Application Shell, all views
 - **Priority**: Medium
@@ -22,7 +22,7 @@ Replace the green-and-terracotta palette with a cheerful amber, plum and mint id
 - `APP.THEME.004-R3`: Text on the accent shall use `onAccent` — deep plum in both themes — and text on danger shall use `onDanger` — white in light and deep plum in dark.
 - `APP.THEME.004-R4`: Selected chips and filters shall use accent fill with `onAccent` text or accent-muted fill with `accentText`; this keeps selected labels at least 4.5:1 against the muted fill in both themes.
 - `APP.THEME.004-R5`: Body text shall keep at least 4.5:1 contrast and control boundaries at least 3:1 in both themes.
-- `APP.THEME.004-R6`: The bottom navigation shall always use the fixed night-plum surface `#2a2030` with a `#8c7a93` hairline, in both themes, with the amber family only on its active tile.
+- `APP.THEME.004-R6`: The shared footer shall use the Material 3 navigation-bar surface of the active scheme in both themes — the standard surface-container tone, at most a 1 dp surface-container-highest hairline, and the pattern's standard active indicator — and shall not paint a fixed night-plum footer surface; the accent shall appear on the active destination only, as defined by `APP.PLATFORM.CHROME.001-R1`.
 - `APP.THEME.004-R7`: The immersive presentation shall use the fixed plum backdrop `#181421` in both themes, replacing the previous forest backdrop.
 - `APP.THEME.004-R8`: Primary actions, selected tabs, selected chips and the active indicator shall still use the single accent role.
 
@@ -35,11 +35,12 @@ Scenario: Main colors are amber and plum
   And secondary panels use mint
   And offer highlights use coral with deep plum text
 
-Scenario: Night navigation stays consistent
+Scenario: Footer follows the active scheme
   Given either theme is active
   When the shared footer is rendered
-  Then it uses the fixed night-plum surface and hairline
-  And only its active tile uses the amber family
+  Then it uses the navigation-bar surface and active indicator of the active scheme
+  And no fixed night-plum surface or hairline is painted
+  And only the active destination uses the accent family
 
 Scenario: Contrast floors hold
   Given any theme is active
@@ -66,4 +67,5 @@ Scenario: Contrast floors hold
 - `APP.THEME.003`
 - `APP.THEME.005`
 - `APP.SHELL.001`
+- `APP.PLATFORM.CHROME.001`
 - `OFFERS.FEED.IMMERSIVE.001`

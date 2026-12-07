@@ -7,10 +7,13 @@ Feature: Offers layout and navigation to Add Offer
     Given the user is authenticated
     And the user opens the Offers section
     When the Offers view is rendered
-    Then a search bar is visible
-    And a coverage radius control below the search textbox is visible
-    And no plus button near the search bar is visible
-    And a map component is visible
+    Then no inline search field is rendered on the Offers view
+    And the app bar exposes a search action that opens the Search destination
+    And the current coverage distance is shown as a summary chip in the filter row
+    And the Favorites-only chip sits in the same filter row
+    And no distance-selection control is shown on the Offers view
+    And no plus button near the search controls is visible
+    And a map component is visible below the filter row
     And an offers feed area below the map is visible
 
   Scenario: Initial load can show promoted offers section

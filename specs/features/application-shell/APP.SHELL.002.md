@@ -88,7 +88,8 @@ Scenario: Compact width keeps the Material 3 navigation bar
 Scenario: Every standard view presents a Material 3 app bar
   Given the authenticated user is on a standard view
   When the view is rendered
-  Then a Material 3 app bar shows the view title
+  Then a Material 3 app bar is rendered without visible title text
+  And the view name is announced to assistive technology
   And no headerless exception or platform-native header substitution applies
 
 Scenario: Edge swipe back and predictive Back stay available

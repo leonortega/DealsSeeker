@@ -7,21 +7,20 @@ import {
   Text,
   TextInput,
   TouchableRipple,
-  useTheme,
 } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
 import { validateEmail, validateStrongPassword } from '../utils/format';
 import { keyboardAvoidanceBehavior, platformTouchFloor } from '../utils/layout';
+import { spacing } from '../theme';
 
 const displayNameMaxLength = 80;
 const emailMaxLength = 254;
 const passwordMaxLength = 200;
 
 export function RegisterScreen() {
-  const { api, setSession, showLogin, t } = useApp();
-  const theme = useTheme();
+  const { api, palette, setSession, showLogin, t } = useApp();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -91,7 +90,7 @@ export function RegisterScreen() {
     <KeyboardAvoidingView behavior={keyboardAvoidanceBehavior(Platform.OS)} style={styles.root}>
       <Surface
         elevation={1}
-        style={[styles.formCard, { backgroundColor: theme.colors.surface }]}
+        style={[styles.formCard, { backgroundColor: palette.card }]}
         testID="register-form-card"
       >
         <Text variant="titleLarge">{t('auth.registerTitle')}</Text>
@@ -144,7 +143,7 @@ export function RegisterScreen() {
           onPress={() => setShowPassword((shown) => !shown)}
           style={styles.inlineAffordance}
         >
-          <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
+          <Text variant="labelLarge" style={{ color: palette.accent }}>
             {passwordLabel}
           </Text>
         </TouchableRipple>
@@ -173,11 +172,11 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: 'center',
-    padding: 20,
+    padding: spacing.xl,
   },
   formCard: {
-    gap: 12,
-    padding: 20,
+    gap: spacing.md,
+    padding: spacing.xl,
   },
   buttonContent: {
     minHeight: platformTouchFloor,

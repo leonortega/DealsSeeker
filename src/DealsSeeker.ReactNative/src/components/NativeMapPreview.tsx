@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, spacing } from '../theme';
-import { Text, useTheme } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { BusinessMarkerDto, GeoPoint } from '../api/types';
 import { useApp } from '../hooks/useApp';
@@ -35,12 +35,11 @@ export function NativeMapPreview({
   height,
 }: NativeMapPreviewProps) {
   const { palette, t } = useApp();
-  const theme = useTheme();
 
   if (!MapView) {
     return (
       <View testID="native-map-unavailable" accessibilityRole="alert" style={styles.container}>
-        <Text style={{ color: theme.colors.onSurface }} variant="bodyMedium">
+        <Text style={{ color: palette.ink }} variant="bodyMedium">
           {t('offers.mapUnavailable')}
         </Text>
       </View>

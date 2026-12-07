@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: My Account Profile
-- **Version**: `v1.4`
+- **Version**: `v1.5`
 - **Status**: Approved
 - **Context/View**: My Account View
 - **Priority**: Medium
@@ -76,7 +76,7 @@ Scenario: User edits an owned offer
   And My Account shows an offer created by the user
   When the user selects Edit for that offer
   Then the Add Offer view shall open in edit mode
-  And the view title shall be "Edit Offer"
+  And the view name shall be announced as "Edit Offer"
 
 Scenario: Account details and owned offers use consistent Material 3 list rows
   Given the user is authenticated and opens My Account

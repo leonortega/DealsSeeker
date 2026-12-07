@@ -2,36 +2,44 @@
 
 ## Metadata
 - **Title**: Single Coverage-Distance Control
-- **Version**: `v1.1`
+- **Version**: `v1.3`
 - **Status**: Approved
-- **Context/View**: Offers View (standard map presentation and immersive search sheet)
+- **Context/View**: Offers View (standard map presentation and immersive top bar)
 - **Priority**: Medium
 
 ## Purpose
-Reduce the visible filter decisions in Offers from five coverage chips to one glanceable control without changing search behavior.
+Provide one glanceable coverage-distance control on the Search destination, so the Offers and immersive headers show only a summary, without changing search behavior.
 
 ## Preconditions
-- The user is authenticated on the Offers view in either presentation.
+- The user is on the Search destination, reachable from the shared footer.
 - A coverage distance is selected.
 
 ## Trigger
 - The filter controls are rendered, or the user opens or changes the coverage distance.
 
 ## Requirements
-- `OFFERS.FILTER.SIMPLIFICATION.001-R1`: The coverage distance shall be shown as one visible control displaying the current value; the complete set of supported distances shall be reachable from that control.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R1`: The coverage distance shall be shown as one visible control on the Search destination displaying the current value; the complete set of supported distances shall be reachable from that control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R2`: Selecting a distance shall apply it to the search immediately and keep the chosen value visible in the control.
-- `OFFERS.FILTER.SIMPLIFICATION.001-R3`: The query input and Favorites-only control shall remain directly visible where they are today.
-- `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The same control and distance options shall be used in the standard Offers view and the immersive search sheet.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R3`: The favorites-only control shall remain directly visible on the Offers view — as a labeled favorites-only chip beside the distance summary chip in both the standard and the immersive header, with no separate favorites/view-all tab pair — and the query input shall remain directly visible on the Search destination.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The distance-selection control shall appear only on the Search destination; the standard Offers view and the immersive header shall show the current distance as a summary chip that opens the Search destination, not as a distance-selection control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R5`: The control shall use Material 3 shape and color roles, meet the touch floor, and expose its current value and selected state to assistive technology.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R6`: Search behavior, result ordering and the supported distance values shall not change.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R7`: The offers list and the immersive feed shall display the offers distance in meters as defined by `OFFERS.LIST.ITEM.001` and `OFFERS.FEED.IMMERSIVE.001`; no distance chip shall be added to the Offers filter row.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
-Scenario: One coverage control replaces the chip row
-  Given the Offers view is displayed in either presentation
+Scenario: One coverage control on the Search destination
+  Given the Search destination is displayed
   When the filter controls are rendered
   Then one control shows the current coverage distance
   And the five supported distances are not shown simultaneously
+
+Scenario: Offers header shows a distance summary instead of a control
+  Given the Offers view is displayed in either presentation
+  When the filter row is rendered
+  Then the current coverage distance is shown as a summary chip
+  And selecting the summary chip opens the Search destination
+  And no distance-selection control is rendered on the Offers header
 
 Scenario: Changing the distance applies immediately
   Given the current coverage distance is 1500 m
@@ -41,8 +49,9 @@ Scenario: Changing the distance applies immediately
 
 Scenario: Other filters stay reachable
   Given the standard Offers view is displayed
-  When the filter panel is rendered
-  Then the query input and Favorites-only control remain directly visible
+  When the filter row is rendered
+  Then the Favorites-only control remains directly visible
+  And the query input remains directly visible on the Search destination
 
 Scenario: Assistive technology reads the current distance
   Given a coverage distance is selected
@@ -52,9 +61,11 @@ Scenario: Assistive technology reads the current distance
 ```
 
 ## Example Inputs/Outputs
-- Example input: default 1500 m in the Map view.
-- Expected output: one pill reading `Distance: 1500 m`; tapping it shows 500, 1000, 1500, 2500 and 5000 m.
-- Example input: selecting 2500 m in the immersive search sheet.
+- Example input: default 1500 m on the Search destination.
+- Expected output: one control reading `Distance: 1500 m`; opening it shows 500, 1000, 1500, 2500 and 5000 m.
+- Example input: the Map view shows `Within 1.5 km` in its filter row.
+- Expected output: the chip is a summary; selecting it opens the Search destination, where the distance can be changed.
+- Example input: selecting 2500 m on the Search destination.
 - Expected output: control reads `Distance: 2500 m`; results refresh for that radius.
 
 ## Edge Cases
@@ -74,3 +85,4 @@ Scenario: Assistive technology reads the current distance
 - `APP.ADAPTIVE.UX.002`
 - `APP.BOTTOM_SHEET.001`
 - `OFFERS.MODE.SWITCH.001`
+- `OFFERS.UX.003`

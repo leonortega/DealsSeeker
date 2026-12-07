@@ -2,7 +2,7 @@ export type Language = 'en' | 'es';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ThemeWorld = 'golden' | 'market' | 'tangerine';
 export type NavigationMode = 'pedestrian' | 'car';
-export type MainTab = 'account' | 'offers' | 'suggestions';
+export type MainTab = 'account' | 'favorites' | 'offers' | 'search' | 'suggestions';
 
 export interface GeoPoint {
   lat: number;

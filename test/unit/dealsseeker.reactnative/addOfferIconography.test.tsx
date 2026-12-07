@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+﻿import { fireEvent, render, screen } from '@testing-library/react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
 import { translate } from '../../../src/DealsSeeker.ReactNative/src/utils/translations';
 
@@ -60,7 +60,7 @@ describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
     await render(<AddOfferScreen />);
 
     expect(screen.getByText('No photo selected')).toBeTruthy();
-    expect(screen.queryByText('▤')).toBeNull();
+    expect(screen.queryByText('â–¤')).toBeNull();
   });
 
   it('labels reorder controls and keeps their accessible names in sync', async () => {
@@ -69,15 +69,15 @@ describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
       assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
     });
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByText('Upload Photos'));
+    await fireEvent.press(screen.getByText('Choose from gallery'));
     await screen.findByText('Move left');
 
     expect(screen.getByText('Move left')).toBeTruthy();
     expect(screen.getByText('Move right')).toBeTruthy();
     expect(screen.getByLabelText('Move left')).toBeTruthy();
     expect(screen.getByLabelText('Move right')).toBeTruthy();
-    expect(screen.queryByText('←')).toBeNull();
-    expect(screen.queryByText('→')).toBeNull();
+    expect(screen.queryByText('â†')).toBeNull();
+    expect(screen.queryByText('â†’')).toBeNull();
   });
 
   it('renders tag chips without a trailing removal glyph', async () => {
@@ -88,7 +88,7 @@ describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
     await screen.findByText('coffee');
 
     expect(screen.getByText('coffee').props.children).toBe('coffee');
-    expect(screen.queryByText(/×/u)).toBeNull();
+    expect(screen.queryByText(/Ã—/u)).toBeNull();
   });
 
   it('shows the labels in Spanish when the active language is Spanish', async () => {

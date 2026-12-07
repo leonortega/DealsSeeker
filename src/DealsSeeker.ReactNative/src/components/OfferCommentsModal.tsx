@@ -9,7 +9,6 @@ import {
   Surface,
   Text,
   TextInput,
-  useTheme,
 } from 'react-native-paper';
 import { OfferCommentDto, OfferItemDto } from '../api/types';
 import { useApp } from '../hooks/useApp';
@@ -37,22 +36,22 @@ function formatCommentDate(value: string) {
 }
 
 function CommentRow({ comment }: { comment: OfferCommentDto }) {
-  const theme = useTheme();
+  const { palette } = useApp();
   return (
     <Surface
       elevation={0}
       style={[
         styles.comment,
         {
-          backgroundColor: theme.colors.surfaceVariant,
-          borderColor: theme.colors.outlineVariant,
+          backgroundColor: palette.panelAlt,
+          borderColor: palette.border,
         },
       ]}
     >
       <Avatar.Text label={avatarEmoji(comment.avatarId)} size={40} style={styles.avatar} />
       <View style={styles.commentBody}>
         <Text variant="labelLarge">{comment.displayName}</Text>
-        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="bodySmall">
+        <Text style={{ color: palette.inkMuted }} variant="bodySmall">
           {formatCommentDate(comment.createdAtUtc)}
         </Text>
         <Text variant="bodyMedium">{comment.body}</Text>
@@ -62,11 +61,11 @@ function CommentRow({ comment }: { comment: OfferCommentDto }) {
 }
 
 export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: OfferCommentsModalProps) {
-  const { api, t } = useApp();
-  const theme = useTheme();
+  const { api, palette, t } = useApp();
   const [comments, setComments] = useState<OfferCommentDto[]>([]);
   const [body, setBody] = useState('');
   const [status, setStatus] = useState<string | null>(null);
+  const [statusTone, setStatusTone] = useState<'error' | 'info'>('error');
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -87,6 +86,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
     let cancelled = false;
     setBody('');
     setStatus(null);
+    setStatusTone('error');
     setLoading(true);
     setNextCursor(null);
     setHasMore(false);
@@ -101,6 +101,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
         }
       } catch {
         if (!cancelled) {
+          setStatusTone('error');
           setStatus(tRef.current('comments.loadFailed'));
         }
       } finally {
@@ -132,6 +133,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
       setHasMore(Boolean(response?.hasMore));
       setNextCursor(response?.nextCursor ?? null);
     } catch {
+      setStatusTone('error');
       setStatus(tRef.current('comments.loadFailed'));
     } finally {
       setLoadingMore(false);
@@ -145,6 +147,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
 
     const trimmed = body.trim();
     if (trimmed.length === 0) {
+      setStatusTone('error');
       setStatus(tRef.current('comments.bodyRequired'));
       return;
     }
@@ -154,7 +157,10 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
       const created = await apiRef.current.createOfferComment(offerId, { body: trimmed });
       setComments((current) => [...current, created]);
       setBody('');
+      setStatusTone('info');
+      setStatus(tRef.current('comments.published'));
     } catch {
+      setStatusTone('error');
       setStatus(tRef.current('comments.publishFailed'));
     }
   }
@@ -168,7 +174,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
       <Surface
         accessibilityViewIsModal
         elevation={0}
-        style={[styles.sheet, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
+        style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border }]}
       >
         <View style={styles.header}>
           <Text numberOfLines={2} style={styles.title} variant="headlineSmall">
@@ -176,13 +182,13 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
           </Text>
         </View>
 
-        <Text style={{ color: theme.colors.onSurfaceVariant }} variant="titleSmall">
+        <Text style={{ color: palette.inkMuted }} variant="titleSmall">
           {offer.businessName}
         </Text>
 
         {loading ? (
           <View style={styles.loadingRow}>
-            <ActivityIndicator color={theme.colors.primary} />
+            <ActivityIndicator color={palette.accent} />
             <Text style={styles.empty} variant="bodyMedium">
               {t('comments.loading')}
             </Text>
@@ -205,10 +211,11 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
               <Button
                 accessibilityLabel={t('comments.loadMore')}
                 accessibilityRole="button"
+                icon="chevron-down"
                 loading={loadingMore}
                 mode="text"
                 onPress={() => void loadMore()}
-                style={[styles.loadMoreButton, { borderColor: theme.colors.outline }]}
+                style={[styles.loadMoreButton, { borderColor: palette.border }]}
               >
                 {t('comments.loadMore')}
               </Button>
@@ -223,7 +230,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
           multiline
           onChangeText={(value) => setBody(value.slice(0, bodyMaxLength))}
           placeholder={t('comments.placeholder')}
-          placeholderTextColor={theme.colors.onSurfaceVariant}
+          placeholderTextColor={palette.inkMuted}
           style={styles.input}
           testID="comments-input"
           value={body}
@@ -233,7 +240,7 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
         </HelperText>
 
         {status ? (
-          <HelperText accessibilityLiveRegion="polite" testID="comments-status" type="error">
+          <HelperText accessibilityLiveRegion="polite" testID="comments-status" type={statusTone === 'error' ? 'error' : 'info'}>
             {status}
           </HelperText>
         ) : null}
@@ -241,10 +248,11 @@ export function OfferCommentsModal({ offer, visible, onClose, returnFocusRef }: 
         <Button
           accessibilityLabel={t('comments.publish')}
           accessibilityRole="button"
+          icon="send"
           testID="comments-publish-button"
           mode="contained"
           onPress={() => void publish()}
-          style={[styles.publishButton, { backgroundColor: theme.colors.primary }]}
+          style={[styles.publishButton, { backgroundColor: palette.accent }]}
         >
           {t('comments.publish')}
         </Button>
@@ -307,7 +315,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   input: {
-    minHeight: 72,
+    borderRadius: 16,
+    minHeight: 112,
     paddingHorizontal: 14,
     paddingVertical: 12,
     textAlignVertical: 'top',

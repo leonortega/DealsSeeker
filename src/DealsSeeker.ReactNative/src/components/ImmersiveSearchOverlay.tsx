@@ -6,7 +6,7 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { Button, Surface, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Surface, Text, TextInput } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { keyboardAvoidanceBehavior, platformTouchFloor } from '../utils/layout';
 import { restoreFocus } from '../utils/focusReturn';
@@ -35,7 +35,6 @@ export function ImmersiveSearchOverlay({
   returnFocusRef?: RefObject<unknown>;
 }) {
   const { palette, t } = useApp();
-  const theme = useTheme();
 
   function close() {
     onClose();
@@ -58,10 +57,10 @@ export function ImmersiveSearchOverlay({
             accessibilityViewIsModal
             style={[
               styles.sheet,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline },
+              { backgroundColor: palette.card, borderColor: palette.border },
             ]}
           >
-            <Text style={{ color: theme.colors.onSurface }} variant="titleLarge">
+            <Text style={{ color: palette.ink }} variant="titleLarge">
               {t('offers.searchOffers')}
             </Text>
 
@@ -73,7 +72,7 @@ export function ImmersiveSearchOverlay({
               onChangeText={onChangeQuery}
               onSubmitEditing={onSearch}
               placeholder={t('offers.searchPlaceholder')}
-              placeholderTextColor={theme.colors.onSurfaceVariant}
+              placeholderTextColor={palette.inkMuted}
               returnKeyType="search"
               testID="immersive-search-input"
               value={query}
@@ -94,7 +93,7 @@ export function ImmersiveSearchOverlay({
                 onPress={close}
                 style={[
                   styles.actionButton,
-                  { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline },
+                  { backgroundColor: palette.card, borderColor: palette.border },
                 ]}
               >
                 {t('common.cancel')}
@@ -104,7 +103,7 @@ export function ImmersiveSearchOverlay({
                 accessibilityRole="button"
                 mode="contained"
                 onPress={onSearch}
-                style={[styles.actionButton, { backgroundColor: theme.colors.primary }]}
+                style={[styles.actionButton, { backgroundColor: palette.accent }]}
               >
                 {t('common.search')}
               </Button>

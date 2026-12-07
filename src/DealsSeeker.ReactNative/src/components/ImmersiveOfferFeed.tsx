@@ -16,7 +16,6 @@ import {
   IconButton,
   Text,
   TouchableRipple,
-  useTheme,
 } from 'react-native-paper';
 import { OfferAvailabilityVoteType, OfferItemDto } from '../api/types';
 import { useApp } from '../hooks/useApp';
@@ -24,6 +23,7 @@ import { OfferFeedSkeleton } from './OfferFeedSkeleton';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { isSvgImageUri, resolveOfferImageUri } from '../utils/images';
 import { formatDistanceMeters, shorten } from '../utils/format';
+import { formatCoverageDistance } from './CoverageDistanceControl';
 import { resolveFeedRestoreIndex } from '../utils/feedPosition';
 import { radius, spacing } from '../theme';
 import { platformTouchFloor } from '../utils/layout';
@@ -39,7 +39,7 @@ import {
 } from '../utils/theme';
 import { ImmersiveActionIconGlyph } from './ImmersiveActionGlyphs';
 import { OFFER_ACTION_LABEL_KEYS } from './OfferActionVocabulary';
-import { ImmersiveFeedTab, ImmersiveFeedTabs } from './ImmersiveFeedTabs';
+import { ImmersiveFeedTab } from './ImmersiveFeedTabs';
 import { ImmersiveSearchOverlay } from './ImmersiveSearchOverlay';
 import { OfferTopBar } from './OfferTopBar';
 import { PlatformTabIcon } from './PlatformTabIcon';
@@ -69,11 +69,10 @@ interface FeedProps {
   headerControl?: ReactNode;
   helpControl?: ReactNode;
   returnFocusRef?: RefObject<unknown>;
-  searchAccelerators?: ReactNode;
+  onOpenSearchDestination: () => void;
   selectionMode?: boolean;
   selectedOfferIds?: string[];
   onToggleSelection?: (offerId: string) => void;
-  onSelectMode?: () => void;
   onExitSelection?: () => void;
 }
 
@@ -165,7 +164,6 @@ function RailActionButton({
   showLabel?: boolean;
 }) {
   const { palette } = useApp();
-  const theme = useTheme();
   const icon = () => <ImmersiveActionIconGlyph active={selected} kind={glyph} prominent={prominent} />;
 
   return (
@@ -175,7 +173,7 @@ function RailActionButton({
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
-      rippleColor={theme.colors.primary}
+      rippleColor={palette.accent}
       style={[styles.railAction, disabled && styles.disabled]}
       testID={testID}
     >
@@ -345,11 +343,10 @@ function PhotoNavigation({
   showPhotoArrows: boolean;
   onSelect: (index: number) => void;
 }) {
-  const { t } = useApp();
-  const theme = useTheme();
-
-  return (
-    <View pointerEvents="box-none" style={styles.immersivePhotoNav}>
+     const { palette, t } = useApp();
+ 
+   return (
+     <View pointerEvents="box-none" style={styles.immersivePhotoNav}>
       {showPhotoArrows ? (
         <IconButton
           accessibilityLabel={t('offers.previousImage')}
@@ -370,7 +367,7 @@ function PhotoNavigation({
             accessibilityState={{ selected: index === selectedImageIndex }}
             hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
             onPress={() => onSelect(index)}
-            rippleColor={theme.colors.primary}
+            rippleColor={palette.accent}
             style={[
               styles.immersivePhotoDot,
               index === selectedImageIndex ? styles.immersivePhotoDotActive : null,
@@ -407,7 +404,6 @@ function OfferDetails({
   onExpand: () => void;
 }) {
   const { palette, t } = useApp();
-  const theme = useTheme();
 
   return (
     <View style={[styles.bottomOverlayText, showCaptions && styles.bottomOverlayTextWithCaptions]}>
@@ -448,7 +444,7 @@ function OfferDetails({
           accessibilityLabel={t('offers.more')}
           accessibilityRole="button"
           onPress={onExpand}
-          rippleColor={theme.colors.primary}
+          rippleColor={palette.accent}
           style={styles.moreAction}
         >
           <Text variant="labelLarge" style={styles.moreButton}>
@@ -474,7 +470,6 @@ function ImmersiveOfferPage({
   onToggleSelection,
 }: OfferPageProps) {
   const { palette, t } = useApp();
-  const theme = useTheme();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const sourceImages = Array.isArray(offer.imageUrls) && offer.imageUrls.length > 0 ? offer.imageUrls : [offer.imageUrl];
   const detailImages = sourceImages.filter((imageUrl) => resolveOfferImageUri(imageUrl) !== null);
@@ -564,7 +559,7 @@ function ImmersiveOfferPage({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: selected }}
           onPress={() => onToggleSelection?.(offer.offerId)}
-          rippleColor={theme.colors.primary}
+          rippleColor={palette.accent}
           style={styles.selectionToggle}
           testID="immersive-selection-toggle"
         >
@@ -683,15 +678,13 @@ export function ImmersiveOfferFeed({
   headerControl,
   helpControl,
   returnFocusRef,
-  searchAccelerators,
   selectionMode = false,
   selectedOfferIds = [],
   onToggleSelection,
-  onSelectMode,
   onExitSelection,
+  onOpenSearchDestination,
 }: FeedProps) {
   const { fontScale, height, width } = useWindowDimensions();
-  const railClearance = fontScale >= 1.5 ? platformTouchFloor * 4 : spacing.md;
   const { palette, t } = useApp();
   const [searchQuery, setSearchQuery] = useState(query);
   const [searchVisible, setSearchVisible] = useState(false);
@@ -735,15 +728,6 @@ export function ImmersiveOfferFeed({
 
   return (
     <View style={[styles.container, { backgroundColor: palette.backdrop }]}>
-      {searchAccelerators ? (
-        <View
-          pointerEvents="box-none"
-          style={[styles.acceleratorsOverlay, { right: railClearance }]}
-          testID="immersive-search-accelerators"
-        >
-          {searchAccelerators}
-        </View>
-      ) : null}
       <View style={styles.contentRow}>
         <View
           testID="immersive-feed-area"
@@ -801,32 +785,43 @@ export function ImmersiveOfferFeed({
               title={t('app.title')}
               titleColor={immersiveInk}
             />
-            <View style={styles.tabsRow}>
-              <ImmersiveFeedTabs activeTab={feedTab} onChangeTab={onFeedTabChange} />
+            <View style={styles.filterRow} testID="immersive-filter-row">
+              <Chip
+                accessibilityLabel={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
+                accessibilityRole="button"
+                icon="near-me"
+                onPress={onOpenSearchDestination}
+                style={styles.filterChip}
+                testID="immersive-coverage-summary"
+                textStyle={{ color: immersiveInk }}
+              >
+                {`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
+              </Chip>
+              <Chip
+                accessibilityLabel={t('offers.favoritesOnly')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: feedTab === 'favorites' }}
+                icon="heart"
+                onPress={() => onFeedTabChange(feedTab === 'favorites' ? 'viewAll' : 'favorites')}
+                selected={feedTab === 'favorites'}
+                style={styles.filterChip}
+                testID="immersive-favorites-only"
+                textStyle={{ color: immersiveInk }}
+              >
+                {t('offers.favoritesOnly')}
+              </Chip>
+              {selectionMode ? (
+                <IconButton
+                  accessibilityLabel={t('offers.batchDone')}
+                  accessibilityRole="button"
+                  icon="check"
+                  iconColor={immersiveInk}
+                  onPress={onExitSelection}
+                  style={styles.filterChip}
+                  testID="immersive-selection-done"
+                />
+              ) : null}
             </View>
-            {selectionMode ? (
-              <Button
-                accessibilityLabel={t('offers.batchDone')}
-                accessibilityRole="button"
-                mode="text"
-                onPress={onExitSelection}
-                style={styles.selectionExit}
-                textColor={immersiveInk}
-              >
-                {t('offers.batchDone')}
-              </Button>
-            ) : (
-              <Button
-                accessibilityLabel={t('offers.select')}
-                accessibilityRole="button"
-                mode="text"
-                onPress={onSelectMode}
-                style={styles.selectionExit}
-                textColor={immersiveInk}
-              >
-                {t('offers.select')}
-              </Button>
-            )}
           </View>
         </View>
       </View>
@@ -864,24 +859,16 @@ const styles = StyleSheet.create({
     top: 0,
     zIndex: 2,
   },
-  tabsRow: {
+  filterRow: {
     alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
     justifyContent: 'center',
-    paddingBottom: spacing.xs,
-  },
-  acceleratorsOverlay: {
-    left: spacing.md,
-    maxHeight: 200,
-    position: 'absolute',
-    right: spacing.md,
-    top: 150,
-    zIndex: 4,
-  },
-  selectionExit: {
-    alignSelf: 'center',
-    minHeight: platformTouchFloor,
+    paddingBottom: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+  },
+  filterChip: {
+    backgroundColor: immersiveTagSurface,
   },
   selectionToggle: {
     alignItems: 'center',

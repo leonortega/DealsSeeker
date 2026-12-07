@@ -197,13 +197,13 @@
 
 | Decision Point | Default Rule | Notes |
 |---|---|---|
-| Report button in offer item | Navigate to Reports view | Does not submit immediately from Offers view |
+| Report button in offer item | Open the offer-scoped Report overlay | Does not submit immediately from Offers view |
 | Prefilled offer context | Include selected offer preview | Business, image, description, tags |
 | Prefilled metadata | `userId`, `offerId`, report date/time, text | Captured at report-button press time |
-| Direct Reports access | No preview required | User can still submit generic report |
+| Direct Reports access | Only from an offer's Report action | No `Reports` destination in the shared footer |
 | Report payload from offer flow | Include message + metadata | Includes `userId`, `offerId`, and report date/time |
-| Reports route alias | Legacy complaints entry uses same report behavior | Backward-compatible access path |
-| Reports authentication | Active session required for Reports view | Unauthenticated user is redirected to `Login` |
+| Reports route alias | Legacy complaints entry opens the same offer-scoped report | Backward-compatible access path; not a footer destination |
+| Reports authentication | Active session required for the report overlay | Unauthenticated user is redirected to `Login` |
 
 ## Suggestions Submission Rules (`SUGGESTIONS.SUBMIT.001`)
 
@@ -235,7 +235,7 @@
 | Owned offer edit navigation | Open Add Offer in edit mode | Target offer is preloaded into the editor |
 | Logout behavior | Clear session and redirect to `Login` | Applies from My Account context |
 | Suggestions submit success | Redirect to `Offers` | Applies only when response has no errors |
-| Reports submit success | Redirect to `Offers` | Applies only when response has no errors |
+| Reports submit success | Return to the offer the report was opened from | Applies only when response has no errors |
 | Add Offer submit success | Redirect to `Offers` | Applies only when offer create response has no errors |
 | Edit Offer submit success | Redirect to `My Account` | Applies only when offer update response has no errors |
 | Any submit error | Stay in current view and show error/status | No redirect on failed response |
@@ -245,9 +245,9 @@
 | Decision Point | Default Rule | Notes |
 |---|---|---|
 | Default Offers presentation | Immersive full-screen feed | Applies at startup and after login |
-| Return from immersive feed | `Map mode` option opens the standard Offers view | Left panel has no back control |
-| Immersive entry point | Shared footer view button | ⭐ `New view` / `Nueva vista` in standard view; no header or hero view button |
-| Left panel option order | Map mode, Favorites, Account, Suggestions, Reports, Create | Create is always last |
+| Return from immersive feed | `Map` option in the Offers header switch opens the standard Offers view | Left panel has no back control |
+| Immersive entry point | `Feed` option in the Offers header switch | No footer view button and no hero view button |
+| Left panel option order | Offers, Favorites, Search, Suggestions, Account | Shared footer order; Create is a separate floating action |
 | Add Offer from immersive feed | Close immersive mode and open Add Offer | Add Offer renders with standard padding |
 | Destination opened from immersive feed | Shows a back control returning to the immersive feed | Only while immersive mode is enabled |
 | Immersive application-menu option | Not displayed | Preferences live in Account; no global header exists |
@@ -259,13 +259,13 @@
 | Narrow viewport breakpoint | Viewport width below `768px` | Mobile presentation |
 | Narrow viewport navigation | Bottom footer bar | Side panel is not rendered |
 | Narrow viewport search | Icon in the top bar opening a search overlay | Inline search input is hidden |
-| Narrow viewport footer order | Map mode, Account, Suggestions, Reports, Create | Favorites moved to the top-bar tab |
-| Feed filter tabs | `Favorites` and `View all` | `View all` selected by default |
+| Narrow viewport footer order | Offers, Favorites, Search, Suggestions, Account | Favorites and Search are footer destinations |
+| Offers top controls | Feed/Map switch, search, coverage summary and Favorites-only filters | Feed selected by default; the coverage summary opens the Search destination |
 | Offer action control presentation | Icons on every viewport size | Accessible labels always provided |
 | Offer action control captions | Wide viewport only | Narrow viewport stays icon-only |
 | Photo swipe direction | Swipe left shows next photo, swipe right shows previous | Wraps around at the ends |
 | Photo swipe threshold | `max(40px, 18% of the panel width)` | Shorter swipes are ignored |
-| Wide viewport navigation | Fixed side panel | Search input and distance buttons stay inline |
+| Wide viewport navigation | Fixed side panel | Search input and coverage summary stay inline; distance selection lives on the Search destination |
 
 ## Logging Rules (`APP.LOGGING.001`)
 

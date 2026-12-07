@@ -3,7 +3,9 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { Badge, Button, Card, Chip, IconButton, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Badge, Button, Card, Chip, IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { Badge as ExpoBadge, Host, Text as ExpoText } from '@expo/ui/jetpack-compose';
+import { testID as expoTestID } from '@expo/ui/jetpack-compose/modifiers';
 import { OfferAvailabilityVoteType, OfferItemDto } from '../api/types';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { useApp } from '../hooks/useApp';
@@ -27,6 +29,7 @@ interface OfferCardProps {
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelection?: (offerId: string) => void;
+  compact?: boolean;
 }
 
 interface M3CardActionProps {
@@ -90,7 +93,7 @@ function M3CardAction({
   style,
   testID,
 }: M3CardActionProps) {
-  const theme = useTheme();
+  const { palette } = useApp();
   return (
     <TouchableRipple
       accessibilityLabel={accessibilityLabel}
@@ -98,7 +101,7 @@ function M3CardAction({
       accessibilityState={accessibilityState}
       disabled={disabled}
       onPress={onPress}
-      rippleColor={theme.colors.primary}
+      rippleColor={palette.accent}
       style={style}
       testID={testID}
     >
@@ -280,9 +283,9 @@ function OfferCardRow({
   selectionMode = false,
   selected = false,
   onToggleSelection,
+  compact = false,
 }: OfferCardProps) {
-  const { palette, t } = useApp();
-  const theme = useTheme();
+  const { palette, preferences, t } = useApp();
   const { width } = useWindowDimensions();
   const stackActions = width < 720;
   const imageUri = useOfferImageUri(offer.imageUrl);
@@ -303,7 +306,7 @@ function OfferCardRow({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: selected }}
           onPress={() => onToggleSelection?.(offer.offerId)}
-          rippleColor={theme.colors.primary}
+          rippleColor={palette.accent}
           style={styles.selectionToggle}
           testID="offer-card-selection"
         >
@@ -315,10 +318,10 @@ function OfferCardRow({
       <TouchableRipple
         accessibilityLabel={t('offers.openDetail')}
         accessibilityRole="button"
-        style={[styles.visual, { backgroundColor: palette.accentMuted }]}
+        style={[styles.visual, { backgroundColor: palette.accentMuted, height: compact ? 88 : 160 }]}
         onPress={() => onOpenDetail(offer)}
         onLongPress={() => onOpenDetail(offer)}
-        rippleColor={theme.colors.primary}
+        rippleColor={palette.accent}
       >
         <View style={styles.visualContent}>
           {canRenderImage && !imageFailed ? (
@@ -341,13 +344,17 @@ function OfferCardRow({
           )}
           <VisualBadges promoted={offer.isPromoted} reported={offer.isReported} />
           <View style={styles.visualMeta}>
-            <Badge style={[styles.metaChip, { backgroundColor: palette.overlay, color: immersiveInk }]}>
-              {formatDistanceMeters(offer.distanceMeters)}
-            </Badge>
+            <Host colorScheme={palette.mode === 'dark' ? 'dark' : 'light'} matchContents>
+                              <ExpoBadge containerColor={palette.overlay} contentColor={immersiveInk} modifiers={[expoTestID('offer-card-distance-badge')]}>
+                <ExpoText color={immersiveInk}>{formatDistanceMeters(offer.distanceMeters)}</ExpoText>
+              </ExpoBadge>
+            </Host>
             {offer.imageUrls.length > 1 ? (
-              <Badge style={[styles.metaChip, { backgroundColor: palette.overlay, color: immersiveInk }]}>
-                {String(offer.imageUrls.length)}
-              </Badge>
+              <Host colorScheme={palette.mode === 'dark' ? 'dark' : 'light'} matchContents>
+                <ExpoBadge containerColor={palette.overlay} contentColor={immersiveInk} modifiers={[expoTestID('offer-card-image-count-badge')]}>
+                  <ExpoText color={immersiveInk}>{String(offer.imageUrls.length)}</ExpoText>
+                </ExpoBadge>
+              </Host>
             ) : null}
           </View>
         </View>
@@ -370,30 +377,46 @@ function OfferCardRow({
           </Text>
         ) : null}
 
-        <CardActions
-          offer={offer}
-          stackActions={stackActions}
-          onComments={onComments}
-          onDirections={onDirections}
-          onFavorite={onFavorite}
-        />
-
-        <IconButton
-          accessibilityLabel={t('offers.action.more')}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: maintenanceOpen }}
-          icon={() => (
-            <Text variant="labelLarge" style={[styles.actionLabel, { color: palette.ink }]}>
-              {t('offers.cardMoreActions')}
+        {compact ? (
+          <M3CardAction
+            accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.directions)}
+            glyph={<OfferActionGlyph glyph={OFFER_ACTION_GLYPHS.directions} prominent testID="offer-action-glyph" />}
+            onPress={() => onDirections(offer)}
+            style={[styles.actionButton, { backgroundColor: palette.accentMuted }]}
+            testID="offer-card-action-directions"
+          >
+            <Text variant="labelLarge" style={[styles.actionLabel, { color: palette.accentText }]}>
+              {preferences.navigationMode === 'car' ? t('offers.directions.car') : t('offers.directions.walk')}
             </Text>
-          )}
-          onPress={() => setMaintenanceOpen((current) => !current)}
-          style={[styles.actionButton, { backgroundColor: palette.panelAlt }]}
-          testID="offer-card-more"
-        />
-        {maintenanceOpen ? (
-          <MaintenanceActions offer={offer} onReport={onReport} onVote={onVote} />
-        ) : null}
+          </M3CardAction>
+        ) : (
+          <>
+            <CardActions
+              offer={offer}
+              stackActions={stackActions}
+              onComments={onComments}
+              onDirections={onDirections}
+              onFavorite={onFavorite}
+            />
+
+            <IconButton
+              accessibilityLabel={t('offers.action.more')}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: maintenanceOpen }}
+              icon={() => (
+                <Text variant="labelLarge" style={[styles.actionLabel, { color: palette.ink }]}>
+                  {t('offers.cardMoreActions')}
+                </Text>
+              )}
+              onPress={() => setMaintenanceOpen((current) => !current)}
+              style={[styles.actionButton, { backgroundColor: palette.panelAlt }]}
+              testID="offer-card-more"
+            />
+            {maintenanceOpen ? (
+              <MaintenanceActions offer={offer} onReport={onReport} onVote={onVote} />
+            ) : null}
+          </>
+        )}
       </Card.Content>
     </Card>
   );
@@ -403,6 +426,7 @@ export const OfferCard = memo(OfferCardRow);
 
 const styles = StyleSheet.create({
   card: {
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   selectionToggle: {
@@ -488,7 +512,7 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: radius.md,
     justifyContent: 'center',
     minHeight: platformTouchFloor,
     paddingHorizontal: spacing.md,

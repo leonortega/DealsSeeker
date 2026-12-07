@@ -25,6 +25,8 @@ const mockOnClose = jest.fn();
 const mockOnFavorite = jest.fn();
 const mockOnDirections = jest.fn();
 const mockOnComments = jest.fn();
+const mockOnVote = jest.fn();
+const mockOnReport = jest.fn();
 const mockOpenSheet = jest.fn();
 const mockCloseSheet = jest.fn();
 const mockRestoreFocus = jest.fn();
@@ -115,6 +117,8 @@ async function renderModal() {
       onDirections={mockOnDirections}
       onFavorite={mockOnFavorite}
       onComments={mockOnComments}
+      onVote={mockOnVote}
+      onReport={mockOnReport}
       visible
     />
   );
@@ -131,6 +135,8 @@ describe('OfferDetailModal', () => {
         onDirections={mockOnDirections}
         onFavorite={mockOnFavorite}
         onComments={mockOnComments}
+        onVote={mockOnVote}
+        onReport={mockOnReport}
         visible
       />
     );
@@ -180,18 +186,24 @@ describe('OfferDetailModal', () => {
     const directions = screen.getByTestId('offer-detail-action-directions');
     const favorite = screen.getByTestId('offer-detail-action-favorite');
     const comments = screen.getByTestId('offer-detail-action-comments');
+    const available = screen.getByTestId('offer-detail-action-available');
+    const report = screen.getByTestId('offer-detail-action-report');
     expect(directions.props.accessibilityLabel).toBe('offers.action.directions');
     expect(favorite.props.accessibilityLabel).toBe('offers.action.favorite');
     expect(comments.props.accessibilityLabel).toBe('offers.action.comments');
-    for (const control of [directions, favorite, comments]) {
+    expect(available.props.accessibilityLabel).toBe('offers.action.available');
+    expect(report.props.accessibilityLabel).toBe('offers.action.report');
+    for (const control of [directions, favorite, comments, available, report]) {
       expect(control.props.accessibilityRole).toBe('button');
     }
     expect(favorite.props.accessibilityState).toMatchObject({ selected: false });
-    const order = [directions, favorite, comments].map((node) => node.props.testID);
+    const order = [directions, favorite, comments, available, report].map((node) => node.props.testID);
     expect(order).toEqual([
       'offer-detail-action-directions',
       'offer-detail-action-favorite',
       'offer-detail-action-comments',
+      'offer-detail-action-available',
+      'offer-detail-action-report',
     ]);
   });
 
@@ -239,6 +251,8 @@ describe('OfferDetailModal', () => {
         onDirections={mockOnDirections}
         onFavorite={mockOnFavorite}
         onComments={mockOnComments}
+        onVote={mockOnVote}
+        onReport={mockOnReport}
         visible
       />
     );
@@ -265,6 +279,8 @@ describe('OfferDetailModal', () => {
         onDirections={mockOnDirections}
         onFavorite={mockOnFavorite}
         onComments={mockOnComments}
+        onVote={mockOnVote}
+        onReport={mockOnReport}
         visible
       />
     );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, HelperText, Snackbar, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Card, HelperText, Snackbar, Text, TextInput } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { useDelayedOffersRedirect } from '../hooks/useDelayedOffersRedirect';
@@ -8,14 +8,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { announceStatus } from '../utils/announce';
 import { successFeedback } from '../utils/haptics';
 import { keyboardAvoidanceBehavior, platformTouchFloor } from '../utils/layout';
+import { spacing } from '../theme';
 import type { StatusTone } from '../utils/statusNotice';
+import { M3eSuggestionsScreen } from '../m3e/M3eSuggestionsScreen.android';
+import { suggestionBindings, suggestionFrameId } from './feedbackBindings';
 
 const messageMaxLength = 120;
 const contactMaxLength = 254;
 
 export function SuggestionsScreen() {
-  const { activeTab, api, openTab, t } = useApp();
-  const theme = useTheme();
+  const { activeTab, api, openTab, palette, t } = useApp();
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
@@ -30,6 +32,37 @@ export function SuggestionsScreen() {
 
   if (activeTab !== 'suggestions') {
     return null;
+  }
+
+  if (Platform.OS === 'android') {
+    // APP.M3E.001 S1/S2: the Android Suggestions destination draws the designed
+    // sheet and its explicit completion; the mapping lives in `feedbackBindings`.
+    const frameId = suggestionFrameId({ submitted });
+    const bindings = suggestionBindings({
+      t,
+      frameId,
+      message,
+      messageMaxLength,
+      contact,
+      contactMaxLength,
+      status: statusTone === 'error' ? t('suggestions.sendFailed') : null,
+      actions: { backToOffers: returnToOffers },
+    });
+    return (
+      <M3eSuggestionsScreen
+        bindings={bindings}
+        contact={contact}
+        contactMaxLength={contactMaxLength}
+        frameId={frameId}
+        message={message}
+        messageMaxLength={messageMaxLength}
+        onContactChange={setContact}
+        onMessageChange={setMessage}
+        onSubmit={() => void submit()}
+        palette={palette}
+        t={t}
+      />
+    );
   }
 
   async function submit() {
@@ -52,10 +85,10 @@ export function SuggestionsScreen() {
 
   const statusColor =
     statusTone === 'error'
-      ? theme.colors.error
+      ? palette.danger
       : statusTone === 'success'
-        ? theme.colors.primary
-        : theme.colors.inverseOnSurface;
+        ? palette.success
+        : palette.inkMuted;
 
   return (
     <KeyboardAvoidingView
@@ -65,7 +98,7 @@ export function SuggestionsScreen() {
     >
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 180 + insets.bottom }]}
-        style={{ backgroundColor: theme.colors.background }}
+        style={{ backgroundColor: palette.background }}
       >
         <Card elevation={1} style={styles.card} testID="suggestions-card">
           <Card.Title
@@ -111,7 +144,7 @@ export function SuggestionsScreen() {
           </Card.Actions>
           {submitted ? (
             <View testID="suggestions-success" style={styles.success}>
-              <Text accessibilityLiveRegion="polite" variant="labelLarge" style={{ color: theme.colors.primary }}>
+              <Text accessibilityLiveRegion="polite" variant="labelLarge" style={{ color: palette.accent }}>
                 {t('suggestions.success')}
               </Text>
               <Button
@@ -147,11 +180,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 14,
-    paddingBottom: 24,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
   },
   card: {
-    gap: 8,
+    gap: spacing.sm,
   },
   textarea: {
     minHeight: 140,
@@ -163,9 +196,9 @@ const styles = StyleSheet.create({
     minHeight: platformTouchFloor,
   },
   success: {
-    gap: 10,
+    gap: spacing.sm + spacing.xs,
   },
   snackbarWrapper: {
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
 });

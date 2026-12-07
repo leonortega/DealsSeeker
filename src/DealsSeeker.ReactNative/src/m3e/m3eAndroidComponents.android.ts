@@ -1,0 +1,62 @@
+/**
+ * Android-only M3E shared layer.
+ * Every consumer must render these components inside `M3eAndroidScreen` / `Host`.
+ */
+export {
+  AlertDialog,
+  BasicAlertDialog,
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  AssistChip,
+  FilterChip,
+  InputChip,
+  SuggestionChip,
+  Column,
+  HorizontalDivider,
+  VerticalDivider,
+  ExposedDropdownMenuBox,
+  FilledTonalButton,
+  FloatingActionButton,
+  FlowRow,
+  Icon,
+  IconButton,
+  LazyColumn,
+  LazyRow,
+  ListItem,
+  LoadingIndicator,
+  ModalBottomSheet,
+  NavigationBar,
+  NavigationBarItem,
+  OutlinedButton,
+  OutlinedCard,
+  OutlinedTextField,
+  LinearProgressIndicator,
+  CircularProgressIndicator,
+  LinearWavyProgressIndicator,
+  RadioButton,
+  RNHostView,
+  Row,
+  SearchBar,
+  SegmentedButton,
+  Snackbar,
+  Surface,
+  Switch,
+  Text,
+  TextButton,
+  TextField,
+  TopAppBar,
+} from '@expo/ui/jetpack-compose';
+
+export {
+  M3eAndroidScreen,
+  M3E_ANDROID_FONT_FAMILY,
+  M3E_ANDROID_SHAPE,
+  M3E_ANDROID_SPACING,
+  M3E_ANDROID_TOUCH_TARGET,
+  m3eCoralTheme,
+  type M3eAndroidScreenProps,
+} from './m3eAndroid.android';
+
+export { m3eAndroidIconSource, type M3eAndroidIconName } from './m3eAndroidIcons.android';

@@ -61,7 +61,7 @@ describe('LoadingOverlay', () => {
     const style = StyleSheet.flatten(screen.getByText('app.loading').props.style);
     expect(style.fontSize).toBe(MD3LightTheme.fonts.titleMedium.fontSize);
     expect(style.fontWeight).toBe(MD3LightTheme.fonts.titleMedium.fontWeight);
-    expect(style.color).toBe(MD3LightTheme.colors.onSurface);
+    expect(style.color).toBe('#1f3128');
   });
 });
 

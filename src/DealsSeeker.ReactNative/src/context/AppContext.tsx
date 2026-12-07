@@ -1,4 +1,13 @@
-import { PropsWithChildren, createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  PropsWithChildren,
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { AppState, useColorScheme } from 'react-native';
 import * as Localization from 'expo-localization';
 import { RequestOptions, createDealsSeekerApi } from '../api/client';
@@ -29,10 +38,30 @@ import { DEFAULT_AVATAR_ID } from '../utils/avatars';
 const STARTUP_SAFETY_CAP_MS = 800;
 
 type AuthScreen = 'login' | 'register';
-type OverlayRoute =
-  | { name: 'add-offer'; offerId?: string }
-  | { name: 'favorites' }
-  | null;
+type OverlayRoute = { name: 'add-offer'; offerId?: string } | null;
+
+export interface SearchPreset {
+  id: string;
+  radiusMeters: number;
+  favoritesOnly: boolean;
+}
+
+/** Search inputs shared by the Offers view and the Search footer destination (APP.SHELL.001-R39). */
+export interface SearchSlice {
+  query: string;
+  radiusMeters: number;
+  favoritesOnly: boolean;
+  recentSearches: string[];
+  presets: SearchPreset[];
+  revision: number;
+  setQuery: Dispatch<SetStateAction<string>>;
+  setRadiusMeters: Dispatch<SetStateAction<number>>;
+  setFavoritesOnly: Dispatch<SetStateAction<boolean>>;
+  setRecentSearches: Dispatch<SetStateAction<string[]>>;
+  setPresets: Dispatch<SetStateAction<SearchPreset[]>>;
+  /** Applies the search; `queryOverride` records a query the state has not committed yet. */
+  apply: (queryOverride?: string) => void;
+}
 
 interface AppContextValue {
   authScreen: AuthScreen;
@@ -46,6 +75,7 @@ interface AppContextValue {
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   preferences: UserPreferences;
+  search: SearchSlice;
   palette: ReturnType<typeof resolveTheme>;
   reportDraft: OfferReportDraft | null;
   openSheet: () => void;
@@ -112,6 +142,32 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [cachedProfile, setCachedProfile] = useState<UserProfileDto | null>(null);
   const [reportDraft, setReportDraftState] = useState<OfferReportDraft | null>(null);
   const [avatarId, setAvatarId] = useState<string>(DEFAULT_AVATAR_ID);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchRadiusMeters, setSearchRadiusMeters] = useState(1500);
+  const [searchFavoritesOnly, setSearchFavoritesOnly] = useState(false);
+  const [searchRecentSearches, setSearchRecentSearches] = useState<string[]>([]);
+  const [searchPresets, setSearchPresets] = useState<SearchPreset[]>([]);
+  const [searchRevision, setSearchRevision] = useState(0);
+  // Applying from the Search destination records the query as a recent (OFFERS.SEARCH.RECENTS.001-R1/R5).
+  const applySearch = useCallback(
+    (queryOverride?: string) => {
+      const value = (queryOverride ?? searchQuery).trim();
+      if (value.length >= 2 && value.length <= 200) {
+        setSearchRecentSearches((current) =>
+          [value, ...current.filter((entry) => entry.toLowerCase() !== value.toLowerCase())].slice(0, 5)
+        );
+      }
+      setSearchRevision((revision) => revision + 1);
+    },
+    [searchQuery]
+  );
+  const activeUserId = session?.userId ?? 'guest';
+
+  // Recent searches and presets are per account (OFFERS.SEARCH.RECENTS.001).
+  useEffect(() => {
+    setSearchRecentSearches([]);
+    setSearchPresets([]);
+  }, [activeUserId]);
 
   const persistPreferences = useCallback(
     async (nextPreferences: UserPreferences, nextUserId?: string | null) => {
@@ -366,11 +422,9 @@ export function AppProvider({ children }: PropsWithChildren) {
 
     const now = new Date().toISOString();
     const userId = session?.userId ?? translate(preferences.language, 'common.unknown');
-    const dateStamp = now.replace('T', ' ').replace(/\.\d{3}Z$/u, ' UTC');
-    const initialMessage =
-      preferences.language === 'es'
-        ? `Reporte para esta oferta abierto el ${dateStamp}.`
-        : `Report for this offer opened at ${dateStamp}.`;
+    // The form starts empty: no machine timestamp or identifier may appear in
+    // user-facing text (REPORTS.REASONS.001-R7); the stamp stays in the payload.
+    const initialMessage = '';
 
     setReportDraftState({
       offer,
@@ -395,6 +449,20 @@ export function AppProvider({ children }: PropsWithChildren) {
       setAuthScreen('login');
     },
     preferences,
+    search: {
+      query: searchQuery,
+      radiusMeters: searchRadiusMeters,
+      favoritesOnly: searchFavoritesOnly,
+      recentSearches: searchRecentSearches,
+      presets: searchPresets,
+      revision: searchRevision,
+      setQuery: setSearchQuery,
+      setRadiusMeters: setSearchRadiusMeters,
+      setFavoritesOnly: setSearchFavoritesOnly,
+      setRecentSearches: setSearchRecentSearches,
+      setPresets: setSearchPresets,
+      apply: applySearch,
+    },
     palette: resolveTheme(
       preferences.themeMode,
       systemScheme === 'light' ? 'light' : systemScheme === 'dark' ? 'dark' : null,
@@ -452,6 +520,13 @@ export function AppProvider({ children }: PropsWithChildren) {
     sessionNotice,
     guestMode,
     preferences,
+    searchQuery,
+    searchRadiusMeters,
+    searchFavoritesOnly,
+    searchRecentSearches,
+    searchPresets,
+    searchRevision,
+    applySearch,
     systemScheme,
     reportDraft,
     openSheet,

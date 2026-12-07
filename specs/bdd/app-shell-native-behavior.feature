@@ -55,7 +55,8 @@ Feature: Native navigation behavior with Material 3 chrome
   Scenario: Every standard view presents a Material 3 app bar
     Given the authenticated user is on a standard view
     When the view is rendered
-    Then a Material 3 app bar shows the view title
+    Then a Material 3 app bar is rendered without visible title text
+    And the view name is announced to assistive technology
     And no headerless exception or platform-native header substitution applies
 
   Scenario: Platform affordances keep Material 3 unchanged
@@ -173,16 +174,17 @@ Feature: Native navigation behavior with Material 3 chrome
     And the destination shall use a native route
     And one Back dispatch and one focus-return rule shall apply to both
 
-  Scenario: App bar exposes route title and actions on standard destinations
+  Scenario: App bar exposes route actions on standard destinations
     Given the authenticated user is on a standard tab destination
     When the app bar is rendered
-    Then it is a Material 3 app bar with the route title
+    Then it is a titleless Material 3 app bar
+    And the route name is announced to assistive technology
     And it exposes the route's actions
     And no platform-native header exception applies
 
   Scenario: App bar actions keep their semantics at 200 percent font scale
     Given the Android font scale is set to 200 percent
-    And a standard destination has a long localized title and an action
+    And a standard destination has an action
     When the Material 3 app bar is rendered
-    Then the title reflows without clipping
-    And the action keeps a 48 by 48 dp target and its name, role and state
+    Then the action keeps a 48 by 48 dp target and its name, role and state
+    And the announced destination name remains available without clipping

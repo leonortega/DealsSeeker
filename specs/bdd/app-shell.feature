@@ -100,12 +100,15 @@ Feature: Application shell and session-aware landing
     Given the user is authenticated
     And the user is on a standard view
     When the footer is rendered
-    Then it displays My Account, Suggestions, and Offers in that order
+    Then it displays Offers, Favorites, Search, Suggestions and My Account in that order
     And each destination uses an icon from the same authored monochrome set
-    And the footer is present in every view
+    And the footer is present on every primary full-screen view
+    And the footer is not rendered on a modal, sheet or confirmation surface
     And at most one destination is highlighted at a time
     And opening an overlay highlights only the option that opened it
     And selecting Offers opens the standard offers view
+    And selecting Favorites opens the Favorites destination
+    And selecting Search opens the Search destination
     And no create-offer destination is displayed in the footer
     And no presentation-switch destination is displayed in the footer
     And no back control is displayed in any view
@@ -114,7 +117,7 @@ Feature: Application shell and session-aware landing
     Given the user is authenticated
     And the user is on the immersive offers feed
     When the footer is rendered
-    Then it displays the same four destinations as the standard view
+    Then it displays the same five destinations as the standard view: Offers, Favorites, Search, Suggestions and My Account
     And selecting Offers keeps the current presentation selected
     And no presentation-switch destination is displayed in the footer
 
@@ -123,7 +126,7 @@ Feature: Application shell and session-aware landing
     And the user is on a mobile viewport
     When the shared footer is rendered
     Then it spans the full width of the screen
-    And all four destinations are fully visible inside the footer
+    And all five destinations are fully visible inside the footer
     And the options are evenly distributed across the footer
 
   Scenario: Mobile footer labels wrap to two centered lines
@@ -186,7 +189,8 @@ Feature: Application shell and session-aware landing
   Scenario: Standard tab destinations show a Material 3 app bar
     Given the user is authenticated on a standard tab destination
     When the shell chrome is rendered
-    Then a Material 3 app bar names that destination
+    Then a Material 3 app bar is rendered without visible title text
+    And the destination name is announced to assistive technology
     And the app bar exposes the destination's actions
     And no platform-native header exception applies
 
@@ -198,7 +202,20 @@ Feature: Application shell and session-aware landing
 
   Scenario: Material 3 app bar preserves touch and reading-size floors
     Given the Android font scale is set to 200 percent
-    And a standard tab destination has a long localized title and an action
+    And a standard tab destination has an action
     When the Material 3 app bar is rendered
-    Then the title reflows without clipping
-    And the action keeps a 48 by 48 dp target and its name, role and state
+    Then the action keeps a 48 by 48 dp target and its name, role and state
+    And the announced destination name remains available without clipping
+
+  Scenario: The first search never blocks another destination
+    Given the user opens the app on the Offers destination
+    When the initial search is still running
+    Then the Offers destination shows a content skeleton
+    And no blocking overlay covers the shared footer
+    And moving to another destination is not blocked by the Offers search
+
+  Scenario: The create action belongs to the Offers destination
+    Given the user is on the Offers destination
+    When the shell chrome is rendered
+    Then an extended create action is shown above the shared footer
+    And no create action is shown on Favorites, Search, Suggestions or My Account

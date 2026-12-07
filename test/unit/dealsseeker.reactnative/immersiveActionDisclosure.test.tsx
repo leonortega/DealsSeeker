@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
-import { Button, IconButton, MD3LightTheme, TouchableRipple } from 'react-native-paper';
+import { Button, Chip, IconButton, MD3LightTheme, TouchableRipple } from 'react-native-paper';
 import { ImmersiveOfferFeed } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed';
 import { platformTouchFloor } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
@@ -151,7 +151,7 @@ describe('labelled action disclosure (OFFERS.ACTIONS.LABELS.001-R2)', () => {
     expect(hasAncestor(screen.getByTestId('rail-action-directions'), TouchableRipple)).toBe(true);
     expect(hasAncestor(screen.getByTestId('offer-more-actions'), IconButton)).toBe(true);
     expect(hasAncestor(screen.getByLabelText('offers.goToImage 1'), TouchableRipple)).toBe(true);
-    expect(hasAncestor(screen.getByLabelText('offers.select'), Button)).toBe(true);
+    expect(hasAncestor(screen.getByTestId('immersive-favorites-only'), Chip)).toBe(true);
     expect(hasVariant(screen.getByText('Cafe'), 'titleLarge')).toBe(true);
     expect(hasVariant(screen.getByText('Coffee'), 'bodyMedium')).toBe(true);
   });

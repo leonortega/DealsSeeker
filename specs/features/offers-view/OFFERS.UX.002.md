@@ -163,3 +163,4 @@ Scenario: Long localized feedback and undo fit one snackbar surface
 - `APP.ACCESSIBILITY.UX.003`
 - `APP.FEEDBACK.001`
 - `OFFERS.ACTION.UNDO.001`
+- `OFFERS.UX.003`

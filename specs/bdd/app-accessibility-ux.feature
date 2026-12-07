@@ -72,7 +72,7 @@ Feature: Accessible control sizes, reading sizes and contrast on touch surfaces
   Scenario: Header controls stay visible on a narrow phone
     Given the screen width is the narrowest supported phone width
     When the Offers top bar or the immersive top bar is rendered
-    Then the presentation control, the feed tabs, and the search control are all visible
+    Then the presentation control, the filter controls, and the search control are all visible
     And none of them overlaps another
 
   Scenario: Long localized label at the largest reading size

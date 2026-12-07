@@ -2,11 +2,13 @@ import { MAIN_TAB_DESTINATIONS, resolveTabFromRoute } from '../../../src/DealsSe
 import { resolveTabBarPosition } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
 describe('native tab destinations', () => {
-  it('exposes the three branded sections in the spec order', () => {
+  it('exposes the five M3E footer destinations in the spec order', () => {
     expect(MAIN_TAB_DESTINATIONS.map((destination) => destination.name)).toEqual([
-      'account',
-      'suggestions',
       'offers',
+      'favorites',
+      'search',
+      'suggestions',
+      'account',
     ]);
   });
 

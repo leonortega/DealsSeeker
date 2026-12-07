@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Searchbar, Surface, Text } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { announceStatus } from '../utils/announce';
@@ -7,37 +7,24 @@ import { platformTouchFloor } from '../utils/layout';
 import { NativeBottomSheet } from './NativeBottomSheet';
 import { PlatformTabIcon } from './PlatformTabIcon';
 import { restoreFocus } from '../utils/focusReturn';
+import { M3eHelpSheet } from '../m3e/M3eHelpSheet.android';
+import { matchesHelpTopic, orderedHelpTopics, type HelpTopic } from '../utils/helpTopics';
 
-const TOPICS = [
-  'help.find',
-  'help.mode',
-  'help.contribute',
-  'help.report',
-  'help.favorites',
-] as const;
+export type { HelpTopic };
 
-export type HelpTopic = (typeof TOPICS)[number];
-
-export function HelpSheet({
-  visible,
-  onClose,
-  returnFocusRef,
-  topic,
-}: {
+export interface HelpSheetProps {
   visible: boolean;
   onClose: () => void;
   returnFocusRef?: RefObject<unknown>;
   topic?: HelpTopic;
-}) {
+}
+
+function PaperHelpSheet({ visible, onClose, returnFocusRef, topic }: HelpSheetProps) {
   const { t } = useApp();
   const [query, setQuery] = useState('');
-  const orderedTopics: readonly HelpTopic[] = topic
-    ? [topic, ...TOPICS.filter((item) => item !== topic)]
-    : TOPICS;
+  const orderedTopics: readonly HelpTopic[] = orderedHelpTopics(topic);
   const term = query.trim().toLowerCase();
-  const matches = (item: HelpTopic) =>
-    `${t(`${item}.title`)} ${t(`${item}.body`)}`.toLowerCase().includes(term);
-  const visibleTopics = term ? orderedTopics.filter(matches) : orderedTopics;
+  const visibleTopics = term ? orderedTopics.filter((item) => matchesHelpTopic(t, item, term)) : orderedTopics;
 
   useEffect(() => {
     if (!visible) {
@@ -104,6 +91,18 @@ export function HelpSheet({
       </Surface>
     </NativeBottomSheet>
   );
+}
+
+/**
+ * The single help surface (APP.HELP.001-R2): Android draws the approved M3E
+ * frames, other platforms keep the shared Paper sheet. The topic set, order
+ * and matching rules are shared (APP.HELP.001-R3/R9, APP.HELP.SEARCH.001).
+ */
+export function HelpSheet(props: HelpSheetProps) {
+  if (Platform.OS === 'android') {
+    return <M3eHelpSheet {...props} />;
+  }
+  return <PaperHelpSheet {...props} />;
 }
 
 const styles = StyleSheet.create({

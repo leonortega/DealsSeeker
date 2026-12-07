@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Full Material 3 Platform Shell Chrome and Conformance (Android gate)
-- **Version**: `v5.0`
+- **Version**: `v5.1`
 - **Status**: Approved
 - **Context/View**: Application Shell (all destinations, all presentations)
 - **Priority**: High
@@ -20,7 +20,7 @@ Make all shell chrome Material 3 by default on Android — app bars on every des
 
 ## Requirements
 - `APP.PLATFORM.CHROME.001-R1`: The main navigation surface shall be a Material 3 navigation bar (three to five destinations) at compact width and a Material 3 navigation rail or drawer at expanded width, using the active scheme's tonal surface and the pattern's standard active indicator; no authored night-footer surface, active waypoint tile, custom or web-shaped tab bar shall be rendered over it.
-- `APP.PLATFORM.CHROME.001-R2`: **Every standard destination shall present a Material 3 app bar pattern** - standard top-level tabs and overlay destinations included. Standard tabs shall not substitute a platform-native header for the Material 3 app bar; an overlay shall add a back affordance. The immersive presentation shall keep only its own top bar and shall remain headerless.
+- `APP.PLATFORM.CHROME.001-R2`: **Every standard destination shall present a Material 3 app bar pattern** - standard top-level tabs and overlay destinations included. The app bar shall render no visible title text; the destination name shall be exposed to assistive technology and announced on navigation. Standard tabs shall not substitute a platform-native header for the Material 3 app bar; an overlay shall add a back affordance. The immersive presentation shall keep only its own top bar and shall remain headerless.
 - `APP.PLATFORM.CHROME.001-R3`: Across all shell chrome — app bars, the Create action, help, galleries and tabs — Android shall use exactly one Material Symbols vocabulary, never a second icon language and never a web or authored icon set; iOS compatibility keeps one platform vocabulary; corresponding controls shall keep identical accessible names and actions, as defined by `APP.BRAND.001` and `APP.SYMBOL.VOCABULARY.001`.
 - `APP.PLATFORM.CHROME.001-R4`: The shell shall use exactly two modality systems: a Material 3 bottom sheet for a focused sub-task and a native route for a full-screen destination. No screen shall introduce a third modal or non-modal pattern; system Back shall be dispatched by one policy that dismisses the topmost sheet before it navigates a route; dismissing a sheet shall return focus to the control that opened it, as defined by `APP.MODALITY.UNIFICATION.001`.
 - `APP.PLATFORM.CHROME.001-R5`: Every tappable control shall meet a 48 by 48 dp touch floor on Android with at least 8 dp of separation between adjacent targets; a 44 by 44 pt floor is retained for iOS compatibility but is not a verification gate this phase, as defined by `APP.ACCESSIBILITY.UX.001` and `APP.ADAPTIVE.UX.002`.
@@ -59,14 +59,15 @@ Scenario: Expanded width uses a Material 3 rail or drawer
 Scenario: Standard destinations present a Material 3 app bar
   Given standard top-level tabs and an overlay destination are available
   When each destination is rendered
-  Then each shows a Material 3 app bar with a readable title
+  Then each shows a Material 3 app bar without visible title text
+  And the destination name is announced to assistive technology
   And the standard tabs do not substitute a platform-native header
   And no destination is rendered without a Material 3 app bar
 
 Scenario: Overlay app bar adds a back affordance
   Given an overlay destination is opened
   When its screen is rendered
-  Then the Material 3 app bar shows its title and back affordance
+  Then the Material 3 app bar shows a back affordance and no visible title text
   And the destination's own content heading is unchanged
 
 Scenario: Immersive presentation stays headerless
@@ -229,13 +230,13 @@ Scenario: Replacement preserves behavior and privacy
 
 ## Example Inputs/Outputs
 - Example input: Android shell with Offers active at compact width in dark appearance of a seed variant.
-- Expected output: a Material 3 navigation bar with the standard active indicator, a Material 3 app bar titled Offers, and dark-appropriate status bar content; no night-footer surface or waypoint tile.
+- Expected output: a Material 3 navigation bar with the standard active indicator, a titleless Material 3 app bar with the Offers actions, and dark-appropriate status bar content; no night-footer surface or waypoint tile.
 - Example input: the same shell rotated to an expanded tablet width.
 - Expected output: a Material 3 navigation rail or drawer replaces the bar, with the same destinations, labels and active indicator.
 - Example input: Add Offer opened as an overlay from an app bar.
-- Expected output: Material Symbols throughout and a Material 3 app bar titled Add Offer with a back affordance.
+- Expected output: Material Symbols throughout and a titleless Material 3 app bar with a back affordance.
 - Example input: the user switches from a light Offers route to the immersive feed.
-- Expected output: both routes show a Material 3 app bar; status bar content switches with the route.
+- Expected output: the standard route shows its titleless Material 3 app bar and the immersive route keeps only its own top bar; status bar content switches with the route.
 - Example input: a help sheet is open above a native route and predictive Back is invoked.
 - Expected output: the sheet is dismissed through its normal path and the route stays in place.
 - Example input: the keyboard opens over a text field near the bottom of a sheet.
@@ -244,7 +245,7 @@ Scenario: Replacement preserves behavior and privacy
 ## Edge Cases
 - A platform-native header would be substituted on a standard tab; the Material 3 app bar pattern is used instead.
 - A former brand role conflicts with a component default; the Material 3 default wins while interaction and dismissal behavior stay intact.
-- Long localized destination and app bar labels at an elevated font scale reflow without reducing the 48 dp touch floor or 8 dp separation.
+- Long localized destination names at an elevated font scale remain fully announced to assistive technology, while app bar actions keep the 48 dp touch floor and 8 dp separation.
 - A sheet is open while the Create floating action button would be visible; the action stays hidden and no second floating action button appears.
 - A display cutout or gesture-navigation bar overlaps the app bar; content stays clear of it.
 - Predictive Back is started while an exit confirmation is armed; the platform preview is not suppressed.
@@ -278,3 +279,4 @@ Scenario: Replacement preserves behavior and privacy
 - `APP.MODALITY.UNIFICATION.001`
 - `APP.SYMBOL.VOCABULARY.001`
 - `OFFERS.ACTIONS.LABELS.001`
+- `OFFERS.UX.003`

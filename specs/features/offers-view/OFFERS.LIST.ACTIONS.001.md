@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Item Actions with a Shared Vocabulary
-- **Version**: `v1.4`
+- **Version**: `v1.5`
 - **Status**: Approved
 - **Context/View**: Offers View (list, feed and favorites rows)
 - **Priority**: Medium
@@ -25,7 +25,7 @@ Define required offer-level feedback actions using the same vocabulary on every 
 - `OFFERS.LIST.ACTIONS.001-R5`: The system shall allow each user to cast availability feedback only once per offer (thumbs up or thumbs down).
 - `OFFERS.LIST.ACTIONS.001-R6`: When the current user already voted on an offer, both availability buttons shall remain visible and shall be disabled for that user.
 - `OFFERS.LIST.ACTIONS.001-R7`: When the current user has not voted on an offer, both availability buttons shall be enabled.
-- `OFFERS.LIST.ACTIONS.001-R8`: Selecting `Report` from an offer item shall open the Reports view with the selected offer context attached, and this transition shall be initiated by the user's selection.
+- `OFFERS.LIST.ACTIONS.001-R8`: Selecting `Report` from an offer item shall open the offer-scoped Report overlay with the selected offer context attached, and this transition shall be initiated by the user's selection; it shall not navigate to a `Reports` footer destination, as defined by `APP.SHELL.001-R23`.
 - `OFFERS.LIST.ACTIONS.001-R9`: Offer cards, feed rows and favorites rows shall render actions using the canonical vocabulary defined by `OFFERS.ACTIONS.LABELS.001` — the same label, glyph and relative order on every surface.
 - `OFFERS.LIST.ACTIONS.001-R10`: At most four actions shall be visible at once on an offer row; any remaining actions shall sit behind a single control visibly labelled `More`.
 - `OFFERS.LIST.ACTIONS.001-R11`: Completing an inline action on an offer row shall not by itself force navigation away from the current view or close the offer; any transition shall be initiated by an explicit user control.
@@ -63,11 +63,12 @@ Scenario: Buttons are enabled when user has not voted
   Then thumbs up and thumbs down buttons shall be visible
   And both availability buttons shall be enabled for that user
 
-Scenario: Report action opens Reports view with offer context
+Scenario: Report action opens the offer-scoped report overlay
   Given an offer item is displayed in Offers list
   When the user selects Report on that offer item
-  Then the Reports view shall open
+  Then the offer-scoped Report overlay shall open
   And selected offer context shall be available for report prefill
+  And no Reports destination shall become a footer destination
 
 Scenario: Row actions match the canonical vocabulary
   Given the same offer appears in the list, in the feed and in favorites
@@ -118,7 +119,7 @@ Scenario: Undo does not add a row action or expose coordinates
 - Example input: Render offer card where current user already voted.
 - Expected output: Thumbs buttons remain visible but disabled.
 - Example input: Tap Report on a specific offer.
-- Expected output: Reports view opens with prefilled report context for that offer.
+- Expected output: the offer-scoped Report overlay opens with prefilled report context for that offer.
 - Example input: The same offer shown in list, feed and favorites with six available actions.
 - Expected output: identical labels, glyphs and order, with four visible actions and a labelled `More` control.
 - Example input: thumbs up vote succeeds, then the user selects `Undo` before the dwell ends.

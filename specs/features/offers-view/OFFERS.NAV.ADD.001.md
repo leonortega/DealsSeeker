@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Navigate to Add Offer from Offers View
-- **Version**: `v2.1`
+- **Version**: `v2.2`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -21,7 +21,7 @@ Enable users to start offer creation from a single, consistent action in both pr
 - `OFFERS.NAV.ADD.001-R2`: The create action shall not be presented as a destination in the shared bottom navigation.
 - `OFFERS.NAV.ADD.001-R3`: Only one create-offer action shall be visible at a time.
 - `OFFERS.NAV.ADD.001-R4`: The create action shall open the Add Offer view in create mode with no offer identifier, regardless of any event value supplied by the trigger.
-- `OFFERS.NAV.ADD.001-R5`: The create action shall be docked to the shared bottom navigation as a raised circular control in its own reserved slot; it shall not float over scrollable content or cover discovery, profile or form controls.
+- `OFFERS.NAV.ADD.001-R5`: The create action shall be a single extended floating action button in the Offers view, in both presentations; it shall show its label and icon at rest, collapse to its icon while scrolling down, expand on upward scroll, be hidden while any sheet is open, and never overlap the shared footer, the app bar or a recovery action.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -41,11 +41,11 @@ Scenario: Create is not a navigation destination
   When the user views its destinations
   Then no create-offer destination is present
 
-Scenario: Create action is docked without covering content
-  Given the shared bottom navigation is displayed on any standard view or the immersive feed
+Scenario: Create action floats without covering content
+  Given the Offers view is displayed in either presentation
   When the user views the create action
-  Then it shall occupy its own reserved slot in the navigation bar
-  And no search, filter, card or profile control shall be covered by it
+  Then it shall be a single extended floating action button with its label and icon
+  And it shall not overlap the shared footer, the app bar or a recovery action
 ```
 
 ## Example Inputs/Outputs
@@ -64,4 +64,4 @@ Scenario: Create action is docked without covering content
 - `ADD.OFFER.LAYOUT.001`
 - `OFFERS.FEED.IMMERSIVE.001`
 - `OFFERS.NAV.ADD.002`
-
+- `OFFERS.UX.003`

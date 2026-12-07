@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { RadioButton, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { RadioButton, Text, TouchableRipple } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import { formatDistanceMeters } from '../utils/format';
 import type { Palette } from '../utils/theme';
 
 export const COVERAGE_DISTANCE_OPTIONS = [500, 1000, 1500, 2500, 5000];
 
-function formatPlainCoverage(radiusMeters: number) {
+/** Plain-language coverage used by the Offers summary chip (OFFERS.FILTER.SIMPLIFICATION.001-R4). */
+export function formatCoverageDistance(radiusMeters: number) {
   if (radiusMeters < 1000) {
     return formatDistanceMeters(radiusMeters);
   }
@@ -27,7 +28,6 @@ export function CoverageDistanceControl({
   t: (key: string) => string;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const theme = useTheme();
   const distanceLabel = `${t('offers.coverageDistance')}: ${formatDistanceMeters(radiusMeters)}`;
 
   function select(nextRadius: number) {
@@ -41,16 +41,13 @@ export function CoverageDistanceControl({
         accessibilityLabel={distanceLabel}
         accessibilityRole="button"
         onPress={() => setExpanded((current) => !current)}
-        rippleColor={theme.colors.primary}
+        rippleColor={palette.accent}
         style={[styles.pill, { backgroundColor: palette.accentMuted, borderColor: palette.border }]}
         testID="coverage-distance-control"
       >
         <View style={styles.pillContent}>
           <Text variant="labelLarge" style={{ color: palette.accentText }}>
-            {distanceLabel}
-          </Text>
-          <Text variant="labelMedium" style={{ color: palette.accentText }} testID="coverage-distance-plain">
-            {t('offers.coverage')} ≈ {formatPlainCoverage(radiusMeters)}
+            {`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
           </Text>
         </View>
       </TouchableRipple>
@@ -70,13 +67,13 @@ export function CoverageDistanceControl({
                   accessibilityState={{ selected }}
                   key={option}
                   onPress={() => select(option)}
-                  rippleColor={theme.colors.primary}
+                  rippleColor={palette.accent}
                   style={[styles.option, { backgroundColor: selected ? palette.accentMuted : palette.panel }]}
                 >
                   <View style={styles.optionContent}>
                     <View importantForAccessibility="no-hide-descendants" pointerEvents="none">
                       <RadioButton.Android
-                        color={theme.colors.primary}
+                        color={palette.accent}
                         onPress={() => select(option)}
                         status={selected ? 'checked' : 'unchecked'}
                         value={String(option)}
@@ -111,7 +108,6 @@ const styles = StyleSheet.create({
   },
   pillContent: {
     alignItems: 'center',
-    gap: 2,
     justifyContent: 'center',
   },
   options: {

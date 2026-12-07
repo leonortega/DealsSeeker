@@ -45,7 +45,7 @@ Feature: Native bottom-sheet behavior for overlays
     Given the immersive offers feed is displayed
     And a status banner is visible
     When an overlay sheet opens
-    Then the feed's top bar and tabs do not appear above the sheet
+    Then the feed's top bar controls do not appear above the sheet
     And the status banner does not appear above the sheet
     And all sheet content remains readable
 
@@ -58,7 +58,7 @@ Feature: Native bottom-sheet behavior for overlays
   Scenario: Sheet controls are not covered by the native bottom navigation
     Given the native bottom navigation is visible on an authenticated view
     When an overlay sheet opens
-    Then the footer and its Create action are not displayed above the sheet
+    Then the footer and the separate Create action are not displayed above the sheet
     And every sheet control including its primary action remains visible and tappable
 
   Scenario: A visible sheet keeps its input and primary action above the keyboard

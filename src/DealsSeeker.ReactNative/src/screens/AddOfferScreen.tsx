@@ -3,7 +3,9 @@ import { type ElementRef, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -23,7 +25,6 @@ import {
   Text,
   TextInput,
   TouchableRipple,
-  useTheme,
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -38,6 +39,9 @@ import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { HelpSheet } from '../components/HelpSheet';
+import { M3eAddOfferScreen } from '../m3e/M3eAddOfferScreen.android';
+import { addOfferBindings, addOfferFrameId, addOfferMissingParts } from './addOfferBindings';
+import { resolveAddOfferAdaptiveFrame } from './adaptiveFrames';
 import { announceStatus } from '../utils/announce';
 import type { StatusTone } from '../utils/statusNotice';
 import { extractCompletedWord, extractWords } from '../utils/format';
@@ -160,11 +164,10 @@ function sameErrors(left: Record<string, string>, right: Record<string, string>)
 }
 
 export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: () => boolean) => void } = {}) {
-  const { api, closeOverlay, openTab, overlayRoute, preferences, t } = useApp();
-  const theme = useTheme();
+  const { api, closeOverlay, openTab, overlayRoute, palette, preferences, t } = useApp();
   const { isPending } = useAppStatus();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const columns = resolveAddOfferColumns(width);
   const [images, setImages] = useState<DraftImage[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -183,6 +186,10 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
+  // Android M3E states: the denied-camera recovery and the "check these details"
+  // frame (APP.M3E.001 `ad_add_photo` / `ad_add_validation`).
+  const [cameraDenied, setCameraDenied] = useState(false);
+  const [validationVisible, setValidationVisible] = useState(false);
   const [resumeDraft, setResumeDraft] = useState<AddOfferDraftSnapshot | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
@@ -219,10 +226,10 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const isSearching = searchFeedbackVisible && !suggestionsSuppressed && isPending('locations-search');
   const statusColor =
     statusTone === 'error'
-      ? theme.colors.error
+      ? palette.danger
       : statusTone === 'success'
-        ? theme.colors.primary
-        : theme.colors.onSurface;
+        ? palette.accent
+        : palette.ink;
   const detectedWords = extractWords(description).filter((word) => !tags.includes(normalizeTag(word)));
   const tagSuggestions = getSuggestedTags(seedTags, preferences.language).filter(
     (tag) =>
@@ -645,6 +652,9 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   function selectLocation(result: LocationSearchResult) {
     touchedFields.current.location = true;
+    // A fixed-canvas step cannot scroll above the keyboard, so the search closes
+    // with the choice and the location actions become reachable (APP.M3E.001-R2).
+    Keyboard.dismiss();
     setLocation({
       source: 'search',
       label: result.label,
@@ -835,9 +845,12 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      reportStatus(t('add.imageError'), 'error');
+      // The gallery path stays open; Android shows the denied state (ADD.OFFER.IMAGE.001-R2).
+      setCameraDenied(true);
+      reportStatus(t('add.cameraDenied'), 'error');
       return;
     }
+    setCameraDenied(false);
 
     const result = await ImagePicker.launchCameraAsync({
       base64: true,
@@ -962,6 +975,8 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     const submittedTags =
       finalTag && !tags.includes(finalTag) && tags.length < maxDraftTags ? [...tags, finalTag] : tags;
     if (!validate(submittedTags)) {
+      // The design explains the missing content in its own frame (add_add_validation).
+      setValidationVisible(true);
       return;
     }
 
@@ -1010,6 +1025,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   }
 
   function goNextStep() {
+    Keyboard.dismiss();
     setActiveStep((current) =>
       stepOrder[Math.min(stepOrder.length - 1, stepOrder.indexOf(current) + 1)]
     );
@@ -1019,13 +1035,13 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     return (
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
-        style={{ backgroundColor: theme.colors.background }}
+        style={{ backgroundColor: palette.background }}
       >
         <View style={styles.header}>
           <Text variant="titleLarge">{t('add.editTitle')}</Text>
         </View>
-        <Surface elevation={1} style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-          <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
+        <Surface elevation={1} style={[styles.panel, { backgroundColor: palette.card }]}>
+          <Text variant="bodyMedium" style={{ color: palette.danger }}>
             {t('add.loadFailed')}
           </Text>
           <View style={styles.actionRow}>
@@ -1054,7 +1070,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   function renderDraftRecovery() {
     return (
-      <Surface elevation={1} testID="add-draft-resume" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+      <Surface elevation={1} testID="add-draft-resume" style={[styles.panel, { backgroundColor: palette.card }]}>
         <Text accessibilityLiveRegion="polite" variant="bodyMedium">
           {t('add.draftRestored')}
         </Text>
@@ -1098,8 +1114,8 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
             style={[
               styles.stepLabel,
               index === activeStepIndex
-                ? { backgroundColor: theme.colors.primary, color: theme.colors.onPrimary }
-                : { backgroundColor: theme.colors.surfaceVariant, color: theme.colors.onSurfaceVariant },
+                ? { backgroundColor: palette.accent, color: palette.onAccent }
+                : { backgroundColor: palette.panelAlt, color: palette.inkMuted },
             ]}
           >
             {t(`add.step.${step}`)}
@@ -1114,14 +1130,14 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   function renderPhotoStep() {
     return (
-      <Surface elevation={1} testID="add-step-photo" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+      <Surface elevation={1} testID="add-step-photo" style={[styles.panel, { backgroundColor: palette.card }]}>
         <Text variant="titleLarge">{t('add.images')}</Text>
         {fieldErrors.photo ? (
           <HelperText accessibilityLiveRegion="polite" testID="add-error-photo" type="error" visible>
             {fieldErrors.photo}
           </HelperText>
         ) : null}
-        <Surface elevation={0} style={[styles.imageStage, { backgroundColor: theme.colors.surfaceVariant }]}>
+        <Surface elevation={0} style={[styles.imageStage, { backgroundColor: palette.panelAlt }]}>
           {previewImage?.previewUri ? (
             <Image source={{ uri: previewImage.previewUri }} style={styles.previewImage} />
           ) : (
@@ -1141,14 +1157,14 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
                   styles.thumbnailWrap,
                   {
                     borderColor:
-                      index === selectedImageIndex ? theme.colors.primary : theme.colors.outlineVariant,
+                      index === selectedImageIndex ? palette.accent : palette.border,
                   },
                 ]}
               >
                 {image.previewUri ? (
                   <Image source={{ uri: image.previewUri }} style={styles.thumbnail} />
                 ) : (
-                  <Surface elevation={0} style={[styles.thumbnailPlaceholder, { backgroundColor: theme.colors.surfaceVariant }]}>
+                  <Surface elevation={0} style={[styles.thumbnailPlaceholder, { backgroundColor: palette.panelAlt }]}>
                     <Text variant="labelSmall">{t('add.photoPlaceholder')}</Text>
                   </Surface>
                 )}
@@ -1158,24 +1174,24 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         ) : null}
         <View style={styles.actionRow}>
           <Button
-            buttonColor={theme.colors.primaryContainer}
+            buttonColor={palette.accentMuted}
             contentStyle={styles.buttonContent}
             mode="contained-tonal"
             onPress={() => void pickFromCamera()}
             style={styles.button}
             testID="add-take-photo"
-            textColor={theme.colors.onPrimaryContainer}
+            textColor={palette.accentText}
           >
             {t('add.takePhoto')}
           </Button>
           <Button
-            buttonColor={theme.colors.primaryContainer}
+            buttonColor={palette.accentMuted}
             contentStyle={styles.buttonContent}
             mode="contained-tonal"
             onPress={() => void pickFromGallery()}
             style={styles.button}
             testID="add-upload"
-            textColor={theme.colors.onPrimaryContainer}
+            textColor={palette.accentText}
             touchableRef={photoButtonRef as never}
           >
             {t('add.upload')}
@@ -1185,7 +1201,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           <View style={styles.actionRow}>
             <Button
               accessibilityLabel={t('add.moveLeft')}
-              buttonColor={theme.colors.surfaceVariant}
+              buttonColor={palette.panelAlt}
               contentStyle={styles.buttonContent}
               mode="outlined"
               onPress={() => moveImage(-1)}
@@ -1196,7 +1212,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
             </Button>
             <Button
               accessibilityLabel={t('add.moveRight')}
-              buttonColor={theme.colors.surfaceVariant}
+              buttonColor={palette.panelAlt}
               contentStyle={styles.buttonContent}
               mode="outlined"
               onPress={() => moveImage(1)}
@@ -1207,13 +1223,13 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
             </Button>
             <Button
               accessibilityLabel={t('common.remove')}
-              buttonColor={theme.colors.surfaceVariant}
+              buttonColor={palette.panelAlt}
               contentStyle={styles.buttonContent}
               mode="outlined"
               onPress={removeCurrentImage}
               style={styles.secondaryAction}
               testID="add-remove-image"
-              textColor={theme.colors.error}
+              textColor={palette.danger}
             >
               {t('common.remove')}
             </Button>
@@ -1225,7 +1241,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   function renderPlaceStep() {
     return (
-      <Surface elevation={1} testID="add-step-place" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+      <Surface elevation={1} testID="add-step-place" style={[styles.panel, { backgroundColor: palette.card }]}>
         <Text variant="titleLarge">{t('add.location')}</Text>
         {fieldErrors.location ? (
           <HelperText accessibilityLiveRegion="polite" testID="add-error-location" type="error" visible>
@@ -1273,7 +1289,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         ) : null}
         {!isSearching && searchFailed && searchFeedbackVisible ? (
           <View style={styles.searchFeedback}>
-            <Text accessibilityLiveRegion="polite" variant="bodyMedium" style={{ color: theme.colors.error }}>
+            <Text accessibilityLiveRegion="polite" variant="bodyMedium" style={{ color: palette.danger }}>
               {t('add.locationSearchFailed')}
             </Text>
             <Button
@@ -1293,7 +1309,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           <TouchableRipple
             key={getLocationSearchResultKey(result)}
             accessibilityRole="button"
-            style={[styles.resultRow, { backgroundColor: theme.colors.surfaceVariant }]}
+            style={[styles.resultRow, { backgroundColor: palette.panelAlt }]}
             onPress={() => selectLocation(result)}
           >
             <Text variant="bodyMedium">{result.label}</Text>
@@ -1326,7 +1342,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         ) : null}
         <Button
           accessibilityLabel={t('add.setPinAtCenter')}
-          mode="contained-tonal"
+          mode="outlined"
           onPress={() => void handleMapTap(location?.position ?? mapCenter ?? fallbackMapCenter)}
           style={styles.button}
         >
@@ -1341,7 +1357,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
             style={[
               styles.button,
               {
-                backgroundColor: locationConfirmed ? theme.colors.surfaceVariant : theme.colors.primaryContainer,
+                backgroundColor: locationConfirmed ? palette.panelAlt : palette.accentMuted,
                 opacity: !location || locationConfirmed ? 0.45 : 1,
               },
             ]}
@@ -1351,7 +1367,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           </TouchableRipple>
           <Button
             accessibilityLabel={t('add.editLocation')}
-            buttonColor={theme.colors.surfaceVariant}
+            buttonColor={palette.panelAlt}
             contentStyle={styles.buttonContent}
             disabled={!locationConfirmed}
             mode="outlined"
@@ -1367,7 +1383,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   function renderDetailsStep() {
     return (
-      <Surface elevation={1} testID="add-step-details" style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+      <Surface elevation={1} testID="add-step-details" style={[styles.panel, { backgroundColor: palette.card }]}>
         <Text variant="titleLarge">{t('add.description')}</Text>
         {fieldErrors.description ? (
           <HelperText accessibilityLiveRegion="polite" testID="add-error-description" type="error" visible>
@@ -1408,7 +1424,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           {detectedWords.map((word) => (
             <Button
               key={word}
-              buttonColor={theme.colors.surfaceVariant}
+              buttonColor={palette.panelAlt}
               contentStyle={styles.buttonContent}
               mode="contained-tonal"
               onPress={() => addTag(word, 'manual')}
@@ -1428,7 +1444,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
             onPress={() => setGuidanceField((current) => (current === 'tags' ? null : 'tags'))}
             style={styles.inlineAction}
             testID="add-tags-why"
-            textColor={theme.colors.primary}
+            textColor={palette.accent}
           >
             {t('common.why')}
           </Button>
@@ -1484,13 +1500,13 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           {tags.map((tag) => (
             <Button
               key={tag}
-              buttonColor={theme.colors.primaryContainer}
+              buttonColor={palette.accentMuted}
               contentStyle={styles.buttonContent}
               mode="contained-tonal"
               onPress={() => removeTag(tag)}
               style={styles.wordChip}
               testID="add-tag-chip"
-              textColor={theme.colors.onPrimaryContainer}
+              textColor={palette.accentText}
             >
               {tag}
             </Button>
@@ -1534,7 +1550,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         testID="add-success"
         visible={submitted}
       >
-        <Dialog.Title accessibilityLiveRegion="polite" style={{ color: theme.colors.primary }}>
+        <Dialog.Title accessibilityLiveRegion="polite" style={{ color: palette.accent }}>
           {t(editingOfferId ? 'add.updated' : 'add.created')}
         </Dialog.Title>
         <Dialog.Actions>
@@ -1593,11 +1609,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           </Button>
           <Button
             accessibilityLabel={t('add.discardConfirm')}
-            buttonColor={theme.colors.error}
+            buttonColor={palette.danger}
             mode="contained"
             onPress={confirmDiscard}
             testID="add-discard-confirm"
-            textColor={theme.colors.onError}
+            textColor={palette.onDanger}
           >
             {t('add.discardConfirm')}
           </Button>
@@ -1626,6 +1642,142 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     return null;
   }
 
+  if (Platform.OS === 'android') {
+    // APP.M3E.001 A1–A11: the Android Add Offer view draws the approved frames;
+    // the frame/data mapping lives in `addOfferBindings` (testable without Compose).
+    const missing = addOfferMissingParts(t, {
+      hasImage: images.length > 0,
+      hasDescription: Boolean(description.trim()),
+      hasTag: tags.length > 0,
+      hasLocation: Boolean(location) && locationConfirmed,
+    });
+    const baseFrameId = addOfferFrameId({
+      step: activeStep,
+      editing: Boolean(editingOfferId),
+      created: submitted,
+      validationVisible: validationVisible && missing.length > 0,
+      imageCount: images.length,
+      cameraDenied,
+      loadFailed,
+    });
+    // APP.M3E.001 D3: the wide viewport has its own place-step presentation.
+    const frameId =
+      resolveAddOfferAdaptiveFrame({ width, height, step: activeStep }) ?? baseFrameId;
+    const bindings = addOfferBindings({
+      t,
+      frameId,
+      step: activeStep,
+      stepIndex: activeStepIndex,
+      stepCount: stepOrder.length,
+      images: images.map((image, index) => ({
+        uri: image.previewUri ?? null,
+        label: `${t('add.step.photo')} ${index + 1} ${t('add.ofWord')} ${maxPhotos}${
+          index === selectedImageIndex ? `, ${t('add.selected')}` : ''
+        }`,
+      })),
+      selectedImageIndex,
+      maxPhotos,
+      cameraDenied,
+      locationQuery,
+      locationLabel: location?.label ?? null,
+      locationConfirmed,
+      hasLocation: Boolean(location),
+      description,
+      descriptionMaxLength,
+      tagCount: tags.length,
+      suggestions: tagSuggestions,
+      editing: Boolean(editingOfferId),
+      loadFailed,
+      missing,
+      actions: {
+        takePhoto: () => void pickFromCamera(),
+        chooseFromGallery: () => void pickFromGallery(),
+        cancel: handleCancel,
+        next: goNextStep,
+        back: goBackStep,
+        moveLeft: () => moveImage(-1),
+        moveRight: () => moveImage(1),
+        removeImage: removeCurrentImage,
+        selectImage: setSelectedImageIndex,
+        changeLocationQuery,
+        setPinAtCenter: () => void handleMapTap(location?.position ?? mapCenter ?? fallbackMapCenter),
+        confirmLocation,
+        editLocation,
+        publish: () => void submit(),
+        fixDetails: () => {
+          // "Fix details" returns to the step of the first missing part.
+          const first = missing[0];
+          setValidationVisible(false);
+          setActiveStep(
+            first === t('add.missing.photo') ? 'photo' : first === t('add.missing.location') ? 'place' : 'details'
+          );
+        },
+        saveChanges: () => void submit(),
+        viewOffer: () => {
+          closeOverlay();
+          openTab('offers');
+        },
+        done: () => {
+          closeOverlay();
+          if (editingOfferId) {
+            openTab('account');
+          }
+        },
+        retryLoad: handleRetryLoad,
+        addTag: (tag) => addTag(tag, 'suggestion'),
+        openSettings: () => void Linking.openSettings(),
+      },
+    });
+
+    return (
+      <>
+        <M3eAddOfferScreen
+          bindings={bindings}
+          description={description}
+          descriptionError={Boolean(fieldErrors.description)}
+          descriptionMaxLength={descriptionMaxLength}
+          dialog={discardDialog ? 'discard' : resumeDraft ? 'resume' : null}
+          frameId={frameId}
+          photoUri={images[0]?.previewUri ?? null}
+          location={location}
+          locationResults={locationResults}
+          mapCenter={mapCenter}
+          onCommitTag={(value) => addTag(value, 'manual')}
+          onDescriptionChange={changeDescription}
+          onDialogConfirm={() => {
+            if (discardDialog) {
+              confirmDiscard();
+              return;
+            }
+            resumeRetainedDraft();
+          }}
+          onDialogDismiss={() => {
+            if (discardDialog) {
+              setDiscardDialog(null);
+              return;
+            }
+            discardRetainedDraft();
+          }}
+          onMapDragEnd={(point) => void handleMapDragEnd(point)}
+          onMapTap={(point) => void handleMapTap(point)}
+          onOpenHelp={() => setHelpVisible(true)}
+          onRemoveTag={removeTag}
+          onSelectLocation={selectLocation}
+          palette={palette}
+          t={t}
+          tags={tags}
+        />
+        <HelpSheet
+          onClose={() => setHelpVisible(false)}
+          returnFocusRef={helpButtonRef}
+          topic="help.contribute"
+          visible={helpVisible}
+        />
+        {renderStatusNotice()}
+      </>
+    );
+  }
+
   if (loadFailed) {
     return renderLoadFailure();
   }
@@ -1639,7 +1791,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: theme.colors.background }}
+        style={{ backgroundColor: palette.background }}
         testID="add-offer-scroll"
       >
         <View style={styles.header}>

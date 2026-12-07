@@ -6,6 +6,7 @@ import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import { platformTouchFloor } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 import { ImmersiveOfferFeed } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
+import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
 import type { OfferItemDto } from '../../../src/DealsSeeker.ReactNative/src/api/types';
 
 const mockSearchOffers = jest.fn();
@@ -29,6 +30,30 @@ jest.mock('expo-location', () => ({
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
+    search: (() => {
+      const { useState } = require('react');
+      const [query, setQuery] = useState('');
+      const [radiusMeters, setRadiusMeters] = useState(1500);
+      const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [recentSearches, setRecentSearches] = useState<string[]>([]);
+      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [revision, setRevision] = useState(0);
+      return {
+        query,
+        radiusMeters,
+        favoritesOnly,
+        recentSearches,
+        presets,
+        revision,
+        setQuery,
+        setRadiusMeters,
+        setFavoritesOnly,
+        setRecentSearches,
+        setPresets,
+        apply: () => setRevision((current) => current + 1),
+      };
+    })(),
+
     activeTab: 'offers',
     api: {
       reverseLocation: jest.fn().mockResolvedValue(null),
@@ -122,17 +147,18 @@ describe('touch target and label floors', () => {
     expect(styleOf(label).flexShrink).toBeGreaterThan(0);
   });
 
-  it('uses pill corners for the search and filter controls', async () => {
+  it('keeps both filter chips in one row on the standard Offers view', async () => {
     await render(<OffersScreen />);
 
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
-    expect(styleOf(input).borderRadius).toBe(radius.full);
+    expect(screen.getByTestId('offers-filter-row')).toBeTruthy();
+    expect(screen.getByTestId('offers-coverage-summary')).toBeTruthy();
+    expect(screen.getByTestId('offers-favorites-only')).toBeTruthy();
   });
 
-  it('keeps the selected coverage value legible against the muted fill', async () => {
+  it('keeps the coverage summary chip legible against the muted fill', async () => {
     await render(<OffersScreen />);
 
-    expect(styleOf(screen.getByText(/1500 m/)).color).toBe('#8a5a00');
+    expect(styleOf(screen.getByText(/1\.5 km/)).color).toBe('#8a5a00');
   });
 
   it('reserves scroll space for the floating action below the search controls', async () => {
@@ -181,8 +207,15 @@ describe('touch target and label floors', () => {
     expect(styleOf(label).fontSize).toBeGreaterThanOrEqual(10);
   });
 
-  it('gives the coverage control the platform touch floor without showing five chips', async () => {
+  it('shows the offers coverage as a summary chip instead of a distance-selection control (OFFERS.LAYOUT.001-R4)', async () => {
     await render(<OffersScreen />);
+
+    expect(await screen.findByTestId('offers-coverage-summary')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: '500 m' })).toBeNull();
+  });
+
+  it('gives the coverage control on the Search destination the platform touch floor', async () => {
+    await render(<SearchScreen />);
 
     const control = await screen.findByRole('button', { name: /1500 m/ });
     expect(styleOf(control).minHeight).toBeGreaterThanOrEqual(platformTouchFloor);

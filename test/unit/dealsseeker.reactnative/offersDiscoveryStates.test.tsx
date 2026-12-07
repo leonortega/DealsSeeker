@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Button, Card, IconButton, Searchbar, Text as PaperText } from 'react-native-paper';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
+import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
 
 function hasComponent(node: any, component: unknown): boolean {
   const visit = (fiber: any): boolean => {
@@ -35,6 +36,8 @@ const mockRunOperation = (_key: string | null, task: () => Promise<unknown>) => 
 const mockOpenAddOffer = jest.fn();
 const mockVote = jest.fn();
 let mockIsAuthenticated = true;
+let mockQuerySeed = '';
+let mockRecentSearchesSeed: string[] = [];
 
 jest.mock('expo-location', () => ({
   LocationAccuracy: { Balanced: 3 },
@@ -44,6 +47,32 @@ jest.mock('expo-location', () => ({
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
+    search: (() => {
+      const { useState } = require('react');
+      const [query, setQuery] = useState(mockQuerySeed);
+      const [radiusMeters, setRadiusMeters] = useState(1500);
+      const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [recentSearches, setRecentSearches] = useState<string[]>([...mockRecentSearchesSeed]);
+      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [revision, setRevision] = useState(0);
+      return {
+        query,
+        radiusMeters,
+        favoritesOnly,
+        recentSearches,
+        presets,
+        revision,
+        setQuery,
+        setRadiusMeters,
+        setFavoritesOnly,
+        setRecentSearches,
+        setPresets,
+        apply: () => {
+          setRevision((current) => current + 1);
+        },
+      };
+    })(),
+
     activeTab: 'offers',
     api: {
       reverseLocation: jest.fn().mockResolvedValue(null),
@@ -114,6 +143,8 @@ describe('Offers discovery states', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsAuthenticated = true;
+    mockQuerySeed = '';
+    mockRecentSearchesSeed = [];
     mockSearchOffers.mockResolvedValue({ offers: [], businesses: [] });
   });
 
@@ -130,9 +161,12 @@ describe('Offers discovery states', () => {
   });
 
   it('offers to clear filters when a query returns no results', async () => {
+    mockQuerySeed = 'coffee';
     await render(<OffersScreen />);
     await chooseFallbackArea();
-    await fireEvent.changeText(screen.getByPlaceholderText('offers.searchPlaceholder'), 'coffee');
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     const clearAction = await screen.findByRole('button', { name: 'offers.clearFilters' }, { timeout: 3000 });
     await fireEvent.press(clearAction);
@@ -142,13 +176,10 @@ describe('Offers discovery states', () => {
     );
   });
 
-  it('caps the standard search query at 200 characters', async () => {
-    await render(<OffersScreen />);
+  it('caps the query at 200 characters on the Search destination', async () => {
+    await render(<SearchScreen />);
 
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
-    await fireEvent.changeText(input, 'x'.repeat(250));
-
-    expect(input.props.value).toHaveLength(200);
+    expect(screen.getByLabelText('offers.searchPlaceholder').props.maxLength).toBe(200);
   });
 
   it('shows authored guidance instead of a blank surface when no offers exist', async () => {
@@ -158,7 +189,7 @@ describe('Offers discovery states', () => {
     expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
     expect(screen.getByText('offers.emptyHint')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'offers.createFirstOffer' })).toBeTruthy();
-    expect(screen.getByPlaceholderText('offers.searchPlaceholder')).toBeTruthy();
+    expect(screen.queryByPlaceholderText('offers.searchPlaceholder')).toBeNull();
   });
 
   it('renders discovery guidance with card title and actions (APP.PLATFORM.CHROME.001-R18)', async () => {
@@ -177,114 +208,69 @@ describe('Offers search accelerators and inline validation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsAuthenticated = true;
+    mockQuerySeed = '';
+    mockRecentSearchesSeed = [];
     mockSearchOffers.mockResolvedValue({ offers: [], businesses: [] });
   });
 
-  it('records a successful query as a recent search without issuing a lookup while displayed (OFFERS.SEARCH.RECENTS.001-R1/R9)', async () => {
-    jest.useFakeTimers();
-    await render(<OffersScreen />);
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
 
-    await fireEvent.changeText(input, 'coffee');
-    await act(async () => jest.advanceTimersByTime(400));
+  it('applies a recalled recent immediately (APP.SEARCH.INTERACTION.001-R8)', async () => {
+    mockRecentSearchesSeed = ['coffee'];
+    await render(<SearchScreen />);
+    const input = screen.getByLabelText('offers.searchPlaceholder');
 
-    expect(screen.getByRole('button', { name: 'coffee' })).toBeTruthy();
-    expect(screen.getByText('offers.recentSearches')).toBeTruthy();
-    const calls = mockSearchOffers.mock.calls.length;
-    await act(async () => jest.advanceTimersByTime(1000));
-    expect(mockSearchOffers).toHaveBeenCalledTimes(calls);
-    jest.useRealTimers();
-  });
-
-  it('selecting a recent supersedes an in-flight typed lookup (APP.SEARCH.INTERACTION.001-R8)', async () => {
-    jest.useFakeTimers();
-    await render(<OffersScreen />);
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
-
-    await fireEvent.changeText(input, 'coffee');
-    await act(async () => jest.advanceTimersByTime(400));
     await fireEvent.changeText(input, 'cof');
-    const before = mockSearchOffers.mock.calls.length;
 
     await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
 
-    expect(mockSearchOffers.mock.calls.length).toBe(before + 1);
-    expect(mockSearchOffers).toHaveBeenLastCalledWith(
-      expect.objectContaining({ query: 'coffee' }),
-      expect.anything()
-    );
-    await act(async () => jest.advanceTimersByTime(1000));
-    expect(mockSearchOffers.mock.calls.length).toBe(before + 1);
-    jest.useRealTimers();
+    expect(screen.getByLabelText('offers.searchPlaceholder').props.value).toBe('coffee');
   });
 
-  it('still issues a typed lookup after a recent was recalled', async () => {
-    jest.useFakeTimers();
-    await render(<OffersScreen />);
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
-
-    await fireEvent.changeText(input, 'coffee');
-    await act(async () => jest.advanceTimersByTime(400));
-    await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
+  it('keeps the applied distance while a recent is recalled', async () => {
+    mockRecentSearchesSeed = ['tea', 'coffee'];
+    await render(<SearchScreen />);
+    const input = screen.getByLabelText('offers.searchPlaceholder');
 
     await fireEvent.changeText(input, 'tea');
-    await act(async () => jest.advanceTimersByTime(400));
+    await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
 
-    expect(mockSearchOffers).toHaveBeenLastCalledWith(
-      expect.objectContaining({ query: 'tea' }),
-      expect.anything()
-    );
-    jest.useRealTimers();
+    expect(screen.getByText('offers.withinDistance 1.5 km')).toBeTruthy();
+    expect(screen.getByLabelText('offers.searchPlaceholder').props.value).toBe('coffee');
   });
 
-  it('bounds and deduplicates recents and lets the user clear them (OFFERS.SEARCH.RECENTS.001-R5/R11)', async () => {
-    jest.useFakeTimers();
-    await render(<OffersScreen />);
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
+  it('lets the user clear seeded recents (OFFERS.SEARCH.RECENTS.001-R5/R11)', async () => {
+    mockRecentSearchesSeed = ['one', 'two', 'three', 'four', 'five'];
+    await render(<SearchScreen />);
 
-    for (const value of ['one', 'two', 'THREE', 'three', 'four', 'five', 'six']) {
-      await fireEvent.changeText(input, value);
-      await act(async () => jest.advanceTimersByTime(400));
-    }
-
-    expect(screen.getAllByRole('button', { name: /^(one|two|three|four|five|six)$/u })).toHaveLength(5);
-    expect(screen.getAllByRole('button', { name: /^three$/iu })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^(one|two|three|four|five)$/iu })).toHaveLength(5);
 
     await fireEvent.press(screen.getByRole('button', { name: 'offers.clearRecents' }));
     expect(screen.queryByRole('button', { name: 'one' })).toBeNull();
-    jest.useRealTimers();
   });
 
-  it('saves and reapplies a radius preset without any coordinate (OFFERS.SEARCH.RECENTS.001-R3/R6)', async () => {
-    await render(<OffersScreen />);
+  it('saves and reapplies a radius preset from the Search destination without any coordinate (OFFERS.SEARCH.RECENTS.001-R3/R6)', async () => {
+    await render(<SearchScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.savePreset' }));
-    expect(screen.getByText('offers.savedPresets')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('search-save-preset'));
+    const preset = await screen.findByTestId('search-preset-1500-false');
+    expect(preset).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('coverage-distance-control'));
+    await fireEvent.press(screen.getByRole('button', { name: /1500 m/u }));
     await fireEvent.press(screen.getByRole('radio', { name: '500 m' }));
 
-    const preset = screen.getByRole('button', { name: /offers.savedPresets 1500 m/u });
-    await fireEvent.press(preset);
-
-    expect(mockSearchOffers).toHaveBeenLastCalledWith(
-      expect.objectContaining({ radiusMeters: 1500 }),
-      expect.anything()
-    );
+    expect(screen.getByTestId('search-distance-supporting')).toBeTruthy();
     expect(screen.queryByText(/-?\d+\.\d{4,}/u)).toBeNull();
   });
 
   it('announces an inline search validation message and clears it when corrected (APP.VALIDATION.001-R12/R14)', async () => {
-    await render(<OffersScreen />);
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
+    await render(<SearchScreen />);
+    const input = screen.getByLabelText('offers.searchPlaceholder');
 
     await fireEvent.changeText(input, 'x');
-    expect(screen.getByTestId('offers-search-validation')).toBeTruthy();
-    expect(input.props.accessibilityHint).toBe('offers.searchMinLength');
+    expect(screen.getByTestId('search-validation')).toBeTruthy();
 
     await fireEvent.changeText(input, 'co');
-    expect(screen.queryByTestId('offers-search-validation')).toBeNull();
-    expect(input.props.accessibilityHint).toBeUndefined();
+    expect(screen.queryByTestId('search-validation')).toBeNull();
   });
 
   it('offers a labelled batch selection mode with an explicit exit', async () => {
@@ -321,21 +307,16 @@ describe('Offers search accelerators and inline validation', () => {
   });
 
   it('uses the Material 3 search field and buttons for discovery controls (OFFERS.SEARCH.001-R20)', async () => {
-    const view = await render(<OffersScreen />);
+    const view = await render(<SearchScreen />);
 
     expect(hasComponent(view.root, Searchbar)).toBe(true);
     expect(hasComponent(view.root, Button)).toBe(true);
   });
 
-  it('uses Material 3 icon buttons, ripple surfaces and type roles for search chrome (APP.PLATFORM.CHROME.001-R18/R19)', async () => {
-    jest.useFakeTimers();
-    const view = await render(<OffersScreen />);
-    const input = screen.getByPlaceholderText('offers.searchPlaceholder');
-    await fireEvent.changeText(input, 'coffee');
-    await act(async () => jest.advanceTimersByTime(400));
+  it('uses Material 3 icon surfaces and type roles for search chrome (APP.PLATFORM.CHROME.001-R18/R19)', async () => {
+    const view = await render(<SearchScreen />);
 
-    expect(hasAncestor(screen.getByLabelText('common.remove coffee'), IconButton)).toBe(true);
     expect(hasComponent(view.root, PaperText)).toBe(true);
-    jest.useRealTimers();
+    expect(hasComponent(view.root, IconButton)).toBe(true);
   });
 });

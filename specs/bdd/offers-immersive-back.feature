@@ -12,20 +12,20 @@ Feature: Immersive view navigation to the standard offers view
 
   Scenario: User returns from immersive view to the standard offers view
     Given the user is on the immersive offers view
-    When the user selects the map mode option
+    When the user selects the Map option in the Offers header switch
     Then the immersive offers view closes
     And the standard offers view is displayed
-    And the bottom navigation and the platform-native header are restored
+    And the shared footer and the Material 3 app bar are visible
 
-  Scenario: No back control is shown in the immersive left panel
+  Scenario: No back control is shown in the immersive top bar
     Given the user is on the immersive offers view
-    When the user views the left panel
+    When the user views the top bar and the side panel
     Then a back control is not available
 
   Scenario: Context is preserved after returning
     Given the user has an active search in the immersive offers view
-    When the user selects the map mode option
-    Then the search query and radius remain available in the standard offers view
+    When the user selects the Map option in the Offers header switch
+    Then the search query and coverage remain available in the standard offers view
 
   Scenario: Destinations opened from immersive view have no back control
     Given the user is on the immersive offers view

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Golden Hour and Lantern Palettes
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Application Shell, all views
 - **Priority**: Medium
@@ -22,7 +22,7 @@ Give the light and dark themes a warmer, more optimistic M3 palette while keepin
 - `APP.THEME.003-R3`: Text on the accent shall use a dedicated `onAccent` role — white in light theme, forest ink in dark theme — so primary actions stay legible in both.
 - `APP.THEME.003-R4`: A reserved `highlight` role (honey in light, lantern gold in dark) shall be used only for offer signals such as promoted badges, with `onHighlight` forest ink text.
 - `APP.THEME.003-R5`: The highlight role shall follow the active Material 3 color roles for primary actions, selected tabs, selected chips and the active indicator.
-- `APP.THEME.003-R6`: Material 3 navigation surfaces shall remain unchanged in both themes.
+- `APP.THEME.003-R6`: Material 3 navigation surfaces shall remain unchanged in both themes and shall take their surface, hairline and active-indicator roles from the active scheme, as defined by `APP.PLATFORM.CHROME.001-R1`.
 - `APP.THEME.003-R7`: Success, danger and muted text roles shall keep their semantic meaning and meet the contrast floors of R2.
 
 ## Acceptance Criteria (BDD)
@@ -39,7 +39,7 @@ Scenario: Dark theme feels like a lantern
   When a view is rendered
   Then surfaces use deep pine and soft sage tones
   And primary actions use bright ember with dark forest ink text
-  And the footer keeps its fixed night surface
+  And the shared footer uses the active scheme's navigation-bar surface
 
 Scenario: Contrast floors hold in both themes
   Given any theme is active

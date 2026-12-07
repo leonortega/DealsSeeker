@@ -178,3 +178,4 @@ Scenario: Material 3 components preserve names and states at 200 percent
 - `APP.SHELL.001`
 - `OFFERS.SEARCH.001`
 - `OFFERS.GRID.CARDS.001`
+- `OFFERS.UX.003`

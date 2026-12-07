@@ -23,6 +23,7 @@ import { AccountScreen } from '../screens/AccountScreen';
 import { AddOfferScreen } from '../screens/AddOfferScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { OffersScreen } from '../screens/OffersScreen';
+import { SearchScreen } from '../screens/SearchScreen';
 import { SuggestionsScreen } from '../screens/SuggestionsScreen';
 import { platformTouchFloor } from '../utils/layout';
 import { resolveTabBarPosition } from '../utils/layout';
@@ -32,13 +33,27 @@ import { MAIN_TAB_DESTINATIONS } from './tabs';
 export type RootStackParamList = {
   Main: undefined;
   AddOffer: { offerId?: string } | undefined;
-  Favorites: undefined;
 };
 
 type MainTabParamList = Record<MainTab, undefined>;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<MainTabParamList>();
+
+function resolveDestinationComponent(name: MainTab) {
+  switch (name) {
+    case 'account':
+      return AccountScreen;
+    case 'favorites':
+      return FavoritesScreen;
+    case 'search':
+      return SearchScreen;
+    case 'suggestions':
+      return SuggestionsScreen;
+    default:
+      return OffersScreen;
+  }
+}
 
 function AppBarTitle({ title, theme }: { title: string; theme: MD3Theme }) {
   return (
@@ -81,6 +96,10 @@ function MainView() {
   useDestinationFocus(containerRef, activeTab, overlayRoute, t);
 
   const immersiveFeedVisible = immersiveOffers && activeTab === 'offers';
+  // The Android Offers frames carry the designed extended create FAB
+  // (of_feed:i18_0 / of_map:i7_0), so the shell FAB must not double it
+  // (OFFERS.NAV.ADD.001-R3/R5).
+  const offersCarriesCreateFab = Platform.OS === 'android' && activeTab === 'offers';
   const surfaceColor =
     immersiveFeedVisible && !theme.dark ? theme.colors.inverseSurface : theme.colors.surface;
   const destination = MAIN_TAB_DESTINATIONS.find((item) => item.name === activeTab);
@@ -169,13 +188,7 @@ function MainView() {
               key={item.name}
               listeners={{ tabPress: () => openTab(item.name) }}
               name={item.name}
-              component={
-                item.name === 'account'
-                  ? AccountScreen
-                  : item.name === 'suggestions'
-                    ? SuggestionsScreen
-                    : OffersScreen
-              }
+              component={resolveDestinationComponent(item.name)}
               options={{
                 title: t(item.labelKey),
                 tabBarLabel: t(item.labelKey),
@@ -187,7 +200,7 @@ function MainView() {
           ))}
         </Tabs.Navigator>
       </View>
-      {sheetCount === 0 ? (
+      {sheetCount === 0 && !offersCarriesCreateFab ? (
         <Surface elevation={0} style={[styles.createSlot, { bottom: insets.bottom + platformTouchFloor * 2 }]}>
           <CreateOfferFab label={t('nav.createOffer')} onPress={() => openAddOffer()} />
         </Surface>
@@ -248,8 +261,6 @@ export function AppNavigator() {
       navigationRef.navigate('AddOffer', {
         offerId: overlayRoute?.name === 'add-offer' ? overlayRoute.offerId : undefined,
       });
-    } else if (key === 'favorites') {
-      navigationRef.navigate('Favorites');
     } else {
       navigationRef.goBack();
     }
@@ -292,21 +303,6 @@ export function AppNavigator() {
                   dismissGuard.current = guard;
                 }}
               />
-            </>
-          )}
-        </Stack.Screen>
-        <Stack.Screen
-          name="Favorites"
-          options={{
-            ...stackScreenOptions(reduceMotion),
-            header: () => overlayHeader(t('favorites.title')),
-            title: t('favorites.title'),
-          }}
-        >
-          {() => (
-            <>
-              <DismissSync onDismiss={syncDismiss} />
-              <FavoritesScreen />
             </>
           )}
         </Stack.Screen>

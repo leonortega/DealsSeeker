@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { radius, spacing } from '../theme';
 import { Image, StyleSheet, View } from 'react-native';
-import { IconButton, Text, useTheme } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { platformTouchFloor } from '../utils/layout';
 import type { Palette } from '../utils/theme';
@@ -29,7 +29,6 @@ export function OfferTopBar({
   title,
   titleColor,
 }: OfferTopBarProps) {
-  const theme = useTheme();
   const { t } = useApp();
 
   return (
@@ -45,11 +44,9 @@ export function OfferTopBar({
         style={[styles.logo, { backgroundColor: palette.panel }]}
         testID="brand-mark"
       />
-      {isNarrow ? null : (
-        <Text style={{ color: titleColor }} variant="titleLarge">
-          {title}
-        </Text>
-      )}
+      <Text style={{ color: titleColor }} variant="titleLarge">
+        {title}
+      </Text>
       <View pointerEvents="box-none" style={styles.modeSlot}>
         {headerControl}
       </View>
@@ -60,13 +57,13 @@ export function OfferTopBar({
             accessibilityRole="button"
             contentStyle={styles.iconButton}
             icon="magnify"
-            iconColor={theme.colors.onSurface}
+            iconColor={palette.ink}
             onPress={onSearch}
-            rippleColor={theme.colors.primary}
+            rippleColor={palette.accent}
             size={20}
             style={[
               styles.iconButton,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline },
+              { backgroundColor: palette.card, borderColor: palette.border },
             ]}
           />
         ) : (

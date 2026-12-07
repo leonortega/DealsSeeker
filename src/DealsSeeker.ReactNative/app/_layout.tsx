@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { StatusBar, StyleSheet, useColorScheme } from 'react-native';
+import { Platform, StatusBar, StyleSheet, useColorScheme } from 'react-native';
 import { PaperProvider, Surface } from 'react-native-paper';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, usePathname, useRouter } from 'expo-router';
+import { MAIN_TAB_DESTINATIONS, resolveTabFromRoute } from '../src/navigation/tabs';
+import { shouldShowShellCreateAction } from '../src/navigation/createActionVisibility';
 import { BackNavigationHandler } from '../src/components/BackNavigationHandler';
 import { CreateOfferFab } from '../src/components/CreateOfferFab';
 import { LoadingOverlay } from '../src/components/LoadingOverlay';
@@ -43,24 +45,36 @@ function Providers({ children }: { children: ReactNode }) {
 function RouteSync() {
   const pathname = usePathname();
   const router = useRouter();
-  const { openTab, overlayRoute } = useApp();
+  const { activeTab, openTab, overlayRoute } = useApp();
   const syncedPath = useRef<string | null>(null);
   const syncedOverlay = useRef<string | null>(null);
 
   useEffect(() => {
-    const tab = pathname.startsWith('/account')
-      ? 'account'
-      : pathname.startsWith('/suggestions')
-        ? 'suggestions'
-        : pathname.startsWith('/offers')
-          ? 'offers'
-          : null;
+    const segment = pathname.split('/')[1] ?? '';
+    const tab = resolveTabFromRoute(segment);
     if (!tab || syncedPath.current === pathname) {
       return;
     }
     syncedPath.current = pathname;
     openTab(tab);
   }, [pathname]);
+
+  // openTab() is the one navigation entry point screens use (APP.SHELL.001-R21/R24).
+  // The navigation waits one macrotask so a tab-bar press (which changes the path and then the tab
+  // state in the same commit) is adopted first; reacting immediately made the two bounce forever.
+  useEffect(() => {
+    const segment = pathname.split('/')[1] ?? '';
+    if (!resolveTabFromRoute(segment) || segment === activeTab) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      const destination = MAIN_TAB_DESTINATIONS.find((tab) => tab.name === activeTab);
+      if (destination) {
+        router.navigate(`/${destination.name}`);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [activeTab, pathname, router]);
 
   useEffect(() => {
     const key = overlayRoute?.name ?? null;
@@ -84,9 +98,9 @@ function CreateAction() {
   const insets = useSafeAreaInsets();
   const { openAddOffer, t } = useApp();
   const { sheetCount } = useAppStatus();
-  const inTabs = ['/offers', '/suggestions', '/account'].some((route) => pathname.startsWith(route));
+  const showCreate = shouldShowShellCreateAction({ platform: Platform.OS, pathname, sheetCount });
 
-  if (!inTabs || sheetCount > 0) {
+  if (!showCreate) {
     return null;
   }
 
@@ -132,6 +146,29 @@ function AuthGate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * APP.SHELL.001: the tab navigator only exists for a signed-in session (a real account
+ * or guest browsing). Mounting it behind the auth screen made its tab triggers preload
+ * routes nobody was focused on, which surfaced as "action PRELOAD was not handled".
+ */
+function RootStack() {
+  const { guestMode, isAuthenticated } = useApp();
+  const signedIn = isAuthenticated || guestMode;
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="add-offer" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -142,13 +179,7 @@ export default function RootLayout() {
             <BackNavigationHandler />
             <AuthGate>
               <RouteSync />
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="login" />
-                <Stack.Screen name="register" />
-                <Stack.Screen name="add-offer" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="favorites" options={{ presentation: 'modal' }} />
-              </Stack>
+              <RootStack />
             </AuthGate>
             <CreateAction />
             <LoadingOverlay />

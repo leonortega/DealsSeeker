@@ -1,6 +1,6 @@
 import type { ElementRef, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import {
   Button,
   Dialog,
@@ -11,7 +11,6 @@ import {
   Surface,
   Text,
   TextInput,
-  useTheme,
 } from 'react-native-paper';
 import { OfferReportDraft } from '../api/types';
 import { useApp } from '../hooks/useApp';
@@ -23,6 +22,13 @@ import { platformTouchFloor } from '../utils/layout';
 import { HelpSheet } from './HelpSheet';
 import { NativeBottomSheet } from './NativeBottomSheet';
 import { PlatformTabIcon } from './PlatformTabIcon';
+import { M3eReportSheet } from '../m3e/M3eReportSheet.android';
+import {
+  reportBindings,
+  reportConfirmationLines,
+  reportFrameId,
+  type ReportReasonKey,
+} from '../screens/feedbackBindings';
 
 const messageMaxLength = 120;
 const reasonKeys = [
@@ -68,8 +74,7 @@ function ReasonOptions({
 }
 
 export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: OfferReportSheetProps) {
-  const { api, clearReportDraft, openTab, session, t } = useApp();
-  const theme = useTheme();
+  const { api, clearReportDraft, openTab, palette, session, t } = useApp();
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
@@ -173,17 +178,81 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
   const canSend = Boolean(reason) && message.trim().length > 0 && !submitted;
   const statusColor =
     statusTone === 'error'
-      ? theme.colors.error
+      ? palette.danger
       : statusTone === 'success'
-        ? theme.colors.primary
-        : theme.colors.inverseOnSurface;
+        ? palette.accent
+        : palette.inkMuted;
+
+  if (Platform.OS === 'android') {
+    // APP.M3E.001 S3–S5: the Report sheet draws the designed frames; the mapping
+    // lives in `feedbackBindings`.
+    const frameId = reportFrameId({ submitted });
+    const bindings = reportBindings({
+      t,
+      frameId,
+      offerDescription: draft.offer.description,
+      offerBusiness: draft.offer.businessName,
+      reason: (reason as ReportReasonKey | null) ?? null,
+      message,
+      messageMaxLength,
+      canReview: canSend,
+      status,
+      actions: {
+        selectReason: (key: ReportReasonKey) => {
+          setReason(key);
+          announceStatus(t(key));
+        },
+        cancel: close,
+        review: () => setConfirming(true),
+        backToOffers: finish,
+      },
+    });
+    return visible ? (
+      <>
+        <M3eReportSheet
+          bindings={bindings}
+          confirmationLines={reportConfirmationLines({
+            t,
+            reason: (reason as ReportReasonKey | null) ?? null,
+            message,
+            offerBusiness: draft.offer.businessName,
+          })}
+          confirming={confirming}
+          frameId={frameId}
+          message={message}
+          messageError={Boolean(messageError)}
+          messageMaxLength={messageMaxLength}
+          onBackToOffers={finish}
+          onCancel={close}
+          onConfirmSend={requestSend}
+          onDismissConfirmation={() => setConfirming(false)}
+          onMessageChange={(value) => {
+            const next = value.slice(0, messageMaxLength);
+            setMessage(next);
+            setMessageError(next.trim() ? null : t('reports.messageRequired'));
+          }}
+          onOpenHelp={() => setHelpVisible(true)}
+          onReview={() => setConfirming(true)}
+          palette={palette}
+          status={status}
+          t={t}
+        />
+        <HelpSheet
+          onClose={() => setHelpVisible(false)}
+          returnFocusRef={helpButtonRef}
+          topic="help.report"
+          visible={helpVisible}
+        />
+      </>
+    ) : null;
+  }
 
   return (
     <NativeBottomSheet visible={visible} onClose={close}>
       <Surface
         accessibilityViewIsModal
         elevation={1}
-        style={[styles.sheet, { backgroundColor: theme.colors.surface }]}
+        style={[styles.sheet, { backgroundColor: palette.card }]}
       >
         <View style={styles.header}>
           <Text numberOfLines={2} variant="titleLarge" style={styles.title}>
@@ -255,7 +324,7 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
 
         {submitted ? (
           <View testID="report-success" style={styles.success}>
-            <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.primary }} variant="bodyLarge">
+            <Text accessibilityLiveRegion="polite" style={{ color: palette.accent }} variant="bodyLarge">
               {t('reports.success')}
             </Text>
             <Button

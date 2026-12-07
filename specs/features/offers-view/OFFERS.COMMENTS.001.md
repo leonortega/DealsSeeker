@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Comments
-- **Version**: `v1.2`
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed and offer detail view)
 - **Priority**: Medium
@@ -128,3 +128,4 @@ Scenario: Comment body counter tracks typing and stops at 120
 - `OFFERS.FEED.IMMERSIVE.001`
 - `APP.THEME.001`
 - `APP.ACCESSIBILITY.UX.003`
+- `OFFERS.UX.003`

@@ -26,7 +26,8 @@ describe('destination focus', () => {
   });
 
   it('maps destinations to their localized labels', () => {
-    expect(resolveDestinationKey('offers', { name: 'favorites' })).toBe('nav.favorites');
+    expect(resolveDestinationKey('favorites', null)).toBe('nav.favorites');
+    expect(resolveDestinationKey('search', null)).toBe('nav.search');
     expect(resolveDestinationKey('offers', { name: 'add-offer' })).toBe('nav.addOffer');
   });
 

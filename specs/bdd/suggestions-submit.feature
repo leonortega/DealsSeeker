@@ -44,11 +44,18 @@ Feature: Suggestions submission flow
     Then each shall show a persistent label and a helper or error text line
     And the message field shall keep its live counter
 
-  Scenario: The suggestion form uses a Material 3 card and button
+  Scenario: The suggestion form uses the comments bottom sheet and a button
     Given the user is on Suggestions view
     When the form is rendered
-    Then it shall be presented on a Material 3 card pattern
+    Then it shall be presented as a Material 3 bottom sheet consistent with the comments sheet
     And the submit action shall follow a Material 3 button pattern and stay operable with the keyboard open
+
+  Scenario: Suggestions opens over the current Offers context
+    Given the user is on Offers
+    When the user opens Suggestions
+    Then the Suggestions sheet is presented over the same Offers context
+    When the sheet is dismissed without submitting
+    Then the same Offers context remains displayed
 
   Scenario: A long localized helper line stays inside its field
     Given a localized helper or error line longer than the field width

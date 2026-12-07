@@ -9,7 +9,7 @@ Feature: Immersive feed responsive presentation
     When the view is rendered
     Then the fixed left side panel is not displayed
     And a bottom footer bar is displayed
-    And the footer offers My Account, Suggestions, Create, Offers, and Map mode in that order
+    And the footer offers Offers, Favorites, Search, Suggestions and My Account in that order
     And the footer uses the same icons and visual style as the standard view footer
 
   Scenario: Narrow viewport footer spans the full screen width
@@ -17,9 +17,9 @@ Feature: Immersive feed responsive presentation
     And the viewport is narrow
     When the bottom footer bar is rendered
     Then it spans the full width of the screen
-    And all five options including the view button are fully visible inside the footer
-    And the options are evenly distributed across the footer
-    And a long label is truncated to a single line instead of pushing the view button outside the footer
+    And all five destinations are fully visible inside the footer
+    And the destinations are evenly distributed across the footer
+    And a long label wraps to at most two lines instead of pushing a destination outside the footer
 
   Scenario: Narrow viewport search is an icon that opens a search overlay
     Given the user is on the immersive offers view
@@ -29,7 +29,7 @@ Feature: Immersive feed responsive presentation
     And no inline search input is displayed
     When the user selects the search icon control
     Then a search overlay opens
-    And the overlay contains the search input and the coverage distance buttons
+    And the overlay contains the search input and the current coverage distance summary
 
   Scenario: Search overlay applies or cancels the search
     Given the user is on the immersive offers view
@@ -105,8 +105,8 @@ Feature: Immersive feed responsive presentation
     When the view is rendered
     Then an application header floats above the offer images
     And the header does not reduce the size of the offer page
-    And the application identity icon, the feed filter tabs, and the search icon are displayed in that header
-    And the application name text is not displayed
+    And the Feed/Map presentation switch, the search icon, and the inline coverage and Favorites-only filter row are displayed in that header
+    And no application identity icon or name is displayed
 
   Scenario: Wide viewport keeps the application identity in the side panel
     Given the user is on the immersive offers view
@@ -128,33 +128,36 @@ Feature: Immersive feed responsive presentation
     Then the displayed photo changes to the adjacent photo
     And the direction of the swipe determines which photo is shown
 
-  Scenario: Narrow viewport application header shows feed filter tabs next to the search icon
+  Scenario: Narrow viewport application header shows the presentation switch next to the search icon
     Given the user is on the immersive offers view
     And the viewport is narrow
     When the application header is rendered
-    Then the feed filter tabs are displayed in the same row as the search icon control
-    And the tabs are `Favorites` and `View all`
-    And the `View all` tab is selected by default
+    Then the Feed/Map presentation switch is displayed in the same row as the search icon control
+    And exactly two options are shown with Feed selected by default
+    And the coverage summary chip and the Favorites-only control are displayed together in one filter row directly below the switch
 
-  Scenario: Selecting the favorites tab shows only favorites
+  Scenario: Favorites-only filter changes the immersive feed
     Given the user is on the immersive offers view
-    When the user selects the `Favorites` tab
+    When the user enables the Favorites-only control
     Then the feed displays only favorited offers
+    When the user disables the Favorites-only control
+    Then the feed displays all offers
     When the user selects the `View all` tab
     Then the feed displays all offers
 
-  Scenario: Bottom footer bar does not display the favorites option
+  Scenario: Bottom footer bar includes the Favorites destination
     Given the user is on the immersive offers view
     And the viewport is narrow
     When the bottom footer bar is rendered
-    Then the favorites option is not displayed
+    Then the Favorites destination is displayed
+    And the Favorites-only filter control remains in the top controls
 
-  Scenario: Wide viewport side panel does not display the favorites option
+  Scenario: Wide viewport navigation includes the Favorites destination
     Given the user is on the immersive offers view
     And the viewport is wide
-    When the left side panel is rendered
-    Then the favorites option is not displayed
-    And the feed filter tabs are displayed instead
+    When the navigation rail or left side panel is rendered
+    Then the Favorites destination is displayed
+    And the Favorites-only filter control is displayed in the top controls
 
   Scenario: Offer text overlay reserves space for the promoted mark
     Given the user is on the immersive offers view
@@ -168,4 +171,4 @@ Feature: Immersive feed responsive presentation
     And the viewport is wide
     When the view is rendered
     Then the fixed left side panel is displayed
-    And the panel contains the search input, the coverage distance buttons, and the navigation options
+    And the panel contains the search input, the current coverage distance summary, and the navigation options

@@ -174,12 +174,12 @@ Per-screen checklist:
 ```
 
 ## Local Device / Emulator Workflow
-- Before starting the emulator or the app with a script, check whether they are already running. Never start a second emulator, API or Metro instance.
+- **Never start the Android emulator or the Android app yourself.** If a device or app is needed (to run, verify, screenshot, or test), stop and ask the user to start it, then wait for their confirmation. Do not launch an AVD/emulator, do not `am start` the app, and do not run `scripts/run-reactnative-android.ps1` for that purpose on your own initiative.
+- Before asking, check whether they are already running, so you only request what is actually missing. Never start a second emulator, API or Metro instance.
   - Emulator: `adb devices` (for example `emulator-5554`).
   - API: check the listen port (`5005` by default).
   - Metro: `http://localhost:8081/status` or the listen port `8081`.
-- When a clean start is needed (or nothing is running), use `scripts/run-reactnative-android.ps1` rather than ad-hoc commands. It starts the API (`-Target api`), Metro and the app (`-Target app`) and the AVD with the project's expected resolution, host and ports.
-- If only some pieces are missing, start only those; leave already-running ones alone.
+- When something is missing, ask the user to start it (they may use `scripts/run-reactnative-android.ps1`, which starts the API (`-Target api`), Metro and the app (`-Target app`) and the AVD with the project's expected resolution, host and ports). Start only the piece that is missing; leave already-running ones alone.
 - Re-establish `adb reverse tcp:8081 tcp:8081` and `adb reverse tcp:5005 tcp:5005` after any emulator or adb restart — these mappings are session-local.
 - After restarting Metro, reconnect Expo MCP (see MCP Servers). Prefer Expo MCP screenshots for UI verification; use `adb` screenshots only as a fallback.
 
@@ -239,6 +239,7 @@ abstractions for hypothetical future needs.
   4. **Implement**: Only after approval, implement the code change in the API / React Native projects per Implementation Scope. Follow `tdd-workflow` (tests first, 80%+ coverage), `solid` + `clean-code` for quality, and `ponytail` for the minimal solution. Follow "UI/UX Standards" for any client UI. Keep any behavior-preserving refactor under `safe-refactor`.
   5. **Review & verify**: Run `ponytail-review` on the diff (and `ponytail-audit` for periodic repo-wide cleanup). Verify the BDD scenarios on device with `test:e2e` (Maestro, capturing screenshots at key steps) and the API where applicable. For UI changes, also run the UI verification loop. Reconcile any structural findings with `design-pattern-review` before merging.
 - A change is not complete until its spec is `Approved`, its BDD scenarios reflect the implemented behavior, and the skill-driven review/verification above passes. If behavior changes during implementation, update the spec/BDD and re-validate/re-approve before merging.
+- No overthinking: when you need a definition or a decision that the specs do not settle (for example how a designed frame part maps to real data or behavior), ask the user after a reasonable attempt instead of spinning. Once answered, record it: if the definition/decision is not in the BDD, add it to the matching `specs/bdd/` scenario (and to the owning spec's requirements when it is normative).
 
 ## E2E Test Rules (Maestro)
 - **Group by view, one path per view**: flows that exercise the same view SHALL be grouped into a single walkthrough. Each test is one step in that group's path, following the user's journey through the view's functionality. Do not repeat the same login/setup/navigation prefix in every test of a view.

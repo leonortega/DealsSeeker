@@ -25,6 +25,9 @@ export interface Palette {
   shadow: string;
   overlay: string;
   backdrop: string;
+  /** Inverse surface roles for elevated transient surfaces (snackbars). */
+  inverseSurface: string;
+  inverseOnSurface: string;
 }
 
 const goldenLight: Palette = {
@@ -50,6 +53,8 @@ const goldenLight: Palette = {
   shadow: 'rgba(40, 28, 18, 0.16)',
   overlay: 'rgba(22, 30, 28, 0.52)',
   backdrop: '#1b2f28',
+  inverseSurface: '#392e2b',
+  inverseOnSurface: '#ffede7',
 };
 
 const goldenDark: Palette = {
@@ -75,6 +80,8 @@ const goldenDark: Palette = {
   shadow: 'rgba(0, 0, 0, 0.3)',
   overlay: 'rgba(4, 7, 6, 0.66)',
   backdrop: '#1b2f28',
+  inverseSurface: '#f1dfd9',
+  inverseOnSurface: '#392e2b',
 };
 
 const marketLight: Palette = {
@@ -100,6 +107,8 @@ const marketLight: Palette = {
   shadow: 'rgba(43, 30, 46, 0.16)',
   overlay: 'rgba(24, 20, 33, 0.52)',
   backdrop: '#181421',
+  inverseSurface: '#392f26',
+  inverseOnSurface: '#f8ecdf',
 };
 
 const marketDark: Palette = {
@@ -125,6 +134,8 @@ const marketDark: Palette = {
   shadow: 'rgba(0, 0, 0, 0.3)',
   overlay: 'rgba(12, 8, 18, 0.66)',
   backdrop: '#181421',
+  inverseSurface: '#ede0d4',
+  inverseOnSurface: '#31281f',
 };
 
 const tangerineLight: Palette = {
@@ -150,6 +161,8 @@ const tangerineLight: Palette = {
   shadow: 'rgba(24, 24, 27, 0.16)',
   overlay: 'rgba(9, 9, 11, 0.52)',
   backdrop: '#121417',
+  inverseSurface: '#392d2a',
+  inverseOnSurface: '#ffede9',
 };
 
 const tangerineDark: Palette = {
@@ -175,6 +188,8 @@ const tangerineDark: Palette = {
   shadow: 'rgba(0, 0, 0, 0.3)',
   overlay: 'rgba(0, 0, 0, 0.66)',
   backdrop: '#121417',
+  inverseSurface: '#f1dfda',
+  inverseOnSurface: '#392d2a',
 };
 
 const palettes: Record<ThemeWorld, { light: Palette; dark: Palette }> = {
@@ -190,6 +205,15 @@ export const immersiveScrim = 'rgba(0, 0, 0, 0.28)';
 export const immersiveTagSurface = 'rgba(255, 255, 255, 0.2)';
 export const immersivePhotoNav = 'rgba(0, 0, 0, 0.45)';
 export const immersiveDot = 'rgba(255, 255, 255, 0.45)';
+
+/**
+ * A theme color at the given 8-bit alpha, in the `#AARRGGBB` form Compose
+ * parses. Lets the frame renderer draw theme-derived scrims and hairlines
+ * instead of hardcoded neutrals (APP.M3E.001 via the UI/UX theme rules).
+ */
+export function withAlpha(color: string, alpha: string): `#${string}` {
+  return `#${alpha}${color.replace('#', '').slice(0, 6)}` as `#${string}`;
+}
 
 function relativeLuminance(color: string): number {
   if (typeof color !== 'string') {

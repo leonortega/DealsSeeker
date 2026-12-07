@@ -15,7 +15,7 @@ Feature: Golden Hour and Lantern palettes
     When a view is rendered
     Then surfaces use deep pine and soft sage tones
     And primary actions use bright ember with dark forest ink text
-    And the footer keeps its fixed night surface
+    And the shared footer uses the active scheme's navigation-bar surface
 
   Scenario: Contrast floors hold in both themes
     Given any theme is active

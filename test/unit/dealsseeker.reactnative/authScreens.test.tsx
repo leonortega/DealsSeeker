@@ -82,7 +82,7 @@ describe('LoginScreen', () => {
 
     expect(StyleSheet.flatten(screen.getByText('app.title').props.style).fontFamily).not.toBe('Georgia');
     expect(StyleSheet.flatten(screen.getByTestId('login-form-card').props.style).backgroundColor).toBe(
-      MD3LightTheme.colors.surface
+      '#fffdf8'
     );
   });
 

@@ -54,6 +54,7 @@
 | `ADD.OFFER.IMAGE.SIZE.001` | `bdd/add-offer-image-size.feature` | `contracts/json-schema/add-offer-draft.schema.json` | N/A |
 | `APP.PLATFORM.CHROME.001` | `bdd/app-platform-chrome.feature` | N/A | N/A |
 | `OFFERS.UX.002` | `bdd/offers-action-feedback.feature` | N/A | N/A |
+| `OFFERS.UX.003` | `bdd/offers-expressive-layout.feature` | N/A | N/A |
 | `APP.ONBOARD.001` | `bdd/app-onboarding.feature` | N/A | N/A |
 | `ADD.OFFER.UX.001` | `bdd/add-offer-ux.feature` | `contracts/json-schema/add-offer-draft.schema.json` | `examples/add-offer/add-offer-draft.valid.json` |
 | `ADD.OFFER.EXIT.001` | `bdd/add-offer-exit.feature` | N/A | N/A |
@@ -136,3 +137,4 @@
 | `REPORTS.REASONS.001` | `bdd/reports-reasons.feature` | N/A | N/A |
 | `APP.PERFORMANCE.PROFILE.001` | `bdd/app-performance-profile.feature` | N/A | N/A |
 | `APP.ADAPTIVE.LANDSCAPE.001` | `bdd/app-adaptive-landscape.feature` | N/A | N/A |
+| `APP.M3E.001` | `bdd/app-m3e-android.feature` | N/A | `m3e-build/design.json` |

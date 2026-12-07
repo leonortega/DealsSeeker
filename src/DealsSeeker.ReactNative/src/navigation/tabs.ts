@@ -7,10 +7,13 @@ export interface TabDestination {
   icon: PlatformTabIconName;
 }
 
+/** Footer order from the M3E design (APP.SHELL.001-R1): Offers, Favorites, Search, Suggestions, My Account. */
 export const MAIN_TAB_DESTINATIONS: readonly TabDestination[] = [
-  { name: 'account', labelKey: 'nav.account', icon: 'account' },
-  { name: 'suggestions', labelKey: 'nav.suggestions', icon: 'suggestions' },
   { name: 'offers', labelKey: 'nav.offers', icon: 'offers' },
+  { name: 'favorites', labelKey: 'nav.favorites', icon: 'favorites' },
+  { name: 'search', labelKey: 'nav.search', icon: 'search' },
+  { name: 'suggestions', labelKey: 'nav.suggestions', icon: 'suggestions' },
+  { name: 'account', labelKey: 'nav.account', icon: 'account' },
 ];
 
 export function resolveTabFromRoute(routeName: string): MainTab | null {

@@ -8,12 +8,11 @@
     "layout": "vertical-full-screen-feed",
     "pages": 5,
     "leftControls": [
-      "appName",
-      "appLogo",
-      "feedTabs",
-      "search",
-      "coverageRadius",
-      "mapMode",
+      "applicationHeader",
+      "presentationSwitch",
+      "searchIcon",
+      "coverageFilter",
+      "favoritesFilter",
       "navigationDestinations",
       "createOffer"
     ],

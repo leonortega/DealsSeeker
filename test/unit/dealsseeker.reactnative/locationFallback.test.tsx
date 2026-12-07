@@ -17,6 +17,30 @@ jest.mock('expo-location', () => ({
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
+    search: (() => {
+      const { useState } = require('react');
+      const [query, setQuery] = useState('');
+      const [radiusMeters, setRadiusMeters] = useState(1500);
+      const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [recentSearches, setRecentSearches] = useState<string[]>([]);
+      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [revision, setRevision] = useState(0);
+      return {
+        query,
+        radiusMeters,
+        favoritesOnly,
+        recentSearches,
+        presets,
+        revision,
+        setQuery,
+        setRadiusMeters,
+        setFavoritesOnly,
+        setRecentSearches,
+        setPresets,
+        apply: () => setRevision((current) => current + 1),
+      };
+    })(),
+
     activeTab: 'offers',
     api: {
       reverseLocation: mockReverseLocation,
@@ -96,7 +120,6 @@ describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
     try {
       await render(<OffersScreen />);
 
-      expect(await screen.findByText('offers.location: offers.currentLocation')).toBeTruthy();
       expect(screen.queryByText('offers.locationUnavailable')).toBeNull();
       expect(mockRequestPermission).not.toHaveBeenCalled();
       await waitFor(() => expect(mockSearchOffers).toHaveBeenCalled());
@@ -114,7 +137,8 @@ describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'offers.retry' }));
 
     await waitFor(() => expect(screen.queryByText('offers.locationUnavailable')).toBeNull());
-    expect(screen.getByText(/Central Station/)).toBeTruthy();
+    // The resolved place name is announced, not rendered in a hero line (M3E O2 has no location line).
+    await waitFor(() => expect(mockReverseLocation).toHaveBeenCalled());
     await waitFor(() => expect(mockSearchOffers).toHaveBeenCalled());
   });
 

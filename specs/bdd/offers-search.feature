@@ -80,7 +80,7 @@ Feature: Search offers in Offers view
 
   Scenario: Coverage radius is shown in plain language
     Given a coverage radius is selected
-    When the radius is displayed in the Offers view
+    When the radius is displayed as the Offers summary chip or on the Search destination
     Then it shall be shown as a human-readable distance in the active language
     And no raw coordinate or internal identifier shall be shown
 
@@ -105,13 +105,13 @@ Feature: Search offers in Offers view
     And no recent entry shall be applied
 
   Scenario: Search field and chips follow Material 3 patterns
-    Given the user is on Offers view with recent searches and presets displayed
+    Given the user is on the Search destination with recent searches and presets displayed
     When the search controls are rendered
     Then the search field shall follow a Material 3 search-field pattern
     And recent searches and presets shall follow a Material 3 chip pattern with the same behavior
 
   Scenario: Search pattern keeps the input cap and plain-language radius
-    Given the search field and a coverage radius control are displayed
+    Given the search field and the coverage radius control on the Search destination are displayed
     When the user enters text or changes the radius
     Then the 200-character cap shall still apply
     And the radius shall remain a human-readable distance with no raw coordinate or identifier shown
@@ -123,7 +123,7 @@ Feature: Search offers in Offers view
     And the input and primary search action shall remain visible above the keyboard
 
   Scenario: Coverage options use Material 3 selection controls
-    Given the Offers coverage controls are displayed
+    Given the coverage controls on the Search destination are displayed
     When the distance options are rendered
     Then each option uses a Material 3 radio/selection control
     And no authored-view exception keeps a custom option in its place

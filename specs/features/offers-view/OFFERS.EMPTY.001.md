@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Guided Unfiltered No-Offers State in Both Presentations
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations)
 - **Priority**: High
@@ -25,9 +25,9 @@ Ensure an unfiltered no-offers result shows actionable guidance in both Offers p
 - `OFFERS.EMPTY.001-R1`: When an unfiltered search returns no offers, the system shall render guidance in place of a blank surface in both the standard Offers view and the immersive feed.
 - `OFFERS.EMPTY.001-R2`: The guidance shall offer an action to add the first offer and an action to widen the search area.
 - `OFFERS.EMPTY.001-R3`: Selecting `add the first offer` shall open the Add Offer flow for an authenticated user as defined in `OFFERS.NAV.ADD.001`, or shall prompt sign-in for a guest as defined in `OFFERS.GUEST.001`, preserving the current context.
-- `OFFERS.EMPTY.001-R4`: Selecting `widen the search area` shall increase the coverage radius and re-run the search as defined in `OFFERS.SEARCH.001`, without exceeding the radius bound of `APP.VALIDATION.001`.
+- `OFFERS.EMPTY.001-R4`: Selecting `widen the search area` shall step the coverage to the next supported distance and re-run the search as defined in `OFFERS.SEARCH.001`, without exceeding the radius bound of `APP.VALIDATION.001`. It is a recovery action, not a distance-selection control: the selectable distance control remains only on the Search destination, as defined by `OFFERS.FILTER.SIMPLIFICATION.001-R4`.
 - `OFFERS.EMPTY.001-R5`: The guidance and both actions shall be announced to assistive technology, including that no offers are available.
-- `OFFERS.EMPTY.001-R6`: The guidance shall not block navigation: search, coverage radius controls, the presentation switch of `OFFERS.MODE.SWITCH.001`, and the shared footer destinations shall remain reachable.
+- `OFFERS.EMPTY.001-R6`: The guidance shall not block navigation: search, the coverage summary chip that opens the Search destination, the presentation switch of `OFFERS.MODE.SWITCH.001`, and the shared footer destinations shall remain reachable.
 - `OFFERS.EMPTY.001-R7`: The guidance shall not display raw `lat` or `lng` values in either presentation.
 - `OFFERS.EMPTY.001-R8`: When a query or the favorites filter is active, the filtered no-results message and clear-filters action of `OFFERS.UX.001` shall apply instead of this guidance.
 - `OFFERS.EMPTY.001-R9`: The guidance shall follow the active theme and localization.
@@ -63,8 +63,9 @@ Scenario: Guest adds the first offer from the guidance
 Scenario: Widen the search area re-runs the search
   Given the unfiltered no-offers guidance is displayed with a 1000 meter radius
   When the user selects the widen-search-area action
-  Then the coverage radius shall increase
+  Then the coverage radius shall step to the next supported distance
   And a new search shall run with the increased radius
+  And no distance-selection control shall be rendered in the guidance
   And the results or the guidance shall update
 
 Scenario: Guidance is announced to assistive technology
@@ -75,8 +76,9 @@ Scenario: Guidance is announced to assistive technology
 
 Scenario: Guidance never blocks navigation
   Given the unfiltered no-offers guidance is displayed
-  When the user searches, changes the coverage radius, switches presentation, or selects a shared footer destination
+  When the user searches, selects the coverage summary, switches presentation, or selects a shared footer destination
   Then the action shall be available and shall take effect
+  And the coverage summary shall open the Search destination
   And no raw latitude or longitude value shall be displayed
 
 Scenario: Filtered no-results still uses the clear-filters state
@@ -109,6 +111,7 @@ Scenario: Filtered no-results still uses the clear-filters state
 - `OFFERS.FEED.IMMERSIVE.001`
 - `OFFERS.SEARCH.001`
 - `OFFERS.MODE.SWITCH.001`
+- `OFFERS.FILTER.SIMPLIFICATION.001`
 - `OFFERS.NAV.ADD.001`
 - `OFFERS.GUEST.001`
 - `APP.SHELL.001`
@@ -118,3 +121,4 @@ Scenario: Filtered no-results still uses the clear-filters state
 - `APP.ACCESSIBILITY.UX.001`
 - `APP.LOCALIZATION.001`
 - `APP.THEME.001`
+- `OFFERS.UX.003`

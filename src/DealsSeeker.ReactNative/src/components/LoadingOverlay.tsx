@@ -1,11 +1,10 @@
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Surface, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Surface, Text } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
 
 export function LoadingOverlay({ visible = false }: { visible?: boolean }) {
-  const { t } = useApp();
-  const theme = useTheme();
+  const { palette, t } = useApp();
   const { loadingCount } = useAppStatus();
 
   if (loadingCount <= 0 && !visible) {
@@ -13,13 +12,13 @@ export function LoadingOverlay({ visible = false }: { visible?: boolean }) {
   }
 
   return (
-    <View style={[styles.backdrop, { backgroundColor: theme.colors.backdrop }]}>
+    <View style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
       <Surface
         elevation={2}
-        style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
+        style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}
       >
-        <ActivityIndicator color={theme.colors.primary} size="large" />
-        <Text style={{ color: theme.colors.onSurface }} variant="titleMedium">
+        <ActivityIndicator color={palette.accent} size="large" />
+        <Text style={{ color: palette.ink }} variant="titleMedium">
           {t('app.loading')}
         </Text>
       </Surface>

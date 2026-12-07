@@ -14,8 +14,8 @@ import type {
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from 'react-native';
-import { Badge, Button, Chip, IconButton, Surface, Text, TouchableRipple, useTheme } from 'react-native-paper';
-import { OfferItemDto } from '../api/types';
+import { Badge, Button, Chip, IconButton, Surface, Text, TouchableRipple } from 'react-native-paper';
+import { OfferAvailabilityVoteType, OfferItemDto } from '../api/types';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { useApp } from '../hooks/useApp';
 import { useReduceMotion } from '../hooks/useReduceMotion';
@@ -36,6 +36,8 @@ interface OfferDetailModalProps {
   onClose: () => void;
   returnFocusRef?: RefObject<unknown>;
   onFavorite: (offer: OfferItemDto) => void;
+  onVote: (offer: OfferItemDto, vote: OfferAvailabilityVoteType) => void;
+  onReport: (offer: OfferItemDto) => void;
   onDirections: (offer: OfferItemDto) => void;
   onComments: (offer: OfferItemDto) => void;
 }
@@ -54,7 +56,7 @@ interface GestureState {
 
 interface DetailActionProps {
   accessibilityLabel: string;
-  accessibilityState?: { selected?: boolean };
+  accessibilityState?: { selected?: boolean; disabled?: boolean };
   backgroundColor: string;
   glyph: React.ReactNode;
   label: string;
@@ -307,14 +309,14 @@ function M3DetailAction({
   onPress,
   testID,
 }: DetailActionProps) {
-  const theme = useTheme();
+  const { palette } = useApp();
   return (
     <TouchableRipple
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={accessibilityState}
       onPress={onPress}
-      rippleColor={theme.colors.primary}
+      rippleColor={palette.accent}
       style={[styles.actionButton, { backgroundColor }]}
       testID={testID}
     >
@@ -392,12 +394,13 @@ export function OfferDetailModal({
   onClose,
   onDirections,
   onFavorite,
+  onVote,
+  onReport,
   onComments,
   visible,
   returnFocusRef,
 }: OfferDetailModalProps) {
   const { palette, preferences, t } = useApp();
-  const theme = useTheme();
   const motion = resolveMotionPreferences(useReduceMotion());
   const { width: viewportWidth } = useWindowDimensions();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -509,7 +512,7 @@ export function OfferDetailModal({
                     ref={selectedImageIndex === index ? (fullscreenReturnRef as never) : undefined}
                     testID="offer-gallery-slide"
                     onPress={() => setFullscreenVisible(true)}
-                    rippleColor={theme.colors.primary}
+                    rippleColor={palette.accent}
                     style={[styles.gallerySlide, { width: carouselWidth }]}
                   >
                     <OfferGalleryImage imageUrl={imageUrl} placeholderSymbol={hasMultipleImages ? '▣' : '▤'} />
@@ -583,6 +586,25 @@ export function OfferDetailModal({
               onPress={() => onComments(offer)}
               testID="offer-detail-action-comments"
             />
+            <M3DetailAction
+              accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.available)}
+              accessibilityState={{ disabled: offer.hasCurrentUserVoted }}
+              backgroundColor={palette.panel}
+              glyph={<OfferActionGlyph glyph={OFFER_ACTION_GLYPHS.available} testID="offer-detail-action-glyph" />}
+              label={t('offers.action.available')}
+              labelColor={palette.ink}
+              onPress={() => onVote(offer, 1)}
+              testID="offer-detail-action-available"
+            />
+            <M3DetailAction
+              accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.report)}
+              backgroundColor={palette.panel}
+              glyph={<OfferActionGlyph glyph={OFFER_ACTION_GLYPHS.report} testID="offer-detail-action-glyph" />}
+              label={t('offers.action.report')}
+              labelColor={palette.ink}
+              onPress={() => onReport(offer)}
+              testID="offer-detail-action-report"
+            />
           </View>
         </Surface>
       </NativeBottomSheet>
@@ -606,7 +628,7 @@ export function OfferDetailModal({
               onPress={closeFullscreen}
               style={styles.closeButton}
               testID="offer-fullscreen-close"
-              textColor={theme.colors.onSurface}
+              textColor={palette.ink}
             >
               {t('offers.fullscreenClose')}
             </Button>

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offers View Layout Composition
-- **Version**: `v1.3`
+- **Version**: `v1.4`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -18,10 +18,10 @@ Define required UI blocks for the Offers view.
 - Offers view is rendered.
 
 ## Requirements
-- `OFFERS.LAYOUT.001-R1`: The system shall display a search bar.
-- `OFFERS.LAYOUT.001-R2`: The system shall not display a `+` button near the search bar; offer creation shall be available through the shared bottom footer.
-- `OFFERS.LAYOUT.001-R3`: The system shall display a map component.
-- `OFFERS.LAYOUT.001-R4`: The system shall display a coverage radius control directly below the search textbox.
+- `OFFERS.LAYOUT.001-R1`: The standard Offers view shall not render an inline search field; the query input lives on the Search destination per `OFFERS.SEARCH.001-R1`, and the Offers app bar shall expose a search action that opens that destination.
+- `OFFERS.LAYOUT.001-R2`: The system shall not display a `+` button near the search bar; offer creation shall be available through the single create floating action button defined by `OFFERS.NAV.ADD.001`.
+- `OFFERS.LAYOUT.001-R3`: Below the filter row and above the offer list, the system shall display a map component for the current context, followed by the promoted and standard offer lists.
+- `OFFERS.LAYOUT.001-R4`: The standard Offers view shall present one filter row directly under the Feed/Map control holding the current coverage radius as a summary chip and the Favorites-only chip, rather than a distance-selection control; the selectable coverage control lives on the Search destination as defined by `OFFERS.FILTER.SIMPLIFICATION.001`.
 - `OFFERS.LAYOUT.001-R5`: The system shall display an offers feed area rendered as a grid/list presentation component below the map area.
 - `OFFERS.LAYOUT.001-R6`: On initial load before any user search, the system shall support rendering a promoted offers section per `OFFERS.FEED.PROMOTED.001`.
 - `OFFERS.LAYOUT.001-R7`: Every action control in the standard Offers presentation shall have an unobstructed tap area; the shared create control shall not overlap a search or recovery action.
@@ -32,7 +32,8 @@ Scenario: Offers view shows all required sections
   Given the user navigates to the Offers section
   When the Offers view loads
   Then the view shall show a search bar and no nearby plus button
-  And a coverage radius control shall be visible below the search textbox
+  And the current coverage radius shall be visible as a summary chip in the inline filter row
+  And the search bar shall show a leading search icon inside the field
   And a map component shall be visible
   And an offers feed area shall be visible below the map area
 
@@ -61,3 +62,4 @@ Scenario: Initial load supports promoted section
 - `OFFERS.FEED.IMMERSIVE.001`
 - `OFFERS.FEED.RESPONSIVE.001`
 - `OFFERS.NAV.ADD.001`
+- `OFFERS.FILTER.SIMPLIFICATION.001`

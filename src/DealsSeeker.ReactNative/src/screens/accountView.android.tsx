@@ -1,0 +1,136 @@
+/**
+ * APP.M3E.001 C4-C9 on Android: the account destination draws the approved frames.
+ * The frame/data mapping lives in `accountBindings`; this view renders it and owns
+ * only the Compose-only parts (the avatar surface and the overlays).
+ */
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Shape } from '@expo/ui/jetpack-compose';
+import { M3eFrame } from '../m3e/frame.android';
+import { Column, M3eDialog, M3eListItem, M3eSheet, M3eText, Surface, fillMaxSize, semantics } from '../m3e/kit.android';
+import { AVATAR_OPTIONS, avatarEmoji } from '../utils/avatars';
+import { accountFrame, type AccountDestination, type AccountFrameActions } from './accountBindings';
+import type { M3eAccountViewProps } from './accountViewProps';
+
+export function AccountView(props: M3eAccountViewProps) {
+  const {
+    palette,
+    t,
+    avatarId,
+    offers,
+    status,
+    pendingRemoval,
+    onAddOffer,
+    onConfirmRemove,
+    onDismissRemove,
+    onEditOffer,
+    onLogout,
+    onRemoveOffer,
+    onSelectAvatar,
+    onSelectWorld,
+    onToggleLanguage,
+    onToggleNavigationMode,
+    onToggleSystemTheme,
+  } = props;
+
+  const [destination, setDestination] = useState<AccountDestination>('profile');
+  const [selectedOfferId, setSelectedOfferId] = useState<string>();
+  const [avatarSheet, setAvatarSheet] = useState(false);
+
+  const actions: AccountFrameActions = {
+    toProfile: () => setDestination('profile'),
+    toSettings: () => setDestination('settings'),
+    toSettingsMore: () => setDestination('settings-more'),
+    toMyOffers: () => setDestination('my-offers'),
+    toOwnedActions: (offerId) => {
+      setSelectedOfferId(offerId);
+      setDestination('owned-actions');
+    },
+    selectWorld: onSelectWorld,
+    toggleSystemTheme: onToggleSystemTheme,
+    toggleNavigationMode: onToggleNavigationMode,
+    toggleLanguage: onToggleLanguage,
+    addOffer: onAddOffer,
+    editOffer: onEditOffer,
+    removeOffer: onRemoveOffer,
+    logout: onLogout,
+    openAvatarPicker: () => setAvatarSheet(true),
+  };
+
+  const frame = accountFrame(destination, {
+    actions,
+    carMode: props.carMode,
+    displayName: props.displayName,
+    email: props.email,
+    language: props.language,
+    offers: offers.map((offer) => ({
+      description: offer.description,
+      offerId: offer.offerId,
+      businessName: offer.businessName,
+    })),
+    selectedOfferId,
+    status,
+    systemTheme: props.systemTheme,
+    t,
+    themeWorld: props.themeWorld,
+  });
+
+  const avatar = avatarEmoji(avatarId);
+
+  /** The design draws the avatar as an image; the app's avatars are emoji presets. */
+  const avatarSurface = (
+    <Surface
+      color={palette.accentMuted}
+      contentColor={palette.accentText}
+      shape={Shape.Circle({ radius: 1 })}
+      modifiers={[fillMaxSize(), semantics({ contentDescription: t('settings.avatar') })]}
+    >
+      <Column modifiers={[fillMaxSize()]} horizontalAlignment="center" verticalArrangement="center">
+        <M3eText size={56}>{avatar}</M3eText>
+      </Column>
+    </Surface>
+  );
+
+  frame.bindings['ac_profile:i2_0'] = {
+    ...frame.bindings['ac_profile:i2_0'],
+    render: () => avatarSurface,
+  };
+
+  return (
+    <View style={{ flex: 1 }} testID={`m3e-screen-${frame.frameId}`}>
+      <M3eFrame
+        bindings={frame.bindings}
+        footer="native"
+        frameId={frame.frameId}
+        palette={palette}
+        testID={`m3e-account-${props.email}`}
+      >
+        {pendingRemoval ? (
+          <M3eDialog
+            confirmLabel={t('common.yes')}
+            dismissLabel={t('common.no')}
+            supporting={pendingRemoval.businessName}
+            title={t('account.removePrompt')}
+            onConfirm={onConfirmRemove}
+            onDismiss={onDismissRemove}
+          />
+        ) : null}
+        <M3eSheet visible={avatarSheet} onDismiss={() => setAvatarSheet(false)}>
+          <M3eText size={20} bold>
+            {t('settings.avatar')}
+          </M3eText>
+          {AVATAR_OPTIONS.map((option) => (
+            <M3eListItem
+              icon="face"
+              key={option.avatarId}
+              supporting={option.emoji}
+              title={`${t('settings.avatar')} ${option.avatarId}`}
+              trailingIcon={option.avatarId === avatarId ? 'check' : null}
+              onClick={() => onSelectAvatar(option.avatarId)}
+            />
+          ))}
+        </M3eSheet>
+      </M3eFrame>
+    </View>
+  );
+}

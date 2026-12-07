@@ -149,7 +149,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       danger: '#8d2f2f',
       ink: '#1f3128',
       inkMuted: '#5f6d63',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       overlay: 'rgba(0,0,0,0.5)',
+      success: '#0d7a5f',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
       shadow: 'rgba(0,0,0,0.1)',
@@ -190,6 +193,8 @@ describe('AccountScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockActiveTab = 'account';
+    // Android renders the M3E frames (APP.M3E.001); this suite covers the Paper composition.
+    setPlatform('ios');
     mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
     mockGetMyProfile.mockResolvedValue({
       displayName: 'Tester',
@@ -209,8 +214,8 @@ describe('AccountScreen', () => {
     expect(screen.queryByText('app.title')).toBeNull();
   });
 
-  it('uses Material chevrons on Android', async () => {
-    setPlatform('android');
+  it('uses Paper chevrons instead of a typed arrow in the settings list', async () => {
+    setPlatform('ios');
     await renderAccount();
 
     expect(settingsChevrons()).toHaveLength(2);
@@ -218,7 +223,7 @@ describe('AccountScreen', () => {
   });
 
   it('uses Paper List.Subheader and List.Icon in the settings list', async () => {
-    setPlatform('android');
+    setPlatform('ios');
     await renderAccount();
 
     expect(hasAncestor(screen.getByText('settings.world'), List.Subheader)).toBe(true);
@@ -241,7 +246,7 @@ describe('AccountScreen', () => {
     await renderAccount();
 
     const scroll = screen.getByTestId('account-scroll');
-    expect(scroll.props.style.backgroundColor).toBe(MD3LightTheme.colors.background);
+    expect(scroll.props.style.backgroundColor).toBe('#17201d');
   });
 
   it('uses the Material 3 type scale instead of an authored landmark font', async () => {
@@ -281,7 +286,7 @@ describe('AccountScreen', () => {
     expect(StyleSheet.flatten(status.props.style)).toEqual(
       expect.objectContaining(MD3LightTheme.fonts.labelLarge)
     );
-    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.error);
+    expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
     expect(status.props.accessibilityLiveRegion).toBeUndefined();
   });
 
@@ -295,7 +300,7 @@ describe('AccountScreen', () => {
     expect(StyleSheet.flatten(status.props.style)).toEqual(
       expect.objectContaining(MD3LightTheme.fonts.labelLarge)
     );
-    expect(StyleSheet.flatten(status.props.style).color).toBe(MD3LightTheme.colors.inverseOnSurface);
+    expect(StyleSheet.flatten(status.props.style).color).toBe('#5f6d63');
   });
 
   it('shows a newly saved avatar immediately', async () => {

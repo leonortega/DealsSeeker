@@ -1,0 +1,837 @@
+﻿/**
+ * Android M3E Compose kit.
+ *
+ * Every component here is a real Jetpack Compose primitive from `@expo/ui`,
+ * wrapped only with the shared DealsSeeker sizing, icon and localization
+ * conventions. Screens compose these parts in the exact order of the matching
+ * `m3e-build/design.json` frame (APP.M3E.001).
+ */
+import { Host } from '@expo/ui/jetpack-compose';
+import {
+  AlertDialog,
+  AssistChip,
+  BasicTextField,
+  Box,
+  Button,
+  Card,
+  CircularProgressIndicator,
+  Column,
+  ExtendedFloatingActionButton,
+  FilledIconButton,
+  FilledTonalButton,
+  FilledTonalIconButton,
+  FilterChip,
+  FlowRow,
+  Icon,
+  IconButton,
+  Image,
+  LinearProgressIndicator,
+  ListItem,
+  ModalBottomSheet,
+  NavigationBar,
+  NavigationBarItem,
+  OutlinedButton,
+  OutlinedTextField,
+  RadioButton,
+  Row,
+  SegmentedButton,
+  SingleChoiceSegmentedButtonRow,
+  Surface,
+  Switch,
+  Text,
+  TextButton,
+  TopAppBar,
+  useNativeState,
+} from '@expo/ui/jetpack-compose';
+import {
+  clickable,
+  combinedClickable,
+  defaultMinSize,
+  fillMaxSize,
+  fillMaxWidth,
+  height,
+  horizontalScroll,
+  offset,
+  padding,
+  paddingAll,
+  semantics,
+  size,
+  testID as testIdModifier,
+  verticalScroll,
+  width,
+} from '@expo/ui/jetpack-compose/modifiers';
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { ColorSchemeName } from 'react-native';
+import type { M3eAndroidIconName } from './m3eAndroidIcons.android';
+import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
+
+export type M3eVariant = 'filled' | 'tonal' | 'text' | 'outlined';
+
+export interface M3ePalette {
+  mode: 'light' | 'dark';
+  background: string;
+  panel: string;
+  panelAlt: string;
+  card: string;
+  border: string;
+  ink: string;
+  inkMuted: string;
+  accent: string;
+  accentMuted: string;
+  accentText: string;
+  onAccent: string;
+  success: string;
+  danger: string;
+  onDanger: string;
+  inverseSurface: string;
+  inverseOnSurface: string;
+}
+
+/** 4dp baseline from the design; screens never hardcode spacing. */
+export const M3E_SPACE = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+} as const;
+
+/** M3 Expressive shape scale from the design. */
+export const M3E_SHAPE = {
+  card: 20,
+  dialog: 28,
+  sheet: 28,
+  full: 9999,
+} as const;
+
+export interface M3eScreenProps {
+  palette: M3ePalette;
+  children: ReactNode;
+  /** Vertical scroll for frames taller than the device. */
+  scroll?: boolean;
+  style?: object;
+  testID?: string;
+}
+
+/** One Compose Host for a whole screen; every child inherits the M3 roles. */
+export function M3eTheme({ palette, children, style, testID }: M3eScreenProps) {
+  const scheme: ColorSchemeName = palette.mode === 'dark' ? 'dark' : 'light';
+  const rgba = (value: string) => value as `#${string}`;
+  return (
+    <Host
+      colorScheme={scheme}
+      seedColor={palette.accent}
+      colorOverrides={{
+        primary: rgba(palette.accent),
+        onPrimary: rgba(palette.onAccent),
+        primaryContainer: rgba(palette.accentMuted),
+        onPrimaryContainer: rgba(palette.accentText),
+        secondaryContainer: rgba(palette.panelAlt),
+        onSecondaryContainer: rgba(palette.ink),
+        surface: rgba(palette.background),
+        surfaceContainer: rgba(palette.card),
+        surfaceContainerHigh: rgba(palette.panelAlt),
+        surfaceContainerHighest: rgba(palette.panel),
+        surfaceContainerLow: rgba(palette.background),
+        surfaceVariant: rgba(palette.panelAlt),
+        onSurface: rgba(palette.ink),
+        onSurfaceVariant: rgba(palette.inkMuted),
+        background: rgba(palette.background),
+        onBackground: rgba(palette.ink),
+        outline: rgba(palette.border),
+        outlineVariant: rgba(palette.border),
+        error: rgba(palette.danger),
+        onError: rgba(palette.onDanger),
+        inverseSurface: rgba(palette.inverseSurface),
+        inverseOnSurface: rgba(palette.inverseOnSurface),
+      }}
+      style={[{ flex: 1 }, style]}
+      modifiers={testID ? [testIdModifier(testID)] : undefined}
+    >
+      {children}
+    </Host>
+  );
+}
+
+export interface M3eTextProps {
+  children: ReactNode;
+  /** Size in dp from the frame (design.json `size`). */
+  size?: number;
+  bold?: boolean;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+  maxLines?: number;
+  testID?: string;
+}
+
+/** Single bundled typeface; explicit size keeps the frame's dp scale. */
+export function M3eText({ children, size: typeSize = 14, bold, color, align, maxLines, testID }: M3eTextProps) {
+  return (
+    <Text
+      color={color}
+      maxLines={maxLines}
+      overflow={maxLines ? 'ellipsis' : 'visible'}
+      style={{
+        fontSize: typeSize,
+        fontWeight: bold ? '600' : '400',
+        fontFamily: 'RobotoFlex',
+        lineHeight: Math.round(typeSize * 1.35),
+        textAlign: align,
+      }}
+      modifiers={testID ? [testIdModifier(testID)] : undefined}
+    >
+      {children}
+    </Text>
+  );
+}
+
+export interface M3eButtonProps {
+  label: string;
+  icon?: M3eAndroidIconName | null;
+  variant?: M3eVariant;
+  onClick?: () => void;
+  disabled?: boolean;
+  width?: number;
+  testID?: string;
+}
+
+export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, width: controlWidth, testID }: M3eButtonProps) {
+  const modifiers = [
+    ...(controlWidth ? [width(controlWidth), height(48)] : [fillMaxWidth()]),
+    ...(testID ? [testIdModifier(testID)] : []),
+  ];
+  const content = (
+    <>
+      {icon ? <Icon source={m3eAndroidIconSource(icon)} /> : null}
+      <Text>{label}</Text>
+    </>
+  );
+  if (variant === 'tonal') {
+    return (
+      <FilledTonalButton onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+        {content}
+      </FilledTonalButton>
+    );
+  }
+  if (variant === 'text') {
+    return (
+      <TextButton onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+        {content}
+      </TextButton>
+    );
+  }
+  if (variant === 'outlined') {
+    return (
+      <OutlinedButton onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+        {content}
+      </OutlinedButton>
+    );
+  }
+  return (
+    <Button onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+      {content}
+    </Button>
+  );
+}
+
+export interface M3eExtendedFabProps {
+  label: string;
+  icon?: M3eAndroidIconName | null;
+  onClick?: () => void;
+  testID?: string;
+}
+
+/** Extended FAB with its icon and label, as drawn by the design's `efab` part. */
+export function M3eExtendedFab({ label, icon, onClick, testID }: M3eExtendedFabProps) {
+  return (
+    <ExtendedFloatingActionButton
+      expanded
+      onClick={onClick}
+      modifiers={[...(testID ? [testIdModifier(testID)] : []), semantics({ contentDescription: label })]}
+    >
+      {icon ? (
+        <ExtendedFloatingActionButton.Icon>
+          <Icon source={m3eAndroidIconSource(icon)} />
+        </ExtendedFloatingActionButton.Icon>
+      ) : null}
+      <ExtendedFloatingActionButton.Text>
+        <Text>{label}</Text>
+      </ExtendedFloatingActionButton.Text>
+    </ExtendedFloatingActionButton>
+  );
+}
+
+export interface M3eIconButtonProps {
+  icon: M3eAndroidIconName;
+  label: string;
+  variant?: 'filled' | 'tonal' | 'standard';
+  onClick?: () => void;
+  disabled?: boolean;
+  testID?: string;
+}
+
+export function M3eIconButton({ icon, label, variant = 'tonal', onClick, disabled, testID }: M3eIconButtonProps) {
+  const modifiers = [semantics({ contentDescription: label }), ...(testID ? [testIdModifier(testID)] : [])];
+  if (variant === 'filled') {
+    return (
+      <FilledIconButton onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+        <Icon source={m3eAndroidIconSource(icon)} />
+      </FilledIconButton>
+    );
+  }
+  if (variant === 'standard') {
+    return (
+      <IconButton onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+        <Icon source={m3eAndroidIconSource(icon)} />
+      </IconButton>
+    );
+  }
+  return (
+    <FilledTonalIconButton onClick={onClick} enabled={!disabled} modifiers={modifiers}>
+      <Icon source={m3eAndroidIconSource(icon)} />
+    </FilledTonalIconButton>
+  );
+}
+
+export interface M3eChipProps {
+  label: string;
+  icon?: M3eAndroidIconName | null;
+  variant?: 'filled' | 'tonal';
+  /** `undefined` keeps the chip an action chip; a boolean makes it a filter chip. */
+  selected?: boolean;
+  onClick?: () => void;
+  testID?: string;
+}
+
+export function M3eChip({ label, icon, variant = 'filled', selected, onClick, testID }: M3eChipProps) {
+  // Chips keep their compact visual but never fall below the 48dp touch-target
+  // floor (AGENTS.md minimum touch target; APP.M3E.001-R2).
+  const modifiers = [defaultMinSize({ minWidth: 48, minHeight: 48 }), ...(testID ? [testIdModifier(testID)] : [])];
+  if (selected === undefined) {
+    return (
+      <AssistChip onClick={onClick} modifiers={modifiers} colors={variant === 'tonal' ? { containerColor: undefined } : undefined}>
+        {icon ? (
+          <AssistChip.LeadingIcon>
+            <Icon source={m3eAndroidIconSource(icon)} />
+          </AssistChip.LeadingIcon>
+        ) : null}
+        <AssistChip.Label>
+          <Text>{label}</Text>
+        </AssistChip.Label>
+      </AssistChip>
+    );
+  }
+  return (
+    <FilterChip selected={selected} onClick={onClick} modifiers={modifiers}>
+      {icon ? (
+        <FilterChip.LeadingIcon>
+          <Icon source={m3eAndroidIconSource(icon)} />
+        </FilterChip.LeadingIcon>
+      ) : null}
+      <FilterChip.Label>
+        <Text>{label}</Text>
+      </FilterChip.Label>
+    </FilterChip>
+  );
+}
+
+export interface M3eTabsProps {
+  labels: string[];
+  selected: number;
+  onSelect?: (index: number) => void;
+  testID?: string;
+}
+
+/** Feed/Map switch: exactly the labelled options with the active one selected. */
+export function M3eTabs({ labels, selected, onSelect, testID }: M3eTabsProps) {
+  return (
+    <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}>
+      {labels.map((label, index) => (
+        <SegmentedButton key={label} selected={index === selected} onClick={() => onSelect?.(index)}>
+          <SegmentedButton.Label>
+            <Text>{label}</Text>
+          </SegmentedButton.Label>
+        </SegmentedButton>
+      ))}
+    </SingleChoiceSegmentedButtonRow>
+  );
+}
+
+export interface M3eTopBarProps {
+  title?: string;
+  navigationIcon?: M3eAndroidIconName | null;
+  navigationLabel?: string;
+  onNavigation?: () => void;
+  actions?: Array<{ icon: M3eAndroidIconName; label: string; onClick?: () => void }>;
+}
+
+/** Small top app bar; the title is announced, drawn only when provided. */
+export function M3eTopBar({ title, navigationIcon, navigationLabel, onNavigation, actions }: M3eTopBarProps) {
+  return (
+    <TopAppBar windowInsets={{}}>
+      {navigationIcon ? (
+        <TopAppBar.NavigationIcon>
+          <IconButton onClick={onNavigation} modifiers={[semantics({ contentDescription: navigationLabel ?? title ?? 'Back' })]}>
+            <Icon source={m3eAndroidIconSource(navigationIcon)} />
+          </IconButton>
+        </TopAppBar.NavigationIcon>
+      ) : null}
+      <TopAppBar.Title>{title ? <Text>{title}</Text> : <Text />}</TopAppBar.Title>
+      {actions && actions.length > 0 ? (
+        <TopAppBar.Actions>
+          <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}>
+            {actions.map((action) => (
+              <IconButton key={`${action.icon}-${action.label}`} onClick={action.onClick} modifiers={[semantics({ contentDescription: action.label })]}>
+                <Icon source={m3eAndroidIconSource(action.icon)} />
+              </IconButton>
+            ))}
+          </Row>
+        </TopAppBar.Actions>
+      ) : null}
+    </TopAppBar>
+  );
+}
+
+export interface M3eNavItem {
+  icon: M3eAndroidIconName;
+  label: string;
+}
+
+export interface M3eBottomNavProps {
+  items: M3eNavItem[];
+  selected: number;
+  onSelect?: (index: number) => void;
+  testID?: string;
+}
+
+/** Shared footer navigation (Offers, Favorites, Search, Suggestions, Account). */
+export function M3eBottomNav({ items, selected, onSelect, testID }: M3eBottomNavProps) {
+  return (
+    <NavigationBar modifiers={testID ? [testIdModifier(testID)] : undefined}>
+      {items.map((item, index) => (
+        <NavigationBarItem key={`${item.icon}-${item.label}`} selected={index === selected} onClick={() => onSelect?.(index)}>
+          <NavigationBarItem.Icon>
+            <Icon source={m3eAndroidIconSource(item.icon)} />
+          </NavigationBarItem.Icon>
+          <NavigationBarItem.Label>
+            <Text>{item.label}</Text>
+          </NavigationBarItem.Label>
+        </NavigationBarItem>
+      ))}
+    </NavigationBar>
+  );
+}
+
+export interface M3eCardProps {
+  title: string;
+  supporting?: string;
+  icon?: M3eAndroidIconName | null;
+  imageUri?: string | null;
+  onClick?: () => void;
+  /** Long-press entry (OFFERS batch selection opens from a feed card). */
+  onLongPress?: () => void;
+  width?: number;
+  testID?: string;
+}
+
+export function M3eCard({ title, supporting, icon, imageUri, onClick, onLongPress, width: cardWidth, testID }: M3eCardProps) {
+  return (
+    <Card
+      modifiers={[
+        ...(cardWidth ? [width(cardWidth)] : [fillMaxWidth()]),
+        ...(onClick || onLongPress ? [combinedClickable({ onClick, onLongClick: onLongPress })] : []),
+        ...(testID ? [testIdModifier(testID)] : []),
+      ]}
+    >
+      {imageUri ? (
+        <Image source={{ uri: imageUri }} contentScale="crop" modifiers={[fillMaxWidth(), height(140)]} />
+      ) : null}
+      <Column modifiers={[paddingAll(M3E_SPACE.lg)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
+          {icon && !imageUri ? <Icon source={m3eAndroidIconSource(icon)} /> : null}
+          <M3eText size={16} bold>
+            {title}
+          </M3eText>
+        </Row>
+        {supporting ? <M3eText size={14}>{supporting}</M3eText> : null}
+      </Column>
+    </Card>
+  );
+}
+
+export interface M3eListItemProps {
+  title: string;
+  supporting?: string;
+  icon?: M3eAndroidIconName | null;
+  trailingIcon?: M3eAndroidIconName | null;
+  trailingLabel?: string;
+  onClick?: () => void;
+  /** Separate handler for the trailing action; defaults to `onClick`. */
+  onTrailingClick?: () => void;
+  testID?: string;
+}
+
+export function M3eListItem({ title, supporting, icon, trailingIcon, trailingLabel, onClick, onTrailingClick, testID }: M3eListItemProps) {
+  return (
+    <ListItem
+      modifiers={[...(onClick ? [clickable(onClick)] : []), ...(testID ? [testIdModifier(testID)] : [])]}
+    >
+      {icon ? (
+        <ListItem.LeadingContent>
+          <Icon source={m3eAndroidIconSource(icon)} />
+        </ListItem.LeadingContent>
+      ) : null}
+      <ListItem.HeadlineContent>
+        <Text>{title}</Text>
+      </ListItem.HeadlineContent>
+      {supporting ? (
+        <ListItem.SupportingContent>
+          <Text>{supporting}</Text>
+        </ListItem.SupportingContent>
+      ) : null}
+      {trailingIcon ? (
+        <ListItem.TrailingContent>
+          <IconButton
+            onClick={onTrailingClick ?? onClick}
+            modifiers={[semantics({ contentDescription: trailingLabel ?? title })]}
+          >
+            <Icon source={m3eAndroidIconSource(trailingIcon)} />
+          </IconButton>
+        </ListItem.TrailingContent>
+      ) : null}
+    </ListItem>
+  );
+}
+
+export interface M3eTextFieldProps {
+  label: string;
+  supporting?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
+  icon?: M3eAndroidIconName | null;
+  secure?: boolean;
+  isError?: boolean;
+  keyboardType?: 'text' | 'email' | 'phone' | 'number' | 'password' | 'uri';
+  imeAction?: 'default' | 'next' | 'done' | 'go' | 'search' | 'send';
+  onImeAction?: () => void;
+  /** Multi-line entry (for example the offer description). */
+  multiline?: boolean;
+  /** Visible lines of a multi-line field before it grows. */
+  minLines?: number;
+  maxLength?: number;
+  /** Trailing action, e.g. the password visibility toggle. */
+  trailingIcon?: M3eAndroidIconName;
+  trailingLabel?: string;
+  onTrailingClick?: () => void;
+  testID?: string;
+}
+
+export function M3eTextField({
+  label,
+  supporting,
+  value,
+  onValueChange,
+  icon,
+  secure,
+  isError,
+  keyboardType = 'text',
+  imeAction = 'default',
+  onImeAction,
+  multiline = false,
+  minLines,
+  maxLength,
+  trailingIcon,
+  trailingLabel,
+  onTrailingClick,
+  testID,
+}: M3eTextFieldProps) {
+  const initialValue = value ?? '';
+  const nativeValue = useNativeState(initialValue);
+  // Only write back when the value changed outside the field (a programmatic
+  // reset). Echoing every keystroke back through the native state races the
+  // field's own edit and wipes the visible text.
+  const lastValue = useRef(initialValue);
+  useEffect(() => {
+    if (value === undefined || value === lastValue.current) {
+      return;
+    }
+    lastValue.current = value;
+    nativeValue.set(value);
+  }, [nativeValue, value]);
+
+  function handleValueChange(next: string) {
+    lastValue.current = next;
+    onValueChange?.(next);
+  }
+
+  return (
+    <OutlinedTextField
+      singleLine={!multiline}
+      minLines={multiline ? minLines : undefined}
+      maxLength={maxLength}
+      value={nativeValue}
+      onValueChange={handleValueChange}
+      isError={isError}
+      visualTransformation={secure ? 'password' : 'none'}
+      keyboardOptions={{ keyboardType, capitalization: 'none', autoCorrectEnabled: false, imeAction }}
+      keyboardActions={
+        onImeAction && (imeAction === 'done' || imeAction === 'next')
+          ? imeAction === 'done'
+            ? { onDone: onImeAction }
+            : { onNext: onImeAction }
+          : undefined
+      }
+      modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}
+    >
+      <OutlinedTextField.Label>
+        <Text>{label}</Text>
+      </OutlinedTextField.Label>
+      {icon ? (
+        <OutlinedTextField.LeadingIcon>
+          <Icon source={m3eAndroidIconSource(icon)} />
+        </OutlinedTextField.LeadingIcon>
+      ) : null}
+      {trailingIcon ? (
+        <OutlinedTextField.TrailingIcon>
+          <IconButton
+            onClick={onTrailingClick}
+            modifiers={[semantics({ contentDescription: trailingLabel ?? label })]}
+          >
+            <Icon source={m3eAndroidIconSource(trailingIcon)} />
+          </IconButton>
+        </OutlinedTextField.TrailingIcon>
+      ) : null}
+      {supporting ? (
+        <OutlinedTextField.SupportingText>
+          <Text>{supporting}</Text>
+        </OutlinedTextField.SupportingText>
+      ) : null}
+    </OutlinedTextField>
+  );
+}
+
+export interface M3eSearchInputProps {
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Runs when the IME search action is pressed (OFFERS.SEARCH.001). */
+  onImeAction?: () => void;
+  maxLength?: number;
+  placeholder?: string;
+  testID?: string;
+}
+
+/**
+ * The bare editable input inside the designed search pill: a Material 3 text field
+ * without its own chrome, so the frame keeps drawing the designed surface.
+ */
+export function M3eSearchInput({
+  value,
+  onValueChange,
+  onImeAction,
+  maxLength,
+  placeholder,
+  testID,
+}: M3eSearchInputProps) {
+  const nativeValue = useNativeState(value);
+  // Same echo guard as M3eTextField: only push a value the field did not
+  // produce itself (presets, recents, clearing after submit).
+  const lastValue = useRef(value);
+  useEffect(() => {
+    if (value === lastValue.current) {
+      return;
+    }
+    lastValue.current = value;
+    nativeValue.set(value);
+  }, [nativeValue, value]);
+
+  function handleValueChange(next: string) {
+    lastValue.current = next;
+    onValueChange(next);
+  }
+
+  return (
+    <BasicTextField
+      singleLine
+      maxLength={maxLength}
+      value={nativeValue}
+      onValueChange={handleValueChange}
+      keyboardOptions={{ capitalization: 'none', autoCorrectEnabled: false, imeAction: 'search' }}
+      keyboardActions={onImeAction ? { onSearch: onImeAction } : undefined}
+      modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}
+    >
+      {placeholder ? (
+        <BasicTextField.Placeholder>
+          <Text>{placeholder}</Text>
+        </BasicTextField.Placeholder>
+      ) : null}
+    </BasicTextField>
+  );
+}
+
+export function M3eProgress({ value }: { value?: number }) {
+  return (
+    <LinearProgressIndicator
+      progress={value === undefined ? null : Math.min(1, Math.max(0, value / 100))}
+      modifiers={[fillMaxWidth()]}
+    />
+  );
+}
+
+export function M3eLoading({ testID }: { testID?: string }) {
+  return <CircularProgressIndicator modifiers={testID ? [testIdModifier(testID)] : undefined} />;
+}
+
+export interface M3eSnackbarProps {
+  message: string;
+  action?: string;
+  onAction?: () => void;
+  /** Inverse surface roles from the theme; never hardcoded here. */
+  containerColor: string;
+  contentColor: string;
+  testID?: string;
+}
+
+/** Snackbar shell: inverse surface, message, single action. */
+export function M3eSnackbar({ message, action, onAction, containerColor, contentColor, testID }: M3eSnackbarProps) {
+  return (
+    <Surface
+      color={containerColor}
+      contentColor={contentColor}
+      shape={undefined}
+      modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}
+    >
+      <Row
+        verticalAlignment="center"
+        horizontalArrangement="spaceBetween"
+        modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.sm, M3E_SPACE.sm)]}
+      >
+        <M3eText size={14}>{message}</M3eText>
+        {action ? (
+          <TextButton onClick={onAction}>
+            <Text>{action}</Text>
+          </TextButton>
+        ) : null}
+      </Row>
+    </Surface>
+  );
+}
+
+export interface M3eDialogProps {
+  title: string;
+  supporting?: string;
+  confirmLabel: string;
+  dismissLabel?: string;
+  onConfirm?: () => void;
+  onDismiss?: () => void;
+}
+
+export function M3eDialog({ title, supporting, confirmLabel, dismissLabel, onConfirm, onDismiss }: M3eDialogProps) {
+  return (
+    <AlertDialog onDismissRequest={onDismiss}>
+      <AlertDialog.Title>
+        <Text>{title}</Text>
+      </AlertDialog.Title>
+      {supporting ? (
+        <AlertDialog.Text>
+          <Text>{supporting}</Text>
+        </AlertDialog.Text>
+      ) : null}
+      <AlertDialog.ConfirmButton>
+        <TextButton onClick={onConfirm}>
+          <Text>{confirmLabel}</Text>
+        </TextButton>
+      </AlertDialog.ConfirmButton>
+      {dismissLabel ? (
+        <AlertDialog.DismissButton>
+          <TextButton onClick={onDismiss}>
+            <Text>{dismissLabel}</Text>
+          </TextButton>
+        </AlertDialog.DismissButton>
+      ) : null}
+    </AlertDialog>
+  );
+}
+
+export interface M3eSheetProps {
+  visible: boolean;
+  onDismiss: () => void;
+  children: ReactNode;
+  skipPartiallyExpanded?: boolean;
+}
+
+export function M3eSheet({ visible, onDismiss, children, skipPartiallyExpanded }: M3eSheetProps) {
+  if (!visible) {
+    return null;
+  }
+  return (
+    <ModalBottomSheet onDismissRequest={onDismiss} skipPartiallyExpanded={skipPartiallyExpanded} showDragHandle>
+      <Column
+        modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.lg), verticalScroll()]}
+        verticalArrangement={{ spacedBy: M3E_SPACE.md }}
+      >
+        {children}
+      </Column>
+    </ModalBottomSheet>
+  );
+}
+
+export interface M3eRadioRowProps {
+  label: string;
+  selected: boolean;
+  onClick?: () => void;
+}
+
+export function M3eRadioRow({ label, selected, onClick }: M3eRadioRowProps) {
+  return (
+    <Row
+      verticalAlignment="center"
+      horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+      modifiers={[fillMaxWidth(), ...(onClick ? [clickable(onClick)] : [])]}
+    >
+      <RadioButton selected={selected} onClick={onClick} />
+      <M3eText size={16}>{label}</M3eText>
+    </Row>
+  );
+}
+
+export interface M3eSwitchRowProps {
+  label: string;
+  checked: boolean;
+  onChange?: (checked: boolean) => void;
+}
+
+export function M3eSwitchRow({ label, checked, onChange }: M3eSwitchRowProps) {
+  return (
+    <Row verticalAlignment="center" horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
+      <M3eText size={16}>{label}</M3eText>
+      <Switch value={checked} onCheckedChange={onChange} />
+    </Row>
+  );
+}
+
+export {
+  Box,
+  Column,
+  FlowRow,
+  Row,
+  Surface,
+  Icon,
+  Image,
+  fillMaxSize,
+  fillMaxWidth,
+  height,
+  horizontalScroll,
+  offset,
+  padding,
+  size,
+  testIdModifier,
+  semantics,
+  verticalScroll,
+  width,
+};
+
+export { m3eAndroidIconSource };
+export type { M3eAndroidIconName };
+

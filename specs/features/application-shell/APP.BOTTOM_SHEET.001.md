@@ -29,7 +29,7 @@ Give the application's focused sub-tasks one native bottom-sheet interaction —
 - `APP.BOTTOM_SHEET.001-R9`: An overlay sheet shall not render a separate Close button that duplicates the native handle and swipe dismissal; dismissal shall remain available through the native affordance and to assistive technology.
 - `APP.BOTTOM_SHEET.001-R10`: While a sheet is open, its surface and backdrop shall render above all presenting-view chrome, including headers, presentation switches, filters and transient status banners.
 - `APP.BOTTOM_SHEET.001-R11`: System Back while a sheet is open shall dismiss the sheet through its normal dismissal path and shall not affect the underlying view.
-- `APP.BOTTOM_SHEET.001-R12`: While a sheet is open, the native bottom navigation and its Create action shall not render above the sheet, and every sheet control including its primary action shall remain visible and reachable.
+- `APP.BOTTOM_SHEET.001-R12`: While a sheet is open, the native bottom navigation and the separate Create action shall not render above the sheet, and every sheet control including its primary action shall remain visible and reachable.
 - `APP.BOTTOM_SHEET.001-R13`: While a sheet is visible, the focused text input and the sheet's primary action shall stay above the on-screen keyboard or IME, and a tap on any visible sheet control shall be delivered to that control rather than swallowed by the keyboard-avoidance behavior, as defined by `OFFERS.SEARCH.KEYBOARD.001`.
 - `APP.BOTTOM_SHEET.001-R14`: This sheet system shall be the only modality used for focused sub-tasks; no sub-task shall introduce a separate full-screen modal or a second overlay pattern, as defined by `APP.MODALITY.UNIFICATION.001`.
 - `APP.BOTTOM_SHEET.001-R15`: Overlay sheets shall follow a Material 3 bottom-sheet pattern with a visible drag handle of at least 48 dp, keeping the one sheet modality defined by R14.
@@ -93,7 +93,7 @@ Scenario: System Back dismisses an open sheet
 Scenario: Sheet controls are not covered by the native bottom navigation
   Given the native bottom navigation is visible on an authenticated view
   When an overlay sheet opens
-  Then the footer and its Create action shall not be displayed above the sheet
+  Then the footer and the separate Create action shall not be displayed above the sheet
   And every sheet control including its primary action shall remain visible and tappable
 
 Scenario: A visible sheet keeps its input and primary action above the keyboard

@@ -1,20 +1,19 @@
 import { StyleSheet } from 'react-native';
-import { Surface, Text, useTheme } from 'react-native-paper';
+import { Surface, Text } from 'react-native-paper';
 import { useApp } from '../hooks/useApp';
 
 export function SplashScreen() {
-  const { t } = useApp();
-  const theme = useTheme();
+  const { palette, t } = useApp();
 
   return (
     <Surface
       elevation={0}
-      style={[styles.root, { backgroundColor: theme.colors.surface }]}
+      style={[styles.root, { backgroundColor: palette.background }]}
       testID="splash-surface"
     >
       <Text
         accessibilityRole="header"
-        style={{ color: theme.colors.onSurface }}
+        style={{ color: palette.ink }}
         testID="brand-mark"
         variant="displaySmall"
       >

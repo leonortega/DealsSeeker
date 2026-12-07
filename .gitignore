@@ -31,3 +31,7 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# M3E Canvas scratch exports (the source of truth lives in src/DealsSeeker.ReactNative/src/m3e/design.json)
+/canvas-current.png
+/m3e-canvas*

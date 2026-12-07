@@ -112,7 +112,7 @@ jest.mock('react-native-paper', () => {
     Divider: basic(View),
     Switch: basic(Pressable),
     Avatar: { Text: basic(Text), Icon: basic(View) },
-    List: { Section: basic(View), Item: basic(Pressable), Subheader: basic(Text) },
+    List: { Section: basic(View), Item: basic(Pressable), Icon: basic(View), Subheader: basic(Text) },
     Appbar: Object.assign(basic(View), { Header: basic(View), Content: basic(Text), Action: basic(Pressable), BackAction: basic(Pressable) }),
     SegmentedButtons: basic(View),
     Checkbox: Object.assign(basic(Pressable), { Item: basic(Pressable) }),
@@ -148,6 +148,30 @@ jest.mock('expo-location', () => ({
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
+    search: (() => {
+      const { useState } = require('react');
+      const [query, setQuery] = useState('');
+      const [radiusMeters, setRadiusMeters] = useState(1500);
+      const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [recentSearches, setRecentSearches] = useState<string[]>([]);
+      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [revision, setRevision] = useState(0);
+      return {
+        query,
+        radiusMeters,
+        favoritesOnly,
+        recentSearches,
+        presets,
+        revision,
+        setQuery,
+        setRadiusMeters,
+        setFavoritesOnly,
+        setRecentSearches,
+        setPresets,
+        apply: () => setRevision((current) => current + 1),
+      };
+    })(),
+
     activeTab: mockActiveTab,
     api: {
       searchOffers: mockSearchOffers,
@@ -204,10 +228,10 @@ describe('FavoritesScreen', () => {
     delete process.env['EXPO_PUBLIC_EMULATOR_LOCATION'];
   });
 
-  it('renders nothing outside the favorites overlay', async () => {
+  it('renders as a top-level footer destination without an overlay route (APP.SHELL.001-R40)', async () => {
     mockOverlayRoute = null;
     await render(<FavoritesScreen />);
-    expect(screen.queryByText('favorites.title')).toBeNull();
+    expect(await screen.findByText('favorites.title')).toBeTruthy();
   });
 
   it('loads and lists favorite offers with a favorites-only search', async () => {
@@ -380,11 +404,10 @@ describe('FavoritesScreen', () => {
     expect(removal.props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('uses Material 3 card, button and snackbar surfaces (OFFERS.FAVORITES.001-R15)', async () => {
+  it('uses Material 3 button and snackbar surfaces (OFFERS.FAVORITES.001-R15)', async () => {
     await render(<FavoritesScreen />);
     await screen.findByText('Main Street Cafe');
 
-    expect(hasComponent(screen.root, Card)).toBe(true);
     expect(hasComponent(screen.root, Button)).toBe(true);
 
     await fireEvent.press(screen.getByRole('button', { name: 'offers.favoriteRemove' }));
@@ -392,12 +415,11 @@ describe('FavoritesScreen', () => {
     expect(hasComponent(screen.root, Snackbar)).toBe(true);
   });
 
-  it('uses card title and actions for each favorite offer row (APP.PLATFORM.CHROME.001-R18)', async () => {
+  it('uses a list row with the offer copy and one Remove favorite action per favorite (APP.PLATFORM.CHROME.001-R18)', async () => {
     await render(<FavoritesScreen />);
     await screen.findByText('Main Street Cafe');
 
-    expect(hasComponent(screen.root, Card.Title)).toBe(true);
-    expect(hasComponent(screen.root, Card.Actions)).toBe(true);
+    expect(screen.getByText(/favorites\.saved/u)).toBeTruthy();
     expect(screen.getByText('Coffee and snacks')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'offers.favoriteRemove' })).toBeTruthy();
   });

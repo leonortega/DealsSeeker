@@ -11,11 +11,11 @@ Feature: Immersive vertical full-screen main page feed
     And the user can move vertically between offers
     And the previous grid layout is not used
 
-  Scenario: Top bar exposes identity and discovery controls
+  Scenario: Top bar exposes the shared Offers discovery controls
     Given the main page is displayed
     When the user views the top bar
-    Then the application name and logo are visible
-    And search options are available
+    Then the Feed/Map presentation switch and the search control are visible
+    And the coverage summary chip and the Favorites-only control are visible in one filter row below the switch
     And entry points for the main navigation destinations are available in the shared bottom navigation
 
   Scenario: Offer controls remain available in side rail
@@ -151,7 +151,7 @@ Feature: Immersive vertical full-screen main page feed
   Scenario: Immersive chrome stays readable in the light theme
     Given the light theme is active
     And the immersive offers feed is displayed
-    When the top-bar title, feed tabs and action captions are rendered over the fixed plum backdrop
+    When the top-bar controls, filter labels and action captions are rendered over the fixed plum backdrop
     Then each uses a light foreground color with sufficient contrast
     And no text is rendered in dark ink over that backdrop
 

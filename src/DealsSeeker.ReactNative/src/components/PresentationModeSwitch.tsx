@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
+
 import { radius, spacing } from '../theme';
-import { Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 import { platformTouchFloor } from '../utils/layout';
 import type { Palette } from '../utils/theme';
 
@@ -14,8 +15,7 @@ export interface PresentationModeSwitchProps {
   palette: Palette;
 }
 
-export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }: PresentationModeSwitchProps) {
-  const theme = useTheme();
+export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, palette, value }: PresentationModeSwitchProps) {
   const options = [
     { key: 'feed' as const, label: feedLabel },
     { key: 'map' as const, label: mapLabel },
@@ -24,7 +24,7 @@ export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }:
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.container, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}
+      style={[styles.container, { backgroundColor: palette.card, borderColor: palette.border }]}
     >
       {options.map(({ key, label }) => {
         const selected = key === value;
@@ -35,14 +35,14 @@ export function PresentationModeSwitch({ feedLabel, mapLabel, onChange, value }:
             accessibilityState={{ selected }}
             key={key}
             onPress={() => onChange(key)}
-            rippleColor={theme.colors.primary}
+            rippleColor={palette.accent}
             style={[
               styles.segment,
-              { backgroundColor: selected ? theme.colors.secondaryContainer : theme.colors.surface },
+              { backgroundColor: selected ? palette.accentMuted : palette.card },
             ]}
           >
             <Text
-              style={{ color: selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant }}
+              style={{ color: selected ? palette.accentText : palette.inkMuted }}
               variant="labelLarge"
             >
               {label}

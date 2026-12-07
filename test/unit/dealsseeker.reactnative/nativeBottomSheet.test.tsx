@@ -57,7 +57,7 @@ describe('NativeBottomSheet', () => {
     );
 
     const sheet = screen.getByTestId('native-bottom-sheet');
-    expect(StyleSheet.flatten(sheet.props.backgroundStyle).backgroundColor).toBe(MD3LightTheme.colors.surface);
+    expect(StyleSheet.flatten(sheet.props.backgroundStyle).backgroundColor).toBe('#293a35');
   });
 
   it('owns system Back while open so the router does not exit the app', async () => {

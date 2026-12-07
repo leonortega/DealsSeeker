@@ -87,3 +87,4 @@ Scenario: Mode control is accessible
 - `APP.ACCESSIBILITY.UX.001`
 - `APP.HELP.001`
 - `APP.ONBOARD.001`
+- `OFFERS.UX.003`

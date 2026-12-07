@@ -203,7 +203,7 @@ describe('Add Offer lifecycle (impeccable pass)', () => {
 
     fireEvent.press(screen.getByText('add.submitCreate'));
     const confirmation = await screen.findByText('add.created');
-    expect(StyleSheet.flatten(confirmation.props.style).color).toBe(MD3LightTheme.colors.primary);
+    expect(StyleSheet.flatten(confirmation.props.style).color).toBe('#b85c38');
     expect(mockCloseOverlay).not.toHaveBeenCalled();
 
     await new Promise((resolve) => setTimeout(resolve, 500));

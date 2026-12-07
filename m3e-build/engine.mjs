@@ -1,0 +1,210 @@
+const NAV = [
+  { icon: 'explore', label: 'Offers' },
+  { icon: 'favorite', label: 'Favorites' },
+  { icon: 'search', label: 'Search' },
+  { icon: 'chat', label: 'Suggestions' },
+  { icon: 'person', label: 'Account' },
+];
+
+const THEME = { dark: false, bothModes: true, contrast: 'standard', shape: 'rounded', font: 'robotoFlex', emphasized: true, motion: 'expressive' };
+
+const GUTTER = 16;
+const NAV_H = 80;
+const BAR_H = 56;
+const CONTENT_W = 380;
+
+function layout(s, w, h, x0) {
+  const bodyX = s.bodyX || GUTTER;
+  const cw = Math.min(w - 2 * GUTTER, CONTENT_W);
+  const out = [];
+  let y = 100;
+  // The footer is drawn with the system inset above it, so its visible top is h - NAV_H - 24.
+  const hasNav = s.parts.some((p) => p[0] === 'nav');
+  const FOOTER_TOP = h - NAV_H - 24;
+  const SNACK_H = 48;
+
+  const push = (x, yy, axis, items) => {
+    const gi = out.length;
+    out.push({
+      id: `${s.id}:g${gi}`,
+      x: x + x0,
+      y: yy,
+      axis,
+      items: items.map((it, i) => ({ id: `${s.id}:i${gi}_${i}`, ...it })),
+    });
+  };
+  const P = (o) => ({ label: '', icon: null, variant: 'filled', ...o });
+  const at = (x, yy, item) => push(x, yy, 'x', [item]);
+  const here = (item) => at(bodyX, y, item);
+  const buttons = (list, width) =>
+    list.map((bt) => P({ kind: 'button', label: bt[0], icon: bt[1] || null, variant: bt[2] || 'filled', size: bt[3] || width }));
+
+  for (const [tag, a, b, c, d, e] of s.parts) {
+    switch (tag) {
+      // Header: title is announced, not drawn as header text; icons are optional.
+      case 'bar':
+        at(0, 0, P({ kind: 'topAppBar', label: e === true ? (a || '') : '', icon: b || null, icon2: c || null }));
+        break;
+      case 'rail': at(0, 100, P({ kind: 'navRail', tabs: NAV, selected: a || 0, railExpanded: true, size2: h - 100 })); break;
+      case 'nav':
+        at(0, h - NAV_H, P({
+          kind: 'bottomNav',
+          tabs: (b || NAV).map((t) => (Array.isArray(t) ? { icon: t[0], label: t[1] } : t)),
+          selected: a || 0,
+          hideOnScroll: false,
+        }));
+        break;
+      case 'search': here(P({ kind: 'searchBar', label: a || '', icon: 'search', icon2: b || null })); y += 68; break;
+      case 'btn': here(P({ kind: 'button', label: a, icon: b || null, variant: c || 'filled', size: d || CONTENT_W })); y += 68; break;
+      case 'card': here(P({ kind: 'card', label: a, supporting: (b || '').slice(0, 56), icon: c || 'restaurant' })); y += 237; break;
+      // A helper line is drawn below the 56 dp field box, so it needs its own room.
+      case 'field': here(P({ kind: 'textField', label: a, supporting: b || '', icon: c || null, variant: d || 'outlined' })); y += b ? 88 : 68; break;
+      // Bounded free-text area: a filled multi-line field with the counter inside its trailing edge.
+      case 'area': {
+        at(bodyX, y, P({ kind: 'box', size: cw, size2: 112, radiusTop: 16, radiusBottom: 16, fill: 'surfaceContainerHighest' }));
+        at(bodyX + 16, y + 10, P({ kind: 'text', label: a, size: 12 }));
+        if (d) at(bodyX + 16, y + 34, P({ kind: 'text', label: d, size: 16 }));
+        if (c) at(bodyX + cw - 72, y + 84, P({ kind: 'text', label: c, size: 12 }));
+        if (b) at(bodyX + 16, y + 116, P({ kind: 'text', label: b, size: 12 }));
+        y += 112 + (b ? 24 : 12);
+        break;
+      }
+      case 'prog': here(P({ kind: 'linearProgress', value: a })); y += 40; break;
+      case 'sw': here(P({ kind: 'switch', label: a, checked: b === true, size: CONTENT_W })); y += 60; break;
+      case 'load': here(P({ kind: 'loadingIndicator', label: a || '' })); y += 62; break;
+      case 'snack': at(Math.round((w - 344) / 2), c !== undefined ? c : (hasNav ? FOOTER_TOP : h) - 8 - SNACK_H, P({ kind: 'snackbar', label: a, supporting: b || '' })); break;
+      // The extended FAB is text-sized; keep its right edge on the 16 dp margin, clear of the snackbar rail.
+      case 'efab': at(w - GUTTER - (66 + Math.round(8.6 * (a || '').length)), c || 668, P({ kind: 'extendedFab', label: a, icon: b || 'add', collapseOnScroll: true })); break;
+
+      case 'tabs':
+        here(P({ kind: 'tabs', tabs: (b || []).map((label) => ({ label })), selected: a || 0, size: cw }));
+        y += 60;
+        break;
+
+      // Immersive feed: the photo is the page, not a block in a column.
+      case 'bleed': at(0, 0, P({ kind: 'image', label: a || '', size: w, size2: h })); break;
+
+      // Vertical action rail; availability actions carry their count under the glyph.
+      case 'actrail':
+        (a || []).forEach(([icon, variant, count], i) => {
+          const top = 300 + i * 72;
+          at(w - GUTTER - 56, top, P({ kind: 'iconButton', icon, variant: variant || 'tonal' }));
+          if (count !== undefined) at(w - GUTTER - 40, top + 56, P({ kind: 'text', label: String(count), size: 12 }));
+        });
+        break;
+
+      // Park the flow cursor for overlaid content.
+      case 'at': y = a; break;
+
+      case 'chips':
+        push(bodyX, y, 'x', (a || []).map((ch) =>
+          P({ kind: 'chip', label: ch[0], icon: ch[1] || null, variant: ch[2] || 'filled', checked: ch[3] === true })));
+        y += 44;
+        break;
+
+      // Button captions with an icon need about 178 dp each: runs wrap every `cols` items (2 by default).
+      case 'btns': {
+        const list = a || [];
+        const cols = b || 2;
+        const rows = [];
+        for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
+        rows.forEach((row, ri) => {
+          const width = row.length === 1 ? cw : Math.floor((cw - (row.length - 1) * 8) / row.length);
+          push(bodyX, y + ri * 68, 'x', buttons(row, width));
+        });
+        y += rows.length * 68;
+        break;
+      }
+
+      case 'txt': {
+        const size = b || 16;
+        here(P({ kind: 'text', label: a, size, bold: c === true }));
+        y += Math.round(size * 1.4) + 4;
+        break;
+      }
+
+      case 'img': {
+        const size = a || 340;
+        at(Math.round((w - size) / 2), y, P({ kind: 'image', label: b || '', size }));
+        y += size + 14;
+        break;
+      }
+
+      case 'map':
+      case 'cam': {
+        const size2 = a || (tag === 'map' ? 260 : 300);
+        here(P({ kind: tag === 'map' ? 'map' : 'camera', label: b || '', size: CONTENT_W, size2 }));
+        y += size2 + 14;
+        break;
+      }
+
+      case 'grid': {
+        const rows = Math.ceil(a.length / 2);
+        for (let r = 0; r < rows; r++) {
+          a.slice(r * 2, r * 2 + 2).forEach((cell, ci) =>
+            at(bodyX + ci * 196, y, P({ kind: 'card', label: cell[0], supporting: cell[1] || '', icon: cell[2] || 'restaurant', size: 182 })));
+          y += 237;
+        }
+        break;
+      }
+
+      case 'list':
+        push(bodyX, y, 'y', (a || []).map((r) =>
+          P({ kind: 'listItem', label: r[0], supporting: (r[1] || '').slice(0, 60), icon: r[2] || null, icon2: r[3] || null })));
+        y += (a || []).length * 72 + 14;
+        break;
+
+      case 'radios':
+        (a || []).forEach((r, i) => at(bodyX, y + i * 40, P({ kind: 'radio', label: r[0], checked: r[1] === true })));
+        y += (a || []).length * 40 + 12;
+        break;
+
+      case 'sel':
+        here(P({ kind: 'select', label: a, tabs: (b || []).map((label) => ({ label })), selected: c, supporting: d || '' }));
+        y += d ? 88 : 68;
+        break;
+
+      case 'dlg':
+        at(Math.round((w - 312) / 2), Math.round((h - 220) / 2), P({ kind: 'dialog', label: a, supporting: (b || '').slice(0, 90), icon: c || null }));
+        break;
+
+      case 'sheet': {
+        const hh = a || 260;
+        at(0, h - hh, P({ kind: 'box', checked: true, size: w, size2: hh, radiusTop: 28 }));
+        y = h - hh + GUTTER;
+        break;
+      }
+
+      default:
+        throw new Error(`unknown part in ${s.id}: ${tag}`);
+    }
+  }
+  return out;
+}
+
+export function build(screens) {
+  const frames = [];
+  const groups = [];
+  let cursor = 0;
+
+  for (const s of screens) {
+    const w = s.w || 412;
+    const h = s.h || 892;
+    frames.push({ id: s.id, name: s.name, x: cursor, y: 0, w, h, note: s.note });
+    groups.push(...layout(s, w, h, cursor));
+    cursor += w + 80;
+  }
+
+  return {
+    title: 'DealsSeeker — Complete spec design',
+    brief:
+      'Offers, Add Offer, My Account, Suggestions, Reports, Favorites, Shell, all required states and the adaptive presentations, built to the approved DealsSeeker specs. Material 3 Expressive, coral palette, light and dark.',
+    frame: 'phone',
+    platform: 'android',
+    paletteKey: 'coral',
+    dynamicColor: true,
+    theme: THEME,
+    frames,
+    groups,
+  };
+}

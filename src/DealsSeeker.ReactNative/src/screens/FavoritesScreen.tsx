@@ -1,8 +1,9 @@
 import { platformTouchFloor } from '../utils/layout';
-import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { Button, Card, ProgressBar, Snackbar, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Platform, StyleSheet, View } from 'react-native';
+import { Button, Card, List, ProgressBar, Snackbar, Text } from 'react-native-paper';
 import * as Location from 'expo-location';
+import { useFocusEffect } from 'expo-router';
 import { OfferItemDto } from '../api/types';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
@@ -12,19 +13,24 @@ import { selectionFeedback } from '../utils/haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections } from '../utils/maps';
 import { OFFER_ACTION_LABEL_KEYS } from '../components/OfferActionVocabulary';
-import { shorten } from '../utils/format';
+import { formatDistanceMeters, shorten } from '../utils/format';
+import { radius, spacing } from '../theme';
 import { resolveEmulatorLocation } from '../utils/emulatorLocation';
+import { HelpSheet, type HelpTopic } from '../components/HelpSheet';
+import { M3eFavoritesScreen } from '../m3e/M3eFavoritesScreen.android';
 
 type Tone = 'neutral' | 'error' | 'success';
 type StatusAction = { label: string; onPress: () => void };
 
 export function FavoritesScreen() {
-  const { api, overlayRoute, palette, preferences, t } = useApp();
-  const theme = useTheme();
+  const { api, openTab, palette, preferences, t } = useApp();
   const insets = useSafeAreaInsets();
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [helpVisible, setHelpVisible] = useState(false);
+  const [helpTopic, setHelpTopic] = useState<HelpTopic | undefined>(undefined);
   const {
     status,
     statusTone,
@@ -97,6 +103,7 @@ export function FavoritesScreen() {
     }
 
     setOffers((current) => current.filter((item) => item.offerId !== offer.offerId));
+    setSelectedOfferId((current) => (current === offer.offerId ? null : current));
     reportStatus(t('offers.favoriteReverted'), 'neutral', {
       label: t('common.undo'),
       onPress: () => {
@@ -120,18 +127,70 @@ export function FavoritesScreen() {
     selectionFeedback();
   }
 
-  useEffect(() => {
-    if (overlayRoute?.name !== 'favorites') {
-      return;
-    }
+  function toggleSelection(offerId: string) {
+    selectionFeedback();
+    setSelectedOfferId((current) => (current === offerId ? null : offerId));
+  }
 
+  useEffect(() => {
     void load();
-  }, [overlayRoute, preferences.language]);
+  }, [preferences.language]);
+
+  // Reopening the destination lists the current saved set (OFFERS.FAVORITES.001-R4/R5).
+  // Native tabs keep this screen mounted, so the mount effect above does not run
+  // again on a later visit; the first focus is skipped because mount already loaded.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      void load();
+    }, [preferences.language])
+  );
 
   useEffect(() => () => clearStatus(), [clearStatus]);
 
-  if (overlayRoute?.name !== 'favorites') {
-    return null;
+  if (Platform.OS === 'android') {
+    // APP.M3E.001 H2/H3: the Android Favorites destination draws the approved
+    // frames; the frame/data mapping lives in `favoritesBindings`.
+    const notice = pending
+      ? pendingLabel
+        ? { message: pendingLabel }
+        : undefined
+      : status
+        ? { message: status, actionLabel: statusAction?.label, onAction: statusAction?.onPress }
+        : undefined;
+
+    return (
+      <>
+        <M3eFavoritesScreen
+          locationUnavailable={locationUnavailable}
+          notice={notice}
+          offers={offers}
+          palette={palette}
+          selectedOfferId={selectedOfferId}
+          t={t}
+          onBrowseOffers={() => openTab('offers')}
+          onDirections={(offer) => void openDirections(offer.location, preferences.navigationMode)}
+          onOpenHelp={(topic) => {
+            setHelpTopic(topic);
+            setHelpVisible(true);
+          }}
+          onRemoveFavorite={(offer) => void removeFavorite(offer)}
+          onRemoveSelected={() => {
+            const offer = offers.find((item) => item.offerId === selectedOfferId);
+            if (offer) {
+              void removeFavorite(offer);
+            }
+          }}
+          onRetryLocation={() => void load(true)}
+          onToggleSelection={toggleSelection}
+        />
+        <HelpSheet onClose={() => setHelpVisible(false)} topic={helpTopic} visible={helpVisible} />
+      </>
+    );
   }
 
   if (locationUnavailable) {
@@ -179,22 +238,36 @@ export function FavoritesScreen() {
 
   return (
     <FlatList
-      contentContainerStyle={[styles.content, { paddingBottom: 180 + insets.bottom }]}
+      contentContainerStyle={[styles.content, { paddingBottom: 120 + insets.bottom, paddingTop: insets.top + spacing.sm }]}
       data={offers}
       keyExtractor={(item) => item.offerId}
       ListHeaderComponent={
-        <Card style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Card.Title
-            title={t('favorites.title')}
-            titleNumberOfLines={0}
-            titleStyle={{ color: palette.ink }}
-            titleVariant="headlineSmall"
-            subtitle={offers.length === 0 ? t('favorites.empty') : undefined}
-            subtitleNumberOfLines={0}
-            subtitleStyle={{ color: palette.inkMuted }}
-            subtitleVariant="bodyMedium"
-          />
-        </Card>
+        <View style={styles.header}>
+          <Text variant="headlineSmall" style={{ color: palette.ink }}>
+            {t('favorites.title')}
+          </Text>
+          {offers.length === 0 ? (
+            <View style={styles.emptyBlock} testID="favorites-empty">
+              <Text variant="titleMedium" style={{ color: palette.ink }}>
+                {t('favorites.emptyTitle')}
+              </Text>
+              <Text variant="bodyMedium" style={{ color: palette.inkMuted }}>
+                {t('favorites.emptyHint')}
+              </Text>
+              <Button
+                accessibilityLabel={t('favorites.browse')}
+                accessibilityRole="button"
+                icon="compass"
+                mode="contained"
+                onPress={() => openTab('offers')}
+                style={styles.browse}
+                testID="favorites-browse"
+              >
+                {t('favorites.browse')}
+              </Button>
+            </View>
+          ) : null}
+        </View>
       }
       ListFooterComponent={
         pending || status ? (
@@ -222,56 +295,48 @@ export function FavoritesScreen() {
         ) : undefined
       }
       renderItem={({ item: offer }) => (
-        <Card style={[styles.card, { backgroundColor: palette.panel, borderColor: palette.border }]}>
-          <Card.Title
-            title={offer.businessName}
-            titleNumberOfLines={0}
-            titleStyle={{ color: palette.ink }}
-            titleVariant="titleMedium"
-            subtitle={shorten(offer.description, 110)}
-            subtitleNumberOfLines={0}
-            subtitleStyle={{ color: palette.inkMuted }}
-            subtitleVariant="bodyMedium"
-          />
-          <Card.Actions>
+        <View style={[styles.row, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={styles.rowLead}>
+            <View importantForAccessibility="no-hide-descendants" pointerEvents="none">
+              <List.Icon color={palette.accentText} icon="heart" />
+            </View>
+            <View style={styles.rowCopy}>
+              <Text numberOfLines={2} variant="titleMedium" style={{ color: palette.ink }}>
+                {offer.businessName}
+              </Text>
+              <Text numberOfLines={1} variant="bodyMedium" style={{ color: palette.inkMuted }}>
+                {`${formatDistanceMeters(offer.distanceMeters)} · ${t('favorites.saved')}`}
+              </Text>
+              <Text numberOfLines={2} variant="bodySmall" style={{ color: palette.inkMuted }}>
+                {shorten(offer.description, 90)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.rowActions}>
             <Button
               accessibilityLabel={t(OFFER_ACTION_LABEL_KEYS.directions)}
               accessibilityRole="button"
-              buttonColor={palette.panelAlt}
-              mode="contained"
+              icon="directions"
+              mode="text"
               onPress={() => void openDirections(offer.location, preferences.navigationMode)}
-              style={styles.button}
               textColor={palette.ink}
             >
               {preferences.navigationMode === 'car' ? t('offers.directions.car') : t('offers.directions.walk')}
             </Button>
-            <TouchableRipple
+            <Button
               accessibilityLabel={t('offers.favoriteRemove')}
               accessibilityRole="button"
               accessibilityState={{ selected: true }}
+              icon="heart-off"
+              mode="text"
               onPress={() => void removeFavorite(offer)}
-              rippleColor={theme.colors.primary}
-              style={styles.button}
+              textColor={palette.danger}
+              testID={`favorites-remove-${offer.offerId}`}
             >
-              <View style={styles.buttonContent}>
-                <View importantForAccessibility="no-hide-descendants" pointerEvents="none">
-                  <Button
-                    children={null}
-                    buttonColor={palette.panelAlt}
-                    icon="heart"
-                    mode="contained"
-                    onPress={() => void removeFavorite(offer)}
-                    style={styles.m3Button}
-                    textColor={palette.danger}
-                  />
-                </View>
-                <Text variant="labelLarge" style={{ color: palette.danger }}>
-                  {t('offers.favoriteRemove')}
-                </Text>
-              </View>
-            </TouchableRipple>
-          </Card.Actions>
-        </Card>
+              {t('offers.favoriteRemove')}
+            </Button>
+          </View>
+        </View>
       )}
       style={{ backgroundColor: palette.background }}
       testID="favorites-scroll"
@@ -281,60 +346,74 @@ export function FavoritesScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    gap: 14,
-    paddingBottom: 24,
+    gap: spacing.sm,
+    paddingBottom: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+  },
+  header: {
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   panel: {
-    borderRadius: 28,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    gap: 12,
-    padding: 18,
+    gap: spacing.md,
+    padding: spacing.lg,
   },
-  card: {
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 8,
-    padding: 14,
+  emptyBlock: {
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
   },
-  buttonContent: {
-    alignItems: 'center',
-    gap: 4,
-    justifyContent: 'center',
-  },
-  button: {
-    alignItems: 'center',
-    borderRadius: 18,
-    flex: 1,
-    justifyContent: 'center',
+  browse: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.full,
     minHeight: platformTouchFloor,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    justifyContent: 'center',
+    marginTop: spacing.xs,
   },
-  m3Button: {
-    margin: 0,
+  row: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: spacing.xs,
+    padding: spacing.sm,
+  },
+  rowLead: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  rowCopy: {
+    flex: 1,
+    gap: spacing.xs / 2,
+  },
+  rowActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'flex-end',
   },
   statusRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
   unavailableScreen: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
   },
   retryButton: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: radius.md,
     justifyContent: 'center',
     minHeight: platformTouchFloor,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   unavailableCopy: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

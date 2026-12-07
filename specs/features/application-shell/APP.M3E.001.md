@@ -1,0 +1,222 @@
+# Spec: `APP.M3E.001`
+
+## Metadata
+- **Title**: M3E Android Source-of-Truth Presentation
+- **Version**: `v1.2`
+- **Status**: Approved
+- **Context/View**: Application Shell / all Android views
+- **Priority**: High
+
+## Purpose
+One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-build/design.json` exactly while preserving app functionality, privacy, localization, accessibility, and adaptive behavior.
+
+## Preconditions
+- `m3e-build/design.json` is the authoritative M3E Canvas design source generated from `m3e-build/build.mjs` and `m3e-build/screens-*.mjs`.
+- The listed frame `id`, `name`, part order, labels, supporting text, icons, selected state, sizes, variants, snackbars, dialogs, sheets, navigation, and scenario states are part of the requested design.
+- Approved behavioral requirements in related specs remain in force; exact presentation does not remove required functionality, privacy, localization, accessibility, keyboard, back, offline, or error behavior.
+
+## Trigger
+- A user opens, updates, or reviews any listed Android view or scenario.
+- The app adapts a listed M3E Canvas frame to real app data and native Android behavior.
+
+## Requirements
+- `APP.M3E.001-R1`: On Android, each listed frame shall preserve the `m3e-build/design.json` frame `id`, `name`, structure, part order, visible labels, supporting text, icons, selected state, progress value, action order, action variant, navigation destinations, navigation selected destination, snackbar/action, dialog/sheet content, and scenario state; no extra invented content shall replace the listed design.
+- `APP.M3E.001-R2`: Sizing and placement in `m3e-build/design.json` shall be treated as design intent for the 412×892 phone frame and adaptive tablet/landscape frames; controls shall remain usable at 48dp minimum and safe-area and keyboard safe.
+- `APP.M3E.001-R3`: Functionality shall be adapted to the app: listed labels that are user-facing shall remain exactly as supplied in the default English presentation; localized presentations shall preserve meaning and structure through localization resources; real data shall replace placeholder text/images; native maps, camera, photos, favorites, votes, comments, reports, suggestions, drafts, settings, help, and navigation shall remain operable.
+- `APP.M3E.001-R4`: Every listed loading, empty, filtered-empty, no-position, offline, error, reported, validation, undo, draft, confirmation, guest, help, batch, photo, adaptive, and completion scenario shall be implemented as a user-visible state with recovery where applicable.
+- `APP.M3E.001-R5`: No listed Android view shall expose raw `lat`/`lng`, raw coordinates, raw user identifiers, raw offer identifiers as input, secrets, or provider identifiers; location shall use resolved user-facing descriptions; coordinate privacy in `OFFERS.FEED.IMMERSIVE.001`, `ADD.OFFER.LOCATION.001`, and `ADD.OFFER.LOCATION.003` remains in force.
+- `APP.M3E.001-R6`: System back, gesture back, sheet dismissal, dialog cancel, focus return, status announcements, TalkBack labels, roles, states, contrast, dark mode, dynamic color, Remove animations, and spring motion shall be preserved or improved; nothing in exact presentation may weaken an approved accessibility requirement.
+- `APP.M3E.001-R7`: When older approved wording conflicts with `m3e-build/design.json`, `m3e-build/design.json` wins for Android presentation; related behavioral requirements remain unless superseded by an approved spec update.
+- `APP.M3E.001-R8`: The 52 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
+- `APP.M3E.001-R9`: Functionality that an approved behavioral requirement demands but the frame does not depict shall remain available on that frame's view; it shall be placed after the listed parts it belongs to, using the same Material 3 structure, and shall not insert, reorder, remove or rename a listed part. When the affordance's own approved requirement fixes its position, that position shall govern and no listed part shall be moved to accommodate it.
+
+## Android M3E frames (52)
+| Frame `id` | `name` | View |
+|---|---|---|
+| `of_feed` | `O1 · Feed (immersive)` | Offers |
+| `of_map` | `O2 · Map (standard)` | Offers |
+| `of_search` | `O3 · Search` | Offers / Search |
+| `of_detail` | `O4 · Detail` | Offers |
+| `st_comments` | `O5 · Comments` | Offers |
+| `of_guest` | `O6 · Guest browsing` | Offers / Account |
+| `of_sign_in_guard` | `O7 · Sign-in guard` | Offers / Account |
+| `of_no_results` | `O9 · No results (filtered)` | Offers |
+| `of_empty` | `O10 · No offers (empty)` | Offers |
+| `of_no_position` | `O11 · Location unavailable` | Offers / Shell |
+| `st_loading_immersive` | `O12 · Loading (immersive)` | Offers |
+| `st_loading_map` | `O12b · Loading (map)` | Offers |
+| `st_offline` | `O13 · Offline` | Offers / Shell |
+| `st_error` | `O14 · Load error` | Offers / Shell |
+| `st_reported` | `O15 · Reported offer` | Offers |
+| `of_undo_status` | `O16 · Undo status` | Offers |
+| `of_batch` | `O8 · Batch selection` | Offers |
+| `of_carousel_zoom` | `O17 · Photo zoom` | Offers |
+| `of_detail_status` | `S6 · Detail status` | Offers |
+| `sh_favorites` | `H2 · Favorites` | Favorites |
+| `sh_fav_empty` | `H3 · Favorites empty` | Favorites |
+| `sh_onboarding` | `H1 · First run` | Shell |
+| `sh_help` | `H4 · Help` | Shell |
+| `sh_help_search` | `H5 · Help search` | Shell |
+| `ad_step_photo` | `A1 · Add Offer — Photo` | Add Offer |
+| `ad_add_photo` | `A3 · Take photo` | Add Offer |
+| `ad_photo_picker` | `A4 · Photos and limit` | Add Offer |
+| `ad_step_place` | `A5 · Add Offer — Place` | Add Offer |
+| `ad_step_details` | `A6 · Add Offer — Details` | Add Offer |
+| `ad_add_validation` | `A7 · Validation` | Add Offer |
+| `ad_draft_recovery` | `A8 · Resume draft` | Add Offer |
+| `ad_exit_confirm` | `A9 · Discard draft` | Add Offer |
+| `ad_edit` | `A10 · Edit Offer` | Add Offer |
+| `ad_created` | `A11 · Offer published` | Add Offer |
+| `ac_login` | `C1 · Login` | My Account |
+| `ac_auth_validation` | `C3 · Login validation` | My Account |
+| `ac_register` | `C2 · Register` | My Account |
+| `ac_profile` | `C4 · Profile` | My Account |
+| `ac_avatar_picker` | `C5 · Avatar picker` | My Account |
+| `ac_settings` | `C6 · Settings` | My Account |
+| `ac_settings_more` | `C7 · Language and travel` | My Account |
+| `ac_my_offers` | `C8 · My offers` | My Account |
+| `ac_my_offers_empty` | `C8b · My offers empty` | My Account |
+| `ac_owned_actions` | `C9 · Owned offer actions` | My Account |
+| `fb_suggest` | `S1 · Suggestion form` | Suggestions |
+| `fb_suggest_done` | `S2 · Suggestion sent` | Suggestions |
+| `fb_report` | `S3 · Report offer` | Reports |
+| `fb_report_confirm` | `S4 · Confirm report` | Reports |
+| `fb_report_done` | `S5 · Report recorded` | Reports |
+| `adp_landscape` | `D1 · Offers landscape` | Offers adaptive |
+| `adp_tablet` | `D2 · Offers tablet` | Offers adaptive |
+| `adp_add_tablet` | `D3 · Add Offer tablet` | Add Offer adaptive |
+
+## Acceptance Criteria (BDD)
+```gherkin
+Scenario Outline: Android view matches M3E source frame
+  Given the Android app is using the approved `m3e-build/design.json` source
+  And the M3E source contains frame `<frame_id>` named `<name>`
+  When the `<name>` view or scenario is shown
+  Then the view shall preserve the source frame `id`, `name`, structure, order, labels, supporting text, icons, selected state, progress, action order, action variants, navigation, snackbar/action, dialog/sheet content, sizing intent, and scenario state
+  And real app data shall replace placeholders without adding invented content
+  And related approved behavior, localization, privacy, accessibility, keyboard, back, offline, error, undo, and adaptive requirements shall remain satisfied
+
+  Examples:
+    | frame_id | name |
+    | `of_feed` | `O1 · Feed (immersive)` |
+    | `of_map` | `O2 · Map (standard)` |
+    | `of_search` | `O3 · Search` |
+    | `of_detail` | `O4 · Detail` |
+    | `st_comments` | `O5 · Comments` |
+    | `of_guest` | `O6 · Guest browsing` |
+    | `of_sign_in_guard` | `O7 · Sign-in guard` |
+    | `of_no_results` | `O9 · No results (filtered)` |
+    | `of_empty` | `O10 · No offers (empty)` |
+    | `of_no_position` | `O11 · Location unavailable` |
+    | `st_loading_immersive` | `O12 · Loading (immersive)` |
+    | `st_loading_map` | `O12b · Loading (map)` |
+    | `st_offline` | `O13 · Offline` |
+    | `st_error` | `O14 · Load error` |
+    | `st_reported` | `O15 · Reported offer` |
+    | `of_undo_status` | `O16 · Undo status` |
+    | `of_batch` | `O8 · Batch selection` |
+    | `of_carousel_zoom` | `O17 · Photo zoom` |
+    | `of_detail_status` | `S6 · Detail status` |
+    | `sh_favorites` | `H2 · Favorites` |
+    | `sh_fav_empty` | `H3 · Favorites empty` |
+    | `sh_onboarding` | `H1 · First run` |
+    | `sh_help` | `H4 · Help` |
+    | `sh_help_search` | `H5 · Help search` |
+    | `ad_step_photo` | `A1 · Add Offer — Photo` |
+    | `ad_add_photo` | `A3 · Take photo` |
+    | `ad_photo_picker` | `A4 · Photos and limit` |
+    | `ad_step_place` | `A5 · Add Offer — Place` |
+    | `ad_step_details` | `A6 · Add Offer — Details` |
+    | `ad_add_validation` | `A7 · Validation` |
+    | `ad_draft_recovery` | `A8 · Resume draft` |
+    | `ad_exit_confirm` | `A9 · Discard draft` |
+    | `ad_edit` | `A10 · Edit Offer` |
+    | `ad_created` | `A11 · Offer published` |
+    | `ac_login` | `C1 · Login` |
+    | `ac_auth_validation` | `C3 · Login validation` |
+    | `ac_register` | `C2 · Register` |
+    | `ac_profile` | `C4 · Profile` |
+    | `ac_avatar_picker` | `C5 · Avatar picker` |
+    | `ac_settings` | `C6 · Settings` |
+    | `ac_settings_more` | `C7 · Language and travel` |
+    | `ac_my_offers` | `C8 · My offers` |
+    | `ac_my_offers_empty` | `C8b · My offers empty` |
+    | `ac_owned_actions` | `C9 · Owned offer actions` |
+    | `fb_suggest` | `S1 · Suggestion form` |
+    | `fb_suggest_done` | `S2 · Suggestion sent` |
+    | `fb_report` | `S3 · Report offer` |
+    | `fb_report_confirm` | `S4 · Confirm report` |
+    | `fb_report_done` | `S5 · Report recorded` |
+    | `adp_landscape` | `D1 · Offers landscape` |
+    | `adp_tablet` | `D2 · Offers tablet` |
+    | `adp_add_tablet` | `D3 · Add Offer tablet` |
+```
+
+```gherkin
+Scenario: Immersive feed exposes the comments action
+  Given an authenticated user views an offer in the Android immersive feed
+  When the user inspects the offer action rail
+  Then a comments action shall be offered above the favorite action as `OFFERS.COMMENTS.001-R1` fixes
+  And the listed rail parts and the Create action shall keep their designed positions
+  And selecting the comments action shall open the `st_comments` sheet
+
+Scenario: Comments presentation is consistent across Offers presentations on Android
+  Given an Android user opens comments from the immersive feed, the offer detail, or an offer card in the map presentation
+  When the comments section opens
+  Then it shall be presented through the same `st_comments` frame
+```
+
+## Example Inputs/Outputs
+- Example input: M3E frame `ac_login` / `C1 · Login`.
+- Expected output: titleless app bar, exact ordered elements, `Sign in`, `Create an account`, appropriate required app functionality, no raw coordinates/secrets, Android accessibility, localized default English text, and no invented extra content.
+- Example input: M3E frame `of_feed` / `O1 · Feed (immersive)`.
+- Expected output: full-bleed photo, floating chrome, Feed/Map tabs, filters, right action rail, carousel, text overlay, Create, snackbar, shared bottom navigation; no `lat`/`lng`.
+- Example input: a 412×892 phone frame, a 412×892 landscape adaptive frame, or a 1280×800 tablet adaptive frame.
+- Expected output: same functionality and source structure, responsive layout, safe-area and keyboard safe.
+
+## Edge Cases
+- An undepicted affordance whose own approved requirement fixes its placement (the comments action of `OFFERS.COMMENTS.001-R1` above the favorite action) follows that placement without moving, displacing or colliding with any listed part; the "after the listed parts" default of `APP.M3E.001-R9` governs only when no specific placement is approved.
+- The designed `map` and `camera` items are drawn on Android by hosting the app's real native view at the designed slot geometry (the Offers map stays the native Google Maps view of `OFFERS.MAP.STACK.001`/`OFFERS.MAP.001-R4/R5`); no alternate renderer is introduced and the slot keeps its designed size and position.
+- A designed transient snackbar item is bound from the view's status notice and is hidden while no notice stands; the design's snackbar text is an example of transient status, not a permanent frame part.
+- The `of_map` list rows are the whole offers list sorted promoted-first (`OFFERS.FEED.PROMOTED.001-R2`); the designed "Promoted" label heads that section and is shown only while promoted offers exist (`OFFERS.FEED.PROMOTED.001`); when the list outgrows the designed rows it scrolls inside the designed area and no offer is hidden.
+- A header help control required by `APP.HELP.001-R1` on a frame whose top app bar carries no action of its own is offered in the app bar's action slot (`APP.M3E.001-R9`), opening the single help surface; a state frame whose own design fixes a bar action (for example the no-position help) keeps that action and opens the topic its contextual requirement fixes.
+- The `of_search` distance select carries the current coverage value as its supporting text (`OFFERS.FILTER.SIMPLIFICATION.001-R1`); the design's `Applies immediately` hint is presented with the selectable distance options, which follow `APP.SEARCH.INTERACTION.001-R10/R11` as a Material 3 radio control.
+- A listed affordance without an app capability (the voice microphone in the `of_search` search bar) shall not be drawn as an interactive control.
+- When the accelerator lists outgrow the frame's designed slots (more than three recent searches or more than two saved presets), the band scrolls inside the designed area and no entry is hidden.
+- Real data is longer than placeholder text; localize; preserve order and meaning; wrap; do not hide required actions.
+- Real data is missing; use approved empty state; never invent fake offers, users, coordinates, photos, or provider data.
+- Loading, empty, filtered-empty, no-position, offline, error, validation, reported, undo, draft, confirmation, guest, batch, photo, and completion states.
+- Dark mode, dynamic color, reduced motion, TalkBack, keyboard, IME, system back, sheet dismissal, focus return.
+- No network, no location permission, no camera permission, no photo, no favorite/session permission, no report permission, no app capability for a listed action; degrade per related approved spec without hiding the source design structure unnecessarily.
+- Screen shares a name at two widths; build responsively, not as separate functionality.
+
+## Non-Functional Constraints
+- Minimum 48dp touch targets; 4dp spacing baseline; safe-area and keyboard safe; no hardcoded user-facing strings; no raw coordinates; no secrets.
+- Dark mode and dynamic color; Remove animations honored; spring motion; accessible names, roles, states; contrast.
+- Exact source matching must not reduce performance; long lists remain virtualized; maps/camera remain native; no provider switches.
+
+## Related Specs
+- `APP.PLATFORM.CHROME.001`
+- `APP.THEME.001`
+- `APP.TYPOGRAPHY.001`
+- `APP.LOCALIZATION.001`
+- `APP.ACCESSIBILITY.UX.001`
+- `APP.ACCESSIBILITY.UX.002`
+- `APP.ACCESSIBILITY.UX.003`
+- `APP.RESILIENCE.UX.001`
+- `APP.SHELL.001`
+- `OFFERS.FEED.IMMERSIVE.001`
+- `OFFERS.FEED.RESPONSIVE.001`
+- `OFFERS.LAYOUT.001`
+- `OFFERS.SEARCH.001`
+- `OFFERS.COMMENTS.001`
+- `OFFERS.FAVORITES.001`
+- `ADD.OFFER.LAYOUT.001`
+- `ADD.OFFER.LOCATION.001`
+- `ADD.OFFER.LOCATION.003`
+- `ACCOUNT.AUTH.LOGIN.001`
+- `ACCOUNT.AUTH.REGISTER.001`
+- `ACCOUNT.PROFILE.001`
+- `SUGGESTIONS.SUBMIT.001`
+- `REPORTS.SHEET.001`
+- `REPORTS.SUBMIT.001`

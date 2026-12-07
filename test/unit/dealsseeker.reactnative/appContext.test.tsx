@@ -315,15 +315,16 @@ describe('AppProvider', () => {
     expect(context?.palette.mode).toBe('dark');
   });
 
-  it('creates a localized report draft and opens the report overlay', async () => {
+  it('creates a report draft with no machine timestamp in the user-facing text', async () => {
     await renderProvider();
     const offer = { offerId: 'o1' } as never;
 
     await act(() => context?.setReportDraft(offer));
 
     expect(context?.overlayRoute).toBeNull();
-    expect(context?.reportDraft?.initialMessage).not.toContain('o1');
-    expect(context?.reportDraft?.initialMessage).toContain('offer');
+    // REPORTS.REASONS.001-R7: the form starts empty; the stamp stays in the payload.
+    expect(context?.reportDraft?.initialMessage).toBe('');
+    expect(context?.reportDraft?.reportedAtUtc).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     await act(() => context?.clearReportDraft());
     expect(context?.reportDraft).toBeNull();
   });
@@ -386,5 +387,35 @@ describe('AppProvider', () => {
     expect(context?.overlayRoute).toBeNull();
     expect(context?.activeTab).toBe('offers');
     expect(mockClearSession).toHaveBeenCalled();
+  });
+
+  it('records a recent search when applying a query of 2-200 characters', async () => {
+    await renderProvider();
+    await act(() => context?.search.setQuery('coffee'));
+    await act(() => context?.search.apply());
+
+    expect(context?.search.recentSearches).toEqual(['coffee']);
+    expect(context?.search.revision).toBe(1);
+  });
+
+  it('does not record a recent search shorter than 2 characters but still bumps revision', async () => {
+    await renderProvider();
+    await act(() => context?.search.setQuery('a'));
+    await act(() => context?.search.apply());
+
+    expect(context?.search.recentSearches).toEqual([]);
+    expect(context?.search.revision).toBe(1);
+  });
+
+  it('dedupes recent searches case-insensitively and caps at 5', async () => {
+    await renderProvider();
+    for (const value of ['one', 'two', 'three', 'four', 'five']) {
+      await act(() => context?.search.setQuery(value));
+      await act(() => context?.search.apply());
+    }
+    await act(() => context?.search.setQuery('ONE'));
+    await act(() => context?.search.apply());
+
+    expect(context?.search.recentSearches).toEqual(['ONE', 'five', 'four', 'three', 'two']);
   });
 });
