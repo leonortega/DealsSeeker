@@ -33,7 +33,7 @@ Use the Material 3 type scale and one bundled custom typeface mapped onto every 
 ## Acceptance Criteria (BDD)
 ```gherkin
 Scenario: All text uses the one bundled typeface
-  Given the same screen is displayed on iOS and Android
+  Given the same screen is displayed on Android
   When the views are rendered
   Then every text role uses the bundled custom typeface
   And no serif, Georgia, Roboto Serif or device-default face appears

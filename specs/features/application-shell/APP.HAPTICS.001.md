@@ -11,7 +11,7 @@
 Add brief native haptic confirmation for a small set of successful user actions, delegating the actual feedback to the operating system without changing the brand UI.
 
 ## Preconditions
-- The application runs on iOS or Android.
+- The application runs on Android.
 - The user has performed an action that the application has confirmed as successful.
 
 ## Trigger

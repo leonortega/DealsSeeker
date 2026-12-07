@@ -6,9 +6,7 @@
 
 android
 
-This phase ships a full Android app from the Expo/React Native codebase. Impeccable evaluations in this phase shall score against the Android platform reference (Material 3, TalkBack, predictive Back, window/IME insets, 48dp touch floor) and the desktop-equivalent OS affordances; iOS is out of scope for this phase and is not a verification gate. The shared codebase keeps iOS compatibility, but no iOS claim is made here.
-
-The longer-term product remains mobile-only across iOS and Android with one brand-defined design language; that multi-platform phase is deferred. (`android` is the recorded value for this phase so critique and audit score the actual shipped surface rather than a platform mix.)
+DealsSeeker ships an Android app from the Expo/React Native codebase. Every evaluation, spec and design rule in this repository targets that one surface (Material 3 Expressive, TalkBack, predictive Back, window/IME insets, 48dp touch floor). There is no iOS or web target in this codebase.
 
 ## Users
 
@@ -33,7 +31,7 @@ The differentiating value is discovery + contribution together: hyperlocal disco
 
 ## Operating Context
 
-- Mobile client (Android and iOS) backed by a single ASP.NET Core minimal API.
+- Android app backed by a single ASP.NET Core minimal API.
 - Device geolocation supplies the user location; in-app maps and external navigation use Google Maps, while address search and reverse geocoding use Photon through the API.
 - Offers are browsed as a vertical full-screen feed, a map, or a grid/list; the immersive feed overlays business name, distance, description, and tags.
 - Account flows: register/login, sessions persisted across app launches, profile with avatar and owned offers.
@@ -73,4 +71,4 @@ The differentiating value is discovery + contribution together: hyperlocal disco
 - Contribution is first-class: finding offers and keeping them accurate are equally important jobs.
 - Spec before code: observable behavior is defined and Approved before implementation.
 - Privacy by default: raw coordinates never surface in Add Offer or Offers views.
-- One coherent system across platforms: mobile-native-first, with a shared design language and resilient, configurable integrations.
+- One coherent system: one Android surface, one design language, resilient and configurable integrations.

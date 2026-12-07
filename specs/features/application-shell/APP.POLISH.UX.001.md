@@ -100,7 +100,7 @@ Scenario: Recovery panels sit below immersive top controls
   And the top controls remain unobscured and reachable
 
 Scenario: Raised surfaces use Material 3 tonal elevation
-  Given an offer card and a primary action are displayed on iOS and Android
+  Given an offer card and a primary action are displayed on Android
   When the surfaces are rendered
   Then each uses the tonal elevation its Material 3 pattern specifies
   And no authored ambient, stacked or hard-offset shadow is introduced

@@ -11,7 +11,7 @@
 Define how the application preserves user work and navigation state when it moves between foreground and background, without changing the brand UI or duplicating navigation state.
 
 ## Preconditions
-- The application is installed on iOS or Android and is running in the foreground.
+- The application is installed on Android and is running in the foreground.
 - The user has an active view with observable state, such as a search query, a radius, a form draft or a scroll position.
 
 ## Trigger

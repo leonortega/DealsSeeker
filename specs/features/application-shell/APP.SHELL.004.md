@@ -8,10 +8,10 @@
 - **Priority**: High
 
 ## Purpose
-Define that system Back (Android button and predictive gesture, iOS edge swipe) is handled by native navigation behavior while preserving all existing view-level safeguards and without adding a visible back control.
+Define that system Back (Android button and predictive gesture) is handled by native navigation behavior while preserving all existing view-level safeguards and without adding a visible back control.
 
 ## Preconditions
-- The application runs on iOS or Android.
+- The application runs on Android.
 - Native navigation containers are in place per `APP.SHELL.002`.
 
 ## Trigger
@@ -24,7 +24,7 @@ Define that system Back (Android button and predictive gesture, iOS edge swipe) 
 - `APP.SHELL.004-R4`: When Offers is the active view with no open overlay, system Back shall request exit confirmation and shall leave the application only after confirmation, per `APP.SHELL.001-R18`.
 - `APP.SHELL.004-R5`: System Back shall preserve destination view state as required by `APP.SHELL.001-R19`.
 - `APP.SHELL.004-R6`: No visible in-app back control shall be introduced; navigation controls shall remain as defined in `APP.SHELL.001-R24`.
-- `APP.SHELL.004-R7`: Back handling shall be equivalent for Android system Back / predictive Back and iOS left-edge swipe, differing only where the platform itself differs.
+- `APP.SHELL.004-R7`: Back handling shall follow Android system Back / predictive Back, differing only where the platform itself differs.
 - `APP.SHELL.004-R8`: A Back invocation during an in-progress transition, navigation or save shall be resolved deterministically and shall not be handled twice.
 
 ## Acceptance Criteria (BDD)
@@ -85,7 +85,6 @@ Scenario: Predictive Back is available on Android
 ## Edge Cases
 - Repeated Back invocations shall walk back through visited views and shall not close the app while an in-app view remains.
 - Back invoked on a modal and on its underlying view in quick succession shall not skip a destination.
-- On iOS, edge swipe shall be available wherever system Back is expected, unless a child view owns a conflicting horizontal gesture.
 - If the OS cancels a Back gesture, no navigation shall occur.
 
 ## Non-Functional Constraints

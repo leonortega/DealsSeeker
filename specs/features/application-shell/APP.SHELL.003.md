@@ -21,7 +21,7 @@ Define that overlay destinations use platform-native modal behavior while their 
 - The user opens or dismisses an overlay destination.
 
 ## Requirements
-- `APP.SHELL.003-R1`: The Add Offer view shall be presented with platform-native modal behavior: sheet-style semantics on iOS and full-screen modal semantics on Android.
+- `APP.SHELL.003-R1`: The Add Offer view shall be presented with platform-native modal behavior: full-screen modal semantics.
 - `APP.SHELL.003-R2`: The modal content shall use the brand visual system unchanged; no platform-native visual adaptation shall be applied.
 - `APP.SHELL.003-R3`: Platform-initiated dismissal (system back, edge swipe or swipe-down gesture, as available on the platform) shall be routed through the same cancel path as the in-app Cancel action.
 - `APP.SHELL.003-R4`: When the Add Offer draft has unsaved edits, platform-initiated dismissal shall show the existing discard confirmation and shall not discard data silently.

@@ -22,7 +22,7 @@ Keep interactive controls, their spacing, their labels and their measured legibi
 - Any tappable control or its label is presented to the user, or accessibility verification is performed.
 
 ## Requirements
-- `APP.ACCESSIBILITY.UX.001-R1`: Every tappable control shall present a touch target of at least 48 by 48 dp on Android, with at least 8 dp of separation between adjacent targets; a 44 by 44 pt floor is retained for iOS compatibility but is not a verification gate this phase.
+- `APP.ACCESSIBILITY.UX.001-R1`: Every tappable control shall present a touch target of at least 48 by 48 dp, with at least 8 dp of separation between adjacent targets.
 - `APP.ACCESSIBILITY.UX.001-R2`: Control captions and metadata labels shall be rendered at a size of at least 11 units at the default reading size.
 - `APP.ACCESSIBILITY.UX.001-R3`: Adjacent tappable controls shall keep the platform's required separation — at least 8 dp on Android.
 - `APP.ACCESSIBILITY.UX.001-R4`: These size floors shall hold in both the light and dark appearances without changing the control's behavior.

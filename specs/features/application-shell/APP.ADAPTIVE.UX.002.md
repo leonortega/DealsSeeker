@@ -21,7 +21,7 @@ Keep every surface operable at 200 percent font scale, when the width changes to
 - A control, body of text, action caption, embedded map, navigation surface, or animated transition is rendered, or adaptivity verification is performed.
 
 ## Requirements
-- `APP.ADAPTIVE.UX.002-R1`: Every tappable control shall present a touch target of at least 48 by 48 dp on Android on every supported surface, with at least 8 dp of separation between adjacent targets; a 44 by 44 pt floor is retained for iOS compatibility but is not a verification gate this phase.
+- `APP.ADAPTIVE.UX.002-R1`: Every tappable control shall present a touch target of at least 48 by 48 dp on every supported surface, with at least 8 dp of separation between adjacent targets.
 - `APP.ADAPTIVE.UX.002-R2`: Body text shall scale with the system reading-size setting without clipping or overlapping, including where a line height is derived from the font size.
 - `APP.ADAPTIVE.UX.002-R3`: An embedded map shall allow the user to pinch-zoom it.
 - `APP.ADAPTIVE.UX.002-R4`: When the system requests reduced motion, animated transitions and gesture-driven motion shall be replaced by a crossfade or an immediate state change.

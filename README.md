@@ -1,7 +1,7 @@
 # DealsSeeker (.NET 10 Option 1)
 
 Implementation stack:
-- `DealsSeeker.ReactNative`: Expo/React Native mobile client (iOS and Android).
+- `DealsSeeker.ReactNative`: Expo/React Native **Android** client (Material 3 Expressive, `@expo/ui` Jetpack Compose).
 - `DealsSeeker.Api`: ASP.NET Core 10 Minimal API.
 - `DealsSeeker.Shared`: shared contracts/models.
 
@@ -11,11 +11,28 @@ Implementation stack:
 - `src/DealsSeeker.Api`
 - `src/DealsSeeker.Shared`
 
-## Spec Mapping
-- `APP.SHELL.001`: Bottom navigation with `My Account`, `Offers`, `Suggestions`, `Reports`; default route redirects to `/offers`.
-- `APP.NAVIGATION.MODE.001`: Per-user directions mode preference (`pedestrian` or `car`) applied to offer navigation actions.
-- `OFFERS.*`: Offers page with tag search, map section, distance bar, offer list, actions, and add-offer navigation.
-- `ADD.OFFER.*`: Add Offer page with image capture/upload, auto location, location search, confirm location, and tag long-press logic.
+## UI source of truth
+Android draws the approved M3E Canvas design set in `m3e-build/design.json`
+(52 frames) through one generic renderer:
+
+- `src/DealsSeeker.ReactNative/src/m3e/design.json` — the frames the app renders.
+- `src/DealsSeeker.ReactNative/src/m3e/frame.android.tsx` — the frame renderer (structure, geometry, bindings).
+- `src/DealsSeeker.ReactNative/src/m3e/kit.android.tsx` — the Material 3 primitives (`Host`, buttons, fields, sheets, snackbars, dialogs, progress).
+- `src/DealsSeeker.ReactNative/src/screens/*Bindings.ts` — the state → frame mapping per view, unit-tested without Compose or a device.
+
+How the design set was produced and how to review it: `docs/M3E_CANVAS_DESIGNS.md`.
+Material 3 reference material: `docs/MATERIAL3_GUIDELINES.md`.
+
+## Specs and BDD
+Behavior is specified before code (`AGENTS.md` "Change Workflow"):
+
+- `specs/features/<view-slug>/` — one atomic behavioral spec per file (`<VIEW>.<AREA>.<NNN>`).
+- `specs/bdd/*.feature` — the Gherkin scenarios that must pass.
+- `specs/contracts/json-schema/`, `specs/examples/` — data contracts and fixtures.
+- `specs/traceability/TRACEABILITY.md` — spec → feature file → contract → examples.
+- `specs/glossary.md`, `specs/decisions/` — shared terms and recorded decisions.
+
+View groups: Application Shell, My Account, Offers, Add Offer, Suggestions, Reports, Favorites, Help.
 
 ## Run (React Native UI + API, two terminals)
 The React Native client expects the API on port **5005**. Both scripts start the API and the client

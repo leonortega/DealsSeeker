@@ -11,7 +11,7 @@
 Reduce every overlay and full-screen presentation to two modality systems — a sheet for focused sub-tasks and a native route for destinations — with one Back dispatch and one focus-return rule.
 
 ## Preconditions
-- The user is on an authenticated shell on iOS or Android.
+- The user is on an authenticated shell on Android.
 - At least one focused sub-task and one full-screen destination are available.
 
 ## Trigger

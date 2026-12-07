@@ -12,7 +12,7 @@ Give the application's focused sub-tasks one native bottom-sheet interaction —
 
 ## Preconditions
 - The user has opened an overlay surface (help, offer detail, comments or search).
-- The application runs on iOS or Android.
+- The application runs on Android.
 
 ## Trigger
 - An overlay surface opens, is dragged, or is dismissed by a swipe-down gesture.

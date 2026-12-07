@@ -61,7 +61,7 @@ Scenario: Labels follow the active language
 - Edit mode with prefilled images and tags.
 
 ## Non-Functional Constraints
-- Touch targets shall meet the platform floor: 44pt on iOS and 48dp on Android.
+- Touch targets shall meet the 48dp floor.
 - This spec does not change validation, submission, or coordinate-privacy behavior.
 
 ## Related Specs

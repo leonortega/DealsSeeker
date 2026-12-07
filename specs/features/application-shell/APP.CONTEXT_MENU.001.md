@@ -21,7 +21,7 @@ Let users reach an offer's actions by pressing and holding its card, using the e
 - `APP.CONTEXT_MENU.001-R1`: A long press on an offer card shall open that offer's existing action surface.
 - `APP.CONTEXT_MENU.001-R2`: A long press shall open that surface once and shall not additionally emit the short-press event.
 - `APP.CONTEXT_MENU.001-R3`: No new menu control, palette, shape or copy shall be introduced; the existing branded action surface shall be reused.
-- `APP.CONTEXT_MENU.001-R4`: Behavior shall be identical on iOS and Android; where the OS offers a native contextual menu, the app shall not be required to use it.
+- `APP.CONTEXT_MENU.001-R4`: Behavior shall follow the Android platform; where the OS offers a native contextual menu, the app shall not be required to use it.
 - `APP.CONTEXT_MENU.001-R5`: A short press shall keep the existing open-detail behavior.
 - `APP.CONTEXT_MENU.001-R6`: A long press shall not fire twice for one gesture.
 

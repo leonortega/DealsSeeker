@@ -20,7 +20,7 @@ Make the two photo-entry actions the clear next step in the image panel while th
 ## Requirements
 - `ADD.OFFER.VISUAL.HIERARCHY.001-R1`: The photo-entry actions shall carry more visual weight than the reorder and remove actions.
 - `ADD.OFFER.VISUAL.HIERARCHY.001-R2`: Reorder and remove actions shall use a quieter treatment than the photo-entry actions while remaining clearly tappable.
-- `ADD.OFFER.VISUAL.HIERARCHY.001-R3`: Every image-panel action shall keep a touch target of at least 44pt on iOS and 48dp on Android.
+- `ADD.OFFER.VISUAL.HIERARCHY.001-R3`: Every image-panel action shall keep a touch target of at least 48 by 48 dp.
 - `ADD.OFFER.VISUAL.HIERARCHY.001-R4`: The treatment shall use existing palette roles and shall not make terracotta a background for a secondary action.
 - `ADD.OFFER.VISUAL.HIERARCHY.001-R5`: The image-panel hierarchy shall apply only while the Photo step is active; when another step is active, the image panel and its actions shall not be presented, following `ADD.OFFER.SEQUENCED.001`.
 - `ADD.OFFER.VISUAL.HIERARCHY.001-R6`: Within the active step, the step's primary action shall be the element of greatest visual weight; progress and `Next`/`Back` controls shall support navigation without competing with that primary action.

@@ -1,70 +1,90 @@
-# M3E Canvas design set — DealsSeeker (all views, all key scenarios)
+# M3E design set — DealsSeeker Android
 
-## Master project (authoritative)
+The Android app draws the approved M3E Canvas design set exactly: **52 frames** across the
+Offers, My Account, Add Offer, Suggestions, Reports, Help and Onboarding views, plus the
+landscape and tablet adaptive presentations.
 
-One M3E Canvas project contains **all 49 screens** in a 5-column × 10-row grid. It is open in the review tab under the name **"DealsSeeker — All views and scenarios"**.
+## Source of truth
 
-Rows: Offers (with a **vertical right-side action rail** — prominent Directions, Favorite, Comments, Available, labelled More), Add Offer, My Account, Suggestions/Reports, Shell/Favorites, Offers edge states, then guest browsing/sign-in guard/batch selection/unfiltered empty/location-unavailable, draft recovery/exit confirmation/photo picker/3-step progress/photo zoom, detail status/help search/avatar picker/owned-offer actions/language+travel mode, and auth validation/undo status/landscape/tablet/200% text. The retired "Approximate area" frame was removed; the current "Location unavailable" state is used instead.
+| What | Where |
+|---|---|
+| The frames the app renders | `m3e-build/design.json` (and the runtime copy `src/DealsSeeker.ReactNative/src/m3e/design.json`) |
+| The design contract and rules | `specs/features/application-shell/APP.M3E.001.md` |
+| The scenarios that must pass | `specs/bdd/app-m3e-android.feature` |
+| How the set was produced | `m3e-build/` scripts (`build.mjs`, `engine.mjs`, `screens-*.mjs`) |
 
-Its source file is `m3e-canvas DealsSeeker — All views and scenarios 8.json` in the repository root. This revision centres snackbars and dialogs inside their frames, wraps long text so it no longer overflows, gives the immersive offer visible **Directions / Favorite / Comments** buttons beneath the card, and replaces the invasive extended FAB with a compact icon-only Create FAB in the bottom-right corner. The vertical right-side action rail is retained.
+`design.json` is the presentation source of truth for Android. Real app data replaces the
+placeholders without inventing content, and no listed part (id, name, order, label, icon,
+state, action) may be added, removed or renamed.
 
-Because the share link is too long for the canvas link reader, open the design in M3E Canvas from **Projects → Open from file**. The smaller projects listed below still exist in Projects, but the master project is the single place to review the whole app.
+## How a frame becomes a screen
 
-Generated with the **1 → 2 → 4** flow: (1) device evidence from the running app (Maestro captures on `emulator-5554`, `impeccable` critique), (2) feasibility from Context7 + the `expo-ui`, `expo-design-system` and `expo-animation` skills, then (4) the M3E Canvas sketch. All designs use the Coral Material 3 Expressive theme, Roboto Flex, spring motion, light + dark, and the app's approved constraints (single accented primary action, one FAB, one status surface, no raw coordinates, EN/ES strings, 48dp targets).
+1. **`src/m3e/frame.android.tsx`** — one generic renderer. Given a `frameId`, it lays out the
+   frame's groups and items at their designed geometry, scaled to the device, and applies
+   `bindings` (labels, values, selected/checked/disabled state, handlers).
+2. **`src/m3e/kit.android.tsx`** — the Material 3 primitives the renderer composes from:
+   `Host`/theme, buttons, chips, list items, text fields, search input, sheets, snackbars,
+   dialogs, progress, cards, tabs, bottom navigation, extended FAB.
+3. **`src/screens/*Bindings.ts`** — pure, unit-tested mapping from the screen's state to a
+   frame id plus bindings: `favoritesBindings`, `addOfferBindings`, `feedbackBindings`,
+   `offersMapBindings`, `searchBindings`, `accountBindings`, `adaptiveFrames`.
+4. **`src/m3e/M3e*Screen.android.tsx`** — thin views that add only what a frame cannot draw
+   itself: the real Google map (`RNHostView`), address suggestions, text inputs, dialogs and
+   platform sheets.
 
-Each link opens the design as a new project in [M3E Canvas](https://lnkiai.github.io/m3e-canvas/). Open links in the same tab you use for review; switch finished designs from the **Projects** panel.
+A screen therefore keeps its real behavior (state, handlers, API calls) and delegates only
+presentation and layout to the frame.
 
-## 1. Offers — discovery (corrected in-tab)
+## Frame groups
 
-Screens: Immersive offers feed, Map and offers, Offer detail, Search sheet, No results.
-Corrections applied directly in the browser tab: the Add-offer extended FAB in the feed and map frames was clipped at the frame edge and was moved fully inside.
+| Group | Frames |
+|---|---|
+| Offers | `of_feed`, `of_map`, `of_search`, `of_batch`, `of_detail`, `of_carousel_zoom`, `of_no_results`, `of_no_position`, `of_guest`, `of_signin_guard`, `of_undo_status` |
+| Offers states | `st_reported`, `st_comments`, `of_filters` … |
+| My Account | `ac_profile`, `ac_my_offers`, `ac_owned_actions`, `ac_login`, `ac_register`, `ac_auth_validation`, `ac_settings_*` |
+| Add Offer | `ad_step_photo`, `ad_add_photo`, `ad_photo_picker`, `ad_step_place`, `ad_step_details`, `ad_add_validation`, `ad_draft_recovery`, `ad_exit_confirm`, `ad_edit`, `ad_created` |
+| Suggestions / Reports | `fb_suggest`, `fb_suggest_done`, `fb_report`, `fb_report_confirm`, `fb_report_done` |
+| Shell / Favorites / Help / Onboarding | `sh_favorites`, `sh_fav_empty`, `sh_help`, `sh_help_search`, `sh_onboarding` |
+| Adaptive | `adp_landscape`, `adp_tablet`, `adp_add_tablet` |
 
-```
-https://lnkiai.github.io/m3e-canvas/#docz=3VvrjuM4dn6VAyVB_rjctuvS1S4EQXXPFHax292zXT0ZBMGicCwdW0RRpJak7PIMGsg75GHyP4-SJwkOScmSLF96Z2Yz2B9d7aJF6vBcv--Q9VPihJOUzJNvCKV9JHomk4yShRG05FFhU70mA4rQLLaQ6qKolHDbi1QrZ8SicpRBxnMBVQbPRCW4nArANK0MOhrDvcqMFhmUuVYEWJYjeI-OjEAJl_DtS2nIWrGmcTJKlgYLlsY_m4ySUqJbalMk8wTDMjyIkpyjP9A2mSepNiiTUcIvpWT-U5KheU7mS5SWRslCu_y9zsgmc2cqGiVebLQumSfWocrQ8Io2x5Jfa3SlMuKRpVbODyy00w-SXpJRQkWZoxU_UtasX2gntErmCTXbSL7Ebdhk_h8_JSJL5smS_KIqbO73RUGGHwW9XJKxEL9-SeaTUbL1P5V2wSpLrKSDLNphC_waUg75vXNgjUbT-LWg5H-4ohFshMthJxY4XYLfvZZ2BAhLqdEJtQJMeS1wWssFGm9GBCvUShLcZ9lFWPjh_u0YfkeYkYE0N7ogEJb9ocTU-UnOoLKySkk58D7j8rhDEAWuaJx8GUV9FFju1PEeSz8_KCPo4erNrKeJ91he8NJGpC1t-E0KJYUisIQmzUdeJ_5rXFG9Y_-C0uhCO8pesb6jZCmazLYky8ihkDvhPvqnmtGXZP7m9qon2lvtnC7A5kQuSLTbeZlrp0dgyGq55lAR7HYpjcDhKsQMP5yi0kqkKGtrrHWKi0qi2Y7hG2HIj1pWuV9byS1HGCkOv9KIAs02Tm1tJmhkt5lH_3sQNGxmevX65uRu_lKR2fIevGnDohRkt8ibWgrpeK_sms5yiEtBGYiioEygI7kdw72UIHFBnCgMgdQpSg4l-PbDq28fW0Ir_YlsJZ3dyf1BswLjGEv95ua2J_UnCiZfSIriUHZBRem2YB06ggVJvfHK6waC3-E7SWjivLCxH0RGKu51nHz58yhZGV2VrZhePbEbPS3Q9EIXX4RN5glnDOGo6KWBJyzLMOdZKB50urwvy7d-yCuo9jrerEg5u6hKyvB51rbqGo1An6aWQkqfQoILWM6D8fGfEqfbk3yUipi1rBQZfV8mX740inwXI5q1hGUJnBKaaBZN5uIcM4bPBoXkHBKWB12SCh5qW65259VNL65CCTnJkt3YEKZ5MJfRRZiDBfH7WN-NO0Q1FzqjaPzgsG9uTmo6zqn1jAvbUnFPuQO69BP8immd4qU21FrjgfO2lzQ8EdJa_e17LL3jWJKUOi4ak9pAjVnCjI5Nlpj5GhLt8e0Lpk5uwW10J_eDLr2px_Do1-ehko1jnYWlNtEK1vIX7NGplhnHgnGQhapiwWngPdx1XN-Huw9S_z7DEa4V2I1wIRb6tomTO-aZXs9O2sdgJiq7s1Cai7b-fhAuFwqm42t4LhpzJVzungoa9v80p_S5VZ-jEh9DNVsLK9jj-tVhzCgEVWbrUuI0XE8mUIxgCs_808swgpn_32uJP9zFVGfbqc5_q4hDJoQDgiLLedoHQyvTBeXhWhvh6LAeHlpPRB3Uk75KCX-qRPpc52qnY-4OVffOI7cQupUl888WSokpgVB-jMM98zhlyAFsqstudE7fnDa_n_UUw_JnB-m-tljKevTfBG0ApewF5LRRDofBhS-rXqzo7Xdcd5w2FDRTGloLXQXABqUOMQubnBQYcpVRQq2GFOSV3FHQ7Or2pIL8rKc0QNTaN8Jv9b4-Y6rhc0U2wy38z3_D5eSf2KIMaauy1IYBXjJPpuOZ99tNeOpjSQoq5YSE2Ww-mewci7eLlWElt9VNktbovMIZ_ybzy9tJ-DhL5pdX-3mtAUyd1EY-ylrJ7aOiHm7N_M9QlRGWlZQXC0keTPC4xxypEcUYvmNkBZl2IWuhMXpjodBrrvVuQ6QC-LIMoALoCjCzJDYTOFGQz3INNmPHv1hi6r-lFzeKYWxwA6nWJhMKHdkxfMayVerCXuvoHiXWpMk8yZ0r7fzVKy-3HVfKlhJtPk518crLdTG9vp5eT65eX15dXBNN0yucXr1-s_jXzb_cTiYDTlTX9rYb3UxOu1EE9m3EUQ-cjDOnVWBXvVqYNZC0tcoOp7aLYitX1Q8-oqdJzSNpjq719TtdFKRcZ5VCG3pak2k_956rMQd0HcMHGI0hn8uCtXi9EOiMXYbAdaQ-B-D1XQDgLudyaR1uQVHlDMoxvMNQksHmehOygi05iaKUemPvwqyNsAQYsLCkDHgXntFIbStDTNm0JQvkCU7E9PCuIQjaZGTmLblHUOe8EdSqG8H9GoVkfDWCT8SZYLBy4yK402wS4Ovr6WlYhVkrH9GLI6bMD36l2jL3WSwsu8wSZg1VKy0llpY-qsfUaClrph6N-rmmO-8MMY5_uH9bFyUsy7HPZcFu_NJA19Y-26uMk7LBNAAdVN72sMmFJE4iWjJ0HcPvRMZYn-3lwx0j9xHWB_mQ3hSu26D_9e3pKFx4WhUmRt2FoQ9-6JeEpZE9HA6wx2q1IrsXqQwftWqbMU11pdw-im1sY4hAoWNG0PR0WMAx_CmSRo_xIv1uodcuvAyx4ksux2_Gwin_oL0Du7WOCniL6XO9TiZS_04_lglbCGuD1SwsaMkRVeqy5LWMrjhnd41YYLkjbq1ew2Eb8ozfOHN7ZPrUpm0Y4sKDFWYEjHaFqoTbDqhjR7CuJ7dnMKzWnN8OwZruAZHYWjvGsD555OZzRJfjesV5JFLTI6Ecpv1MyppojNTS3wkKtJvWcaow1HWq2LeJ3ULmdrg65GOuUgdoQU8zJ_yq1YJc6EqlzF8KJo-R2cf2IqZuBMvqxx8D77FbpdW2gAJDKI_hvVCiqAqQpFbcq7OwRikyRpORbQ2os8Moa33Ojtcmnve3Y5Qfh5qMAbVKCUvf3I1oYNfpaPbb6oN-DQH0hfBnssCH6MqxodYnggPG8KyHNj1jXJ80Ropqja1ddYP3Q6trbSF8dyJfDFCPya4YfQhlqMAy2GFnHWFSSbsWMxRonj3nLYVKc_hRc7vT4dYCKbZTNoY_6jTUKeYBoV0VScKKdKozoVaH2MG-AnNCntBV4PXNUcwQFB_61a0USy_tOv7d7oGzVDe95RMRmQWItSdn5JYtIW8mJ4viGST1wZDNYYHPDGgX-oUp6NUwUZ2Mb9tE9TJSuJME9YiPTG__enraHBEw5ER2glIrXxtWRmRj-MjAdAiJe2rwbgHO7H3dAdr7WLzPOBysMLBgnLhz10O0YIx1MauQ4YX9Z7shfN-ihY2JKUv_Ho4sdaA_yaCnhOA38Oevzne943gSMN2sP8OhKsba2syvEigAYHt1S19iL1PhWuxCkG831PmfTUgvgaAJ2C8B41_Pyi-o48QEE-tk6H6mOvyeApoT3xa6Je2Xl6-SiNNvQruEAL5ajprAvmazcSPM0ypzBJTeqeVQ6HI_FFzfQrl_7Muk_nsdi_oF5g-n4CCDYdZ7B2CIWQGV5CjyiT5lpInHf67NkPRBhZbcBjYh-8ncL_qDpQGS6nmvCC13fWekyFD-K5R7PRMIje_nF2dYQmfMHdWqBfqeBXUD51VNWYDCXRIl3vpc9cmQ19kw2lPJaVNTdOe6-qYVXhBf6nEGiUfNkZuh_JXaqxFpYVLEF1138zOcXx_QnmoPh_uzp6n-NnBch3fXpDDvtg354hdH0MfFP3cjvEpxHE1JHZGNu2LffzAoDXRCI-rDyt9o8Fhqu0IGEfH7jBkRqhnT4P_cTob_zz5I_1qy__6rOB0uJoehPn_4KU-2Yrt4vrexQV-w-zwG3Isy-1Frivzta8Z0ELsi_YVcRzXNv7X6h_XBaNyrlO4vmk_NNR4Po7_2oDiaEu3biKqhkHEvL5B-cxZXBt2nzV_5JZHOLEuDS3JkEr3MH_cY7dfX-vn9vIcR29RuzqRp1q97WvIN9KP88HanrU29GolyUL9bNgoX5n5XmX6zpPWQlgnUh83Obe0U77stRSm8Kd_PYdL62b9cUnf7R7ropmDku4au_Ur2qUirYzV_sgoHLn1pGKQfUKipkG-E8nlVbF4qsqjYinyEN6fWPGJ0R2DhTyMBReO5wL1aTPrMRPWM0vAJZ--rrUbFNt4RnBC8E_1Qw0lir-foUoTKcdOkezGPnjqC1HhqkbPpUPT52no5tDs6mjBac_8lQHizfWvDhBjJ64ND-9qkEIZI78aBHrUxzhwWJNLQTKrNRn5x-zmaA2JM4UqK_eL9QsPajtu-PuSO0SzyQTSHPksxTdOsuGeYN3Qj2FbGcMY7sARwLBewiUz20FktX4uL49y1d4KQRmHUMKn7mW2s_HAzUFI1n19X_TjVbEz9zBC-NwBCEku-G7CdjDy-92_c-8d9e4ORpEOQwpu40FB_x9CXR5umPKx1A_iQfzKYg1lSO6lDnrv1fFOS2f-cd99bF26_AU9N17f7IvduqiyPSh2mNvyXCms-72j4kj3vdP489et4H__87_gK3rzX32Z7r4s5dbfEIiXVaEq-Shi1w5v31ntX6SNu5wd3eVes76zzcdWq_3cRv7ZJ1qH_LFn0RNN3dbEpwaSH4LovB9O9pb2_DFZaP3MDcqnfiuwjrt9rP5dfYGx8mXHH6NEt-yVC3-1d3eG274RfHhrYdJv8xh3YHf-3XF7sRs3O267zrxjGLJzozraKxo-NCgOYsn3ZC2fqvDlfzRG7NrPI1Da-eZXvGYDKPe70EHEdoJs9vb6KDPqThzOjB90DXrCH0Wc3-I6mByjo-ls2xP38nh_qDPvQKeCGShsROZPkTxI4lN6fxd9q6vmQvoY_p1_ax_TBYaBNYU5v59xM7A5_8be7q7OcbR64qHs0LlW30p3fuAJpdtztiEe_9ec6LcubVaq_nuAofurYSNsg36oXZ3jjvXEQxpo_xnB8aI2kBS_urzteB6fgnbu23SPREOr9oAymnORJqmeOBipXf3v6Wjkz1_-Dw
-```
+## Rules that decide how frames are bound
 
-## 2. Add Offer
+- **Chrome stays the app's own.** The native stack header and the native tab bar are not
+  redrawn by the frames; a frame's own app bar or footer is hidden where the app provides one
+  (`APP.SHELL.001`, `APP.PLATFORM.CHROME.001`).
+- **Required but undepicted affordances stay available**, placed after the listed parts they
+  belong to: the Help search entry point, the Create action on the adaptive frames, the
+  address-suggestion list, the description/tag inputs of Add Offer.
+- **Related approved behavior still applies.** Where the design and an approved spec disagree,
+  the spec wins — for example the reported status carries no undo action
+  (`OFFERS.ACTION.UNDO.001-R12`), even though the frame draws one.
+- **Required states keep their own frames.** Loading, empty, error, offline and
+  location-unavailable states are not replaced by an adaptive or normal listing frame.
+- **Privacy.** No frame renders a raw latitude or longitude.
 
-Screens: form, photo (with permission-denied retry), location (map pin + resolved address + manual entry), description and tags (counter, five-tag limit, suggestions), validation (missing items, text errors).
+## Adaptive presentations
 
-```
-https://lnkiai.github.io/m3e-canvas/#docz=vVnbjty4Ef2VAp_lcXfPxeOeh2CytoEg642x3k0eAmNQLZVaxFCkQlJ9WWOAfET-JJ-QP9kvCYqUWpeeac2sF_tiWGyJrNs5dYrzVXjpFYmleEeo3Geie7Lw67__A7dZBn_Lc7IiESsrKRdL8Z3R3spV7QkQlElRgeFXYCt9AQhVYbxJwi9eGp1ARi61suIHQJ2Bx7U7g1udWSOzBD6iJytRwTm831WWnJMbOhOJyC2WbFRVGE0iEZVCnxtbiqXA-DEvoiLv6a-0F0uRGotKJMIXxF9-FRnae7HMUTlKxMr44qPJyImltzUlImVP0HmxFM6jztDyjq7Aio-1ptYZ8UputA8LK-PNB0U7kQgqqwKd_IWyw_6lYRfFUtDBDfHQuOHE8p9fhczY9iz7wF4kQkf_OMgxgnlc34nlLBH78K82nt_5iFJD2kaeI8nvtiF3Uq8VQWVliXYPrl6V0gOmh5BLraQm2KCSWcjKmXhIOns-cco6g9rHnVhevF2MLAk_QoqVry2FzR0pikcFcyqypXROGv0qIy0pA0up2ZDdDw_9vimQ7tzeyk4s315fjI5ufwdHaNMigRIrqGR0sURdowLS3u5vwJIzakMZYJZxLsDTzoPRap-ANmBxC6kxNpMaPbmhYT_h2nVGvXukeqOB84s3VyML-y-HYCi5IUhNrT3Z9nNw9XpNjl9yHMiKzfSQh7LvG_L3Q7o6cwZrbMTbq-txrXD09Ros_auWljKQnkoHtKsUSh0P8wVBZaT2YPK2UILBUle1B65fshvKzsTDl0SsramrfgnfrdDOR5WKO-nEUjA4woH917GqVsgkci81r3hT3VbVn8OSwhWpBgYt18g0AAmtNdu7Fab3IhEbtBIDEHOpVAAmv7YQS10rlYjohWPYx8-_Cm_EUjSfe4vayQahOWYkHh4evnThvqu6qp_HvL69Ou1ViiVZ7Lw6PLcuBXeg3ThaFY19xBkmE7E8v57F_y7E8nzWq320a4pbAVrCBvoaME2Za1aKwJLHe3pdyfQ-coVRZ3ALlcKUCqMysiAduMJsNdTaS8XfyxLXxOtpYRwxMfSDkktSmRtE5WJ2fTossZl0uaad_8DbHAWmffHxwJjaM2mF0NRVZayXei2W4semrIeGRs4bGvpmcdrQ-M3dyuvO2lXtfcBWayq3O6lrGldlbuw2NozTuYxleajGjl8GBemUzEK3aNL9ecjocZMbyKTDlaIMnN8rxrh0gBsjM8pgtW8hzj-UDQlE7Ef-H-V2hXZxxPLTKF6chvGnQbVPQvhbUZti2ThxObt-AWoXJ2D7E95TK2R-C24vFh1uvwubM6FuJG0jag_N00UeHiR5lKRgRKzQno-XiwkMNkecqOvg5NBFER47WnvS2fn1om-iDKl6EkCFMY4gt6aENSpFdj8-UcmVxbDcHemNDlquO3EQFmqVUhuSq9lE9Xa6pDPWaUzvV4P6bRIWaZXxZfL8GUXQZ6hbpcxWdIrpcDCwIGKREnHqYFughy26AFfuzLqRgo5VHXne0EGFvrgJpRJEn_O4d1AHJjiG9PmRepqG9PlpSPd02R-EamXSqPEaQp_NZs_CtjJp3rSaNsNhm6E_n8NaaJ5RHU7nt1EaQhPau5LEUA7rV-xYT23GU3sytDcDuSBDR4lTJi2xGnk7v5rIXvyKiaVzOG5zYGPu_ZFlpP5WDfIDepazrLqbwSOzuF5zHR5kOLLapyB3GwlyM1bbrF9A04Zso0WkDvL8OCTRi2FQJru6MinvNhQgfYD_7782MytM4NauiZs7Pjcw86uxhW2hD228nE_YWDtSJj1Bmj87zpp0hzG6w15a0FOwOyk7mqHzMdnR8ymOUScsex9yG19TPSanLMivHoHHsPdsOsyy3aQWuI1pDZpZ0VjIUaoAmY1M6RCAY6a7OB7Dpqnu4jTVvSOPUrk_jumYGFo_GhU2RXL8SX5aX_-D-4qM8iL0kz-9WGbP4DXMF7OO6b4Po2yBFtOI7jDU3sTJ2qWoyEVacHvnqQS-NQHO_tlYqYfpd-T0_GpC0fBnj40WfV6PO9NhSH8mqPlqSGXxVmhgan_Wb-xczC4mph9cz3vaspB9Og43JdZomfZLLMseUT5DMxZPbllgVe2hMLV92Y7nT-6YWyLYylxObjiKlZLdCHaI1-VENXtchzuH0wXNlwPIaX1xHZ_Da7hsC6KdrnoXMNyMPFZV6GLhhoZ1ltzQK76qCS6FqdkjF9bjraqqV0q6YuT6-ZRIr-rVCaL9FDeN-O0p5sNZv0cDaChpxKyXx3dL08x6-btf73wrt5K1LWEEbxpJPF9M-EPWFk_LB26_XCSOIBt1iwmmWSyeZBqyVskDKR4sfdOBZ_-EpT2y4R3-4qk8ws3Lx7zBONNcOxWkKgcVmSrcNaVmraWjrseIoT-LZxg2vAES7eOURd0V0ODE85Mnfibf_MFiqKc6ST917NHcwGolal3pO0k0TixTR-1Gqb2Ykoj8ocb-ZP3IsPqD8QXf8vAI6Uj7Fw6qP1IzOzS8-N5aYyMlDpR5AkYTRD_A1TbnoQJ9SGBJSWz7IRCs29Dj8AJ5GI5c7saxuJ4GZC53p-_pPsjdS_H4W3jyy8P_AQ
-```
+- Short landscape viewport → `adp_landscape` (photo as the page, Directions and one More
+  disclosure).
+- Expanded/tablet viewport (≥ 840 × 600 dp) → `adp_tablet` (bounded column with map and offer
+  grid) and `adp_add_tablet` for the Add Offer place step.
+- The designed navigation rail is not drawn: navigation is the app's own chrome. Portrait
+  steps keep their 412 dp column on wide screens instead of stretching.
 
-## 3. My Account
+Selection thresholds and helpers live in `src/screens/adaptiveFrames.ts`.
 
-Screens: login, register, profile (avatar + logout), settings (three palette seeds, system theme, directions mode), my offers (empty + owned row).
+## Verifying a frame on the device
 
-```
-https://lnkiai.github.io/m3e-canvas/#docz=vVjbjuS2Ef2VAoEkL8qgp3s8nu15iMfeXdvwDrzw2jCCYCFUiyWJaIoUSKovWQyQj8i_5N2fki8JSLFbl5lu9RpJXgYYtoo8p1h1qlifmBNOEluy14TSfiBak4F__-Of8LiHhyzTjXIsYSsjKGdL9tC4kpQTGTqhVQK10bmQlIAl54QqLKDioLeKOOg8J2Ov4EFxowVP4BEdGYESFvBmVxuyVmzoiiUsN1h5CHWpFbGE1RJdrk3FlgxbY7-IkpyjH2jPlizTBiVLmCvJW35iHM2aLXOUlhK20q581JwsWzrTUMIyrZxB69iSWYeKo_E72hJrf6zRjeLkV3KtXFhYaaffStqxhFFVl2jF34kf96-0Z8-WjI402FOkYdnyb5-Y4GzJpC6EYglTLbt38d8dW84Stg9_lXb-pw-iUCAUbIUrgSoUMvixRmu32vB72KAUPPg8_GAo0xsye0BDIJQUiq7YUxLPNVQI68h0R__UrezY8ubVfHT-N4bQEaACbK-8ReJKAosV-VVPcyUJ_L2ARFU0WPQPjZHQnfn-uLBjy1d3N6MjHzbo0CQ9tlIXunH3gOEXyFDBiiArURXEITe6AgSFTmwIbEnkeqcfwq87_kO3smPL65svb0cA3rfxBJaIJ2D31lEFIZ4SULgRRevuSnMK8A4-EFK4fRfvQkFhdFMTP2Azemt70Kr9jyEROmiP-5gbEdur27sRth97CRSDggsXYHCS5OgeqKo9DOfvjQtDmbPgNDxwDuG8K_b0MWEBWj8kU-_leG7rkVe3CcOdsGzJfLgLR9XAYGVQ-dxYC-UXRIWFv1SJK5JD2fDWmc8L1UiZsA0agSGfciFlyC-fRmx51w98VUgCrGsZNQUE9wLj9qBVG4CiUH8WCmxjcsx8yH08-lamuSDJ7YDQfDY7zyiEXMfI0c699dv0WL2Jn7R8WPyvY6Qb55OOD8H4fB1Cub05D-WQ4efRvO--ioCkztYXAMq1KbQbQFrM785Dam3SlVMdqFXjnFY9RG_DR0eB-svJq_d02PG63xHyEKbYSViNrvRZ5L9MQNGGDCBYIUk5uYcchRSqgHDRo8uXnaIe2N1NODyYTJCLanxpOC98PGPWloRPzOmBGjqDyopYL6wUnNjTgIShQgq1HtC4-WIiKQ0VEySeSfrUFZ0m06snE2xMusLnReY0EZNiXbcmh_DX9UNdfx2WDlR61SuGPxqjt-kKR0lwvJiWgPUMWovIJFoMWOQYSAxY9FXli9ndBTpp0iDuZ9P4tbC1xD3EL1--jZcS2Rwlq4fn-nbCtcEmzT9H6C4D08ncAct8fjbtWpMpKM9U7iSahNmmrrXxFdi3Eg4koXVw57sFg5nztXUA2TarSrgR6KkbbY0uzLOJJPtvakbdZVmvrzrNpL4oywb9_gQJ__N82HaNUm5-pNX75kVeA2Jt7xe1cDabXZB5B6NUVMXpNiV2o3A84KJrCicPb-kUnVZGRu0tOKxB16RsaGVigxgb3Fpk_q11aGX7bogK0XfCfHa2btcpb9VlmGOjRg3KRrnLG7X53L-lJG-fUQOEPUHqIN5MQHzed_XwtdC-oh1WtaSrTFeXwry-GcZQjMQhuMXsrETV6bElP5Xp_bb9Mlx382fh03sNvJgNHY32OXQGzztdQPvFibquVXgj98Ac2rCwNQgLmVa5MBXxQwcGK8q1obbz9u8drYAUt4MAtZ0A9R9Wp71rL1Kg3pPt_1LnbRpnCgcqsWU5rzdHq7TFfSqe3x_3vixYbk_kmk39C9WOMF4v5keQ-5dAeqPrDpwU1n3vqOoB_FZLTgq-002vs8pKOuXsQc39Ff0YQBSlA5uFIcwI8Pzs2R8aZUuhCB7RrMl9_vlfm3B2FcxPQFichfCznysYj-GP8CjU78DwmnJsZHf64M724xtbnFfHYNIijJjtVris7CH-xdJgTjEdWoEJ8cMYLKb_673CSmSQaakN5FpKvW0LFKeNyAi2KGWNNRnYlmRCwRISV5Lu_cvMoRMZ5CilTzNYE9W2GxUZLWmsFgo3I2fcnFfjYOInLz1vkKRsUM_C0MOnP8QvJ5zhcNUecdjhV5Rrf5Me6XFXIzZh7WMSj_Tum41u_hdL3PtGheLun6cV1oOWU_cksjffOU1ZX9qkjWrQ_1gjdRoGTQcmsd2ceHtEozQq4sv6-FfdQIkbUn9ygJwT92_VQA72dHEjfbJF0elK8zHu-fX8EtzR8mXcfsLmoz0XxjrgvqtShAb2ugGrQbvSD-389DIXioNwV5eXgAH-zOEY_pcT8JHzMw2DRx4c3AueYPBZz5TTcXMUmDe92WSJFhAaS3njHbVz0O4XhplKg8EtZFobLhS6kXLo1Ov2yAmLqdgTAxV9UfkzDT83ZDnu4bd_wWL2B--XziuGrMPGYCgKU1Xg-moO6wpw2272hovewGswyI0TbT_K9YsGDFV645XET3hjKxaGoPchwvojXlzpMPb2Sh2ER2lFQDth27fDx6f_AA
-```
+1. Start the API, Metro and the app (`scripts/run-reactnative-android.ps1`).
+2. Drive the flow with the Maestro MCP or `adb`; read the frame with
+   `m3e-<frameId>` testIDs and the designed item ids (`<frame>:i<group>_<item>`).
+3. Compare against `design.json`: ids, order, labels, icons, states, actions, snackbars.
+4. For a different viewport, use `adb shell wm size 1280x800 && adb shell wm density 160`
+   (tablet) or rotate for landscape, then restore `1080x2340` / `420`.
 
-## 4. Suggestions and Reports
+## Regenerating the design set
 
-Screens: suggestion form + validation/success, report sheet prefilled from offer, reason radio list, confirmation dialog and success status with demotion explained in text.
-
-```
-https://lnkiai.github.io/m3e-canvas/#docz=vVjriuM2FH6Vg6BsC26a20xnvD_KXrpQ2mVgZ2BZymJk6zgWkSUjybl0GOhD9F36v4_SJymS7MRONnHaZftnmBhJ5_vO5TtHeiSWW4EkJq-RCnOPuEQNf__-B9zXiwUay5U0QCWDd1gpbQ2JSKo55iQm9ygZ0KoCc7BU-6VAJXBJs6zW1CKoPEc9gheSacVZBG-pRc2pgBn8uKk0GsNXOCIRyTUtHaCqUBJJRCpBba50SWJCw2b3kQq0Fn_GLYlJpjQVJCK2QLfzkTCqlyTOqTAYkVTZ4q1iaEhsdY0RyZS0mhpLYmIslYxqd6IpaOXMalVLhu5LrqT1H1Jl1RuBGxIRLKuCGv4bst35pXLMSUxwR4M8NTQMiX99JJw5U8FJJCIy8Ns7GDy9iGxIPI7I1v-VyvpFhfNkjshSmi39QlhzWwAFwVcImaqlRe3driRCpXlJ9RaMj03mTh-Rp6iP4XVw7DEOg9IGHPPb6SGSOsvQGDDWRdMW1ELOJTcFGlhxw1OxhRRzpRE02lpLLhcd0yEn9lZDOoWsCCZvb-YHJl8qa1UJpkC0UGnMuRDIAn-_EVwocWOfg1Sg6RoypTTjklo0PdvUKGmOjO-_b0g8mX9_fUiZy4XAbw0KzNrVILixbQicbVBVG0O4swXqI9J9d-9sZ0qHPHPGb69vDoy_UjLnuqTu8AhMx_t1qDKGIfMAN5WgXCIDLj2kEXn6GJGFVnXVScA8Sak-yDK64YbExGU2t1j2VtOqChuWXLovVlUvquql_yRoiqKXO86LPHN1IGshIrKimlNfPyFq5Onjzi15knMULfXg9dvr82i4rGrbAYMb-6Y55BjMSSyqtsJ5ytV7XblAcLkgMRnDdzCZjvsgXXLRzPZgTlyczuFsNu0YnsH7KiyFr0MGUfHNMO4eQFfkPXTT-UBM3Y4ktXIPLK2t9Q7bedEpxwWubMIaEaeGJJ7dONNZkMJHYtWR3FhNpeGNVuaUIXnqs_Gp3eMzm0wH-EiaLfdk_M-0l6GvVC2YfGahcdYQmW5WvEOrt2RXkXcS2_oztc5phq0OaLcQKmqL54BOj5EFbeDG6ZZBvUI26gaPJSx4ZUPiq3Go_cnN2eixxGPfkXW_Xh5F70jMA2GSFZgtk4zrTDiz58qTJQ57H9v06mwkWBLGiF6-d2A9FFQujddIW2BnYLg0vaZT18gFCz28BzZVbNsHOxsPONJtSexJtO9dC6MMcIWule7AjuCDqiGjEpaIldddpblchGZkQKr16FJCk-s-CV-TXQ7nhYYlaS_zj8r4pRsXrII7D-1zqrgxdL58deK7dL-TD8iRTlK16VDwP1r8w4h9RiNrp7pAYO4Uw_07JfG1SwO33EuRL1gvuVyi_kWtSUQ0Zbw2D6oi8fTmvxJvZpBGuMbj0Fyn1_Pz3NvJp2HvxoqfLJbdoqGZgocaDaNb-OtPmI2_cpm2r2mNxtJaU1_nQ2I2GU1hWQJd066kdaeoRq2aKSvXqvTFGoYYZM3ItZM8o8QKGTDuhugMe_Kmk0qrsjp0yuy8iuhkXWxPV2VB7TMDa63kIqCwBTcB1Q8Xl93NCR3RiTwO4nw6kMBuz0A_dSnHZY2fU4L7QbWXjEbww2w03TrcjbTT84KozZeuxPn_UYkmcUXUUm8uMNPZPuW2n6I-2fN2IFSHeagO7oQdhJILd89aUS5oKi4IZ88rHZTT0wbf-9wWKqOX9MbOmbOhMyvNMwSlgaHJNK_-5fnz0-f_JGlVaVVp7u6FXko6c8fw0Venj75XJdrCNVgUZtDj_VRQ7ip2kAvz8wNWuyvJz8_tDygE1AZKpU-DOnXTuGtm_QO4pk5Lfpi7VwNy2W4bmuj9ItjdwD9DhjrX2YFiZAnjVKjFwf12OhACljCx2HPZndFyaW7Pn1L-_RPDUCv8oGrdPlJxd5lWcluq2ozgocBdmxMCUtf9VhzXB9O7Zv3bSjvwXA0MPOyCC0vD0FxQRQe02neG0NpfHDZubsKTQfNOUKB_VvJPCSXVy_3zQQTSTb6QbsG6NyUqlMRD_o0kd9lfD3TLsGkgWdu5VX3ZufXj0z8
-```
-
-## 5. Shell and Favorites
-
-Screens: favorites list, favorites empty, first-run guidance (skippable), help sheet, approximate-area fallback with two distinct choices.
-
-```
-https://lnkiai.github.io/m3e-canvas/#docz=zVjbbuTGEf2VQgNBXrjCaGYsa-knrW3FQbwOYK1hBMZiUCSLw8Y0u4ju4ly8EJCPyJ_kIe_Jn-RLjG7OhRxLHO0uAuRFEC_dVaf6VJ3D-aBEiyGVqm8IjX8gWpGD__79H_BQkTGAtoB7XLPTQl4lKnOaSpWqe-28gGttAhWZJgFsGsdbXaPQK8M5imYLJRqTYb6K23hcUwFcluT8FdzZwrEuEniLQk6jgRl8u20cea_XdKUSVTqsQ2JNxZZUohqDUrKrVaqwWxxuoiER-gvtVKpydmhUoqSisPKDKtCtVFqi8ZSojKV6ywV5lYprKVE5W3HoRaXKC9oCXdjRV9iEsI5bW1C4U7KVeCNj4XtDW5UoqpsKvf6ViuP-NQfMKlV0hKEe9zC8Sn_5oHShUlX2qmk7hP0Cb1U6SdQu_rUs4fFDr3Cw0VKBo5rX9Cr8_6q1Bcf6FtpRHlLwV-oxOUX7tm5k90QwoP2DrUrnr6dnQeMq8IJCXUyE1lPZGrC0FcAYqReIbcboCm2XvVAHknRBXt_Oz4K8CWxKwK9002BmCNjSK9E1wbLVBdqcQBikItB1TS6UFEqiohc3sO8U8bvuaqvS6_mXN2fRvmYrtJUWTeQsCDc696BtCAsWJWzvKyIZFLCj8CnG3YnpgI5wH-_1ze1ZvG_I6nBwDkrUhgooaK1zgmN70LYxqC0VXYVlw1BoL9rmAnnFOqdwlO8TtXTcNj0OrRcZujOy4FZ7lapATi1UD97GpukWrLQNd4Sbu6Z5E28ZzMickVDnkcjoHG8We_RrdBpjI5TamNgYHQl86LRuxQclrFK1XyEOrdf7piixIPX4-Pj-WNn1wmgv--p1Z_X65ohj9wSO6xOCsPTPQnUPwDvMGd615Avcwb__BbPJH0LTnOAcOu9pML5tGnYSCJyq66sprGrADcbO6c7zUCFwvPFdP_aaLvZgbEw03XkGVv1kC-6xaT0dhXDvyFeQ4YrcDjLeBhjzz4Axubo9whhU3uK6T58vb2_HCZSxCNen3LvrH-Iuh-SPGdrWmCdzE8z2u-aHQWnYUW-Pv8Yh19WreyevUHovPLTLJfmOdr23GnKebe-9tzu4y3NurcQG8mQolzCsJ7060KmNegPw-TrQ_2cj0SIuiji-mHRTaDq5gCQO_8PCPZpw9aYVGVTyBx4o9wUeCls0apBcZzCG2d2M8o0WVa_EtJXn04EdyWXiBaFW6XQaTIApOv0f8oCL3TDF2fXNeIrZsykGvQa0-wlROq6jhAXhCnJWaluAFqjIEZjgfq5eiuD6ZpB1LniWdFDY0aSld9zZ-VG_CYONzg_6Qk6z28mBwC_h7Sl_XkStHXqD6XyUt7zIeNsfQ9uPGkB5RfmKioMB7ADMr6fdv1OV3kwnSXw9eMLWlZhTcA1BpN33vFGJcljo1r_jRqXT2wGaHs-vJ5NusE5vL8B5nuj3gSZFMOVgCR3suP1sonOP6MccZ7PphZI_z_SNbgikctwuq0NHBh1sPUXOd7yADF1gfmjcqIrsYEkycKyf0gG8OAzOIaL59ELVlywjbfAnFtAvniofyf8e-1e6GcnioXv8dA77c-hlcPhWqHgT_GxO0AR7Eh3nV53D1nYJBZMHywKOGsKA86o_rat-Tx4t9IWmrP7XTTn5qKb8tGlUDfr3YAemN6MDtRrp3_2nyOc1bNX3yIek-tL0hE2uxm3yd7wJXxk5r4PJ3LBb9TT95Mh-l-spp3EP-4DrQLQwBdYs3ffgC5zrafvZ6PbfHz6eot2O534KEAblor6w_3x0_x9pb5-PCn7a3sVnT-5-OjIzINJR18b9mBkh0hPfm59HKtNXgWOCX4yqgBlRgZ8Jcm5NYf8ocfDvuHXQOMq1P33sXsHfuIUcLTgStwsSkHV2I-qEI4QNQRl-dPk0MTBnYnAANpuNGjmzaD2NjOGfPEG9O8L4CFXo1zsivey8pNJ-_Iw7f92P0q9AFIEh_Pl0dIKZhX3eagfb8fV__ukKzjCBO7ckK9q-mIDX86Ms_UieTXDtx98-Qixga3ZfgWVwuAlWWEtbRHdg2C67C-3BB02LMvX-8Tc
-```
-
-## 6. Offers edge scenarios
-
-Screens: loading skeleton, offline, load error with retry, comments sheet with publish, reported-offer demotion with undo.
-
-```
-https://lnkiai.github.io/m3e-canvas/#docz=tVjNjts2EH6VAS-9CFtb62w26qHYpA1QtGmKJD0ERWDQ4sgiTHNUklrbDRbIQ_QZ-gq991HyJMVQsi2psbzNz8WACXHm4_CbmW_4VgQdDIpMfIfS-JeIK3Tw_t2f8Lwo0HnwQQb0IhELp7EQmfiJpNJ2mQAVhdEWE0DnyCWQ03qNNniQVoHDilwAn6OVTpOHghzvYJNK-5xu0e0u4MYqR1ol8EwGdFoauITvt5VD7_UtXohEFE6uGV5VkkWRiMrIUJBbi0zIZjMvSoMh4I-4E5nIyUkjEhFK5J1vhZJuJbJCGo-JWFAon5FCL7LgakxETjY46YPIhA_SKunYoi9lxW4d1VYhrxRkQ1xYUKCnBrciEbiuSun1H6gO9tcUNFmRCTwcQ9y1x_Ai--2t0EpkwjRRFImwzfnasLYxEonYimySiF38tRT4m5crNBjIAmNGG2BTaoP7sLLJb8ASLAzlK7blK20tuhh7X_J9bKQO_kLcJS2M9g6PMJ4fFrYimz1KBwiekLWY8wmhtvJWaiMXBmGjQwkScoPSgcPgdlDJUHYcRY70Twv7ta3IHl3PBp5e4O81-gCF1AZV46GxzPTi0KK7RQWFNgFd90x7Hh69PTmubEU2nT28Gjh7TCHQGnyJGBpXlVyi6lNaQlUvjPYlyBiBjsuG7ZEmrcsX7UpzOa3jR1fXA8c34HofgvagcE28wD7X0q1QgbYQcBuSfaA3cgeBoLaKLsTdm0QsHdVVl15qvpBuwCK51V5kgomrA677n8uqanastOWlQNVNVT2OS0Yu0DTkaLipc6a4rY1JxK10WsbUKLQxqMTdm0NcjJr7FZr2-E3Up5PZAcrug1D89Agjb9Jxj-Cc70RwNqYiS9NJD0X6-U1efh6TvWhFWnSjdT05d3Ghc2e4DR0YT7XtlBSwnJw7qt-_--t-ADlVjrWHCyJURuZYklFssCBjaAOhRHAoDXAUYIm0jmkaCOQtaQVG7qgO4EtdhIsuO6g4krRTak6floovQ1Mq5vHTiOTBpEnSdDzyvOcIg7c_rkOIRjo42lraABEbXeg5FYXowglkpRmgaXpyHw7XjlE45UkivKb6K4dAAzxnLj9NuVsa1TTKwb2R2vXxXTJhR_EtTuJruwpThsmkbUBnMf73iJG4i11L44t7c_eqDzk2jwHm69k5zMEeUS-GF_yiNXkvPJfXzKe8UQdvRSC2KPMVKxUnrdetbiikQnHXwY7umCadPnkaN7ovkybousScTiZNZ0nT0SiiG2HmE6qNsl-FKF6O2ufT-MkBO_DzCPNhegbmaYK-5JpWci3dRNnlyC4v4DXVDjxKl5exWbdSBKRD8EEbAyU6_DjCousS9nCIy9m5mx9n7CvWT0up7RdnbT6PamoguabXo_jz-YK2Hfjxz_27al5ivkK1V_bNCWbT9NBvr9g9f85iv3aFzPEJ2SC1RfcTbUQinFS69q-oEll6_bEn72bJvrGlk9EsyUeT5CBfPy0x8rnRPgyBPbga02N5R4zx7h8CrruZEXl-mAS-PTa7vJRBfBhlXbHm5fEnEzdWwj9_QwolyCV1VHw66vc1-gQqzdcNdQWBlNz9b9_PNzwd_fM3TPfeu7Fakxte4mxcEzR7zqRgHH1a2x--zvb6DwnYQ6VtVQ-vcDZe2vJ5odGoPr-etkt7WDeKJ5x24DkJjerAEuI_kZzA1zBNJ_0AtuPSAOyD2ZlEqOrFSPh-ORi9f_1qJWy7lcu49jxDF9qtj9MVLLAgh1GCNJNgbsij72lWVx2bcXeeO30gV32ZbhyRqOWeontlML06hybu6orXvNRVT9UchtkzId6PBkGG2seYSud0d161FGCxg5wMOZCGLA6j2a2V-zOckd6uGimWr0rt21l6Iz24ex_mTO3kwB1FxQHpbFSV86aTSH8IHDJf0saCoQ0P_zaSr0B-8IhPOxserW41bkCHjxMSrprzM8EA92V6liWjRexXq6iN7ekyFgebTxYSrppbeTvIuIfXZ-Men3S6WoL__xwt3V9RBLlozeb7Rz3TlO5B3ka4veZz6JD1comeT9f7qkLneyF9toObPKfahvii49FgzsTNuP6_ufsX
-```
-
-## Notes for the next stage
-
-- Only the **Offers** view has an approved implementation spec so far (`OFFERS.UX.003`). Each other view will need its own spec + BDD approval before any code change, per `AGENTS.md`.
-- The build prompt for each design is available through m3e-canvas `get_build_prompt` with the corresponding link; use it to drive the spec, not as a literal Jetpack Compose instruction set (this project is Expo/React Native and the approved UI stack wins).
-- Device evidence was captured on `emulator-5554` (Maestro viewer: http://127.0.0.1:10000/); re-capture after each implementation pass.
+`m3e-build/build.mjs` assembles `design.json` from `engine.mjs` and the per-view screen
+modules. Change a screen module, run the build, and copy the result to
+`src/DealsSeeker.ReactNative/src/m3e/design.json`; then follow the spec-first flow for any
+behavior the change implies.

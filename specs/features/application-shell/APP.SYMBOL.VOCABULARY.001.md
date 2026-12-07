@@ -8,17 +8,17 @@
 - **Priority**: Medium
 
 ## Purpose
-Use exactly one Material Symbols vocabulary on all platforms, iOS included, for all shell chrome, content glyphs and the offer action rail, with imagery kept distinct from symbols.
+Use one Material Symbols vocabulary for all shell chrome, content glyphs and the offer action rail, with imagery kept distinct from symbols.
 
 ## Preconditions
-- Controls or content glyphs are rendered on iOS or Android.
+- Controls or content glyphs are rendered on Android.
 - The platform's symbol resource set is available.
 
 ## Trigger
 - A chrome control, gallery control or content glyph is rendered.
 
 ## Requirements
-- `APP.SYMBOL.VOCABULARY.001-R1`: All platforms shall use the same Material Symbols vocabulary, including iOS, across headers, the Create floating action, help, galleries, tabs, the offer action rail and all content glyphs; no platform-specific symbol set shall be used.
+- `APP.SYMBOL.VOCABULARY.001-R1`: The app shall use one Material Symbols vocabulary across headers, the Create floating action, help, galleries, tabs, the offer action rail and all content glyphs; no platform-specific symbol set shall be used.
 - `APP.SYMBOL.VOCABULARY.001-R2`: No control shall use SF-style, Ionicons, a web icon set, a hand-drawn glyph or any other non-Material Symbols vocabulary, and matching controls shall keep identical accessible names and actions on both platforms.
 - `APP.SYMBOL.VOCABULARY.001-R3`: Gallery navigation controls shall use glyphs from that platform's vocabulary; no textual arrow, dingbat or second glyph set shall stand in for previous, next or open actions.
 - `APP.SYMBOL.VOCABULARY.001-R4`: Placeholder imagery for a missing photo or an empty panel shall be treated as imagery rather than a symbol; it shall render as a labelled neutral panel and shall not be presented as a control glyph.
@@ -31,7 +31,7 @@ Use exactly one Material Symbols vocabulary on all platforms, iOS included, for 
 ## Acceptance Criteria (BDD)
 ```gherkin
 Scenario: One vocabulary covers every chrome surface
-  Given the headers, Create action, help, galleries and tabs are rendered on iOS and Android
+  Given the headers, Create action, help, galleries and tabs are rendered on Android
   When their symbols are displayed
   Then both platforms use only Material symbols
   And matching controls keep identical accessible names and actions
@@ -97,7 +97,7 @@ Scenario: Custom glyphs and emoji are not control symbols
 ```
 
 ## Example Inputs/Outputs
-- Example input: an iOS gallery with no photo loaded and an Android gallery with the same empty state.
+- Example input: an Android gallery with no photo loaded.
 - Expected output: platform navigation glyphs on each, with a labelled neutral placeholder panel and no web icon set.
 - Example input: a screen showing a user's emoji avatar beside the help control.
 - Expected output: the avatar appears as content and help uses the single platform vocabulary.

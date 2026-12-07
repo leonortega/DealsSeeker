@@ -22,7 +22,7 @@ Obtain the device position from the operating system's location provider so that
 - `APP.LOCATION.DEVICE.001-R2`: The system shall use the most recent provider position only when it is fresh enough to represent the current area, and shall otherwise wait for a new provider update.
 - `APP.LOCATION.DEVICE.001-R3`: A position request shall complete within a bounded time and shall report failure instead of waiting indefinitely.
 - `APP.LOCATION.DEVICE.001-R4`: Permission denial, disabled providers and timeouts shall each produce a recoverable failure; no location-bound search shall run, and the single no-position state defined in `APP.LOCATION.UNAVAILABLE.001` shall apply under the prohibition in `APP.LOCATION.FALLBACK.001`.
-- `APP.LOCATION.DEVICE.001-R5`: On iOS the system shall continue to use the platform location API exposed by the cross-platform location library.
+- `APP.LOCATION.DEVICE.001-R5`: The system shall use the platform location API exposed by the cross-platform location library.
 - `APP.LOCATION.DEVICE.001-R6`: The position shall be used for search and map context only; raw coordinates shall not be displayed, per the coordinate-privacy constraint.
 - `APP.LOCATION.DEVICE.001-R7`: A configured developer location override from `APP.LOCATION.DEV.001` shall take precedence over the platform position.
 

@@ -151,7 +151,7 @@ Structural panels and the controls they contain use the shape tokens their Mater
 
 ## Elevation & depth
 
-Elevation is tonal, not shadow-based. Material 3 surfaces are differentiated with `surface`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest` roles; their tone, not a cast shadow, communicates hierarchy. On Android, the native Material 3 components of the approved UI stack supply the raised tonal level for cards, sheets, dialogs and menus, where the component pattern calls for one; React Native Paper is a documented fallback only, where Expo UI lacks an API.
+Elevation is tonal, not shadow-based. Material 3 surfaces are differentiated with `surface`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest` roles; their tone, not a cast shadow, communicates hierarchy. The native Material 3 components of the approved UI stack (`@expo/ui` Jetpack Compose) supply the raised tonal level for cards, sheets, dialogs and menus, where the component pattern calls for one.
 
 There is no single authored ambient card shadow, no stacked shadows and no hard-offset shadows. Scrims use the M3 `scrim` role. Immersive surfaces use the active scheme's tonal surface roles rather than a fixed dark backdrop; overlay text uses the matching on-surface role so it stays legible in both appearances.
 

@@ -53,7 +53,6 @@ Scenario: Keyboard-safe layout in edit mode
 - A localized label or suggestion longer than the source text.
 - Large text sizes where the focused input is taller than usual.
 - The keyboard opens while the form is scrolled to the bottom.
-- Web has no on-screen keyboard; the form keeps its existing scrolling behavior.
 
 ## Non-Functional Constraints
 - The keyboard behavior shall not change the validation, submission, or coordinate-privacy rules.

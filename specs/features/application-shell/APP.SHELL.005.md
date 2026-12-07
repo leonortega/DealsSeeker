@@ -75,7 +75,7 @@ Scenario: Application identity remains on splash and login
   Then the application identity is still displayed as defined by APP.BRAND.001
 
 Scenario: App bar uses Material 3 roles on both platforms
-  Given the same view is rendered on iOS and Android
+  Given the same view is rendered on Android
   When the app bar is displayed
   Then it uses the Material 3 app bar pattern with the active M3 roles
   And no platform-native large-title convention or brand override replaces it

@@ -11,7 +11,7 @@
 Delegate navigation structure and system interaction to platform-native behavior while Material 3 defaults — not an authored brand footer — are the visible language on phone and tablet.
 
 ## Preconditions
-- The application runs on Android as a mobile-only client, at a compact (phone) or expanded (tablet) width; iOS compatibility is retained but is not a verification gate in this phase.
+- The application runs on Android as a mobile-only client, at a compact (phone) or expanded (tablet) width.
 - `DESIGN.md` is the authoritative visual system and makes Material 3 defaults authoritative.
 
 ## Trigger
@@ -100,19 +100,19 @@ Scenario: Edge swipe back and predictive Back stay available
   And an in-app confirmation shall not suppress the platform Back preview
 
 Scenario: Platform affordances keep Material 3 unchanged
-  Given the same view state on iOS and Android
+  Given the same view state on Android
   When controls are rendered on both platforms
   Then each platform uses its native touch affordances and touch floors
   And labels, states, actions and Material 3 visuals remain identical
 
 Scenario: Material 3 UI is consistent across platforms and widths
-  Given the same view state on iOS and Android at compact and expanded widths
+  Given the same view state on Android at compact and expanded widths
   When the shell is rendered
   Then color roles, type roles, shape tokens and iconography shall match
   And only navigation structure may adapt to platform and width
 
 Scenario: Chrome and content glyphs use one platform vocabulary
-  Given shell chrome and content glyphs are rendered on iOS and Android
+  Given shell chrome and content glyphs are rendered on Android
   When the controls are displayed
   Then each platform uses exactly one symbol vocabulary for those glyphs
   And Android uses verified Material Symbols

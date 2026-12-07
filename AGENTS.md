@@ -2,7 +2,7 @@
 
 ## Project Overview
 DealsSeeker is a .NET 10 app:
-- `DealsSeeker.ReactNative`: Expo/React Native mobile client (iOS and Android). Android is the design-lead platform and targets Material 3 Expressive.
+- `DealsSeeker.ReactNative`: Expo/React Native **Android** client (Material 3 Expressive with `@expo/ui` Jetpack Compose primitives).
 - `DealsSeeker.Api`: ASP.NET Core 10 Minimal API.
 - `DealsSeeker.Shared`: shared contracts/models.
 
@@ -93,7 +93,7 @@ Theme, localization, logging, map provider config, navigation mode (pedestrian/c
 
 ## Implementation Scope
 - Changes SHALL target the API (`DealsSeeker.Api`) and React Native (`DealsSeeker.ReactNative`) projects.
-- The React Native project is the mobile-only client (iOS and Android); all client work targets `DealsSeeker.ReactNative`.
+- The React Native project is the Android-only client; all client work targets `DealsSeeker.ReactNative`.
 
 ## UI/UX Standards (Material 3 Expressive)
 Implementation-level rules for `DealsSeeker.ReactNative`. They define *how the UI looks and feels*; the specs still define *what it does*. If a rule here conflicts with an approved spec, the spec wins.
@@ -106,7 +106,7 @@ Implementation-level rules for `DealsSeeker.ReactNative`. They define *how the U
 - Motion and gestures: Reanimated + Gesture Handler. Use spring animations; never the legacy `Animated` API.
 - Supporting: `expo-haptics`, `expo-image`, FlashList, `expo-font`, `react-native-safe-area-context`. Lottie only for sparing micro-interactions.
 - Prefer Expo UI drop-in replacements (bottom sheet, date picker, slider, segmented control, picker) over community packages when the API fits.
-- Fallback: React Native Paper only when Expo UI lacks a needed component. Check the Expo UI docs first, and state the gap in the PR description.
+- The app is Compose-only: React Native Paper is not part of the UI stack. If Expo UI genuinely lacks a component, stop and ask instead of adding a component library.
 - Install packages with `npx expo install` so versions match the SDK. Use a development build, not Expo Go.
 - Anything outside this list is a new dependency: `ponytail` applies and the PR must say why.
 

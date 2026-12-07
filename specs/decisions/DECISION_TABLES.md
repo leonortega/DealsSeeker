@@ -285,11 +285,11 @@
 |---|---|---|
 | Navigation container | Native stack + tab navigator for stack/tab state, transitions and gestures | No custom global navigator |
 | Visible navigation chrome | Material 3 app bars on standard views; M3 navigation bar/rail, immersive stays headerless | `APP.SHELL.005`, `APP.SHELL.002` |
-| Visual system | Material 3 authoritative via `DESIGN.md` and Paper | M3 roles/shape/type/glyphs on Android; no authored brand overlay |
+| Visual system | Material 3 authoritative via `DESIGN.md` and `@expo/ui` Jetpack Compose | M3 roles/shape/type/glyphs on Android; no authored brand overlay |
 | Modal presentation | One sheet modality for sub-tasks and one native-route modality for destinations | `APP.MODALITY.UNIFICATION.001`; no third modal system |
 | Platform dismissal | Routed through in-app cancel path; discard confirmation when dirty | Preserves `ADD.OFFER.EXIT.001` |
 | System Back | Native lifecycle handlers replace custom global BackHandler | Preserves immersive close and discard |
 | Insets | Safe-area/window/IME insets applied without changing brand visuals | Behavior, not restyle |
 | Reduce Motion | OS animation setting changes transitions only | Brand UI unchanged |
-| Platform scope | Mobile-only (iOS + Android) | Web client and web E2E removed |
+| Platform scope | Android-only | Web client and web E2E removed |
 | Accessibility | Behavior verified (font scale, screen reader, 44pt targets) | No platform-specific visual restyle |
