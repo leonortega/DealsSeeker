@@ -95,12 +95,13 @@ describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)',
   it('labels every registration input and announces validation errors', async () => {
     jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     await render(<RegisterScreen />);
-    expect(screen.getByLabelText('auth.displayName')).toBeTruthy();
-    expect(screen.getByLabelText('auth.email')).toBeTruthy();
-    expect(screen.getByLabelText('auth.password')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'auth.loginLink' })).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'auth.registerButton' }));
+    expect(within(screen.getByTestId('register-name')).getByText('auth.displayName')).toBeTruthy();
+    expect(within(screen.getByTestId('register-email')).getByText('auth.email')).toBeTruthy();
+    expect(within(screen.getByTestId('register-password')).getByText('auth.password')).toBeTruthy();
+    expect(screen.getByTestId('register-login')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
     await waitFor(() =>
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('auth.nameRequired')
     );

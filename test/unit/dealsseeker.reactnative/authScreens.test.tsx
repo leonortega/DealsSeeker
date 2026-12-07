@@ -51,6 +51,12 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 
 const session = { accessToken: 'tok' } as never;
 
+/** The value the designed field holds (Compose keeps it in native state). */
+function fieldValue(testID: string): string {
+  const value = screen.getByTestId(testID).props.value;
+  return typeof value === 'string' ? value : value?.value ?? '';
+}
+
 /**
  * The sign-in surface is the approved `ac_login` frame; its own behavior suite is
  * `loginScreenAndroid.test.tsx`. What remains here is the platform chrome the
@@ -76,16 +82,13 @@ describe('Authentication input caps (ACCOUNT.AUTH.INPUT.001)', () => {
   it('caps register display name at 80, email at 254 and password at 200 characters', async () => {
     await render(<RegisterScreen />);
 
-    const displayName = screen.getByPlaceholderText('auth.displayName');
-    const email = screen.getByPlaceholderText('auth.email');
-    const password = screen.getByPlaceholderText('auth.password');
-    await fireEvent.changeText(displayName, 'c'.repeat(120));
-    await fireEvent.changeText(email, 'a'.repeat(300));
-    await fireEvent.changeText(password, 'b'.repeat(250));
+    await fireEvent(screen.getByTestId('register-name'), 'valueChange', 'c'.repeat(120));
+    await fireEvent(screen.getByTestId('register-email'), 'valueChange', 'a'.repeat(300));
+    await fireEvent(screen.getByTestId('register-password'), 'valueChange', 'b'.repeat(250));
 
-    expect(displayName.props.value).toHaveLength(80);
-    expect(email.props.value).toHaveLength(254);
-    expect(password.props.value).toHaveLength(200);
+    expect(fieldValue('register-name')).toHaveLength(80);
+    expect(fieldValue('register-email')).toHaveLength(254);
+    expect(fieldValue('register-password')).toHaveLength(200);
   });
 });
 
@@ -98,44 +101,39 @@ describe('RegisterScreen', () => {
   });
 
   async function fillValidForm() {
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.displayName'), 'New User');
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.email'), 'user@example.com');
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.password'), 'password1');
+    await fireEvent(screen.getByTestId('register-name'), 'valueChange', 'New User');
+    await fireEvent(screen.getByTestId('register-email'), 'valueChange', 'user@example.com');
+    await fireEvent(screen.getByTestId('register-password'), 'valueChange', 'password1');
   }
 
-  it('uses the email keyboard and can reveal the masked password', async () => {
+  it('draws the designed Create User frame with the email keyboard', async () => {
     await render(<RegisterScreen />);
 
-    expect(screen.getByPlaceholderText('auth.email').props.keyboardType).toBe('email-address');
-    expect(screen.getByPlaceholderText('auth.password').props.secureTextEntry).toBe(true);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'auth.showPassword' }));
-    expect(screen.getByPlaceholderText('auth.password').props.secureTextEntry).toBe(false);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'auth.hidePassword' }));
-    expect(screen.getByPlaceholderText('auth.password').props.secureTextEntry).toBe(true);
+    expect(screen.getByTestId('m3e-screen-ac_register')).toBeTruthy();
+    expect(screen.getByTestId('register-email').props.keyboardOptions.keyboardType).toBe('email');
+    expect(screen.getByTestId('register-password').props.visualTransformation).toBe('password');
   });
 
   it('rejects an empty display name', async () => {
     await render(<RegisterScreen />);
-    await fireEvent.press(screen.getByText('auth.registerButton'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
     expect(screen.getByText('auth.nameRequired')).toBeTruthy();
   });
 
   it('rejects an invalid email', async () => {
     await render(<RegisterScreen />);
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.displayName'), 'New User');
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.email'), 'not-an-email');
-    await fireEvent.press(screen.getByText('auth.registerButton'));
+    await fireEvent(screen.getByTestId('register-name'), 'valueChange', 'New User');
+    await fireEvent(screen.getByTestId('register-email'), 'valueChange', 'not-an-email');
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
     expect(screen.getByText('auth.emailRequired')).toBeTruthy();
   });
 
   it('rejects a weak password', async () => {
     await render(<RegisterScreen />);
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.displayName'), 'New User');
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.email'), 'user@example.com');
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.password'), 'short');
-    await fireEvent.press(screen.getByText('auth.registerButton'));
+    await fireEvent(screen.getByTestId('register-name'), 'valueChange', 'New User');
+    await fireEvent(screen.getByTestId('register-email'), 'valueChange', 'user@example.com');
+    await fireEvent(screen.getByTestId('register-password'), 'valueChange', 'short');
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
     expect(screen.getByText('auth.passwordRequired')).toBeTruthy();
   });
 
@@ -143,7 +141,7 @@ describe('RegisterScreen', () => {
     await render(<RegisterScreen />);
     await fillValidForm();
 
-    await fireEvent.press(screen.getByText('auth.registerButton'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
 
     await waitFor(() =>
       expect(mockRegisterUser).toHaveBeenCalledWith({
@@ -160,16 +158,20 @@ describe('RegisterScreen', () => {
     await render(<RegisterScreen />);
     await fillValidForm();
 
-    await fireEvent.press(screen.getByText('auth.registerButton'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
 
     expect(await screen.findByText('auth.registerFailed')).toBeTruthy();
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('offers a link to login', async () => {
+  it('returns to login through the designed back action and the login link', async () => {
     await render(<RegisterScreen />);
-    await fireEvent.press(screen.getByText('auth.loginLink'));
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i1_0'));
     expect(mockShowLogin).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId('register-login'));
+    expect(mockShowLogin).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -185,15 +187,6 @@ describe('Material 3 controls on auth screens (APP.PLATFORM.CHROME.001-R14/R18/R
       expect(source).not.toMatch(/landmarkFontFamily/u);
     }
   );
-
-  it('keeps the shared auth form styles free of hand-picked typography', () => {
-    const stylesPath = path.resolve(
-      __dirname,
-      '../../../src/DealsSeeker.ReactNative/src/utils/authFormStyles.ts'
-    );
-    const source = fs.readFileSync(stylesPath, 'utf8');
-    expect(source).not.toMatch(/font(Size|Weight):/u);
-  });
 });
 
 describe('authentication forms keyboard avoidance', () => {

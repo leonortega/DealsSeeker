@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockLogin = jest.fn();
+const mockRegisterUser = jest.fn();
 const mockSetSession = jest.fn();
 const mockShowRegister = jest.fn();
+const mockShowLogin = jest.fn();
 const mockEnterGuestMode = jest.fn();
 const mockHelpSheet = jest.fn();
 const mockKeyboardAvoidanceBehavior = jest.fn((os: string) => (os === 'ios' ? 'padding' : 'height'));
@@ -21,8 +23,9 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/components/HelpSheet', () =>
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
-    api: { login: mockLogin },
+    api: { login: mockLogin, registerUser: mockRegisterUser },
     enterGuestMode: mockEnterGuestMode,
+    openTab: jest.fn(),
     palette: {
       accent: '#b85c38',
       background: '#f4efe6',
@@ -35,6 +38,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     },
     sessionNotice: null,
     setSession: mockSetSession,
+    showLogin: mockShowLogin,
     showRegister: mockShowRegister,
     t: (key: string) => key,
   }),
@@ -334,3 +338,49 @@ function LoginScreenUnderTest() {
   const { LoginScreen } = require('../../../src/DealsSeeker.ReactNative/src/screens/LoginScreen');
   return <LoginScreen />;
 }
+
+describe('APP.M3E.001 C2 · Register wired into RegisterScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRegisterUser.mockResolvedValue({ success: true });
+    mockLogin.mockResolvedValue(session);
+    mockSetSession.mockResolvedValue(undefined);
+  });
+
+  function RegisterScreenUnderTest() {
+    const { RegisterScreen } = require('../../../src/DealsSeeker.ReactNative/src/screens/RegisterScreen');
+    return <RegisterScreen />;
+  }
+
+  it('renders the designed Create User frame with the labelled fields', async () => {
+    await render(<RegisterScreenUnderTest />);
+
+    expect(screen.getByTestId('m3e-screen-ac_register')).toBeTruthy();
+    expect(screen.getByLabelText('C2 · Register')).toBeTruthy();
+    expect(screen.getByText('auth.displayNameSupporting')).toBeTruthy();
+    expect(screen.getByText('auth.emailSupporting')).toBeTruthy();
+    expect(screen.getByText('auth.passwordSupporting')).toBeTruthy();
+    expect(screen.queryByText('auth.registerTitle')).toBeNull();
+  });
+
+  it('reveals and masks the password', async () => {
+    await render(<RegisterScreenUnderTest />);
+
+    expect(screen.getByLabelText('auth.password').props.secureTextEntry).toBe(true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.showPassword' }));
+    expect(screen.getByLabelText('auth.password').props.secureTextEntry).toBe(false);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.hidePassword' }));
+    expect(screen.getByLabelText('auth.password').props.secureTextEntry).toBe(true);
+  });
+
+  it('keeps every shared navigation destination with Account selected', async () => {
+    await render(<RegisterScreenUnderTest />);
+
+    expect(screen.getByRole('button', { name: 'nav.offers' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'nav.account.short' }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+  });
+});

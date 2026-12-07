@@ -63,11 +63,10 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     expect(read('screens/accountView.tsx')).toMatch(/accountFrame\(/);
   });
 
-  it('uses labelled Paper text inputs and buttons on the create-user screen', () => {
-    const source = read('screens/RegisterScreen.tsx');
-    expect(source).toMatch(/from 'react-native-paper'/);
-    expect(source).toMatch(/\bTextInput\b/);
-    expect(source).toMatch(/\bButton\b/);
+  it('draws the Create User surface with the approved M3E register frame', () => {
+    const source = read('screens/registerView.tsx');
+    expect(source).toMatch(/frameId="ac_register"/);
+    expect(source).not.toMatch(/react-native-paper/);
   });
 
   it('draws the sign-in surface with the approved M3E login frame', () => {
