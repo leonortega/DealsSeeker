@@ -121,4 +121,24 @@ describe('guest discovery session (OFFERS.GUEST.001, APP.SHELL.001)', () => {
     expect(context?.guestMode).toBe(false);
     expect(context?.isAuthenticated).toBe(true);
   });
+
+  it('opens the auth entry from a guest prompt and keeps the discovery context', async () => {
+    await renderProvider();
+    await act(async () => {
+      context?.enterGuestMode();
+      context?.search.setQuery('coffee');
+      context?.search.setRadiusMeters(3000);
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      context?.showLogin();
+      await Promise.resolve();
+    });
+
+    expect(context?.guestMode).toBe(false);
+    expect(context?.authScreen).toBe('login');
+    expect(context?.search.query).toBe('coffee');
+    expect(context?.search.radiusMeters).toBe(3000);
+  });
 });

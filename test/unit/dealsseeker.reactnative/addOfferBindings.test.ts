@@ -105,16 +105,16 @@ describe('addOfferBindings', () => {
     expect(bindings['ad_step_photo:i3_0']?.label).toBe('add.stepWord 1 add.ofWord 3 · add.step.photo');
   });
 
-  test('the designed bar leaves the view, steps back, or finishes the flow', () => {
+  test('the designed bar leaves the view, or finishes the flow', () => {
     const input = baseInput();
     const photo = addOfferBindings({ ...input, frameId: 'ad_step_photo' });
     photo['ad_step_photo:i1_0']?.onPress?.();
     expect(input.actions.cancel).toHaveBeenCalledTimes(1);
 
     const picker = addOfferBindings({ ...input, frameId: 'ad_photo_picker' });
-    expect(picker['ad_photo_picker:i1_0']?.label).toBe('add.step.back');
+    expect(picker['ad_photo_picker:i1_0']?.label).toBe('add.cancel');
     picker['ad_photo_picker:i1_0']?.onPress?.();
-    expect(input.actions.back).toHaveBeenCalledTimes(1);
+    expect(input.actions.cancel).toHaveBeenCalledTimes(2);
 
     const created = addOfferBindings({ ...input, frameId: 'ad_created' });
     expect(created['ad_created:i1_0']?.label).toBe('common.done');

@@ -78,6 +78,16 @@ interface ApiFactoryOptions {
 }
 
 /**
+ * The bearer header of the current session, when there is one. Guest discovery
+ * sends it only if a session exists: the reads are served to guests too
+ * (OFFERS.GUEST.001-R1/R2).
+ */
+function optionalAuthHeaders(options: ApiFactoryOptions): Record<string, string> {
+  const token = options.getAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/**
  * The hosts that can serve the API during development.
  *
  * The correct address depends on where the client runs: `localhost` for a browser or an iOS
@@ -550,8 +560,9 @@ export function createDealsSeekerApi(options: ApiFactoryOptions) {
         {
           method: 'POST',
           body: JSON.stringify(requestBody),
+          headers: optionalAuthHeaders(options),
         },
-        true,
+        false,
         requestOptions
       );
     },

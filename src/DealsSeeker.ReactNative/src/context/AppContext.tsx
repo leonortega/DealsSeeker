@@ -474,8 +474,17 @@ export function AppProvider({ children }: PropsWithChildren) {
     runOperation,
     api,
     t: translateKey,
-    showRegister: () => setAuthScreen('register'),
-    showLogin: () => setAuthScreen('login'),
+    showRegister: () => {
+      // Choosing an account from a guest session opens the auth entry instead of
+      // staying in discovery; the search context is kept for the return
+      // (OFFERS.GUEST.001-R5/R6, APP.SHELL.001-R2).
+      setGuestMode(false);
+      setAuthScreen('register');
+    },
+    showLogin: () => {
+      setGuestMode(false);
+      setAuthScreen('login');
+    },
     openTab: (tab) => {
       setOverlayRoute(null);
       setActiveTab(tab);

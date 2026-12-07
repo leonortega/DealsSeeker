@@ -73,7 +73,7 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
     );
   });
 
-  it('keeps photo entry reachable once a photo is attached', async () => {
+  it('keeps photo entry reachable once a photo is attached (ADD.OFFER.IMAGE.001-R1)', async () => {
     mockLaunchImageLibraryAsync.mockResolvedValueOnce({
       canceled: false,
       assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
@@ -82,6 +82,8 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
     await render(<AddOfferScreen />);
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
     await screen.findByTestId('m3e-ad_photo_picker');
+    expect(screen.getByText('add.takePhoto')).toBeTruthy();
+    expect(screen.getByText('add.upload')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('m3e-add-upload'));
 
@@ -105,7 +107,7 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
     await waitFor(() => expect(mockLaunchCameraAsync).toHaveBeenCalled());
   });
 
-  it('reports the limit instead of asking for more photos at the cap', async () => {
+  it('states the photo limit at the cap and asks for no more photos', async () => {
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
       assets: [
@@ -119,6 +121,9 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
     await render(<AddOfferScreen />);
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
     await screen.findByTestId('m3e-ad_photo_picker');
+
+    expect(screen.getByText('add.maxPhotos')).toBeTruthy();
+
     await fireEvent.press(screen.getByTestId('m3e-add-upload'));
 
     expect(screen.getByText('add.maxPhotos')).toBeTruthy();

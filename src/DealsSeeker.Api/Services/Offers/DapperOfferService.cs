@@ -82,8 +82,15 @@ public sealed class DapperOfferService(
                 strategies));
         }
 
-        if (request.FavoritesOnly && !string.IsNullOrWhiteSpace(userId))
+        if (request.FavoritesOnly)
         {
+            // A guest has no saved offers, so the filter stays empty instead of
+            // listing every offer (OFFERS.GUEST.001-R9).
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return new SearchOffersResponse([], [], page, pageSize, false);
+            }
+
             await LoadUserOfferStateAsync(connection, userId, candidates.Select(x => x.Row.OfferId), votedOfferIds, favoriteOfferIds);
             candidates = candidates.Where(x => favoriteOfferIds.Contains(x.Row.OfferId)).ToList();
         }

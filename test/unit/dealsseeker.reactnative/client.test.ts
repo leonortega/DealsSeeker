@@ -64,6 +64,39 @@ describe('API client', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('searches as a guest without a session (OFFERS.GUEST.001-R1)', async () => {
+    const { api } = loadApi(() => null);
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+      jsonResponse({ offers: [], businesses: [], page: 1, pageSize: 10, hasMore: false })
+    );
+
+    const result = await api.searchOffers({
+      query: '',
+      userLocation: { lat: 1, lng: 2 },
+      radiusMeters: 1500,
+      locale: 'en',
+      favoritesOnly: false,
+      page: 1,
+      pageSize: 10,
+    } as never);
+
+    expect(result.offers).toEqual([]);
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Headers).get('Authorization')).toBeNull();
+  });
+
+  it('sends the bearer token with a search when a session exists', async () => {
+    const { api } = loadApi();
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+      jsonResponse({ offers: [], businesses: [], page: 1, pageSize: 10, hasMore: false })
+    );
+
+    await api.searchOffers({ query: '', userLocation: { lat: 1, lng: 2 } } as never);
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Headers).get('Authorization')).toBe('Bearer tok');
+  });
+
   it('raises UnauthorizedError and notifies on 401', async () => {
     const { api, UnauthorizedError } = loadApi();
     const onUnauthorized = jest.fn(async () => {});

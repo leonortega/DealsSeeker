@@ -14,6 +14,8 @@ import type { Palette } from '../utils/theme';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import { ADD_OFFER_SNACKBAR_SLOT, type AddOfferFrameId } from '../screens/addOfferBindings';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
+import { Shape } from '@expo/ui/jetpack-compose';
+import { padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
 import {
   Column,
   M3eButton,
@@ -27,6 +29,8 @@ import {
   M3eTextField,
   M3eTheme,
   Row,
+  Surface,
+  fillMaxSize,
   horizontalScroll,
 } from './kit.android';
 
@@ -42,10 +46,13 @@ const EDIT_MAP = { x: 16, y: 492, width: 380, height: 170 };
 const DETAILS_DESCRIPTION = { x: 16, y: 164, width: 380, height: 112 };
 const DETAILS_TAG_ROW = { x: 16, y: 366, width: 380, height: 40 };
 const DETAILS_TAG_FIELD = { x: 16, y: 414, width: 380, height: 56 };
-/** Address suggestions sit under the search pill, over the map (APP.M3E.001-R9). */
-const PLACE_RESULTS = { x: 16, y: 220, width: 380, height: 224 };
-/** Photo entry stays reachable on the photo-limit step (ADD.OFFER.IMAGE.001-R1). */
-const PICKER_ACTIONS = { x: 16, y: 600, width: 380, height: 48 };
+/** Address suggestions take the map slot while the search is open (APP.M3E.001-R9). */
+const PLACE_RESULTS = { x: 16, y: 232, width: 380, height: 230 };
+/**
+ * Photo entry stays reachable on the limit step, in the band the design leaves
+ * free under its controls (APP.M3E.001-R9, ADD.OFFER.IMAGE.001-R1).
+ */
+const PICKER_ACTIONS = { x: 16, y: 596, width: 380, height: 104 };
 /** The design's transient status band, below the step's own content. */
 const STATUS_BAND = { x: 34, y: 732, width: 344, height: 48 };
 
@@ -192,45 +199,66 @@ function planFrame(
     const resultsSlot =
       frameId === 'adp_add_tablet' ? { x: 244, y: 220, width: 380, height: 224 } : PLACE_RESULTS;
     const center = input.location?.position ?? input.mapCenter;
-    if (center) {
+    // While the address search is open the suggestions take the map area, so the
+    // map is not drawn behind them (ADD.OFFER.LOCATION.001-R3).
+    if (center && input.searchState === 'idle') {
       bindings[
         frameId === 'adp_add_tablet' ? 'adp_add_tablet:i5_0' : 'ad_step_place:i5_0'
       ] = { render: mapPreview(center) };
     }
-    // Suggestions appear from three characters (ADD.OFFER.LOCATION.001-R3); the
-    // design has no results slot, so they take the map area while open.
     if (input.searchState !== 'idle') {
       extras.push({
         id: `${frameId}:results`,
         ...resultsSlot,
-        render: () => <SearchArea state={input.searchState} results={input.locationResults} t={t} onRetry={input.onRetrySearch} onSelect={input.onSelectLocation} />,
+        render: () => (
+          <Surface
+            color={palette.card}
+            shadowElevation={4}
+            shape={Shape.RoundedCorner({
+              cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
+            })}
+            modifiers={[fillMaxSize()]}
+          >
+            <Column modifiers={[paddingModifier(12, 8, 12, 8)]}>
+              <SearchArea
+                state={input.searchState}
+                results={input.locationResults}
+                t={t}
+                onRetry={input.onRetrySearch}
+                onSelect={input.onSelectLocation}
+              />
+            </Column>
+          </Surface>
+        ),
       });
     }
   }
 
   if (frameId === 'ad_photo_picker') {
-    // The limit step keeps the two photo-entry actions of the Photo step so a
-    // fourth photo is reachable without leaving the step (ADD.OFFER.IMAGE.001-R1).
+    // The design draws no photo-entry part on the limit step, so the two actions
+    // of the Photo step stay available in the free band under it (APP.M3E.001-R9)
+    // with the same treatment: a camera user can still reach the four-photo
+    // budget (ADD.OFFER.IMAGE.001-R1, ADD.OFFER.IMAGE.SIZE.001-R1).
     extras.push({
       id: 'ad_photo_picker:entry',
       ...PICKER_ACTIONS,
       render: () => (
-        <Row horizontalArrangement={{ spacedBy: 8 }}>
+        <Column verticalArrangement={{ spacedBy: 8 }}>
           <M3eButton
             label={t('add.takePhoto')}
             onClick={input.onTakePhoto}
             testID="m3e-add-take-photo"
-            variant="tonal"
-            width={186}
+            variant="filled"
+            width={380}
           />
           <M3eButton
             label={t('add.upload')}
             onClick={input.onChooseFromGallery}
             testID="m3e-add-upload"
             variant="tonal"
-            width={186}
+            width={380}
           />
-        </Row>
+        </Column>
       ),
     });
   }

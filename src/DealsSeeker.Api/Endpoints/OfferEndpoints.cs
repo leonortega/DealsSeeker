@@ -18,20 +18,16 @@ public static class OfferEndpoints
                 IOfferService offers,
                 CancellationToken cancellationToken) =>
             {
-                var profile = currentUser.Profile;
-                if (profile is null)
-                {
-                    return Results.Unauthorized();
-                }
-
-                var response = await offers.SearchAsync(request, profile.UserId, cancellationToken);
+                // Guest discovery reads offers without a session
+                // (OFFERS.GUEST.001-R1/R2); user-scoped state stays empty.
+                var userId = currentUser.Profile?.UserId ?? string.Empty;
+                var response = await offers.SearchAsync(request, userId, cancellationToken);
                 return Results.Ok(response);
             })
             .WithValidation<SearchOffersRequest>()
-            .RequireAuthorization()
             .RequireRateLimiting("search")
             .WithName("SearchOffers")
-            .WithSummary("OFFERS.SEARCH.001 + OFFERS.SEARCH.SMART.001 + OFFERS.FAVORITES.001: Search offers with smart ranking and current-user state.");
+            .WithSummary("OFFERS.SEARCH.001 + OFFERS.SEARCH.SMART.001 + OFFERS.FAVORITES.001 + OFFERS.GUEST.001: Search offers with smart ranking and current-user state; guests read without a session.");
 
         group.MapPost("/{offerId}/availability", async (
                 string offerId,

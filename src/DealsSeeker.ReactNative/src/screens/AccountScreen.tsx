@@ -8,7 +8,7 @@ import type { StatusTone } from '../utils/statusNotice';
 import { shorten } from '../utils/format';
 
 export function AccountScreen() {
-  const { activeTab, api, avatarId, logout, openAddOffer, palette, preferences, saveAvatar, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
+  const { activeTab, api, avatarId, logout, openAddOffer, overlayRoute, palette, preferences, saveAvatar, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
     useApp();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
@@ -52,6 +52,8 @@ export function AccountScreen() {
     reportStatus(t('account.offerRemoved'));
   }
 
+  const overlayName = overlayRoute?.name ?? null;
+
   useEffect(() => {
     if (activeTab !== 'account') {
       return;
@@ -65,7 +67,9 @@ export function AccountScreen() {
     }
 
     void load();
-  }, [activeTab]);
+    // Returning from a view that changes the user's offers (create, edit, remove)
+    // reloads them, so "My Offers" never shows a stale list (ACCOUNT.PROFILE.001).
+  }, [activeTab, overlayName]);
 
   if (activeTab !== 'account') {
     return null;

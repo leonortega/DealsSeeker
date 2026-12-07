@@ -22,13 +22,41 @@ public class OffersIntegrationTests(ApiFactory factory) : IntegrationTestBase(fa
         new OfferLocationDto("manual-confirmed", "My Cafe", new GeoPoint(40.7132, -74.0056)));
 
     [Fact]
-    public async Task Search_WithoutToken_ReturnsUnauthorized()
+    public async Task Search_WithoutToken_ReadsOffersForGuests()
     {
         using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client);
+        var created = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", NewOffer("Guest discovery coffee"), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var response = await client.SendAsync(Json(HttpMethod.Post, "/api/offers/search", Search()), TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(result);
+        Assert.Contains(result!.Offers, offer => offer.Description == "Guest discovery coffee");
+        Assert.All(result.Offers, offer => Assert.False(offer.IsFavorite));
+    }
+
+    [Fact]
+    public async Task Search_WithoutToken_FavoritesOnlyReturnsNothing()
+    {
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client);
+        await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", NewOffer("Guest favorites only"), session.AccessToken),
+            TestContext.Current.CancellationToken);
+
+        var response = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers/search", Search(favoritesOnly: true)),
+            TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(result!.Offers);
+        Assert.Empty(result.Businesses);
     }
 
     [Fact]

@@ -137,13 +137,12 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
 
   // The designed top app bar is this view's own chrome: the modal has no native
   // header of its own, so the frame keeps its listed bar and its icon is the
-  // view's explicit exit (ADD.OFFER.EXIT.001-R1, APP.M3E.001-R1/R9).
+  // view's explicit exit (ADD.OFFER.EXIT.001-R1, APP.M3E.001-R1/R9). Stepping
+  // back between steps stays on the frames' own Back controls.
   bindings[`${frameId}:i1_0`] =
     frameId === 'ad_created'
       ? { label: t('common.done'), onPress: actions.done }
-      : frameId === 'ad_add_photo' || frameId === 'ad_photo_picker'
-        ? { label: t('add.step.back'), onPress: actions.back }
-        : { label: t('add.cancel'), onPress: actions.cancel };
+      : { label: t('add.cancel'), onPress: actions.cancel };
 
   switch (frameId) {
     case 'ad_step_photo': {
