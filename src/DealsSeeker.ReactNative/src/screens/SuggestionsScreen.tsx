@@ -25,12 +25,21 @@ export function SuggestionsScreen() {
   }
 
   async function submit() {
-    const result = await api.submitSuggestion({
-      message: message.trim(),
-      contact: contact.trim() || null,
-    });
+    // A guest reaches this sheet without a session; the read-only guest rules
+    // require a signed-in contributor for suggestions, so the attempt stays a
+    // recoverable failure instead of an unhandled rejection
+    // (SUGGESTIONS.SUBMIT.001-R6, OFFERS.GUEST.001-R4).
+    try {
+      const result = await api.submitSuggestion({
+        message: message.trim(),
+        contact: contact.trim() || null,
+      });
 
-    if (!result.success) {
+      if (!result.success) {
+        reportStatus(t('suggestions.failed'), 'error');
+        return;
+      }
+    } catch {
       reportStatus(t('suggestions.failed'), 'error');
       return;
     }

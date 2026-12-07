@@ -543,6 +543,17 @@ describe('SuggestionsScreen', () => {
     expect(mockSuccessFeedback).not.toHaveBeenCalled();
   });
 
+  it('turns a rejected submission into the same recoverable failure (SUGGESTIONS.SUBMIT.001-R6)', async () => {
+    mockSubmitSuggestion.mockRejectedValue(new Error('Unauthorized'));
+    await render(<SuggestionsScreen />);
+    await fireEvent(screen.getByTestId('m3e-suggestion-message'), 'valueChange', 'More deals please');
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
+
+    expect(await screen.findByText('suggestions.failed')).toBeTruthy();
+    expect(mockOpenTab).not.toHaveBeenCalled();
+    expect(mockSuccessFeedback).not.toHaveBeenCalled();
+  });
+
   it('draws the designed suggestion sheet with its submit action (APP.PLATFORM.CHROME.001-R18)', async () => {
     await render(<SuggestionsScreen />);
 
