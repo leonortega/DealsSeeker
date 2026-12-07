@@ -5,19 +5,36 @@
  * `addOfferBindings` (testable without Compose or a device). This view owns the
  * pieces the design leaves to the implementation: the real Google Maps preview
  * of the place step, the address suggestions of the three-character search
- * (ADD.OFFER.LOCATION.001-R3), and the description/tag inputs.
+ * (ADD.OFFER.LOCATION.001-R3), the description/tag inputs and the status notice.
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { OfferLocationDto, GeoPoint } from '../api/types';
 import type { Palette } from '../utils/theme';
 import { NativeMapPreview } from '../components/NativeMapPreview';
-import type { AddOfferFrameId } from '../screens/addOfferBindings';
+import { ADD_OFFER_SNACKBAR_SLOT, type AddOfferFrameId } from '../screens/addOfferBindings';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
-import { Column, M3eChip, M3eDialog, M3eIconButton, M3eListItem, M3eTextField, M3eTheme, Row, horizontalScroll } from './kit.android';
+import {
+  Column,
+  M3eButton,
+  M3eChip,
+  M3eDialog,
+  M3eIconButton,
+  M3eListItem,
+  M3eLoading,
+  M3eSnackbar,
+  M3eText,
+  M3eTextField,
+  M3eTheme,
+  Row,
+  horizontalScroll,
+} from './kit.android';
 
 /** The design canvas of every `ad_*` frame: full height, no designed footer drawn. */
 const CANVAS_HEIGHT = 892;
+/** The designed phone canvas and the wide place canvas, for canvas-relative parts. */
+const PHONE_CANVAS_WIDTH = 412;
+const TABLET_CANVAS_WIDTH = 1280;
 /** The map slot of the place step and the edit form. */
 const PLACE_MAP = { x: 16, y: 232, width: 380, height: 230 };
 const EDIT_MAP = { x: 16, y: 492, width: 380, height: 170 };
@@ -27,6 +44,13 @@ const DETAILS_TAG_ROW = { x: 16, y: 366, width: 380, height: 40 };
 const DETAILS_TAG_FIELD = { x: 16, y: 414, width: 380, height: 56 };
 /** Address suggestions sit under the search pill, over the map (APP.M3E.001-R9). */
 const PLACE_RESULTS = { x: 16, y: 220, width: 380, height: 224 };
+/** Photo entry stays reachable on the photo-limit step (ADD.OFFER.IMAGE.001-R1). */
+const PICKER_ACTIONS = { x: 16, y: 600, width: 380, height: 48 };
+/** The design's transient status band, below the step's own content. */
+const STATUS_BAND = { x: 34, y: 732, width: 344, height: 48 };
+
+/** What the three-character address search is showing (ADD.OFFER.LOCATION.001-R3). */
+export type AddOfferSearchState = 'idle' | 'searching' | 'results' | 'empty' | 'failed';
 
 export interface AddOfferLocationResult {
   label: string;
@@ -42,18 +66,28 @@ export interface M3eAddOfferScreenProps {
   photoUri: string | null;
   location: OfferLocationDto | null;
   mapCenter: GeoPoint | null;
+  searchState: AddOfferSearchState;
   locationResults: AddOfferLocationResult[];
   description: string;
   descriptionMaxLength: number;
   descriptionError?: boolean;
+  tagError?: string | null;
+  focusTarget: 'photo' | 'description' | 'tags' | 'location' | null;
   tags: string[];
+  /** Transient status notice drawn in the frame's snackbar band. */
+  status: string | null;
+  statusIsError: boolean;
   dialog: 'resume' | 'discard' | null;
   onMapTap: (point: GeoPoint) => void;
   onMapDragEnd: (point: GeoPoint) => void;
   onSelectLocation: (result: AddOfferLocationResult) => void;
+  onRetrySearch: () => void;
   onDescriptionChange: (value: string) => void;
+  onDescriptionBlur: () => void;
   onCommitTag: (value: string) => void;
   onRemoveTag: (tag: string) => void;
+  onTakePhoto: () => void;
+  onChooseFromGallery: () => void;
   onOpenHelp: () => void;
   onDialogConfirm: () => void;
   onDialogDismiss: () => void;
@@ -65,13 +99,14 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
   const [tagDraft, setTagDraft] = useState('');
   const plan = planFrame(props, tagDraft, setTagDraft);
   // On an expanded viewport the steps without a designed wide frame keep their
-  // 412dp form column instead of stretching (ADD.OFFER.TABLET.LAYOUT.001).
+  // 412dp form column instead of stretching (ADD.OFFER.TABLET.LAYOUT.001-R6).
   const frameWidth = viewport.width >= 840 && frameId !== 'adp_add_tablet' ? 412 : undefined;
-  // The native stack header is this screen's app bar, so the contextual help of
-  // APP.HELP.CONTEXTUAL.001 stays reachable inside the content (APP.M3E.001-R9).
+  // The help action sits at the right end of the frame's own bar (APP.M3E.001-R9),
+  // so its canvas x follows the designed canvas width.
+  const canvasWidth = frameId === 'adp_add_tablet' ? TABLET_CANVAS_WIDTH : PHONE_CANVAS_WIDTH;
   plan.extras.push({
     id: 'ad:help',
-    x: 352,
+    x: canvasWidth - 60,
     y: 8,
     width: 48,
     height: 48,
@@ -104,7 +139,9 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
             <M3eTheme palette={palette}>
               <M3eDialog
                 confirmLabel={dialog === 'resume' ? t('common.resume') : t('add.discardConfirm')}
+                confirmTestID={`m3e-add-${dialog}:confirm`}
                 dismissLabel={dialog === 'resume' ? t('add.discardConfirm') : t('add.keepEditing')}
+                dismissTestID={`m3e-add-${dialog}:dismiss`}
                 onConfirm={onDialogConfirm}
                 onDismiss={onDialogDismiss}
                 supporting={dialog === 'resume' ? t('add.draftRestored') : t('add.discardBody')}
@@ -118,13 +155,13 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
   );
 }
 
-/** Adds the pieces the frame cannot draw: the map view, the address list and the inputs. */
+/** Adds the pieces the frame cannot draw: map, address list, inputs and status. */
 function planFrame(
   input: M3eAddOfferScreenProps,
   tagDraft: string,
   setTagDraft: (value: string) => void
 ): { bindings: Record<string, M3eFrameBinding>; extras: M3eFrameExtra[] } {
-  const { frameId, t } = input;
+  const { frameId, t, palette } = input;
   const bindings: Record<string, M3eFrameBinding> = { ...input.bindings };
   const extras: M3eFrameExtra[] = [];
 
@@ -142,52 +179,84 @@ function planFrame(
     />
   );
 
+  const snackbar = (id: string) => (
+    <M3eSnackbar
+      containerColor={input.statusIsError ? palette.danger : palette.inverseSurface}
+      contentColor={input.statusIsError ? palette.onDanger : palette.inverseOnSurface}
+      message={input.status ?? ''}
+      testID={id}
+    />
+  );
+
   if (frameId === 'ad_step_place' || frameId === 'adp_add_tablet') {
     const resultsSlot =
       frameId === 'adp_add_tablet' ? { x: 244, y: 220, width: 380, height: 224 } : PLACE_RESULTS;
     const center = input.location?.position ?? input.mapCenter;
     if (center) {
-      bindings[`${frameId}:i5_0`] = { render: mapPreview(center) };
+      bindings[
+        frameId === 'adp_add_tablet' ? 'adp_add_tablet:i5_0' : 'ad_step_place:i5_0'
+      ] = { render: mapPreview(center) };
     }
-    if (input.locationResults.length > 0) {
-      // Suggestions appear from three characters (ADD.OFFER.LOCATION.001-R3); the
-      // design has no results slot, so they take the map area while open.
-      const rows = input.locationResults.slice(0, 4);
+    // Suggestions appear from three characters (ADD.OFFER.LOCATION.001-R3); the
+    // design has no results slot, so they take the map area while open.
+    if (input.searchState !== 'idle') {
       extras.push({
         id: `${frameId}:results`,
         ...resultsSlot,
-        render: () => (
-          <Column>
-            {rows.map((result) => (
-              <M3eListItem
-                key={`${result.label}:${result.position.lat}:${result.position.lng}`}
-                icon="near_me"
-                onClick={() => input.onSelectLocation(result)}
-                title={result.label}
-              />
-            ))}
-          </Column>
-        ),
+        render: () => <SearchArea state={input.searchState} results={input.locationResults} t={t} onRetry={input.onRetrySearch} onSelect={input.onSelectLocation} />,
       });
     }
   }
 
+  if (frameId === 'ad_photo_picker') {
+    // The limit step keeps the two photo-entry actions of the Photo step so a
+    // fourth photo is reachable without leaving the step (ADD.OFFER.IMAGE.001-R1).
+    extras.push({
+      id: 'ad_photo_picker:entry',
+      ...PICKER_ACTIONS,
+      render: () => (
+        <Row horizontalArrangement={{ spacedBy: 8 }}>
+          <M3eButton
+            label={t('add.takePhoto')}
+            onClick={input.onTakePhoto}
+            testID="m3e-add-take-photo"
+            variant="tonal"
+            width={186}
+          />
+          <M3eButton
+            label={t('add.upload')}
+            onClick={input.onChooseFromGallery}
+            testID="m3e-add-upload"
+            variant="tonal"
+            width={186}
+          />
+        </Row>
+      ),
+    });
+  }
+
   if (frameId === 'ad_step_details') {
     // The design draws the container, its label and the counter; the real field
-    // carries the live counter as supporting text.
+    // carries the live counter or the field's own message as supporting text.
     bindings['ad_step_details:i6_0'] = { hidden: true };
     extras.push({
       id: 'ad_step_details:description',
       ...DETAILS_DESCRIPTION,
       render: () => (
         <M3eTextField
+          autoFocus={input.focusTarget === 'description'}
           isError={input.descriptionError}
           label={t('add.description')}
           maxLength={input.descriptionMaxLength}
           minLines={3}
           multiline
+          onBlur={input.onDescriptionBlur}
           onValueChange={input.onDescriptionChange}
-          supporting={`${input.description.length}/${input.descriptionMaxLength}`}
+          supporting={
+            input.descriptionError
+              ? t('add.validationDescription')
+              : `${input.description.length}/${input.descriptionMaxLength}`
+          }
           value={input.description}
           testID="m3e-add-description"
         />
@@ -223,15 +292,18 @@ function planFrame(
       ...DETAILS_TAG_FIELD,
       render: () => (
         <M3eTextField
+          autoFocus={input.focusTarget === 'tags'}
           imeAction="done"
+          isError={Boolean(input.tagError)}
           label={t('add.addTag')}
           onImeAction={() => {
             input.onCommitTag(tagDraft);
             setTagDraft('');
           }}
           onValueChange={setTagDraft}
+          supporting={input.tagError ?? undefined}
           value={tagDraft}
-          testID="m3e-add-tag-field"
+          testID="m3e-add-tag-input"
         />
       ),
     });
@@ -255,7 +327,68 @@ function planFrame(
     }
   }
 
+  // A frame whose designed status surface is not standing still reports the
+  // view's status in the same band (APP.M3E.001-R9, ADD.OFFER.UX.001-R6). The
+  // completion frame states the outcome itself, so it never adds a band.
+  const slot = ADD_OFFER_SNACKBAR_SLOT[frameId];
+  const slotBinding = slot ? bindings[`${frameId}:${slot}`] : undefined;
+  const designedSnackbarStanding = Boolean(slot && slotBinding && slotBinding.hidden !== true);
+  if (input.status && frameId !== 'ad_created' && !designedSnackbarStanding) {
+    extras.push({
+      id: `${frameId}:status`,
+      ...STATUS_BAND,
+      render: () => snackbar('m3e-add-status'),
+    });
+  }
+
   return { bindings, extras };
+}
+
+interface SearchAreaProps {
+  state: AddOfferSearchState;
+  results: AddOfferLocationResult[];
+  t: (key: string) => string;
+  onRetry: () => void;
+  onSelect: (result: AddOfferLocationResult) => void;
+}
+
+/** The address suggestions and their loading/empty/failure states. */
+function SearchArea({ state, results, t, onRetry, onSelect }: SearchAreaProps) {
+  if (state === 'searching') {
+    return (
+      <Row horizontalArrangement={{ spacedBy: 12 }} verticalAlignment="center">
+        <M3eLoading testID="m3e-add-searching" />
+        <M3eText size={14}>{t('add.searchingLocations')}</M3eText>
+      </Row>
+    );
+  }
+
+  if (state === 'failed') {
+    return (
+      <Column verticalArrangement={{ spacedBy: 8 }}>
+        <M3eText size={14}>{t('add.locationSearchFailed')}</M3eText>
+        <M3eButton label={t('add.retry')} onClick={onRetry} testID="m3e-add-search-retry" variant="text" />
+      </Column>
+    );
+  }
+
+  if (state === 'empty') {
+    return <M3eText size={14}>{t('add.noLocationResults')}</M3eText>;
+  }
+
+  return (
+    <Column>
+      {results.slice(0, 4).map((result) => (
+        <M3eListItem
+          key={`${result.label}:${result.position.lat}:${result.position.lng}`}
+          icon="near_me"
+          onClick={() => onSelect(result)}
+          testID={`m3e-add-result-${result.label}`}
+          title={result.label}
+        />
+      ))}
+    </Column>
+  );
 }
 
 const styles = StyleSheet.create({

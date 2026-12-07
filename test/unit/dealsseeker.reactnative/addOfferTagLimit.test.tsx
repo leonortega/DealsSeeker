@@ -24,14 +24,21 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     palette: {
       accent: '#b85c38',
       accentMuted: '#e9c9b8',
+      accentText: '#8a5a00',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      danger: '#8d2f2f',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
-      success: '#2f6e46',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     t: (key: string) => key,
@@ -39,8 +46,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 }));
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: (...args: unknown[]) => mockLaunchImageLibraryAsync(...args),
   requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
 jest.mock('expo-location', () => ({
@@ -49,10 +58,15 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
+const tagChips = () => screen.queryAllByTestId(/^m3e-add-tag-(?!input$)/u);
+
+async function press(testID: string) {
+  await fireEvent.press(screen.getByTestId(testID));
+}
 
 async function goToDetails() {
-  await fireEvent.press(screen.getByTestId('add-step-next'));
-  await fireEvent.press(screen.getByTestId('add-step-next'));
+  await press('m3e-ad_step_photo:i7_1');
+  await press('m3e-ad_step_place:i9_1');
 }
 
 describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
@@ -64,29 +78,29 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     mockSearchLocations.mockResolvedValue([{ label: 'Main Street', position: { lat: 1, lng: 2 } }]);
   });
 
-  it('keeps description-derived tags without auto-adding suggestions', async () => {
+  it('keeps description-derived tags while suggestions stay opt-in', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
-    const input = screen.getByPlaceholderText('add.descriptionPlaceholder');
+    const input = screen.getByTestId('m3e-add-description');
     let value = '';
     for (const word of words.split(' ')) {
       value = `${value}${word} `;
-      await fireEvent.changeText(input, value);
+      await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', value);
     }
 
-    await waitFor(() => expect(screen.getAllByTestId('add-tag-chip')).toHaveLength(4));
-    expect(screen.getByText('add.tagsLimitHint')).toBeTruthy();
-    expect(screen.getByTestId('add-suggestions')).toBeTruthy();
+    await waitFor(() => expect(tagChips()).toHaveLength(4));
+    expect(screen.getByText('add.tagsHint')).toBeTruthy();
+    expect(screen.getByText('add.suggestionsTitle')).toBeTruthy();
+    expect(input.props.maxLength).toBe(500);
   });
 
   it('caps each automatic tag at 40 normalized characters', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
-    const input = screen.getByPlaceholderText('add.descriptionPlaceholder');
 
-    await fireEvent.changeText(input, `${'x'.repeat(50)} `);
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', `${'x'.repeat(50)} `);
 
-    await waitFor(() => expect(screen.getAllByTestId('add-tag-chip')).toHaveLength(1));
+    await waitFor(() => expect(tagChips()).toHaveLength(1));
     expect(screen.getByText('x'.repeat(40))).toBeTruthy();
   });
 
@@ -103,32 +117,34 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     await render(<AddOfferScreen />);
     await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
     await goToDetails();
-    await waitFor(() => expect(screen.getAllByTestId('add-tag-chip').length).toBeGreaterThan(0));
+    await waitFor(() => expect(tagChips().length).toBeGreaterThan(0));
 
-    expect(screen.getAllByTestId('add-tag-chip')).toHaveLength(10);
+    expect(tagChips()).toHaveLength(10);
     expect(screen.queryByText(longTag)).toBeNull();
     expect(screen.getByText('z'.repeat(40))).toBeTruthy();
   });
 
-  it('refuses manual additions at the limit and frees a slot when a tag is removed', async () => {
+  it('refuses a suggestion at the limit and frees a slot when a tag is removed', async () => {
     mockOverlayRoute = { name: 'add-offer', offerId: 'o1' };
     mockGetMyOfferDraft.mockResolvedValue({
       description: 'prefilled',
-      tags: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
+      tags: ['coffee', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
       images: [],
       location: null,
     });
     await render(<AddOfferScreen />);
     await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
     await goToDetails();
-    await waitFor(() => expect(screen.getAllByTestId('add-tag-chip')).toHaveLength(10));
+    await waitFor(() => expect(tagChips()).toHaveLength(10));
 
-    await fireEvent.press(screen.getByText('prefilled'));
-    expect(screen.getAllByTestId('add-tag-chip').length).toBeLessThanOrEqual(10);
+    await press('m3e-ad_step_details:i9_0');
+    expect(tagChips()).toHaveLength(10);
 
-    const chips = screen.getAllByTestId('add-tag-chip');
-    await fireEvent.press(chips[0]);
-    expect(screen.getAllByTestId('add-tag-chip').length).toBeLessThanOrEqual(10);
+    await press('m3e-add-tag-ten');
+    expect(tagChips()).toHaveLength(9);
+
+    await press('m3e-ad_step_details:i9_0');
+    expect(tagChips()).toHaveLength(10);
   });
 
   it('never submits more tags than the declared limit', async () => {
@@ -138,26 +154,25 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     });
 
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByText('add.upload'));
-    await goToDetails();
+    await press('m3e-ad_step_photo:i6_0');
+    await screen.findByTestId('m3e-ad_photo_picker');
+    await press('m3e-ad_photo_picker:i8_0');
 
-    const description = screen.getByPlaceholderText('add.descriptionPlaceholder');
+    await fireEvent(screen.getByTestId('m3e-ad_step_place:i4_0'), 'valueChange', 'main');
+    await waitFor(() => expect(mockSearchLocations).toHaveBeenCalled());
+    await screen.findByText('Main Street');
+    await press('m3e-add-result-Main Street');
+    await press('m3e-ad_step_place:i8_0');
+    await press('m3e-ad_step_place:i9_1');
+
     let value = '';
     for (const word of words.split(' ')) {
       value = `${value}${word} `;
-      await fireEvent.changeText(description, value);
+      await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', value);
     }
+    await waitFor(() => expect(tagChips()).toHaveLength(4));
 
-    await fireEvent.press(screen.getByTestId('add-step-back'));
-    const location = screen.getByPlaceholderText('add.locationSearch');
-    await fireEvent.changeText(location, 'main');
-    await waitFor(() => expect(mockSearchLocations).toHaveBeenCalled());
-    await screen.findByText('Main Street');
-    await fireEvent.press(screen.getByText('Main Street'));
-    await fireEvent.press(screen.getByText('add.confirmLocation'));
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-
-    await fireEvent.press(screen.getByText('add.submitCreate'));
+    await press('m3e-ad_step_details:i12_1');
 
     await waitFor(() => expect(mockCreateOffer).toHaveBeenCalled());
     const payload = mockCreateOffer.mock.calls[0][0];

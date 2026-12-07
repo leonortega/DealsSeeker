@@ -1,7 +1,7 @@
 ﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-import { MD3LightTheme } from 'react-native-paper';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
+import { m3eDesignedHeight, type M3eDesignFrame, type M3eDesignItem } from '../../../src/DealsSeeker.ReactNative/src/m3e/frame.android';
+import design from '../../../src/DealsSeeker.ReactNative/src/m3e/design.json';
 
 let mockOverlayRoute: { name: string; offerId?: string } | null = { name: 'add-offer' };
 const mockGetMyOfferDraft = jest.fn();
@@ -25,14 +25,21 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => {
       palette: {
         accent: '#b85c38',
         accentMuted: '#e9c9b8',
+        accentText: '#8a5a00',
+        background: '#fbf6ec',
         border: '#d7c9b5',
-        card: '#fffdf8',
-        danger: '#8d2f2f',
-        ink: '#1f3128',
-        inkMuted: '#5f6d63',
+        card: '#fffdf9',
+        danger: '#a33a32',
+        ink: '#1d3126',
+        inkMuted: '#5b6b5e',
+        inverseOnSurface: '#ffede7',
+        inverseSurface: '#392e2b',
+        mode: 'light',
+        onAccent: '#ffffff',
+        onDanger: '#ffffff',
         panel: '#fff9f0',
         panelAlt: '#e6f0e6',
-        success: '#2f6e46',
+        success: '#2e7d52',
       },
       preferences: { language: 'en', navigationMode: 'pedestrian' },
       t: (key: string) => translate('en', key),
@@ -41,8 +48,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => {
 });
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: (...args: unknown[]) => mockLaunchImageLibraryAsync(...args),
   requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
 jest.mock('expo-location', () => ({
@@ -51,14 +60,35 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
-
 async function goToPlace() {
-  await fireEvent.press(screen.getByTestId('add-step-next'));
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
 }
 
 async function goToDetails() {
-  await fireEvent.press(screen.getByTestId('add-step-next'));
-  await fireEvent.press(screen.getByTestId('add-step-next'));
+  await goToPlace();
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i9_1'));
+}
+
+const frames = (design as { frames: M3eDesignFrame[] }).frames;
+const groups = (design as { groups: Array<{ id: string; items: M3eDesignItem[] }> }).groups;
+
+function designedItem(frameId: string, itemId: string): M3eDesignItem {
+  const item = groups
+    .filter((group) => group.id.startsWith(`${frameId}:`))
+    .flatMap((group) => group.items)
+    .find((candidate) => candidate.id === `${frameId}:${itemId}`);
+  if (!item) {
+    throw new Error(`missing designed item ${frameId}:${itemId}`);
+  }
+  return item;
+}
+
+function designedFrame(frameId: string): M3eDesignFrame {
+  const frame = frames.find((candidate) => candidate.id === frameId);
+  if (!frame) {
+    throw new Error(`missing designed frame ${frameId}`);
+  }
+  return frame;
 }
 
 describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
@@ -72,22 +102,21 @@ describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
     await render(<AddOfferScreen />);
     await goToDetails();
 
-    expect(screen.getByPlaceholderText('Describe the offer').props.maxLength).toBe(500);
-    expect(screen.getByText('Up to 500 characters')).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-description').props.maxLength).toBe(500);
+    expect(screen.getByText('0/500')).toBeTruthy();
   });
 
   it('shows a live description counter that stops at 500 characters', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
 
-    const input = screen.getByPlaceholderText('Describe the offer');
+    const input = screen.getByTestId('m3e-add-description');
     expect(screen.getByText('0/500')).toBeTruthy();
 
-    await fireEvent.changeText(input, 'Short');
+    await fireEvent(input, 'valueChange', 'Short');
     expect(screen.getByText('5/500')).toBeTruthy();
 
-    await fireEvent.changeText(input, 'x'.repeat(600));
-    expect(input.props.value).toHaveLength(500);
+    await fireEvent(input, 'valueChange', 'x'.repeat(600));
     expect(screen.getByText('500/500')).toBeTruthy();
   });
 
@@ -95,7 +124,7 @@ describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
     await render(<AddOfferScreen />);
     await goToPlace();
 
-    expect(screen.getByPlaceholderText('Search business or address').props.maxLength).toBe(120);
+    expect(screen.getByTestId('m3e-ad_step_place:i4_0').props.maxLength).toBe(120);
   });
 
   it('keeps the bound in edit mode', async () => {
@@ -105,55 +134,54 @@ describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
     await render(<AddOfferScreen />);
     await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
     await goToDetails();
-    await waitFor(() => expect(screen.getByPlaceholderText('Describe the offer').props.value).toBe('prefilled'));
 
-    expect(screen.getByPlaceholderText('Describe the offer').props.maxLength).toBe(500);
+    await waitFor(() => expect(screen.getByText('9/500')).toBeTruthy());
+    expect(screen.getByTestId('m3e-add-description').props.maxLength).toBe(500);
   });
 });
 
 describe('Add Offer image hierarchy (ADD.OFFER.VISUAL.HIERARCHY.001)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockOverlayRoute = { name: 'add-offer' };
+    mockGetMyOfferDraft.mockResolvedValue(null);
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
       assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
     });
   });
 
-  async function renderWithPhoto() {
-    await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByText('Choose from gallery'));
-    await screen.findByTestId('add-move-left');
-  }
-
-  // Paper Button puts `style` on its surface (and, on iOS, an outer shadow layer).
-  function buttonStyle(id: string) {
-    const outer =
-      screen.queryByTestId(`${id}-container-outer-layer`) ?? screen.queryByTestId(`${id}-outer-layer`);
-    const container = screen.getByTestId(`${id}-container`);
-    return StyleSheet.flatten([container.props.style, outer?.props.style]);
-  }
-
-  it('gives photo entry a larger share of the row than reorder actions', async () => {
-    await renderWithPhoto();
-
-    expect(buttonStyle('add-take-photo').flex).toBe(1);
-    expect(buttonStyle('add-move-left').flex).toBe(0);
+  it('gives photo entry the strongest emphasis and quiets reorder and remove', () => {
+    expect(designedItem('ad_step_photo', 'i5_0').variant).toBe('filled');
+    expect(designedItem('ad_step_photo', 'i6_0').variant).toBe('tonal');
+    expect(designedItem('ad_photo_picker', 'i5_0').variant).toBe('tonal');
+    expect(designedItem('ad_photo_picker', 'i6_0').variant).toBe('text');
   });
 
-  it('uses Material 3 tonal roles for reorder and remove versus photo entry', async () => {
-    await renderWithPhoto();
-
-    expect(buttonStyle('add-take-photo').backgroundColor).toBe('#e9c9b8');
-    expect(buttonStyle('add-move-left').backgroundColor).toBe('#e6f0e6');
-    expect(buttonStyle('add-remove-image').backgroundColor).toBe('#e6f0e6');
-  });
-
-  it('keeps every image-panel control at least 44pt tall', async () => {
-    await renderWithPhoto();
-
-    for (const id of ['add-take-photo', 'add-upload', 'add-move-left', 'add-move-right', 'add-remove-image']) {
-      expect(buttonStyle(id).minHeight).toBeGreaterThanOrEqual(44);
+  it('keeps every image-panel control at the 48dp touch floor', () => {
+    const frame = designedFrame('ad_photo_picker');
+    for (const id of ['i5_0', 'i5_1', 'i6_0', 'i8_0']) {
+      expect(m3eDesignedHeight(designedItem('ad_photo_picker', id), frame)).toBeGreaterThanOrEqual(48);
     }
+  });
+
+  it('shows only the photo-entry actions while the Photo step is active', async () => {
+    await render(<AddOfferScreen />);
+
+    expect(screen.getByTestId('m3e-ad_step_photo:i5_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo:i6_0')).toBeTruthy();
+    expect(screen.queryByText('Move left')).toBeNull();
+    expect(screen.queryByText('Remove photo')).toBeNull();
+  });
+
+  it('presents the reorder and remove actions once a photo is attached', async () => {
+    await render(<AddOfferScreen />);
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
+    await screen.findByTestId('m3e-ad_photo_picker');
+
+    expect(screen.getByText('Move left')).toBeTruthy();
+    expect(screen.getByText('Move right')).toBeTruthy();
+    expect(screen.getByText('Remove photo')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_photo_picker:i5_0').props.enabled).toBe(false);
   });
 });

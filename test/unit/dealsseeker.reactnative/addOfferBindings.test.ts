@@ -95,14 +95,31 @@ describe('addOfferFrameId', () => {
 });
 
 describe('addOfferBindings', () => {
-  test('the photo step binds the real actions and leaves the app bar to the header', () => {
+  test('the photo step binds the real actions and keeps the designed bar as the exit', () => {
     const bindings = addOfferBindings(baseInput());
-    expect(bindings['ad_step_photo:i1_0']?.hidden).toBe(true);
+    expect(bindings['ad_step_photo:i1_0']?.label).toBe('add.cancel');
     expect(bindings['ad_step_photo:i5_0']?.label).toBe('add.takePhoto');
     expect(bindings['ad_step_photo:i6_0']?.label).toBe('add.upload');
     expect(bindings['ad_step_photo:i7_0']?.label).toBe('add.cancel');
     expect(bindings['ad_step_photo:i7_1']?.label).toBe('add.step.next');
     expect(bindings['ad_step_photo:i3_0']?.label).toBe('add.stepWord 1 add.ofWord 3 · add.step.photo');
+  });
+
+  test('the designed bar leaves the view, steps back, or finishes the flow', () => {
+    const input = baseInput();
+    const photo = addOfferBindings({ ...input, frameId: 'ad_step_photo' });
+    photo['ad_step_photo:i1_0']?.onPress?.();
+    expect(input.actions.cancel).toHaveBeenCalledTimes(1);
+
+    const picker = addOfferBindings({ ...input, frameId: 'ad_photo_picker' });
+    expect(picker['ad_photo_picker:i1_0']?.label).toBe('add.step.back');
+    picker['ad_photo_picker:i1_0']?.onPress?.();
+    expect(input.actions.back).toHaveBeenCalledTimes(1);
+
+    const created = addOfferBindings({ ...input, frameId: 'ad_created' });
+    expect(created['ad_created:i1_0']?.label).toBe('common.done');
+    created['ad_created:i1_0']?.onPress?.();
+    expect(input.actions.done).toHaveBeenCalledTimes(1);
   });
 
   test('the denied-camera frame keeps the gallery path and explains recovery', () => {
@@ -197,11 +214,16 @@ describe('addOfferBindings', () => {
     const bindings = addOfferBindings(
       baseInput({
         frameId: 'ad_add_validation',
-        missing: ['add.missing.photo', 'add.missing.tag'],
+        missing: [
+          { key: 'photo', label: 'add.missing.photo', message: 'add.photoRequired' },
+          { key: 'tag', label: 'add.missing.tag', message: 'add.validationTags' },
+        ],
       })
     );
     expect(bindings['ad_add_validation:i3_0']?.label).toBe('add.missing.photo');
+    expect(bindings['ad_add_validation:i3_0']?.supporting).toBe('add.photoRequired');
     expect(bindings['ad_add_validation:i3_1']?.label).toBe('add.missing.tag');
+    expect(bindings['ad_add_validation:i3_1']?.supporting).toBe('add.validationTags');
     expect(bindings['ad_add_validation:i3_2']?.hidden).toBe(true);
     expect(bindings['ad_add_validation:i3_3']?.hidden).toBe(true);
     expect(bindings['ad_add_validation:i4_0']?.label).toBe('add.nothingSent');
@@ -232,7 +254,7 @@ describe('addOfferBindings', () => {
 });
 
 describe('addOfferMissingParts', () => {
-  test('reports every missing part in the design order', () => {
+  test('reports every missing part in the design order, each with its own message', () => {
     expect(
       addOfferMissingParts(t, {
         hasImage: false,
@@ -241,10 +263,10 @@ describe('addOfferMissingParts', () => {
         hasLocation: false,
       })
     ).toEqual([
-      'add.missing.photo',
-      'add.missing.description',
-      'add.missing.tag',
-      'add.missing.location',
+      { key: 'photo', label: 'add.missing.photo', message: 'add.photoRequired' },
+      { key: 'description', label: 'add.missing.description', message: 'add.validationDescription' },
+      { key: 'tag', label: 'add.missing.tag', message: 'add.validationTags' },
+      { key: 'location', label: 'add.missing.location', message: 'add.validationLocation' },
     ]);
   });
 

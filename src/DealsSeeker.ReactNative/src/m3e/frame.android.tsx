@@ -121,6 +121,8 @@ export interface M3eFrameBinding {
   inputValue?: string;
   onInputChange?: (value: string) => void;
   onInputSubmit?: () => void;
+  /** Focuses the editable item when it mounts (first offending field, ADD.OFFER.UX.001-R11). */
+  autoFocus?: boolean;
   maxLength?: number;
   /** Draws the field's outline in the danger role while the value is invalid. */
   isError?: boolean;
@@ -217,7 +219,17 @@ export interface M3eFrameProps {
 }
 
 /** Item width in design dp, before scaling; `undefined` keeps intrinsic size. */
-function designedWidth(item: M3eDesignItem, frame: M3eDesignFrame): number | undefined {
+/**
+ * Item width in design dp, before scaling; `undefined` keeps intrinsic size.
+ * `availWidth` is the frame width left after the item's own group offset, so a
+ * frame whose content column starts further in (the wide place frame) keeps the
+ * design's 16dp right margin instead of running to the canvas edge.
+ */
+function designedWidth(
+  item: M3eDesignItem,
+  frame: M3eDesignFrame,
+  availWidth: number
+): number | undefined {
   switch (item.kind) {
     case 'topAppBar':
     case 'bottomNav':
@@ -228,23 +240,23 @@ function designedWidth(item: M3eDesignItem, frame: M3eDesignFrame): number | und
     case 'box':
       return item.size;
     case 'button':
-      return item.size ?? frame.w - 32;
+      return item.size ?? availWidth;
     case 'tabs':
-      return item.size ?? frame.w - 32;
+      return item.size ?? availWidth;
     case 'searchBar':
-      return frame.w - 32;
+      return availWidth;
     case 'listItem':
     case 'switch':
     case 'select':
     case 'textField':
     case 'linearProgress':
-      return frame.w - 32;
+      return availWidth;
     case 'snackbar':
       return 344;
     case 'dialog':
       return 312;
     case 'card':
-      return item.size ?? frame.w - 32;
+      return item.size ?? availWidth;
     case 'navRail':
       return 220;
     default:
@@ -336,7 +348,7 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
       }
 
       const designedW =
-        item.kind === 'text' ? availWidth : designedWidth(item, designFrame);
+        item.kind === 'text' ? availWidth : designedWidth(item, designFrame, availWidth);
       const designedH = m3eDesignedHeight(item, designFrame);
       const onPress = binding?.onPress ?? (() => onItemPress?.(item, group));
 
@@ -568,6 +580,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
             <Icon source={m3eAndroidIconSource('search')} />
             {onInputChange ? (
               <M3eSearchInput
+                autoFocus={binding?.autoFocus}
                 maxLength={binding?.maxLength}
                 onImeAction={onInputSubmit}
                 onValueChange={onInputChange}
@@ -733,17 +746,39 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
     }
 
     case 'map':
-    case 'camera':
       return (
         <Surface color={withAlpha(palette.ink, '10')} modifiers={[fillMaxSize()]}>
           <Row modifiers={[fillMaxSize()]} horizontalArrangement="center" verticalAlignment="center">
             <M3eIconButton
-              icon={item.kind === 'map' ? 'near_me' : 'photo_camera'}
+              icon="near_me"
               label={label || item.kind}
               onClick={onPress}
               testID={`m3e-${item.id}`}
             />
           </Row>
+        </Surface>
+      );
+
+    case 'camera':
+      // The empty image area names its state in plain language instead of showing
+      // a decorative glyph alone (ADD.OFFER.ICONOGRAPHY.001-R1/R2).
+      return (
+        <Surface color={withAlpha(palette.ink, '10')} modifiers={[fillMaxSize()]}>
+          <Column
+            modifiers={[fillMaxSize(), paddingModifier(16, 16, 16, 16)]}
+            horizontalAlignment="center"
+            verticalArrangement={{ spacedBy: 12 }}
+          >
+            <M3eIconButton
+              icon="photo_camera"
+              label={label || item.kind}
+              onClick={onPress}
+              testID={`m3e-${item.id}`}
+            />
+            <M3eText size={type(14)} color={color} testID={`m3e-${item.id}-label`}>
+              {label}
+            </M3eText>
+          </Column>
         </Surface>
       );
 
@@ -789,7 +824,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
     }
 
     case 'linearProgress':
-      return <M3eProgress value={binding?.value ?? item.value} />;
+      return <M3eProgress value={binding?.value ?? item.value} testID={`m3e-${item.id}`} />;
 
     case 'loadingIndicator':
       return (

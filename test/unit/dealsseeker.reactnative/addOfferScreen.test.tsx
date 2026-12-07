@@ -1,20 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-import { Button as PaperButton } from 'react-native-paper';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
-
-function hasAncestorComponent(node: any, component: unknown): boolean {
-  let current = node?.unstable_fiber?.return ?? null;
-  while (current) {
-    if (current.type === component) {
-      return true;
-    }
-    current = current.return;
-  }
-  return false;
-}
+import { translate } from '../../../src/DealsSeeker.ReactNative/src/utils/translations';
 
 let mockOverlayRoute: { name: string; offerId?: string } | null = { name: 'add-offer' };
 const mockCloseOverlay = jest.fn();
@@ -23,32 +11,45 @@ const mockCreateOffer = jest.fn();
 const mockUpdateOffer = jest.fn();
 const mockGetMyOfferDraft = jest.fn();
 
-jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
-  useApp: () => ({
-    api: { createOffer: mockCreateOffer, updateOffer: mockUpdateOffer, getMyOfferDraft: mockGetMyOfferDraft },
-    closeOverlay: mockCloseOverlay,
-    closeSheet: jest.fn(),
-    openSheet: jest.fn(),
-    openTab: mockOpenTab,
-    overlayRoute: mockOverlayRoute,
-    palette: {
-      accent: '#b85c38',
-      accentMuted: '#e9c9b8',
-      border: '#d7c9b5',
-      card: '#fffdf8',
-      danger: '#8d2f2f',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
-      panel: '#fff9f0',
-      panelAlt: '#e6f0e6',
-    },
-    preferences: { language: 'en', navigationMode: 'pedestrian' },
-    t: (key: string) => key,
-  }),
-}));
+jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => {
+  const { translate } = jest.requireActual('../../../src/DealsSeeker.ReactNative/src/utils/translations');
+  return {
+    useApp: () => ({
+      api: { createOffer: mockCreateOffer, updateOffer: mockUpdateOffer, getMyOfferDraft: mockGetMyOfferDraft },
+      closeOverlay: mockCloseOverlay,
+      closeSheet: jest.fn(),
+      openSheet: jest.fn(),
+      openTab: mockOpenTab,
+      overlayRoute: mockOverlayRoute,
+      palette: {
+        accent: '#b85c38',
+        accentMuted: '#e9c9b8',
+        accentText: '#8a5a00',
+        background: '#fbf6ec',
+        border: '#d7c9b5',
+        card: '#fffdf9',
+        danger: '#a33a32',
+        ink: '#1d3126',
+        inkMuted: '#5b6b5e',
+        inverseOnSurface: '#ffede7',
+        inverseSurface: '#392e2b',
+        mode: 'light',
+        onAccent: '#ffffff',
+        onDanger: '#ffffff',
+        panel: '#fff9f0',
+        panelAlt: '#e6f0e6',
+        success: '#2e7d52',
+      },
+      preferences: { language: 'en', navigationMode: 'pedestrian' },
+      t: (key: string) => translate('en', key),
+    }),
+  };
+});
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
   requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
 }));
 
@@ -58,15 +59,20 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
+async function press(testID: string) {
+  await fireEvent.press(screen.getByTestId(testID));
+}
 
-describe('AddOfferScreen', () => {
-  it('opens contextual help from the Why affordance without losing the draft', async () => {
-    await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'common.why' }));
-    expect(screen.getByTestId('m3e-help-sheet')).toBeTruthy();
-    expect(screen.getByTestId('add-step-progress')).toBeTruthy();
-  });
+async function goToPlace() {
+  await press('m3e-ad_step_photo:i7_1');
+}
 
+async function goToDetails() {
+  await goToPlace();
+  await press('m3e-ad_step_place:i9_1');
+}
+
+describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockOverlayRoute = { name: 'add-offer' };
@@ -74,145 +80,151 @@ describe('AddOfferScreen', () => {
     mockGetMyOfferDraft.mockResolvedValue(null);
   });
 
-  async function goToDetails() {
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-  }
+  it('opens contextual help from the frame affordance without losing the draft', async () => {
+    await render(<AddOfferScreen />);
+
+    await press('m3e-add-help');
+
+    expect(screen.getByTestId('m3e-help-sheet')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo')).toBeTruthy();
+  });
 
   it('renders nothing when the overlay is closed', async () => {
     mockOverlayRoute = null;
     await render(<AddOfferScreen />);
-    expect(screen.queryByText('add.title')).toBeNull();
+
+    expect(screen.queryByTestId('m3e-ad_step_photo')).toBeNull();
   });
 
   it('shows only the Photo step at first render (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R1/R2)', async () => {
     await render(<AddOfferScreen />);
 
-    expect(screen.getByText('add.title')).toBeTruthy();
-    expect(screen.queryByText('app.title')).toBeNull();
-    expect(screen.getByTestId('add-step-photo')).toBeTruthy();
-    expect(screen.queryByTestId('add-step-place')).toBeNull();
-    expect(screen.queryByTestId('add-step-details')).toBeNull();
-    expect(screen.queryByPlaceholderText('add.descriptionPlaceholder')).toBeNull();
-    expect(screen.queryByPlaceholderText('add.locationSearch')).toBeNull();
-    expect(screen.queryByTestId('add-submit-button')).toBeNull();
+    expect(screen.getByTestId('m3e-ad_step_photo')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-ad_step_place')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details')).toBeNull();
+    expect(screen.getByText('No photo selected')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
   });
 
   it('advancing reveals the next step only (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R2/R3)', async () => {
     await render(<AddOfferScreen />);
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
+    await goToPlace();
 
-    expect(screen.getByTestId('add-step-place')).toBeTruthy();
-    expect(screen.queryByTestId('add-step-photo')).toBeNull();
-    expect(screen.queryByTestId('add-step-details')).toBeNull();
-    expect(screen.queryByPlaceholderText('add.descriptionPlaceholder')).toBeNull();
-    expect(screen.getByTestId('add-active-step').props.children).toBe('add.step.place');
-    expect(screen.getByTestId('add-steps-remaining').props.children).toContain(1);
-    expect(screen.queryByTestId('add-submit-button')).toBeNull();
+    expect(screen.getByTestId('m3e-ad_step_place')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-ad_step_photo')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details')).toBeNull();
+    expect(screen.getByText('Step 2 of 3 · Place')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_place:i2_0').props.progress).toBeCloseTo(0.67, 2);
+    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
   });
 
   it('keeps Next, Back and progress available on every step (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R9)', async () => {
     await render(<AddOfferScreen />);
 
-    expect(screen.getByTestId('add-step-next')).toBeTruthy();
-    expect(screen.getByTestId('add-step-back')).toBeTruthy();
-    expect(screen.getByTestId('add-step-progress')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo:i7_1')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo:i7_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo:i2_0')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    expect(screen.getByTestId('add-step-next')).toBeTruthy();
-    expect(screen.getByTestId('add-step-back')).toBeTruthy();
-    expect(screen.getByTestId('add-step-progress')).toBeTruthy();
+    await goToPlace();
+    expect(screen.getByTestId('m3e-ad_step_place:i9_1')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_place:i9_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_place:i2_0')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    expect(screen.getByTestId('add-step-next')).toBeTruthy();
-    expect(screen.getByTestId('add-step-back')).toBeTruthy();
-    expect(screen.getByTestId('add-active-step').props.children).toBe('add.step.details');
-    expect(screen.getByTestId('add-steps-remaining').props.children).toContain(0);
+    await press('m3e-ad_step_place:i9_1');
+    expect(screen.getByTestId('m3e-ad_step_details:i12_0')).toBeTruthy();
+    expect(screen.getByText('Step 3 of 3 · Details')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_details:i2_0').props.progress).toBe(1);
   });
 
   it('presents the three named steps with visible progress (ADD.OFFER.SEQUENCED.001-R1/R2)', async () => {
     await render(<AddOfferScreen />);
 
-    expect(screen.getAllByText('add.step.photo').length).toBeGreaterThan(0);
-    expect(screen.getByText('add.step.place')).toBeTruthy();
-    expect(screen.getByText('add.step.details')).toBeTruthy();
-    expect(screen.getByTestId('add-step-progress')).toBeTruthy();
-    expect(screen.getByTestId('add-steps-remaining').props.children).toContain(2);
-    expect(screen.getByTestId('add-active-step').props.children).toBe('add.step.photo');
+    expect(screen.getByText('Step 1 of 3 · Photo')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo:i2_0').props.progress).toBeCloseTo(0.33, 2);
   });
 
   it('shows the save action only on the Details step (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R6)', async () => {
     await render(<AddOfferScreen />);
-    expect(screen.queryByTestId('add-submit-button')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    expect(screen.queryByTestId('add-submit-button')).toBeNull();
+    await goToPlace();
+    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    expect(screen.getByTestId('add-submit-button')).toBeTruthy();
+    await press('m3e-ad_step_place:i9_1');
+    expect(screen.getByTestId('m3e-ad_step_details:i12_1')).toBeTruthy();
+    expect(screen.getByText('Publish offer')).toBeTruthy();
   });
 
   it('moves between steps with explicit Next and Back without discarding data (ADD.OFFER.SEQUENCED.001-R4)', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'coffee and tea');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'coffee and tea');
 
-    await fireEvent.press(screen.getByTestId('add-step-back'));
-    await fireEvent.press(screen.getByTestId('add-step-back'));
-    expect(screen.getByTestId('add-active-step').props.children).toBe('add.step.photo');
-    expect(screen.queryByPlaceholderText('add.descriptionPlaceholder')).toBeNull();
+    expect(screen.getByText('14/500')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    expect(screen.getByTestId('add-active-step').props.children).toBe('add.step.details');
-    expect(screen.getByPlaceholderText('add.descriptionPlaceholder').props.value).toBe('coffee and tea');
+    await press('m3e-ad_step_details:i12_0');
+    await press('m3e-ad_step_place:i9_0');
+    expect(screen.getByText('Step 1 of 3 · Photo')).toBeTruthy();
+
+    await goToDetails();
+    expect(screen.getByText('14/500')).toBeTruthy();
   });
 
   it('blocks submission and attaches a message to each missing field (ADD.OFFER.UX.001-R1/R2)', async () => {
     await render(<AddOfferScreen />);
-    await screen.findByText('add.currentLocationUnavailable');
     await goToDetails();
 
-    await fireEvent.press(screen.getByText('add.submitCreate'));
+    await press('m3e-ad_step_details:i12_1');
 
-    expect(screen.getByTestId('add-error-description')).toBeTruthy();
-    expect(screen.getByTestId('add-error-tags')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_add_validation')).toBeTruthy();
+    expect(screen.getByText('Check these details')).toBeTruthy();
+    expect(screen.getByText('Add a photo')).toBeTruthy();
+    expect(screen.getByText('Add a description')).toBeTruthy();
+    expect(screen.getByText('Add a tag')).toBeTruthy();
+    expect(screen.getByText('Set a location')).toBeTruthy();
+    expect(screen.getByText('Nothing was sent')).toBeTruthy();
     expect(mockCreateOffer).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByTestId('add-step-back'));
-    expect(screen.getByTestId('add-error-location')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('add-step-back'));
-    expect(screen.getByTestId('add-error-photo')).toBeTruthy();
+    await press('m3e-ad_add_validation:i5_0');
+    expect(screen.getByText('At least one photo is required.')).toBeTruthy();
+
+    await goToPlace();
+    expect(screen.getByText('Please confirm the location before saving.')).toBeTruthy();
+
+    await press('m3e-ad_step_place:i9_1');
+    expect(screen.getByText('Description is required.')).toBeTruthy();
+    expect(screen.getByText('At least one tag is required.')).toBeTruthy();
   });
 
-  it('uses a Material progress indicator and dialog for guarded discard', async () => {
+  it('uses the designed progress indicator and dialog for guarded discard', async () => {
     await render(<AddOfferScreen />);
-    expect(screen.getByTestId('add-progress-indicator')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_photo:i2_0')).toBeTruthy();
 
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'draft');
-    await fireEvent.press(screen.getByRole('button', { name: 'add.cancel' }));
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'draft');
+    await press('m3e-ad_step_details:i12_0');
+    await press('m3e-ad_step_place:i9_0');
+    await press('m3e-ad_step_photo:i7_0');
 
-    expect(screen.getByTestId('add-discard-dialog', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText('add.discardBody')).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
+    expect(screen.getByText('Discard this draft?')).toBeTruthy();
+    expect(screen.getByText('Your photos, description, tags, and location will be lost.')).toBeTruthy();
   });
 
   it('offers related tags as opt-in suggestions with an explicit Add action', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'coffee ');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'coffee ');
 
-    expect(screen.getByText('add.suggestionsTitle')).toBeTruthy();
+    expect(screen.getByText('Suggested tags')).toBeTruthy();
     expect(screen.getByText('cafe')).toBeTruthy();
-    const hasCafeChip = () =>
-      screen.queryAllByTestId('add-tag-chip').some((chip) => within(chip).queryByText('cafe') !== null);
-    expect(hasCafeChip()).toBe(false);
+    expect(screen.queryByTestId('m3e-add-tag-cafe')).toBeNull();
 
-    const addControls = screen.getAllByTestId('add-suggestion-add');
-    const cafeIndex = addControls.findIndex((control) => control.props.accessibilityLabel?.includes('cafe'));
-    await fireEvent.press(addControls[cafeIndex]);
-    expect(hasCafeChip()).toBe(true);
+    await press('m3e-ad_step_details:i9_0');
+
+    expect(screen.getByTestId('m3e-add-tag-cafe')).toBeTruthy();
+    expect(screen.getByText('Tap a tag to remove it.')).toBeTruthy();
   });
 
   it('restores values of not-yet-visited steps in edit mode (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R7)', async () => {
@@ -236,18 +248,17 @@ describe('AddOfferScreen', () => {
     });
 
     await render(<AddOfferScreen />);
-    await screen.findByText('add.editTitle');
-    await waitFor(() => expect(screen.getByTestId('add-step-photo')).toBeTruthy());
+    await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId('m3e-ad_photo_picker')).toBeTruthy());
     expect(screen.queryByText(/Saved Street/u)).toBeNull();
-    expect(screen.queryByPlaceholderText('add.descriptionPlaceholder')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
+    await press('m3e-ad_photo_picker:i8_0');
     expect(screen.getByText(/Saved Street/u)).toBeTruthy();
-    expect(screen.queryByPlaceholderText('add.descriptionPlaceholder')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    expect(screen.getByPlaceholderText('add.descriptionPlaceholder').props.value).toBe('saved tea');
-    expect(screen.queryByText('Saved Street')).toBeNull();
+    await press('m3e-ad_step_place:i9_1');
+    expect(screen.getByText('9/500')).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-tag-tea')).toBeTruthy();
+    expect(screen.getByText('Save changes')).toBeTruthy();
   });
 
   it('never shows raw coordinates on any step (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R8)', async () => {
@@ -260,53 +271,44 @@ describe('AddOfferScreen', () => {
     });
 
     await render(<AddOfferScreen />);
-    await screen.findByText('add.editTitle');
-    await waitFor(() => expect(screen.getByTestId('add-step-photo')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('m3e-ad_step_photo')).toBeTruthy());
 
     for (let step = 0; step < 3; step += 1) {
       expect(screen.queryByText(/12\.345678/u)).toBeNull();
       expect(screen.queryByText(/98\.765432/u)).toBeNull();
       if (step < 2) {
-        await fireEvent.press(screen.getByTestId('add-step-next'));
+        await press(step === 0 ? 'm3e-ad_step_photo:i7_1' : 'm3e-ad_step_place:i9_1');
       }
     }
   });
 
-  it('uses the edit title when editing an owned offer', async () => {
+  it('draws the edit mode actions instead of the create actions for an owned offer', async () => {
     mockOverlayRoute = { name: 'add-offer', offerId: 'o1' };
+    mockGetMyOfferDraft.mockResolvedValue({
+      description: 'saved tea',
+      tags: ['tea'],
+      images: [],
+      location: null,
+    });
+
     await render(<AddOfferScreen />);
-    expect(screen.getByText('add.editTitle')).toBeTruthy();
-  });
-
-  it('uses the Material 3 type scale and shape tokens instead of authored brand rules', async () => {
-    await render(<AddOfferScreen />);
-
-    expect(StyleSheet.flatten(screen.getByText('add.title').props.style).fontFamily).not.toBe('Georgia');
-    expect(StyleSheet.flatten(screen.getByTestId('add-step-photo').props.style).borderRadius).not.toBe(28);
-  });
-
-  it('renders labelled contribution actions with the Material 3 button component', async () => {
-    await render(<AddOfferScreen />);
-
-    expect(hasAncestorComponent(screen.getByTestId('add-take-photo'), PaperButton)).toBe(true);
-    expect(hasAncestorComponent(screen.getByTestId('add-upload'), PaperButton)).toBe(true);
-
+    await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'coffee ');
-    const chip = await screen.findByTestId('add-tag-chip');
-    expect(hasAncestorComponent(chip, PaperButton)).toBe(true);
-    expect(hasAncestorComponent(screen.getByTestId('add-tags-why'), PaperButton)).toBe(true);
+
+    expect(screen.getByText('Save changes')).toBeTruthy();
+    expect(screen.queryByText('Publish offer')).toBeNull();
   });
 });
 
-describe('Material 3 controls on contribution screens (APP.PLATFORM.CHROME.001-R14/R18/R19, APP.TYPOGRAPHY.001-R1/R7)', () => {
+describe('Material 3 contribution screens (APP.PLATFORM.CHROME.001-R14/R18/R19, APP.TYPOGRAPHY.001-R1/R7)', () => {
   const sourceRoot = path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/screens');
 
   it.each(['AddOfferScreen.tsx', 'SuggestionsScreen.tsx'])(
-    'replaces raw Pressable and ad-hoc text sizing in %s',
+    'keeps %s on the approved Material 3 components',
     (file) => {
       const source = fs.readFileSync(path.join(sourceRoot, file), 'utf8');
-      expect(source).not.toMatch(/\bPressable\b/);
+      expect(source).not.toMatch(/from 'react-native-paper'/u);
+      expect(source).not.toMatch(/\bPressable\b/u);
       expect(source).not.toMatch(/font(Size|Weight):/u);
       expect(source).not.toMatch(/landmarkFontFamily/u);
     }

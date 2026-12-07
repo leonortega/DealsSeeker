@@ -22,14 +22,21 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     palette: {
       accent: '#b85c38',
       accentMuted: '#e9c9b8',
+      accentText: '#8a5a00',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      danger: '#8d2f2f',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
-      success: '#2f6e46',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     t: (key: string) => key,
@@ -37,8 +44,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 }));
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
   requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
 jest.mock('expo-location', () => ({
@@ -47,16 +56,19 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
+async function goToPlace() {
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
+}
 
 async function goToDetails() {
-  await fireEvent.press(screen.getByTestId('add-step-next'));
-  await fireEvent.press(screen.getByTestId('add-step-next'));
+  await goToPlace();
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i9_1'));
 }
 
 describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
   it('offers the cancel path from the in-app Back control on the first step', async () => {
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByTestId('add-step-back'));
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_0'));
     expect(mockCloseOverlay).toHaveBeenCalledTimes(1);
   });
 
@@ -94,7 +106,7 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
     await render(<AddOfferScreen onDismissGuard={registerGuard} />);
     await screen.findByText('add.currentLocationUnavailable');
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'fresh coffee');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee');
 
     expect(guard).toBeDefined();
     let allowed = true;
@@ -103,8 +115,8 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
     });
 
     expect(allowed).toBe(false);
-    expect(screen.getByTestId('add-discard-dialog', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText('add.discardTitle', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
+    expect(screen.getByText('add.discardTitle')).toBeTruthy();
     expect(mockCloseOverlay).not.toHaveBeenCalled();
   });
 
@@ -112,7 +124,7 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
     await render(<AddOfferScreen />);
     await screen.findByText('add.currentLocationUnavailable');
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'fresh coffee');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee');
 
     let consumed = false;
     await act(async () => {
@@ -120,7 +132,7 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
     });
 
     expect(consumed).toBe(true);
-    expect(screen.getByTestId('add-discard-dialog', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
     expect(mockCloseOverlay).not.toHaveBeenCalled();
   });
 });

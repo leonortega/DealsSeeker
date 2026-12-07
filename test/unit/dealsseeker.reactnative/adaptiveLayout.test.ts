@@ -1,4 +1,9 @@
-import { resolveAddOfferColumns, resolveOffersGridColumns } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
+import { resolveOffersGridColumns } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
+import {
+  ADAPTIVE_TABLET_MIN_HEIGHT,
+  ADAPTIVE_TABLET_MIN_WIDTH,
+  resolveAddOfferAdaptiveFrame,
+} from '../../../src/DealsSeeker.ReactNative/src/screens/adaptiveFrames';
 
 describe('device-class grid columns (APP.ADAPTIVE.UX.001)', () => {
   it('uses one column on phone-sized widths', () => {
@@ -16,14 +21,25 @@ describe('device-class grid columns (APP.ADAPTIVE.UX.001)', () => {
   });
 });
 
-describe('Add Offer tablet columns (ADD.OFFER.TABLET.LAYOUT.001)', () => {
-  it('keeps one column below the shared tablet breakpoint', () => {
-    expect(resolveAddOfferColumns(390)).toBe(1);
-    expect(resolveAddOfferColumns(719)).toBe(1);
+describe('Add Offer tablet presentation (ADD.OFFER.TABLET.LAYOUT.001)', () => {
+  it('keeps the phone composition below the shared tablet breakpoint', () => {
+    expect(resolveAddOfferAdaptiveFrame({ width: 412, height: 892, step: 'place' })).toBeNull();
+    expect(resolveAddOfferAdaptiveFrame({ width: ADAPTIVE_TABLET_MIN_WIDTH - 1, height: 900, step: 'place' })).toBeNull();
   });
 
-  it('uses two columns from the shared tablet breakpoint upward', () => {
-    expect(resolveAddOfferColumns(720)).toBe(2);
-    expect(resolveAddOfferColumns(1024)).toBe(2);
+  it('uses the designed tablet place frame from the shared breakpoint upward', () => {
+    expect(
+      resolveAddOfferAdaptiveFrame({
+        width: ADAPTIVE_TABLET_MIN_WIDTH,
+        height: ADAPTIVE_TABLET_MIN_HEIGHT,
+        step: 'place',
+      })
+    ).toBe('adp_add_tablet');
+    expect(resolveAddOfferAdaptiveFrame({ width: 1280, height: 800, step: 'place' })).toBe('adp_add_tablet');
+  });
+
+  it('keeps one bounded form column for the steps without a wide frame', () => {
+    expect(resolveAddOfferAdaptiveFrame({ width: 1280, height: 800, step: 'photo' })).toBeNull();
+    expect(resolveAddOfferAdaptiveFrame({ width: 1280, height: 800, step: 'details' })).toBeNull();
   });
 });

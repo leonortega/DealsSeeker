@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
 
 let mockOverlayRoute: { name: string; offerId?: string } | null = { name: 'add-offer' };
@@ -36,14 +36,20 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       accent: '#b85c38',
       accentMuted: '#e9c9b8',
       accentText: '#8a5a00',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      danger: '#8d2f2f',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
-      success: '#2f6e46',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     t: (key: string) => key,
@@ -51,8 +57,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 }));
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: (...args: unknown[]) => mockLaunchImageLibraryAsync(...args),
   requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
 jest.mock('expo-location', () => ({
@@ -63,25 +71,34 @@ jest.mock('expo-location', () => ({
 
 const storage = require('../../../src/DealsSeeker.ReactNative/src/utils/storage');
 
-async function goToDetails() {
-  await fireEvent.press(screen.getByTestId('add-step-next'));
-  await fireEvent.press(screen.getByTestId('add-step-next'));
+async function press(testID: string) {
+  await fireEvent.press(screen.getByTestId(testID));
 }
 
-async function fillValidDraft() {
+async function goToDetails() {
+  await press('m3e-ad_step_photo:i7_1');
+  await press('m3e-ad_step_place:i9_1');
+}
+
+function pickedPhoto() {
   mockLaunchImageLibraryAsync.mockResolvedValue({
     canceled: false,
     assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
   });
-  await fireEvent.press(screen.getByText('add.upload'));
-  await fireEvent.press(screen.getByTestId('add-step-next'));
+}
+
+async function fillValidDraft() {
+  pickedPhoto();
+  await press('m3e-ad_step_photo:i6_0');
+  await screen.findByTestId('m3e-ad_photo_picker');
+  await press('m3e-ad_photo_picker:i8_0');
   mockSearchLocations.mockResolvedValue([{ label: 'Main Street', position: { lat: 1, lng: 2 } }]);
-  await fireEvent.changeText(screen.getByPlaceholderText('add.locationSearch'), 'main');
+  await fireEvent(screen.getByTestId('m3e-ad_step_place:i4_0'), 'valueChange', 'main');
   await screen.findByText('Main Street');
-  await fireEvent.press(screen.getByText('Main Street'));
-  await fireEvent.press(screen.getByText('add.confirmLocation'));
-  await fireEvent.press(screen.getByTestId('add-step-next'));
-  await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'fresh coffee ');
+  await press('m3e-add-result-Main Street');
+  await press('m3e-ad_step_place:i8_0');
+  await press('m3e-ad_step_place:i9_1');
+  await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee ');
 }
 
 describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
@@ -98,7 +115,7 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
   it('persists the draft as the user types without waiting for submit', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
-    await fireEvent.changeText(screen.getByPlaceholderText('add.descriptionPlaceholder'), 'fresh coffee ');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee ');
 
     await waitFor(() =>
       expect(storage.saveAddOfferDraft).toHaveBeenCalledWith(expect.objectContaining({ description: 'fresh coffee ' }))
@@ -118,16 +135,16 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
 
     await render(<AddOfferScreen />);
 
-    expect(await screen.findByText('add.draftRestored')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'common.resume' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'add.discardConfirm' })).toBeTruthy();
+    expect(await screen.findByText('add.draftResumeTitle')).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-resume:confirm')).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-resume:dismiss')).toBeTruthy();
     expect(mockCreateOffer).not.toHaveBeenCalled();
     expect(mockStore.draft).toEqual(expect.objectContaining({ description: 'saved tea' }));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'common.resume' }));
+    await press('m3e-add-resume:confirm');
     await goToDetails();
 
-    expect(screen.getByPlaceholderText('add.descriptionPlaceholder').props.value).toBe('saved tea');
+    expect(screen.getByText('9/500')).toBeTruthy();
     expect(screen.queryByText('12.345678')).toBeNull();
     expect(screen.queryByText('98.765432')).toBeNull();
   });
@@ -136,19 +153,19 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
     mockStore.draft = { description: 'saved tea', tags: ['tea'], images: [], location: null };
 
     await render(<AddOfferScreen />);
-    await screen.findByText('add.draftRestored');
-    await fireEvent.press(screen.getByRole('button', { name: 'add.discardConfirm' }));
+    await screen.findByText('add.draftResumeTitle');
+    await press('m3e-add-resume:dismiss');
 
-    expect(screen.getByTestId('add-discard-dialog', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
     expect(storage.clearAddOfferDraft).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByTestId('add-discard-confirm', { includeHiddenElements: true }));
+    await press('m3e-add-discard:confirm');
 
     await waitFor(() => expect(storage.clearAddOfferDraft).toHaveBeenCalledTimes(1));
     expect(mockStore.draft).toBeNull();
 
     const view = await render(<AddOfferScreen />);
-    await waitFor(() => expect(screen.queryByText('add.draftRestored')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('add.draftResumeTitle')).toBeNull());
     view.unmount();
   });
 
@@ -162,15 +179,15 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
 
     await render(<AddOfferScreen />);
 
-    expect(screen.queryByText('add.draftRestored')).toBeNull();
-    expect(screen.getByText('add.step.photo')).toBeTruthy();
+    expect(screen.queryByText('add.draftResumeTitle')).toBeNull();
+    expect(screen.getByTestId('m3e-ad_step_photo')).toBeTruthy();
   });
 
   it('clears the retained draft after a successful submission', async () => {
     await render(<AddOfferScreen />);
     await screen.findByText('add.currentLocationUnavailable');
     await fillValidDraft();
-    await fireEvent.press(screen.getByText('add.submitCreate'));
+    await press('m3e-ad_step_details:i12_1');
 
     await screen.findByText('add.created');
     await waitFor(() => expect(storage.clearAddOfferDraft).toHaveBeenCalledTimes(1));
@@ -178,58 +195,63 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
   });
 
   it('validates the edited field inline, keeps other values and clears the error when corrected', async () => {
-    mockLaunchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
-    });
+    pickedPhoto();
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByText('add.upload'));
-    await goToDetails();
-    const input = screen.getByPlaceholderText('add.descriptionPlaceholder');
-    await fireEvent.changeText(input, 'fresh coffee ');
+    await press('m3e-ad_step_photo:i6_0');
+    await screen.findByTestId('m3e-ad_photo_picker');
+    await press('m3e-ad_photo_picker:i8_0');
+    await press('m3e-ad_step_place:i9_1');
+    const input = screen.getByTestId('m3e-add-description');
+    await fireEvent(input, 'valueChange', 'fresh coffee ');
 
-    await fireEvent.changeText(input, '');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', '');
 
-    expect(screen.getByTestId('add-error-description')).toBeTruthy();
+    expect(screen.getByText('add.validationDescription')).toBeTruthy();
     expect((mockStore.draft as { images: unknown[] }).images).toHaveLength(1);
 
-    await fireEvent.changeText(input, 'fresh tea');
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh tea');
 
-    expect(screen.queryByTestId('add-error-description')).toBeNull();
-    expect(input.props.value).toBe('fresh tea');
+    expect(screen.queryByText('add.validationDescription')).toBeNull();
+    expect(screen.getByText('9/500')).toBeTruthy();
     expect((mockStore.draft as { images: unknown[] }).images).toHaveLength(1);
   });
 
   it('focuses the first offending field on a rejected submission', async () => {
+    pickedPhoto();
     await render(<AddOfferScreen />);
-    await screen.findByText('add.currentLocationUnavailable');
-    await goToDetails();
-    await fireEvent.press(screen.getByText('add.submitCreate'));
+    await press('m3e-ad_step_photo:i6_0');
+    await screen.findByTestId('m3e-ad_photo_picker');
+    await press('m3e-ad_photo_picker:i8_0');
+    await press('m3e-ad_step_place:i9_1');
 
-    await screen.findByTestId('add-error-description');
-    expect(screen.getByPlaceholderText('add.descriptionPlaceholder').props.autoFocus).toBe(true);
+    await press('m3e-ad_step_details:i12_1');
+    expect(screen.getByTestId('m3e-ad_add_validation')).toBeTruthy();
     expect(mockCreateOffer).not.toHaveBeenCalled();
+
+    await press('m3e-ad_add_validation:i5_0');
+
+    expect(screen.getByTestId('m3e-add-description').props.autoFocus).toBe(true);
+    expect(screen.getByTestId('m3e-add-description').props.maxLength).toBe(500);
   });
 
-  it('attaches short guidance to the active field and collapses it when the field is completed', async () => {
+  it('keeps a persistent label and the field’s own supporting line on the labelled fields', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
-    const input = screen.getByPlaceholderText('add.descriptionPlaceholder');
 
-    await fireEvent(input, 'focus');
-    expect(screen.getByTestId('add-guidance-description')).toBeTruthy();
+    const description = screen.getByTestId('m3e-add-description');
+    expect(within(description).getByText('add.description')).toBeTruthy();
+    expect(within(description).getByText('0/500')).toBeTruthy();
 
-    await fireEvent.changeText(input, 'fresh coffee');
-    await fireEvent(input, 'blur');
-    expect(screen.queryByTestId('add-guidance-description')).toBeNull();
+    const tagField = screen.getByTestId('m3e-add-tag-input');
+    expect(within(tagField).getByText('add.addTag')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('add-step-back'));
-    expect(screen.queryByTestId('add-guidance-description')).toBeNull();
+    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_add_validation:i5_0');
+    expect(screen.getByText('add.photoRequired')).toBeTruthy();
+    await press('m3e-ad_step_photo:i7_1');
+    await press('m3e-ad_step_place:i9_1');
 
-    const locationInput = screen.getByPlaceholderText('add.locationSearch');
-    await fireEvent(locationInput, 'focus');
-    const guidance = screen.getByTestId('add-guidance-location');
-    expect(guidance.props.accessibilityLabel).toBeTruthy();
-    expect(JSON.stringify(guidance.props.children ?? guidance.props)).not.toMatch(/12\.345678|98\.765432/);
+    expect(within(screen.getByTestId('m3e-add-description')).getByText('add.validationDescription')).toBeTruthy();
+    expect(within(screen.getByTestId('m3e-add-tag-input')).getByText('add.validationTags')).toBeTruthy();
   });
 });

@@ -20,12 +20,28 @@ jest.mock('expo-location', () => ({
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
     api: { createOffer: jest.fn(), updateOffer: jest.fn(), getMyOfferDraft: jest.fn().mockResolvedValue(null) },
+    isPending: () => false,
     closeOverlay: jest.fn(),
     openTab: jest.fn(),
     overlayRoute: { name: 'add-offer' },
     palette: {
-      accent: '#ce4719', accentMuted: '#fbe6df', border: '#8b857e', card: '#ffffff',
-      danger: '#b42318', ink: '#18181b', inkMuted: '#52525b', panel: '#ffffff', panelAlt: '#e7f7f1',
+      accent: '#ce4719',
+      accentMuted: '#fbe6df',
+      accentText: '#8a5a00',
+      background: '#fbf6ec',
+      border: '#8b857e',
+      card: '#ffffff',
+      danger: '#b42318',
+      ink: '#18181b',
+      inkMuted: '#52525b',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
+      panel: '#ffffff',
+      panelAlt: '#e7f7f1',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     t: (key: string) => key,
@@ -41,7 +57,7 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
 
   it('requests reduced quality when capturing', async () => {
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByTestId('add-take-photo'));
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i5_0'));
 
     await waitFor(() => expect(mockLaunchCameraAsync).toHaveBeenCalled());
     expect(mockLaunchCameraAsync).toHaveBeenCalledWith(expect.objectContaining({ quality: 0.5 }));
@@ -49,11 +65,63 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
 
   it('requests reduced quality and only the remaining slots from the gallery', async () => {
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByTestId('add-upload'));
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
 
     await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalled());
     expect(mockLaunchImageLibraryAsync).toHaveBeenCalledWith(
       expect.objectContaining({ quality: 0.5, selectionLimit: 4 })
     );
+  });
+
+  it('keeps photo entry reachable once a photo is attached', async () => {
+    mockLaunchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
+    });
+
+    await render(<AddOfferScreen />);
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
+    await screen.findByTestId('m3e-ad_photo_picker');
+
+    await fireEvent.press(screen.getByTestId('m3e-add-upload'));
+
+    await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(2));
+    expect(mockLaunchImageLibraryAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ selectionLimit: 3 })
+    );
+  });
+
+  it('offers the camera from the photo-limit step too', async () => {
+    mockLaunchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
+    });
+
+    await render(<AddOfferScreen />);
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
+    await screen.findByTestId('m3e-ad_photo_picker');
+    await fireEvent.press(screen.getByTestId('m3e-add-take-photo'));
+
+    await waitFor(() => expect(mockLaunchCameraAsync).toHaveBeenCalled());
+  });
+
+  it('reports the limit instead of asking for more photos at the cap', async () => {
+    mockLaunchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { base64: 'AAA', uri: 'file://a.jpg', mimeType: 'image/jpeg' },
+        { base64: 'BBB', uri: 'file://b.jpg', mimeType: 'image/jpeg' },
+        { base64: 'CCC', uri: 'file://c.jpg', mimeType: 'image/jpeg' },
+        { base64: 'DDD', uri: 'file://d.jpg', mimeType: 'image/jpeg' },
+      ],
+    });
+
+    await render(<AddOfferScreen />);
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
+    await screen.findByTestId('m3e-ad_photo_picker');
+    await fireEvent.press(screen.getByTestId('m3e-add-upload'));
+
+    expect(screen.getByText('add.maxPhotos')).toBeTruthy();
+    expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(1);
   });
 });

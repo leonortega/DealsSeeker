@@ -111,10 +111,9 @@ describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)',
     await render(<AddOfferScreen />);
     await screen.findByText('add.currentLocationUnavailable');
     // The pin action belongs to the Place step, which is mounted only when active.
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    const action = screen.getByRole('button', { name: 'add.setPinAtCenter' });
-    await fireEvent.press(action);
-    expect(await screen.findByText(/add\.pinnedLocation/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i7_0'));
+    expect(await screen.findByText('add.pinnedLocation')).toBeTruthy();
   });
 
   it('labels the search-overlay chips and buttons with their state', async () => {

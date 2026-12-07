@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react-native';
-import { Platform, StyleSheet } from 'react-native';
+import fs from 'fs';
+import path from 'path';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
 import { keyboardAvoidanceBehavior } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
@@ -22,14 +24,21 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     palette: {
       accent: '#b85c38',
       accentMuted: '#e9c9b8',
+      accentText: '#8a5a00',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      danger: '#8d2f2f',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
-      success: '#2f6e46',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     t: (key: string) => key,
@@ -37,19 +46,16 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 }));
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
   requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
 jest.mock('expo-location', () => ({
   LocationAccuracy: { Balanced: 3 },
   getCurrentPositionAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
-}));
-
-
-jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 
 describe('Add Offer keyboard-safe layout (ADD.OFFER.KEYBOARD.001)', () => {
@@ -63,10 +69,13 @@ describe('Add Offer keyboard-safe layout (ADD.OFFER.KEYBOARD.001)', () => {
     jest.restoreAllMocks();
   });
 
-  it('wraps the form in a keyboard-avoiding view', async () => {
-    await render(<AddOfferScreen />);
+  it('relies on the platform window resize the app declares', () => {
+    const manifest = fs.readFileSync(
+      path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/android/app/src/main/AndroidManifest.xml'),
+      'utf8'
+    );
 
-    expect(screen.getByTestId('add-offer-keyboard-view')).toBeTruthy();
+    expect(manifest).toMatch(/android:windowSoftInputMode="adjustResize"/u);
   });
 
   it('maps each platform to its keyboard-avoidance behavior', () => {
@@ -76,20 +85,26 @@ describe('Add Offer keyboard-safe layout (ADD.OFFER.KEYBOARD.001)', () => {
     expect(keyboardAvoidanceBehavior(Platform.OS)).toBe(Platform.OS === 'ios' ? 'padding' : 'height');
   });
 
-  it('lets taps on other controls work while the keyboard is open', async () => {
-    await render(<AddOfferScreen />);
+  it('keeps the form on the native window resize instead of a JS keyboard wrapper', () => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen.tsx'),
+      'utf8'
+    );
 
-    expect(screen.getByTestId('add-offer-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+    expect(source).not.toMatch(/KeyboardAvoidingView/u);
+    expect(source).not.toMatch(/useSafeAreaInsets/u);
   });
 
-  it('preserves the bottom safe-area padding while the form avoids the keyboard', async () => {
+  it('draws the editable fields on the designed step', async () => {
     await render(<AddOfferScreen />);
 
-    const scroll = screen.getByTestId('add-offer-scroll');
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(58);
+    await screen.findByText('add.currentLocationUnavailable');
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
+
+    expect(screen.getByTestId('m3e-ad_step_place:i4_0')).toBeTruthy();
   });
 
-  it('applies keyboard avoidance in edit mode too', async () => {
+  it('keeps the designed steps reachable in edit mode', async () => {
     mockOverlayRoute = { name: 'add-offer', offerId: 'o1' };
     mockGetMyOfferDraft.mockResolvedValue({
       description: ' prefilled ',
@@ -100,7 +115,9 @@ describe('Add Offer keyboard-safe layout (ADD.OFFER.KEYBOARD.001)', () => {
 
     await render(<AddOfferScreen />);
 
-    expect(screen.getByTestId('add-offer-keyboard-view')).toBeTruthy();
-    expect(screen.getByTestId('add-offer-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+    await screen.findByTestId('m3e-ad_step_photo');
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
+
+    expect(screen.getByTestId('m3e-ad_step_place')).toBeTruthy();
   });
 });

@@ -529,6 +529,10 @@ export interface M3eTextFieldProps {
   /** Visible lines of a multi-line field before it grows. */
   minLines?: number;
   maxLength?: number;
+  /** Takes focus as soon as the field is mounted (first offending field, ADD.OFFER.UX.001-R11). */
+  autoFocus?: boolean;
+  /** Runs when the field loses focus (for example to commit a pending tag). */
+  onBlur?: () => void;
   /** Trailing action, e.g. the password visibility toggle. */
   trailingIcon?: M3eAndroidIconName;
   trailingLabel?: string;
@@ -550,6 +554,8 @@ export function M3eTextField({
   multiline = false,
   minLines,
   maxLength,
+  autoFocus,
+  onBlur,
   trailingIcon,
   trailingLabel,
   onTrailingClick,
@@ -579,6 +585,12 @@ export function M3eTextField({
       singleLine={!multiline}
       minLines={multiline ? minLines : undefined}
       maxLength={maxLength}
+      autoFocus={autoFocus}
+      onFocusChanged={(focused: boolean) => {
+        if (!focused) {
+          onBlur?.();
+        }
+      }}
       value={nativeValue}
       onValueChange={handleValueChange}
       isError={isError}
@@ -627,6 +639,8 @@ export interface M3eSearchInputProps {
   onImeAction?: () => void;
   maxLength?: number;
   placeholder?: string;
+  /** Takes focus as soon as the input is mounted (first offending field). */
+  autoFocus?: boolean;
   testID?: string;
 }
 
@@ -640,6 +654,7 @@ export function M3eSearchInput({
   onImeAction,
   maxLength,
   placeholder,
+  autoFocus,
   testID,
 }: M3eSearchInputProps) {
   const nativeValue = useNativeState(value);
@@ -663,6 +678,7 @@ export function M3eSearchInput({
     <BasicTextField
       singleLine
       maxLength={maxLength}
+      autoFocus={autoFocus}
       value={nativeValue}
       onValueChange={handleValueChange}
       keyboardOptions={{ capitalization: 'none', autoCorrectEnabled: false, imeAction: 'search' }}
@@ -678,11 +694,11 @@ export function M3eSearchInput({
   );
 }
 
-export function M3eProgress({ value }: { value?: number }) {
+export function M3eProgress({ value, testID }: { value?: number; testID?: string }) {
   return (
     <LinearProgressIndicator
       progress={value === undefined ? null : Math.min(1, Math.max(0, value / 100))}
-      modifiers={[fillMaxWidth()]}
+      modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}
     />
   );
 }

@@ -1,6 +1,5 @@
-﻿import { fireEvent, render, screen } from '@testing-library/react-native';
+﻿import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
-import { translate } from '../../../src/DealsSeeker.ReactNative/src/utils/translations';
 
 let mockLanguage = 'en';
 const mockLaunchImageLibraryAsync = jest.fn();
@@ -23,14 +22,21 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => {
       palette: {
         accent: '#b85c38',
         accentMuted: '#e9c9b8',
+        accentText: '#8a5a00',
+        background: '#fbf6ec',
         border: '#d7c9b5',
-        card: '#fffdf8',
-        danger: '#8d2f2f',
-        ink: '#1f3128',
-        inkMuted: '#5f6d63',
+        card: '#fffdf9',
+        danger: '#a33a32',
+        ink: '#1d3126',
+        inkMuted: '#5b6b5e',
+        inverseOnSurface: '#ffede7',
+        inverseSurface: '#392e2b',
+        mode: 'light',
+        onAccent: '#ffffff',
+        onDanger: '#ffffff',
         panel: '#fff9f0',
         panelAlt: '#e6f0e6',
-        success: '#2f6e46',
+        success: '#2e7d52',
       },
       preferences: { language: mockLanguage, navigationMode: 'pedestrian' },
       t: (key: string) => translate(mockLanguage, key),
@@ -39,8 +45,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => {
 });
 
 jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: (...args: unknown[]) => mockLaunchImageLibraryAsync(...args),
   requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
 jest.mock('expo-location', () => ({
@@ -49,6 +57,19 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
 }));
 
+async function addPhoto() {
+  mockLaunchImageLibraryAsync.mockResolvedValue({
+    canceled: false,
+    assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
+  });
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
+  await screen.findByTestId('m3e-ad_photo_picker');
+}
+
+async function goToDetails() {
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i9_1'));
+}
 
 describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
   beforeEach(() => {
@@ -60,35 +81,32 @@ describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
     await render(<AddOfferScreen />);
 
     expect(screen.getByText('No photo selected')).toBeTruthy();
-    expect(screen.queryByText('â–¤')).toBeNull();
+    expect(screen.queryByText('📷')).toBeNull();
   });
 
-  it('labels reorder controls and keeps their accessible names in sync', async () => {
-    mockLaunchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
-    });
+  it('labels reorder controls with the action they perform', async () => {
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByText('Choose from gallery'));
-    await screen.findByText('Move left');
+    await addPhoto();
 
-    expect(screen.getByText('Move left')).toBeTruthy();
-    expect(screen.getByText('Move right')).toBeTruthy();
-    expect(screen.getByLabelText('Move left')).toBeTruthy();
-    expect(screen.getByLabelText('Move right')).toBeTruthy();
-    expect(screen.queryByText('â†')).toBeNull();
-    expect(screen.queryByText('â†’')).toBeNull();
+    for (const [testID, label] of [
+      ['m3e-ad_photo_picker:i5_0', 'Move left'],
+      ['m3e-ad_photo_picker:i5_1', 'Move right'],
+      ['m3e-ad_photo_picker:i6_0', 'Remove photo'],
+    ]) {
+      expect(within(screen.getByTestId(testID)).getByText(label)).toBeTruthy();
+    }
+    expect(screen.queryByText('←')).toBeNull();
+    expect(screen.queryByText('→')).toBeNull();
   });
 
   it('renders tag chips without a trailing removal glyph', async () => {
     await render(<AddOfferScreen />);
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    await fireEvent.press(screen.getByTestId('add-step-next'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Describe the offer'), 'fresh coffee ');
-    await screen.findByText('coffee');
+    await goToDetails();
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee ');
+    await screen.findByTestId('m3e-add-tag-coffee');
 
-    expect(screen.getByText('coffee').props.children).toBe('coffee');
-    expect(screen.queryByText(/Ã—/u)).toBeNull();
+    expect(within(screen.getByTestId('m3e-add-tag-coffee')).getByText('coffee')).toBeTruthy();
+    expect(screen.queryByText(/×/u)).toBeNull();
   });
 
   it('shows the labels in Spanish when the active language is Spanish', async () => {

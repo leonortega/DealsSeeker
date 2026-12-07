@@ -75,13 +75,19 @@ export interface AddOfferBindingsInput {
   locationLabel: string | null;
   locationConfirmed: boolean;
   hasLocation: boolean;
+  /** Per-field validation, attached where each item is edited (ADD.OFFER.UX.001-R2). */
+  photoError: boolean;
+  tagError: string | null;
+  locationError: boolean;
+  /** First item the rejected submission pointed at (ADD.OFFER.UX.001-R11). */
+  focusTarget: 'photo' | 'description' | 'tags' | 'location' | null;
   description: string;
   descriptionMaxLength: number;
   tagCount: number;
   suggestions: string[];
   editing: boolean;
   loadFailed: boolean;
-  missing: string[];
+  missing: AddOfferMissingPart[];
   actions: {
     takePhoto: () => void;
     chooseFromGallery: () => void;
@@ -112,14 +118,32 @@ export function addOfferStepLabel(t: (key: string) => string, step: AddOfferStep
   return `${t('add.stepWord')} ${index + 1} ${t('add.ofWord')} ${count} · ${t(`add.step.${step}`)}`;
 }
 
+/**
+ * The designed snackbar item of each frame, when the design draws one. The view
+ * draws the status notice in that band only while the designed item is not
+ * standing (APP.M3E.001-R9).
+ */
+export const ADD_OFFER_SNACKBAR_SLOT: Partial<Record<AddOfferFrameId, string>> = {
+  ad_add_photo: 'i5_0',
+  ad_photo_picker: 'i7_0',
+  ad_step_place: 'i10_0',
+  ad_add_validation: 'i4_0',
+};
+
 export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M3eFrameBinding> {
   const { t, frameId, images, selectedImageIndex, actions } = input;
   const bindings: Record<string, M3eFrameBinding> = {};
   const progress = (input.stepIndex + 1) / input.stepCount;
 
-  // The native stack header is this screen's app bar (shell chrome stays the
-  // app's own), so the frame's own top app bar is not drawn.
-  bindings[`${frameId}:i1_0`] = { hidden: true };
+  // The designed top app bar is this view's own chrome: the modal has no native
+  // header of its own, so the frame keeps its listed bar and its icon is the
+  // view's explicit exit (ADD.OFFER.EXIT.001-R1, APP.M3E.001-R1/R9).
+  bindings[`${frameId}:i1_0`] =
+    frameId === 'ad_created'
+      ? { label: t('common.done'), onPress: actions.done }
+      : frameId === 'ad_add_photo' || frameId === 'ad_photo_picker'
+        ? { label: t('add.step.back'), onPress: actions.back }
+        : { label: t('add.cancel'), onPress: actions.cancel };
 
   switch (frameId) {
     case 'ad_step_photo': {
@@ -127,7 +151,12 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
       bindings['ad_step_photo:i3_0'] = {
         label: addOfferStepLabel(t, input.step, input.stepIndex, input.stepCount),
       };
-      bindings['ad_step_photo:i4_0'] = { label: t('add.noPhoto'), onPress: actions.takePhoto };
+      // The empty image area names its state; a rejected photo requirement is
+      // explained in that same area (ADD.OFFER.UX.001-R2/R9).
+      bindings['ad_step_photo:i4_0'] = {
+        label: input.photoError ? t('add.photoRequired') : t('add.noPhoto'),
+        onPress: actions.takePhoto,
+      };
       bindings['ad_step_photo:i5_0'] = { label: t('add.takePhoto'), onPress: actions.takePhoto };
       bindings['ad_step_photo:i6_0'] = { label: t('add.upload'), onPress: actions.chooseFromGallery };
       bindings['ad_step_photo:i7_0'] = { label: t('add.cancel'), onPress: actions.cancel };
@@ -173,7 +202,8 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
       };
       bindings['ad_photo_picker:i6_0'] = { label: t('add.removePhoto'), onPress: actions.removeImage };
       bindings['ad_photo_picker:i8_0'] = { label: t('add.step.next'), onPress: actions.next };
-      // The limit message stands only when the cap is reached (ADD.OFFER.IMAGE.SIZE.001-R2).
+      // The limit message stands only while a notice is up or the cap is reached
+      // (ADD.OFFER.IMAGE.SIZE.001-R2).
       bindings['ad_photo_picker:i7_0'] = {
         label: t('add.maxPhotos'),
         hidden: images.length < input.maxPhotos,
@@ -190,9 +220,16 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
         label: t('add.locationSearch'),
         inputValue: input.locationQuery,
         onInputChange: actions.changeLocationQuery,
+        maxLength: 120,
+        autoFocus: input.focusTarget === 'location',
+        isError: input.locationError,
       };
+      // The confirmation state of the location, or the message that stands in its
+      // place while the requirement is still unmet (ADD.OFFER.UX.001-R2).
       bindings['ad_step_place:i6_0'] = {
-        label: input.locationLabel ?? t('add.locationUnavailable'),
+        label: input.locationError
+          ? t('add.validationLocation')
+          : input.locationLabel ?? t('add.locationUnavailable'),
       };
       bindings['ad_step_place:i7_0'] = { label: t('add.setPinAtCenter'), onPress: actions.setPinAtCenter };
       bindings['ad_step_place:i8_0'] = {
@@ -221,14 +258,17 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
       };
       // The description field and its counter are the screen's own widgets.
       bindings['ad_step_details:i5_0'] = { hidden: true };
-      bindings['ad_step_details:i7_0'] = { hidden: input.tagCount === 0 };
+      bindings['ad_step_details:i7_0'] = { label: t('add.tagsHint'), hidden: input.tagCount === 0 };
       bindings['ad_step_details:i12_0'] = { label: t('add.step.back'), onPress: actions.back };
       bindings['ad_step_details:i12_1'] = {
         label: input.editing ? t('add.saveChanges') : t('add.publish'),
         onPress: actions.publish,
       };
       // Suggested tags keep their designed row; tapping one adds it.
-      bindings['ad_step_details:i8_0'] = { hidden: input.suggestions.length === 0 };
+      bindings['ad_step_details:i8_0'] = {
+        label: t('add.suggestionsTitle'),
+        hidden: input.suggestions.length === 0,
+      };
       for (let slot = 0; slot < 3; slot += 1) {
         const suggestion = input.suggestions[slot];
         bindings[`ad_step_details:i9_${slot}`] = suggestion
@@ -241,9 +281,9 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
     case 'ad_add_validation': {
       bindings['ad_add_validation:i2_0'] = { label: t('add.checkDetails') };
       for (let slot = 0; slot < 4; slot += 1) {
-        const reason = input.missing[slot];
-        bindings[`ad_add_validation:i3_${slot}`] = reason
-          ? { label: reason }
+        const part = input.missing[slot];
+        bindings[`ad_add_validation:i3_${slot}`] = part
+          ? { label: part.label, supporting: part.message }
           : { hidden: true };
       }
       bindings['ad_add_validation:i5_0'] = { label: t('add.fixDetails'), onPress: actions.fixDetails };
@@ -294,9 +334,14 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
       label: t('add.locationSearch'),
       inputValue: input.locationQuery,
       onInputChange: actions.changeLocationQuery,
+      maxLength: 120,
+      autoFocus: input.focusTarget === 'location',
+      isError: input.locationError,
     };
     bindings['adp_add_tablet:i6_0'] = {
-      label: input.locationLabel ?? t('add.locationUnavailable'),
+      label: input.locationError
+        ? t('add.validationLocation')
+        : input.locationLabel ?? t('add.locationUnavailable'),
     };
     bindings['adp_add_tablet:i7_0'] = {
       label: t('add.confirmLocation'),
@@ -315,23 +360,40 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
   return bindings;
 }
 
-/** Missing parts shown by `ad_add_validation`, in the design's order. */
+/** Missing parts shown by `ad_add_validation`, each with its own message and step. */
+export interface AddOfferMissingPart {
+  /** The item's field, so "Fix details" lands on its step (ADD.OFFER.UX.001-R11). */
+  key: 'photo' | 'description' | 'tag' | 'location';
+  /** The designed row label (`Add a photo`, ...). */
+  label: string;
+  /** The same message the item's own field carries (ADD.OFFER.UX.001-R2). */
+  message: string;
+}
+
 export function addOfferMissingParts(
   t: (key: string) => string,
   input: { hasImage: boolean; hasDescription: boolean; hasTag: boolean; hasLocation: boolean }
-): string[] {
-  const missing: string[] = [];
+): AddOfferMissingPart[] {
+  const missing: AddOfferMissingPart[] = [];
   if (!input.hasImage) {
-    missing.push(t('add.missing.photo'));
+    missing.push({ key: 'photo', label: t('add.missing.photo'), message: t('add.photoRequired') });
   }
   if (!input.hasDescription) {
-    missing.push(t('add.missing.description'));
+    missing.push({
+      key: 'description',
+      label: t('add.missing.description'),
+      message: t('add.validationDescription'),
+    });
   }
   if (!input.hasTag) {
-    missing.push(t('add.missing.tag'));
+    missing.push({ key: 'tag', label: t('add.missing.tag'), message: t('add.validationTags') });
   }
   if (!input.hasLocation) {
-    missing.push(t('add.missing.location'));
+    missing.push({
+      key: 'location',
+      label: t('add.missing.location'),
+      message: t('add.validationLocation'),
+    });
   }
   return missing;
 }
