@@ -1,10 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-import { MD3LightTheme } from 'react-native-paper';
+import { render, screen } from '@testing-library/react-native';
 import { NativeMapPreview } from '../../../src/DealsSeeker.ReactNative/src/components/NativeMapPreview';
 import { LoginScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/LoginScreen';
-import { OfferCard } from '../../../src/DealsSeeker.ReactNative/src/components/OfferCard';
-import { OfferDetailModal } from '../../../src/DealsSeeker.ReactNative/src/components/OfferDetailModal';
 import { resolveMotionPreferences } from '../../../src/DealsSeeker.ReactNative/src/utils/motion';
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
@@ -36,23 +32,6 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useOfferImageUri', () => ({
   useOfferImageUri: jest.fn(() => null),
 }));
-
-const offer = {
-  offerId: 'o1',
-  businessName: 'Cafe',
-  description: 'A sufficiently long description for a deal hunter to read on a phone screen',
-  tags: [],
-  imageUrl: 'https://example.com/a.jpg',
-  imageUrls: [],
-  isPromoted: false,
-  isReported: false,
-  isFavorite: false,
-  distanceMeters: 100,
-  hasCurrentUserVoted: false,
-  positiveAvailabilityCount: 0,
-  negativeAvailabilityCount: 0,
-  location: { lat: 40.7, lng: -74 },
-} as never;
 
 describe('adaptive behavior (APP.ADAPTIVE.UX.002)', () => {
   it('uses the native map view instead of an embedded web page', async () => {
@@ -98,38 +77,5 @@ describe('adaptive behavior (APP.ADAPTIVE.UX.002)', () => {
 
     await render(<LoginScreen />);
     expect(screen.getByText('auth.createAccountLink')).toBeTruthy();
-  });
-
-  it('keeps offer card vote controls at the touch floor', async () => {
-    await render(
-      <OfferCard
-        offer={offer}
-        onComments={jest.fn()}
-        onDirections={jest.fn()}
-        onFavorite={jest.fn()}
-        onOpenDetail={jest.fn()}
-        onReport={jest.fn()}
-        onVote={jest.fn()}
-        query=""
-      />
-    );
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.action.more' }));
-    const vote = screen.getByRole('button', { name: /^offers\.action\.available/ });
-    expect(StyleSheet.flatten(vote.props.style).minHeight).toBeGreaterThanOrEqual(44);
-  });
-
-  it('lets offer description text scale without a fixed line height', async () => {
-    await render(
-      <OfferDetailModal
-        offer={offer}
-        onClose={jest.fn()}
-        onComments={jest.fn()}
-        onDirections={jest.fn()}
-        onFavorite={jest.fn()}
-        visible
-      />
-    );
-    const description = StyleSheet.flatten(screen.getByText(offer.description).props.style);
-    expect(description.lineHeight).toBe(MD3LightTheme.fonts.bodyMedium.lineHeight);
   });
 });

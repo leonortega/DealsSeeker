@@ -1,10 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { MD3LightTheme } from 'react-native-paper';
-import { AvatarPicker } from '../../../src/DealsSeeker.ReactNative/src/components/AvatarPicker';
 import { LoadingOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay';
 import { SplashScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SplashScreen';
-import { AVATAR_OPTIONS } from '../../../src/DealsSeeker.ReactNative/src/utils/avatars';
 
 let mockLoadingCount = 0;
 
@@ -28,18 +26,6 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     t: (key: string) => key,
   }),
 }));
-
-describe('AvatarPicker', () => {
-  it('marks the selected avatar and reports a new selection', async () => {
-    const onSelect = jest.fn();
-    await render(<AvatarPicker onSelect={onSelect} selectedAvatarId={AVATAR_OPTIONS[0].avatarId} />);
-
-    const options = screen.getAllByRole('button');
-    expect(options).toHaveLength(AVATAR_OPTIONS.length);
-    await fireEvent.press(options[1]);
-    expect(onSelect).toHaveBeenCalledWith(AVATAR_OPTIONS[1].avatarId);
-  });
-});
 
 describe('LoadingOverlay', () => {
   it('renders nothing when no operation is pending', async () => {

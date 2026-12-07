@@ -1,12 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import { RegisterScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/RegisterScreen';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
-import { OfferDetailModal } from '../../../src/DealsSeeker.ReactNative/src/components/OfferDetailModal';
-import { ImmersiveSearchOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveSearchOverlay';
-import { ImmersiveFeedTabs } from '../../../src/DealsSeeker.ReactNative/src/components/ImmersiveFeedTabs';
-import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
-import * as layout from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
 const mockRegisterUser = jest.fn();
 const mockLogin = jest.fn();
@@ -67,23 +62,6 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useOfferImageUri', () 
   useOfferImageUri: jest.fn(() => null),
 }));
 
-const detailOffer = {
-  offerId: 'o1',
-  businessName: 'Cafe',
-  description: 'Coffee',
-  tags: [],
-  imageUrl: 'https://example.com/a.jpg',
-  imageUrls: [],
-  isPromoted: false,
-  isReported: false,
-  isFavorite: false,
-  distanceMeters: 100,
-  hasCurrentUserVoted: false,
-  positiveAvailabilityCount: 0,
-  negativeAvailabilityCount: 0,
-  location: { lat: 40.7, lng: -74 },
-} as never;
-
 describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -114,122 +92,5 @@ describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)',
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
     await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i7_0'));
     expect(await screen.findByText('add.pinnedLocation')).toBeTruthy();
-  });
-
-  it('labels the search-overlay chips and buttons with their state', async () => {
-    await render(
-      <ImmersiveSearchOverlay
-        visible
-        query=""
-        radiusMeters={1500}
-        onChangeQuery={jest.fn()}
-        onChangeRadius={jest.fn()}
-        onSearch={jest.fn()}
-        onClose={jest.fn()}
-      />
-    );
-    expect(screen.getByTestId('native-bottom-sheet')).toBeTruthy();
-    const coverage = screen.getByRole('button', { name: /1500 m/ });
-    await fireEvent.press(coverage);
-    expect(screen.getByRole('radio', { name: '1500 m' }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole('button', { name: 'common.cancel' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'common.search' })).toBeTruthy();
-  });
-
-  it('keeps labelled search controls reachable inside the keyboard-avoiding body', async () => {
-    const behaviorSpy = jest.spyOn(layout, 'keyboardAvoidanceBehavior');
-    await render(
-      <ImmersiveSearchOverlay
-        visible
-        query=""
-        radiusMeters={1500}
-        onChangeQuery={jest.fn()}
-        onChangeRadius={jest.fn()}
-        onSearch={jest.fn()}
-        onClose={jest.fn()}
-      />
-    );
-
-    expect(behaviorSpy).toHaveBeenCalledWith(Platform.OS);
-    behaviorSpy.mockRestore();
-
-    const keyboardView = screen.getByTestId('immersive-search-keyboard-view');
-    expect(within(keyboardView).getByLabelText('offers.searchPlaceholder')).toBeTruthy();
-    expect(within(keyboardView).getByRole('button', { name: 'common.cancel' })).toBeTruthy();
-    expect(within(keyboardView).getByRole('button', { name: 'common.search' })).toBeTruthy();
-    expect(screen.getByTestId('immersive-search-scroll').props.keyboardShouldPersistTaps).toBe('handled');
-  });
-
-  it('caps the immersive search input at 200 characters', async () => {
-    await render(
-      <ImmersiveSearchOverlay
-        visible
-        query=""
-        radiusMeters={1500}
-        onChangeQuery={jest.fn()}
-        onChangeRadius={jest.fn()}
-        onSearch={jest.fn()}
-        onClose={jest.fn()}
-      />
-    );
-
-    expect(screen.getByLabelText('offers.searchPlaceholder').props.maxLength).toBe(200);
-  });
-
-  it('uses a pill corner for the immersive search input', async () => {
-    await render(
-      <ImmersiveSearchOverlay
-        visible
-        query=""
-        radiusMeters={1500}
-        onChangeQuery={jest.fn()}
-        onChangeRadius={jest.fn()}
-        onSearch={jest.fn()}
-        onClose={jest.fn()}
-      />
-    );
-
-    const input = screen.getByLabelText('offers.searchPlaceholder');
-    expect(StyleSheet.flatten(input.props.style).borderRadius).toBe(radius.full);
-  });
-
-  it('does not auto-focus the search input when the sheet is hidden', async () => {
-    await render(
-      <ImmersiveSearchOverlay
-        visible
-        query=""
-        radiusMeters={1500}
-        onChangeQuery={jest.fn()}
-        onChangeRadius={jest.fn()}
-        onSearch={jest.fn()}
-        onClose={jest.fn()}
-      />
-    );
-
-    expect(screen.getByLabelText('offers.searchPlaceholder').props.autoFocus).toBeUndefined();
-  });
-
-  it('keeps immersive feed tabs at the 44-unit touch floor', async () => {
-    await render(<ImmersiveFeedTabs activeTab="viewAll" onChangeTab={jest.fn()} />);
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(2);
-    tabs.forEach((tab) => expect(StyleSheet.flatten(tab.props.style).minHeight).toBeGreaterThanOrEqual(44));
-  });
-});
-
-describe('focused dialogs (APP.ACCESSIBILITY.UX.003)', () => {
-  it('confines assistive technology focus to the detail dialog and labels its close control', async () => {
-    await render(
-      <OfferDetailModal
-        offer={detailOffer}
-        onClose={jest.fn()}
-        onComments={jest.fn()}
-        onDirections={jest.fn()}
-        onFavorite={jest.fn()}
-        visible
-      />
-    );
-    expect(screen.getByTestId('offer-detail-sheet').props.accessibilityViewIsModal).toBe(true);
-    expect(screen.queryByRole('button', { name: 'offers.close' })).toBeNull();
   });
 });

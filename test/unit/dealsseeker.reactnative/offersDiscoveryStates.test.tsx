@@ -91,37 +91,6 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   }),
 }));
 
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed', () => ({
-  ImmersiveOfferFeed: () => null,
-}));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferCard', () => {
-  const React = require('react');
-  const { Pressable } = require('react-native');
-  return {
-    OfferCard: ({ offer, selectionMode, selected, onToggleSelection }: {
-      offer: { offerId: string };
-      selectionMode?: boolean;
-      selected?: boolean;
-      onToggleSelection?: (offerId: string) => void;
-    }) =>
-      selectionMode
-        ? React.createElement(Pressable, {
-            accessibilityLabel: `Select ${offer.offerId}`,
-            accessibilityRole: 'checkbox',
-            accessibilityState: { checked: Boolean(selected) },
-            testID: `card-selection-${offer.offerId}`,
-            onPress: () => onToggleSelection?.(offer.offerId),
-          })
-        : null,
-  };
-});
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferDetailModal', () => ({
-  OfferDetailModal: () => null,
-}));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferCommentsModal', () => ({
-  OfferCommentsModal: () => null,
-}));
-
 async function chooseFallbackArea() {
   const browse = screen.queryByRole('button', { name: 'offers.browseApproximateArea' });
   if (browse) {
