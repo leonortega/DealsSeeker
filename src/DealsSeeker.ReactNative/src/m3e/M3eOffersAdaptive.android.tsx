@@ -15,7 +15,7 @@ import type { Palette } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import { M3eFrame, type M3eFrameBinding } from './frame.android';
-import { Column, M3eCard, M3eListItem, M3eSheet, M3eTheme, Row } from './kit.android';
+import { Column, M3eCard, M3eExtendedFab, M3eListItem, M3eSheet, M3eTheme, Row } from './kit.android';
 import { resolveOffersGridColumns } from '../utils/layout';
 
 const LANDSCAPE_CANVAS = 412;
@@ -31,6 +31,7 @@ export interface M3eOffersAdaptiveProps {
   t: (key: string) => string;
   radiusMeters: number;
   favoritesOnly: boolean;
+  onCreate: () => void;
   onSelectOffer: (offer: OfferItemDto) => void;
   onDirections: (offer: OfferItemDto) => void;
   onFavorite: (offer: OfferItemDto) => void;
@@ -83,7 +84,28 @@ export function M3eOffersLandscape(props: M3eOffersAdaptiveProps) {
 
   return (
     <View style={styles.host} testID="m3e-adp_landscape">
-      <M3eFrame bindings={bindings} footer="native" frameId="adp_landscape" height={viewport.height} palette={palette} />
+      <M3eFrame
+        bindings={bindings}
+        extras={[
+          // The adaptive frames draw no create action of their own; the required
+          // one stays available after the listed parts (APP.M3E.001-R9,
+          // OFFERS.NAV.ADD.001-R3).
+          {
+            id: 'adp_landscape:create',
+            x: 736,
+            y: 264,
+            width: 140,
+            height: 56,
+            render: () => (
+              <M3eExtendedFab icon="add" label={t('nav.createOffer')} onClick={props.onCreate} testID="m3e-adp_landscape-create" />
+            ),
+          },
+        ]}
+        footer="native"
+        frameId="adp_landscape"
+        height={viewport.height}
+        palette={palette}
+      />
       {moreOpen ? (
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           <M3eTheme palette={palette}>
@@ -210,6 +232,18 @@ export function M3eOffersTablet(props: M3eOffersAdaptiveProps) {
                   </Row>
                 ))}
               </Column>
+            ),
+          },
+          // The wide frame draws no create action of its own; keep the required
+          // one available (APP.M3E.001-R9, OFFERS.NAV.ADD.001-R3).
+          {
+            id: 'adp_tablet:create',
+            x: 1084,
+            y: 640,
+            width: 180,
+            height: 56,
+            render: () => (
+              <M3eExtendedFab icon="add" label={t('nav.createOffer')} onClick={props.onCreate} testID="m3e-adp_tablet-create" />
             ),
           },
         ]}

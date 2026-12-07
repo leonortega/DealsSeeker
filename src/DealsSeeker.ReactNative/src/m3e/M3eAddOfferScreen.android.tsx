@@ -8,7 +8,7 @@
  * (ADD.OFFER.LOCATION.001-R3), and the description/tag inputs.
  */
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { OfferLocationDto, GeoPoint } from '../api/types';
 import type { Palette } from '../utils/theme';
 import { NativeMapPreview } from '../components/NativeMapPreview';
@@ -61,8 +61,12 @@ export interface M3eAddOfferScreenProps {
 
 export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
   const { palette, t, frameId, dialog, onDialogConfirm, onDialogDismiss, onOpenHelp } = props;
+  const viewport = useWindowDimensions();
   const [tagDraft, setTagDraft] = useState('');
   const plan = planFrame(props, tagDraft, setTagDraft);
+  // On an expanded viewport the steps without a designed wide frame keep their
+  // 412dp form column instead of stretching (ADD.OFFER.TABLET.LAYOUT.001).
+  const frameWidth = viewport.width >= 840 && frameId !== 'adp_add_tablet' ? 412 : undefined;
   // The native stack header is this screen's app bar, so the contextual help of
   // APP.HELP.CONTEXTUAL.001 stays reachable inside the content (APP.M3E.001-R9).
   plan.extras.push({
@@ -85,6 +89,7 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
         footer="native"
         frameId={frameId}
         palette={palette}
+        width={frameWidth}
       />
       {dialog ? (
         <View style={StyleSheet.absoluteFill}>
