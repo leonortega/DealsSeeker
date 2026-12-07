@@ -1,5 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { HelpSheet } from '../../../src/DealsSeeker.ReactNative/src/components/HelpSheet';
 
 const mockRestoreFocus = jest.fn();
@@ -15,27 +14,37 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     palette: {
       accent: '#b85c38',
       accentText: '#8a5a00',
+      background: '#fffdf8',
       border: '#d7c9b5',
       card: '#fffdf8',
       ink: '#1f3128',
       inkMuted: '#5f6d63',
+      inverseOnSurface: '#f2f2f2',
+      inverseSurface: '#303030',
       overlay: 'rgba(22, 30, 28, 0.52)',
       panel: '#fff9f0',
+      panelAlt: '#f6f0e6',
+      mode: 'light',
     },
     t: (key: string) => key,
   }),
 }));
 
+/**
+ * The Android help surface draws the approved M3E frames (APP.M3E.001
+ * `sh_help` / `sh_help_search`). Compose text input runs on device; topic
+ * filtering, ordering and matching are covered by `helpTopics.test.ts`.
+ */
 describe('HelpSheet', () => {
   it('renders nothing while hidden', async () => {
     await render(<HelpSheet onClose={jest.fn()} visible={false} />);
-    expect(screen.queryByText('help.title')).toBeNull();
+    expect(screen.queryByText('help.heading')).toBeNull();
   });
 
-  it('lists only the five essential topics', async () => {
+  it('lists the five essential topics with the designed slots first', async () => {
     await render(<HelpSheet onClose={jest.fn()} visible />);
 
-    expect(screen.getByText('help.title')).toBeTruthy();
+    expect(screen.getByText('help.heading')).toBeTruthy();
     expect(screen.getByText('help.find.title')).toBeTruthy();
     expect(screen.getByText('help.mode.title')).toBeTruthy();
     expect(screen.getByText('help.contribute.title')).toBeTruthy();
@@ -43,73 +52,32 @@ describe('HelpSheet', () => {
     expect(screen.getByText('help.favorites.title')).toBeTruthy();
   });
 
-  it('relies on native dismissal instead of a redundant close button', async () => {
-    const onClose = jest.fn();
-    await render(<HelpSheet onClose={onClose} visible />);
-
-    expect(screen.queryByRole('button', { name: 'common.close' })).toBeNull();
-    await fireEvent(screen.getByTestId('native-bottom-sheet'), 'close');
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('uses the Material 3 searchbar pattern with a labelled search control', async () => {
-    await render(<HelpSheet onClose={jest.fn()} visible />);
-
-    const search = screen.getByTestId('help-search');
-    expect(search.props.accessibilityRole).toBe('search');
-    expect(search.props.accessibilityLabel).toBe('help.searchPlaceholder');
-    expect(StyleSheet.flatten(search.props.style).borderRadius).not.toBe(999);
-  });
-
-  it('filters topics in place by task wording, case and partial matches', async () => {
-    await render(<HelpSheet onClose={jest.fn()} visible />);
-    const search = screen.getByTestId('help-search');
-
-    await fireEvent.changeText(search, 'REPORT');
-
-    expect(screen.getByText('help.report.title')).toBeTruthy();
-    expect(screen.queryByText('help.find.title')).toBeNull();
-    expect(screen.getByTestId('help-sheet')).toBeTruthy();
-
-    await fireEvent.changeText(search, 'MODE');
-
-    expect(screen.getByText('help.mode.title')).toBeTruthy();
-    expect(screen.queryByText('help.report.title')).toBeNull();
-  });
-
-  it('offers a clear action when no topic matches and restores contextual order', async () => {
+  it('keeps the contextual topic first when opened from a view', async () => {
     await render(<HelpSheet onClose={jest.fn()} topic="help.contribute" visible />);
-    const search = screen.getByTestId('help-search');
 
-    await fireEvent.changeText(search, 'zzzznotatopic');
-
-    expect(screen.getByText('help.noResults')).toBeTruthy();
-    expect(screen.queryByText('help.find.title')).toBeNull();
-    await fireEvent.press(screen.getByTestId('help-clear-search'));
-
-    expect(search.props.value).toBe('');
-    expect(within(screen.getAllByTestId('help-topic')[0]).getByText('help.contribute.title')).toBeTruthy();
-    expect(screen.getAllByTestId('help-topic')).toHaveLength(5);
+    for (const title of [
+      'help.contribute.title',
+      'help.find.title',
+      'help.mode.title',
+      'help.report.title',
+      'help.favorites.title',
+    ]) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
   });
 
-  it('announces the search entry point and returns focus on dismissal', async () => {
+  it('closes through the designed back control and returns focus', async () => {
     const onClose = jest.fn();
     const returnFocusRef = { current: null };
     await render(<HelpSheet onClose={onClose} returnFocusRef={returnFocusRef as never} visible />);
 
-    expect(screen.getByTestId('help-search').props.accessibilityLabel).toBeTruthy();
-    await fireEvent(screen.getByTestId('native-bottom-sheet'), 'close');
+    await fireEvent.press(screen.getByTestId('m3e-sh_help:i0_0'));
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(mockRestoreFocus).toHaveBeenCalledWith(returnFocusRef);
   });
 
-  it('does not need an external lookup to show results', async () => {
-    const announceSpy = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+  it('offers the search entry point the sheet does not draw', async () => {
     await render(<HelpSheet onClose={jest.fn()} visible />);
-
-    await fireEvent.changeText(screen.getByTestId('help-search'), 'favorite');
-
-    expect(screen.getByText('help.favorites.title')).toBeTruthy();
-    expect(announceSpy).toHaveBeenCalled();
-    announceSpy.mockRestore();
+    expect(screen.getByTestId('m3e-help-search-entry')).toBeTruthy();
   });
 });

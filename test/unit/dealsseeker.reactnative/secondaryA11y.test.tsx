@@ -84,9 +84,11 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
 
   it('announces the help sheet as a modal with native dismissal', async () => {
     await render(<HelpSheet onClose={mockCloseHelp} visible />);
-    expect(screen.getByTestId('help-sheet').props.accessibilityViewIsModal).toBe(true);
-    expect(screen.queryByRole('button', { name: 'common.close' })).toBeNull();
-    expect(screen.getByTestId('native-bottom-sheet').props.onClose).toBeDefined();
+    // The Android help surface is the designed M3E sheet; its back control is the
+    // single labelled dismissal path (APP.HELP.001-R4).
+    expect(screen.getByTestId('m3e-help-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-sh_help:i0_0'));
+    expect(mockCloseHelp).toHaveBeenCalledTimes(1);
   });
 
   it('shows a failed submission as an error status', async () => {

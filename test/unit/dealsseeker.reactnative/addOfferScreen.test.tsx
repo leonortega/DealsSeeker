@@ -63,7 +63,7 @@ describe('AddOfferScreen', () => {
   it('opens contextual help from the Why affordance without losing the draft', async () => {
     await render(<AddOfferScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'common.why' }));
-    expect(screen.getByTestId('help-sheet')).toBeTruthy();
+    expect(screen.getByTestId('m3e-help-sheet')).toBeTruthy();
     expect(screen.getByTestId('add-step-progress')).toBeTruthy();
   });
 

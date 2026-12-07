@@ -115,8 +115,20 @@ jest.mock('@expo/ui/jetpack-compose', () => {
   const React = require('react');
   const { View, Text } = require('react-native');
   const passthrough = (name) => {
-    const Component = ({ children, modifiers, testID, ...rest }) =>
-      React.createElement(View, { testID, ...rest }, children);
+    const Component = ({ children, modifiers, testID, onClick, onCheckedChange, ...rest }) => {
+      // Compose applies testIDs and press handlers through props/modifiers; expose
+      // them as React Native props so tests can find and press the real controls.
+      const modifierTestId = (Array.isArray(modifiers) ? modifiers : [])
+        .map((modifier) =>
+          modifier && String(modifier.type).toLowerCase().includes('testid') ? modifier.args?.[0] : undefined
+        )
+        .find(Boolean);
+      return React.createElement(
+        View,
+        { onPress: onClick, onValueChange: onCheckedChange, testID: testID ?? modifierTestId, ...rest },
+        children
+      );
+    };
     Component.displayName = name;
     return Component;
   };
