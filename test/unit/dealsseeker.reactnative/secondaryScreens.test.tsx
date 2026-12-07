@@ -444,18 +444,27 @@ describe('SuggestionsScreen', () => {
     mockSubmitSuggestion.mockResolvedValue({ success: true });
   });
 
+  function messageField() {
+    return screen.getByTestId('m3e-suggestion-message');
+  }
+
+  function fieldValue(testID: string): string {
+    const value = screen.getByTestId(testID).props.value;
+    return typeof value === 'string' ? value : value?.value ?? '';
+  }
+
   it('renders nothing outside the suggestions tab', async () => {
     mockActiveTab = 'offers';
     await render(<SuggestionsScreen />);
-    expect(screen.queryByText('suggestions.title')).toBeNull();
+    expect(screen.queryByTestId('m3e-fb_suggest')).toBeNull();
   });
 
-  it('submits a trimmed suggestion, keeps success visible, then returns via Done', async () => {
+  it('submits a trimmed suggestion, keeps success visible, then returns via Back to Offers', async () => {
     await render(<SuggestionsScreen />);
-    expect(screen.queryByText('app.title')).toBeNull();
-    await fireEvent.changeText(screen.getByPlaceholderText('suggestions.message'), '  More deals please  ');
-    await fireEvent.changeText(screen.getByPlaceholderText('suggestions.contact'), ' ');
-    await fireEvent.press(screen.getByText('suggestions.submit'));
+    expect(screen.getByTestId('m3e-fb_suggest')).toBeTruthy();
+    await fireEvent(messageField(), 'valueChange', '  More deals please  ');
+    await fireEvent(screen.getByTestId('m3e-suggestion-contact'), 'valueChange', ' ');
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
 
     await waitFor(() =>
       expect(mockSubmitSuggestion).toHaveBeenCalledWith({ message: 'More deals please', contact: null })
@@ -463,15 +472,15 @@ describe('SuggestionsScreen', () => {
     expect(await screen.findByText('suggestions.success')).toBeTruthy();
     expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
     expect(mockOpenTab).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('suggestions-done'));
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest_done:i5_0'));
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
   });
 
   it('does not auto-navigate after a successful suggestion', async () => {
     jest.useFakeTimers();
     await render(<SuggestionsScreen />);
-    await fireEvent.changeText(screen.getByPlaceholderText('suggestions.message'), 'More deals please');
-    await fireEvent.press(screen.getByText('suggestions.submit'));
+    await fireEvent(messageField(), 'valueChange', 'More deals please');
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
     await waitFor(() => expect(mockSubmitSuggestion).toHaveBeenCalled());
     await act(async () => {
       jest.advanceTimersByTime(5000);
@@ -483,45 +492,41 @@ describe('SuggestionsScreen', () => {
   it('shows a live message counter that stops at 120 characters', async () => {
     await render(<SuggestionsScreen />);
 
-    const input = screen.getByPlaceholderText('suggestions.message');
     expect(screen.getByText('0/120')).toBeTruthy();
 
-    await fireEvent.changeText(input, 'Short');
+    await fireEvent(messageField(), 'valueChange', 'Short');
     expect(screen.getByText('5/120')).toBeTruthy();
 
-    await fireEvent.changeText(input, 'x'.repeat(130));
-    expect(input.props.value).toHaveLength(120);
+    await fireEvent(messageField(), 'valueChange', 'x'.repeat(130));
+    expect(fieldValue('m3e-suggestion-message')).toHaveLength(120);
     expect(screen.getByText('120/120')).toBeTruthy();
   });
 
   it('caps the optional contact at 254 characters', async () => {
     await render(<SuggestionsScreen />);
 
-    const input = screen.getByPlaceholderText('suggestions.contact');
-    await fireEvent.changeText(input, 'x'.repeat(300));
+    await fireEvent(screen.getByTestId('m3e-suggestion-contact'), 'valueChange', 'x'.repeat(300));
 
-    expect(input.props.value).toHaveLength(254);
+    expect(fieldValue('m3e-suggestion-contact')).toHaveLength(254);
   });
 
   it('reports a failed submission without leaving the view', async () => {
     mockSubmitSuggestion.mockResolvedValue({ success: false });
     await render(<SuggestionsScreen />);
-    await fireEvent.press(screen.getByText('suggestions.submit'));
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
 
     expect(await screen.findByText('suggestions.failed')).toBeTruthy();
     expect(mockOpenTab).not.toHaveBeenCalled();
     expect(mockSuccessFeedback).not.toHaveBeenCalled();
   });
 
-  it('uses card title, content and actions for the suggestion form (APP.PLATFORM.CHROME.001-R18)', async () => {
-    const view = await render(<SuggestionsScreen />);
+  it('draws the designed suggestion sheet with its submit action (APP.PLATFORM.CHROME.001-R18)', async () => {
+    await render(<SuggestionsScreen />);
 
-    expect(hasComponent(view.root, Card.Title)).toBe(true);
-    expect(hasComponent(view.root, Card.Content)).toBe(true);
-    expect(hasComponent(view.root, Card.Actions)).toBe(true);
     expect(screen.getByText('suggestions.title')).toBeTruthy();
-    expect(screen.getByPlaceholderText('suggestions.message')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'suggestions.submit' })).toBeTruthy();
+    expect(screen.getByTestId('m3e-suggestion-message')).toBeTruthy();
+    expect(screen.getByTestId('m3e-fb_suggest:i9_0')).toBeTruthy();
+    expect(screen.getByText('suggestions.submit')).toBeTruthy();
   });
 });
 

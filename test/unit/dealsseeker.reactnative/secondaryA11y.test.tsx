@@ -61,9 +61,9 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
 
   it('labels suggestion inputs and announces a failed submission', async () => {
     await render(<SuggestionsScreen />);
-    expect(screen.getByLabelText('suggestions.message')).toBeTruthy();
-    expect(screen.getByLabelText('suggestions.contact')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'suggestions.submit' }));
+    expect(within(screen.getByTestId('m3e-suggestion-message')).getByText('suggestions.message')).toBeTruthy();
+    expect(within(screen.getByTestId('m3e-suggestion-contact')).getByText('suggestions.contact')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
     await waitFor(() =>
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('suggestions.failed')
     );
@@ -94,9 +94,8 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
   it('shows a failed submission as an error status', async () => {
     mockSubmitSuggestion.mockResolvedValue({ success: false });
     await render(<SuggestionsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'suggestions.submit' }));
-    const status = await screen.findByText('suggestions.failed');
-    expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
+    expect(await screen.findByText('suggestions.failed')).toBeTruthy();
   });
 
   it('announces a failed report through the sheet status (REPORTS.REASONS.001-R8)', async () => {

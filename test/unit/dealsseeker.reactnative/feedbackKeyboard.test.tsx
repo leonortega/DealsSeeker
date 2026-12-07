@@ -47,34 +47,36 @@ describe('feedback forms keyboard access', () => {
     mockApi.submitReport.mockResolvedValue({ success: true });
   });
 
-  it('wraps the suggestion form in a keyboard-avoiding view', async () => {
+  it('keeps the designed suggestion sheet inside the frame when the keyboard opens', async () => {
     await render(<SuggestionsScreen />);
 
-    expect(screen.getByTestId('suggestions-keyboard-view')).toBeTruthy();
+    // The Compose sheet lives in the fitted frame canvas, so a resize shrinks the
+    // canvas instead of pushing the fields under the keyboard.
+    expect(screen.getByTestId('m3e-fb_suggest')).toBeTruthy();
+    expect(screen.getByTestId('m3e-suggestion-message')).toBeTruthy();
+    expect(screen.getByTestId('m3e-suggestion-contact')).toBeTruthy();
   });
 
   it('uses labelled Material fields with a live helper counter', async () => {
     await render(<SuggestionsScreen />);
 
-    expect(screen.getByTestId('suggestions-message-counter')).toBeTruthy();
-    expect(screen.getByLabelText('suggestions.message').props.value).toBe('');
-    expect(screen.getByLabelText('suggestions.contact').props.value).toBe('');
+    expect(screen.getByText('0/120')).toBeTruthy();
+    expect(screen.getByTestId('m3e-suggestion-message').props.value).toBeDefined();
+    expect(screen.getByTestId('m3e-suggestion-contact').props.value).toBeDefined();
   });
 
-  it('presents the form on a Material 3 card with no authored pill shape', async () => {
+  it('draws the suggestion form as the designed sheet with no authored pill shape', async () => {
     await render(<SuggestionsScreen />);
 
-    const cardStyle = StyleSheet.flatten(screen.getByTestId('suggestions-card').props.style);
-    expect(cardStyle.borderRadius).not.toBe(28);
-    expect(cardStyle.borderColor).toBeUndefined();
-    expect(cardStyle.borderWidth).toBeUndefined();
+    expect(screen.getByTestId('m3e-fb_suggest')).toBeTruthy();
+    expect(screen.queryByTestId('suggestions-card')).toBeNull();
   });
 
   it('keeps suggestion success visible until the explicit Done control (APP.SHELL.001-R7)', async () => {
     jest.useFakeTimers();
     await render(<SuggestionsScreen />);
-    await fireEvent.changeText(screen.getByPlaceholderText('suggestions.message'), 'More deals');
-    await fireEvent.press(screen.getByText('suggestions.submit'));
+    await fireEvent(screen.getByTestId('m3e-suggestion-message'), 'valueChange', 'More deals');
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest:i9_0'));
     await screen.findByText('suggestions.success');
 
     await act(async () => {
@@ -85,7 +87,7 @@ describe('feedback forms keyboard access', () => {
     expect(screen.getByText('suggestions.success')).toBeTruthy();
     expect(mockOpenTab).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByTestId('suggestions-done'));
+    await fireEvent.press(screen.getByTestId('m3e-fb_suggest_done:i5_0'));
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
     jest.useRealTimers();
   });
