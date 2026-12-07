@@ -15,6 +15,7 @@ import { immersiveInk, type Palette } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import { M3eIconButton, M3eButton } from './kit.android';
+import { offersStateSwitchExtra } from './offersStateSwitch';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
 
@@ -191,7 +192,15 @@ export function M3eOffersFeedScreen({
         frameId: 'st_loading_immersive',
         bindings: {
           'st_loading_immersive:i0_0': { label: t('offers.loading') },
-          'st_loading_immersive:i2_0': { selected: 0 },
+          'st_loading_immersive:i2_0': {
+            selected: 0,
+            tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
+            onSelect: (tabIndex) => {
+              if (tabIndex === 1) {
+                onOpenMap();
+              }
+            },
+          },
           'st_loading_immersive:i3_0': { label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}` },
           'st_loading_immersive:i3_1': { label: t('offers.favoritesOnly') },
           'st_loading_immersive:i7_0': navBinding,
@@ -287,8 +296,15 @@ export function M3eOffersFeedScreen({
 
   const state = stateFrame();
   if (state) {
+    // The loading frames draw the switch themselves; every other state keeps it
+    // after its own parts (APP.M3E.001-R9).
+    const extras =
+      state.frameId === 'st_loading_immersive'
+        ? []
+        : [offersStateSwitchExtra({ frameId: state.frameId, presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap })];
     return (
       <M3eFrame
+        extras={extras}
         frameId={state.frameId}
         palette={palette}
         bindings={state.bindings}
@@ -426,7 +442,7 @@ export function M3eOffersFeedScreen({
     return (
       <GestureDetector gesture={gesture}>
         <View style={{ flex: 1 }} testID="m3e-offers-reported">
-          <M3eFrame bindings={reportedBindings} footer="native" frameId="st_reported" palette={palette} />
+          <M3eFrame bindings={reportedBindings} extras={[offersStateSwitchExtra({ frameId: 'st_reported', presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap })]} footer="native" frameId="st_reported" palette={palette} />
         </View>
       </GestureDetector>
     );
@@ -445,6 +461,7 @@ export function M3eOffersFeedScreen({
     'of_feed:i2_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
     'of_feed:i3_0': {
       selected: 0,
+      tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
       onSelect: (tabIndex) => {
         if (tabIndex === 1) {
           onOpenMap();

@@ -161,8 +161,8 @@ describe('Offers presentation switch on the designed frames', () => {
     await render(<OffersScreen />);
     expect(screen.getByTestId('m3e-of_map:i2_0:0')).toBeTruthy();
     expect(screen.getByTestId('m3e-of_map:i2_0:1')).toBeTruthy();
-    expect(screen.getByText('Feed')).toBeTruthy();
-    expect(screen.getByText('Map')).toBeTruthy();
+    expect(screen.getByText('offers.mode.feed')).toBeTruthy();
+    expect(screen.getByText('offers.mode.map')).toBeTruthy();
 
     mockImmersiveOffers = true;
     mockSearchOffers.mockResolvedValue({ offers: [ownedOffer], businesses: [] });
@@ -194,6 +194,19 @@ describe('Offers presentation switch on the designed frames', () => {
     await screen.findByTestId('m3e-of_feed:i3_0:1');
 
     await fireEvent.press(screen.getByTestId('m3e-of_feed:i3_0:1'));
+
+    expect(mockCloseImmersiveOffers).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Feed/Map switch reachable in a state frame (OFFERS.MODE.SWITCH.001)', async () => {
+    mockImmersiveOffers = true;
+    mockSearchOffers.mockRejectedValue(new Error('offline'));
+
+    await render(<OffersScreen />);
+    await screen.findByTestId('m3e-st_error:switch:1');
+
+    expect(screen.getByText('offers.mode.feed')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-st_error:switch:1'));
 
     expect(mockCloseImmersiveOffers).toHaveBeenCalledTimes(1);
   });

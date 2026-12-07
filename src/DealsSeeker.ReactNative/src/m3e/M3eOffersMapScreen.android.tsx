@@ -15,6 +15,7 @@ import type { Palette } from '../utils/theme';
 import { shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameExtra } from './frame.android';
 import { Column, M3eListItem, verticalScroll } from './kit.android';
+import { offersStateSwitchExtra } from './offersStateSwitch';
 import {
   LIST_ROW_SLOTS,
   offerIcon,
@@ -93,6 +94,7 @@ export function M3eOffersMapScreen({
     onClearFilters,
     onCreate,
     onNavigate,
+    onOpenFeed,
     onOpenHelp,
     onRetry,
     onRetryLocation,
@@ -104,8 +106,15 @@ export function M3eOffersMapScreen({
   });
 
   if (state) {
+    // The loading frames draw the switch themselves; every other state keeps it
+    // after its own parts (APP.M3E.001-R9).
+    const extras =
+      state.frameId === 'st_loading_map'
+        ? []
+        : [offersStateSwitchExtra({ frameId: state.frameId, presentation: 'map', t, onOpenFeed, onOpenMap: () => undefined })];
     return (
       <M3eFrame
+        extras={extras}
         frameId={state.frameId}
         palette={palette}
         bindings={state.bindings}

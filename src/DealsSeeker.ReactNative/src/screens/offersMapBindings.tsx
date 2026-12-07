@@ -50,6 +50,7 @@ export interface OffersMapStateArgs {
   radiusMeters: number;
   t: (key: string) => string;
   onNavigate: (tab: MainTab) => void;
+  onOpenFeed: () => void;
   onRetry: () => void;
   onRetryLocation: () => void;
   onClearFilters: () => void;
@@ -154,7 +155,18 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
       frameId: 'st_loading_map',
       bindings: {
         'st_loading_map:i0_0': navBinding,
-        'st_loading_map:i2_0': { selected: 1 },
+        'st_loading_map:i2_0': {
+          selected: 1,
+          tabs: [
+            { label: args.t('offers.mode.feed') },
+            { label: args.t('offers.mode.map') },
+          ],
+          onSelect: (tabIndex) => {
+            if (tabIndex === 0) {
+              args.onOpenFeed();
+            }
+          },
+        },
         'st_loading_map:i3_0': {
           label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
         },
@@ -228,6 +240,7 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
     },
     'of_map:i2_0': {
       selected: 1,
+      tabs: [{ label: args.t('offers.mode.feed') }, { label: args.t('offers.mode.map') }],
       onSelect: (tabIndex) => {
         if (tabIndex === 0) {
           args.onOpenFeed();
