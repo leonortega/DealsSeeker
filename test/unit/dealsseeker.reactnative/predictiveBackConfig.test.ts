@@ -10,8 +10,11 @@ describe('predictive Back (APP.SHELL.002-R13)', () => {
     expect(appConfig.expo.android.predictiveBackGestureEnabled).toBe(true);
   });
 
-  it('does not install an application-level hardware Back interceptor', () => {
-    expect(readSource('components/BackNavigationHandler.tsx')).not.toMatch(/addEventListener\(\s*['"]hardwareBackPress/);
-    expect(readSource('components/BackNavigationHandler.tsx')).not.toMatch(/BackHandler\.exitApp/);
+  it('keeps the exit confirmation on the Offers view (APP.SHELL.001-R18)', () => {
+    const handler = readSource('components/BackNavigationHandler.tsx');
+    expect(handler).toMatch(/addEventListener\(\s*['"]hardwareBackPress/);
+    expect(handler).toMatch(/app\.exitTitle/);
+    // Only the explicit exit control leaves the app.
+    expect(handler).toMatch(/onPress:\s*\(\)\s*=>\s*BackHandler\.exitApp\(\)/);
   });
 });
