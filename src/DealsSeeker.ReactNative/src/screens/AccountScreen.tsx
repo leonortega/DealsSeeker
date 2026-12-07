@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { OfferItemDto, ThemeMode, ThemeWorld, UserProfileDto } from '../api/types';
 import { AccountView } from './accountView';
+import { LoginScreen } from './LoginScreen';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
@@ -8,7 +9,7 @@ import type { StatusTone } from '../utils/statusNotice';
 import { shorten } from '../utils/format';
 
 export function AccountScreen() {
-  const { activeTab, api, avatarId, logout, openAddOffer, overlayRoute, palette, preferences, saveAvatar, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
+  const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, overlayRoute, palette, preferences, saveAvatar, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
     useApp();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
@@ -55,7 +56,7 @@ export function AccountScreen() {
   const overlayName = overlayRoute?.name ?? null;
 
   useEffect(() => {
-    if (activeTab !== 'account') {
+    if (activeTab !== 'account' || !isAuthenticated) {
       return;
     }
 
@@ -69,10 +70,16 @@ export function AccountScreen() {
     void load();
     // Returning from a view that changes the user's offers (create, edit, remove)
     // reloads them, so "My Offers" never shows a stale list (ACCOUNT.PROFILE.001).
-  }, [activeTab, overlayName]);
+  }, [activeTab, isAuthenticated, overlayName]);
 
   if (activeTab !== 'account') {
     return null;
+  }
+
+  // A guest has no profile or owned offers, so My Account offers the sign-in
+  // entry instead of that user-scoped data (OFFERS.GUEST.001-R9, APP.SHELL.001-R2).
+  if (!isAuthenticated) {
+    return <LoginScreen />;
   }
 
   // APP.M3E.001 C4-C9: the account destination is the designed frames.

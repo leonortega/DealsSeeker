@@ -67,6 +67,7 @@ function renderAccount() {
 }
 
 let mockActiveTab = 'account';
+let mockIsAuthenticated = true;
 let mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
 const mockGetMyProfile = jest.fn();
 const mockGetMyOffers = jest.fn();
@@ -82,6 +83,7 @@ const mockSetThemeWorld = jest.fn();
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
     activeTab: mockActiveTab,
+    isAuthenticated: mockIsAuthenticated,
     api: {
       deleteOffer: mockDeleteOffer,
       getMyOffers: mockGetMyOffers,
@@ -144,6 +146,7 @@ describe('AccountScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockActiveTab = 'account';
+    mockIsAuthenticated = true;
     mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
     mockGetMyProfile.mockResolvedValue({
       displayName: 'Tester',
@@ -178,6 +181,16 @@ describe('AccountScreen', () => {
     mockActiveTab = 'offers';
     await renderAccount();
     expect(screen.queryByText('account.logout')).toBeNull();
+  });
+
+  it('offers the sign-in entry instead of user data to a guest', async () => {
+    mockIsAuthenticated = false;
+    await renderAccount();
+
+    expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
+    expect(screen.queryByText('Tester')).toBeNull();
+    expect(mockGetMyProfile).not.toHaveBeenCalled();
+    expect(mockGetMyOffers).not.toHaveBeenCalled();
   });
 
   it('opens the settings frame from the profile app bar and returns', async () => {
