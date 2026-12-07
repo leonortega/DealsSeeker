@@ -86,7 +86,14 @@ export function FavoritesScreen() {
   async function removeFavorite(offer: OfferItemDto) {
     reportPending(t('common.saving'));
     const previousIndex = offers.findIndex((item) => item.offerId === offer.offerId);
-    const result = await api.setOfferFavorite(offer.offerId, { isFavorite: false });
+    let result;
+    try {
+      result = await api.setOfferFavorite(offer.offerId, { isFavorite: false });
+    } catch {
+      reportStatus(t('favorites.removeFailed'), 'error');
+      return;
+    }
+
     if (!result.success) {
       reportStatus(t('favorites.removeFailed'), 'error');
       return;
@@ -97,21 +104,28 @@ export function FavoritesScreen() {
     reportStatus(t('offers.favoriteReverted'), 'neutral', {
       label: t('common.undo'),
       onPress: () => {
-        void api.setOfferFavorite(offer.offerId, { isFavorite: true }).then((undoResult) => {
-          if (!undoResult.success) {
-            reportStatus(t('favorites.removeFailed'), 'error');
-            return;
-          }
-          setOffers((current) => {
-            if (current.some((item) => item.offerId === offer.offerId)) {
-              return current;
+        void api
+          .setOfferFavorite(offer.offerId, { isFavorite: true })
+          .then((undoResult) => {
+            if (!undoResult.success) {
+              reportStatus(t('favorites.removeFailed'), 'error');
+              return;
             }
-            const restored = current.slice();
-            restored.splice(previousIndex < 0 ? restored.length : previousIndex, 0, offer);
-            return restored;
+            setOffers((current) => {
+              if (current.some((item) => item.offerId === offer.offerId)) {
+                return current;
+              }
+              const restored = current.slice();
+              restored.splice(previousIndex < 0 ? restored.length : previousIndex, 0, offer);
+              return restored;
+            });
+            reportStatus(t('offers.favoriteUpdated'), 'success');
+          })
+          .catch(() => {
+            // The undo is optional; a rejected request leaves the saved state as
+            // it is and says so instead of escaping as an unhandled rejection.
+            reportStatus(t('favorites.removeFailed'), 'error');
           });
-          reportStatus(t('offers.favoriteUpdated'), 'success');
-        });
       },
     });
     selectionFeedback();

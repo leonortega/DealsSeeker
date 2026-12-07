@@ -411,6 +411,18 @@ describe('FavoritesScreen', () => {
     expect(within(favoriteRow(0)).getByText('Coffee and snacks')).toBeTruthy();
   });
 
+  it('keeps a rejected removal as the same failure instead of an unhandled error', async () => {
+    mockSetOfferFavorite.mockRejectedValue(new Error('Unauthorized'));
+    await render(<FavoritesScreen />);
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
+
+    await fireEvent.press(favoriteRow(0));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i3_0'));
+
+    expect(await screen.findByText('favorites.removeFailed')).toBeTruthy();
+    expect(within(favoriteRow(0)).getByText('Coffee and snacks')).toBeTruthy();
+  });
+
   it('keeps the designed Remove favorite action disabled until a saved offer is selected (OFFERS.FAVORITES.001-R13)', async () => {
     await render(<FavoritesScreen />);
     await screen.findByTestId('m3e-sh_favorites:i2_0');
