@@ -113,6 +113,7 @@ export function favoritesFrame(input: FavoritesFrameInput): FavoritesFrameResult
     // No back control on this footer destination (APP.SHELL.001-R24/R40).
     'sh_favorites:i1_0': { icon: null },
     'sh_favorites:i3_0': {
+      label: t('offers.favoriteRemove'),
       disabled: selected === null,
       onPress: actions.removeSelected,
     },

@@ -500,7 +500,10 @@ export function M3eListItem({ title, supporting, icon, trailingIcon, trailingLab
         <ListItem.TrailingContent>
           <IconButton
             onClick={onTrailingClick ?? onClick}
-            modifiers={[semantics({ contentDescription: trailingLabel ?? title })]}
+            modifiers={[
+              semantics({ contentDescription: trailingLabel ?? title }),
+              ...(testID ? [testIdModifier(`${testID}:trailing`)] : []),
+            ]}
           >
             <Icon source={m3eAndroidIconSource(trailingIcon)} />
           </IconButton>
@@ -714,7 +717,10 @@ export function M3eSnackbar({ message, action, onAction, containerColor, content
       >
         <M3eText size={14}>{message}</M3eText>
         {action ? (
-          <TextButton onClick={onAction}>
+          <TextButton
+            onClick={onAction}
+            modifiers={testID ? [testIdModifier(`${testID}:action`)] : undefined}
+          >
             <Text>{action}</Text>
           </TextButton>
         ) : null}

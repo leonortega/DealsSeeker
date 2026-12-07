@@ -166,6 +166,7 @@ export function M3eFavoritesScreen({
                   setOverflowOffer(null);
                   onDirections(offer);
                 }}
+                testID="m3e-fav-overflow-directions"
               />
               <M3eListItem
                 icon="favorite_border"
@@ -175,6 +176,7 @@ export function M3eFavoritesScreen({
                   setOverflowOffer(null);
                   onRemoveFavorite(offer);
                 }}
+                testID="m3e-fav-overflow-remove"
               />
             </>
           ) : null}

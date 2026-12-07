@@ -3,9 +3,6 @@ import { BackHandler } from 'react-native';
 import * as Location from 'expo-location';
 import {
   ActivityIndicator as PaperActivityIndicator,
-  Button,
-  Card,
-  Snackbar,
   Text as PaperText,
 } from 'react-native-paper';
 import { LoadingOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay';
@@ -210,6 +207,10 @@ const offer = {
   location: { lat: 40.7, lng: -74 },
 } as never;
 
+function favoriteRow(slot: number) {
+  return screen.getByTestId(`m3e-sh_favorites:i2_${slot}`);
+}
+
 describe('FavoritesScreen', () => {
   const requestPermission = Location.requestForegroundPermissionsAsync as jest.Mock;
   const getPosition = Location.getCurrentPositionAsync as jest.Mock;
@@ -228,16 +229,19 @@ describe('FavoritesScreen', () => {
     delete process.env['EXPO_PUBLIC_EMULATOR_LOCATION'];
   });
 
-  it('renders as a top-level footer destination without an overlay route (APP.SHELL.001-R40)', async () => {
+  it('draws the approved Favorites frames for a top-level footer destination (APP.SHELL.001-R40)', async () => {
     mockOverlayRoute = null;
     await render(<FavoritesScreen />);
-    expect(await screen.findByText('favorites.title')).toBeTruthy();
+
+    expect(await screen.findByTestId('m3e-screen-sh_favorites')).toBeTruthy();
+    expect(screen.getByTestId('m3e-sh_favorites:i3_0')).toBeTruthy();
   });
 
   it('loads and lists favorite offers with a favorites-only search', async () => {
     await render(<FavoritesScreen />);
 
-    expect(await screen.findByText('Main Street Cafe')).toBeTruthy();
+    expect(await screen.findByTestId('m3e-sh_favorites:i2_0')).toBeTruthy();
+    expect(within(favoriteRow(0)).getByText('Coffee and snacks')).toBeTruthy();
     expect(screen.queryByText('app.title')).toBeNull();
     expect(mockSearchOffers).toHaveBeenCalledWith(
       expect.objectContaining({ favoritesOnly: true, query: '', radiusMeters: 5000 })
@@ -246,14 +250,16 @@ describe('FavoritesScreen', () => {
 
   it('removes an offer from the list after a successful unfavorite', async () => {
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
 
-    await fireEvent.press(screen.getByText('offers.favoriteRemove'));
+    await fireEvent.press(favoriteRow(0));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i3_0'));
 
     await waitFor(() =>
       expect(mockSetOfferFavorite).toHaveBeenCalledWith('o1', { isFavorite: false })
     );
-    expect(screen.queryByText('Main Street Cafe')).toBeNull();
+    expect(screen.queryByTestId('m3e-sh_favorites:i2_0')).toBeNull();
+    expect(await screen.findByTestId('m3e-fav-empty-notice')).toBeTruthy();
   });
 
   it('shows a failure message when loading fails', async () => {
@@ -262,13 +268,17 @@ describe('FavoritesScreen', () => {
     expect(await screen.findByText('favorites.loadFailed')).toBeTruthy();
   });
 
-  it('renders favorites through a recycling list', async () => {
-    await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+  it('keeps every saved offer reachable when the list outgrows the designed rows (APP.M3E.001)', async () => {
+    const second = { ...offer, offerId: 'o2', description: 'Tea and cake' } as never;
+    const third = { ...offer, offerId: 'o3', description: 'Juice bar' } as never;
+    mockSearchOffers.mockResolvedValue({ offers: [offer, second, third] });
 
-    const scroll = screen.getByTestId('favorites-scroll');
-    expect(scroll.props.data).toEqual([expect.objectContaining({ offerId: 'o1' })]);
-    expect(typeof scroll.props.renderItem).toBe('function');
+    await render(<FavoritesScreen />);
+
+    expect(await screen.findByTestId('m3e-favorites-row-2')).toBeTruthy();
+    expect(screen.getByText('Juice bar')).toBeTruthy();
+    // The designed slots are replaced by the scrolling band, not duplicated.
+    expect(screen.queryByTestId('m3e-sh_favorites:i2_0')).toBeNull();
   });
 
   it('does not search a fabricated coordinate when permission is denied', async () => {
@@ -276,9 +286,10 @@ describe('FavoritesScreen', () => {
 
     await render(<FavoritesScreen />);
 
-    expect(await screen.findByText('offers.locationUnavailable')).toBeTruthy();
+    expect(await screen.findByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
+    expect(screen.getByText('offers.locationUnavailable')).toBeTruthy();
     expect(screen.getByText('offers.locationUnavailableHint')).toBeTruthy();
-    expect(screen.getByTestId('favorites-location-unavailable')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_no_position:i1_0-action')).toBeTruthy();
     expect(mockSearchOffers).not.toHaveBeenCalled();
   });
 
@@ -289,8 +300,8 @@ describe('FavoritesScreen', () => {
 
     expect(await screen.findByText('offers.locationUnavailable')).toBeTruthy();
     expect(screen.getAllByText('offers.retryLocation')).toHaveLength(1);
-    expect(screen.getByTestId('favorites-location-retry')).toBeTruthy();
-    expect(screen.queryByText('Main Street Cafe')).toBeNull();
+    expect(screen.getByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
+    expect(screen.queryByText('Coffee and snacks')).toBeNull();
     expect(mockSearchOffers).not.toHaveBeenCalled();
   });
 
@@ -301,9 +312,9 @@ describe('FavoritesScreen', () => {
 
     requestPermission.mockResolvedValue({ granted: true });
     getPosition.mockResolvedValue({ coords: { latitude: 12.5, longitude: -33.25 } });
-    await fireEvent.press(screen.getByTestId('favorites-location-retry'));
+    await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
 
-    expect(await screen.findByText('Main Street Cafe')).toBeTruthy();
+    expect(await screen.findByTestId('m3e-sh_favorites:i2_0')).toBeTruthy();
     expect(mockSearchOffers).toHaveBeenCalledWith(
       expect.objectContaining({
         userLocation: { lat: 12.5, lng: -33.25 },
@@ -318,11 +329,11 @@ describe('FavoritesScreen', () => {
     await render(<FavoritesScreen />);
     await screen.findByText('offers.locationUnavailable');
 
-    await fireEvent.press(screen.getByTestId('favorites-location-retry'));
+    await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
 
     expect(await screen.findByText('offers.locationRetryFailed')).toBeTruthy();
     expect(screen.getByText('offers.locationUnavailable')).toBeTruthy();
-    expect(screen.getByTestId('favorites-location-retry')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
     expect(mockSearchOffers).not.toHaveBeenCalled();
   });
 
@@ -332,7 +343,7 @@ describe('FavoritesScreen', () => {
 
     await render(<FavoritesScreen />);
 
-    expect(await screen.findByText('Main Street Cafe')).toBeTruthy();
+    expect(await screen.findByTestId('m3e-sh_favorites:i2_0')).toBeTruthy();
     expect(mockSearchOffers).toHaveBeenCalledWith(
       expect.objectContaining({ userLocation: { lat: 10.5, lng: -20.25 } })
     );
@@ -349,22 +360,25 @@ describe('FavoritesScreen', () => {
   });
 
   it('offers one undo that restores a removed favorite to its previous position (OFFERS.FAVORITES.001-R12)', async () => {
-    const secondOffer = { ...offer, offerId: 'o2', businessName: 'Second Cafe' } as never;
+    const secondOffer = { ...offer, offerId: 'o2', description: 'Tea and cake' } as never;
     mockSearchOffers.mockResolvedValue({ offers: [offer, secondOffer] });
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_1');
 
-    await fireEvent.press(screen.getAllByRole('button', { name: 'offers.favoriteRemove' })[0]);
+    await fireEvent.press(favoriteRow(0));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i3_0'));
 
     expect(await screen.findByText('offers.favoriteReverted')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'common.undo' })).toHaveLength(1);
-    expect(screen.queryByText('Main Street Cafe')).toBeNull();
+    expect(screen.getByTestId('m3e-sh_favorites:i4_0:action')).toBeTruthy();
+    expect(within(favoriteRow(0)).getByText('Tea and cake')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'common.undo' }));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i4_0:action'));
 
     await waitFor(() => expect(mockSetOfferFavorite).toHaveBeenCalledWith('o1', { isFavorite: true }));
-    const titles = screen.getAllByText(/Cafe/u).map((node) => node.props.children);
-    expect(titles).toEqual(['Main Street Cafe', 'Second Cafe']);
+    await waitFor(() =>
+      expect(within(favoriteRow(0)).getByText('Coffee and snacks')).toBeTruthy()
+    );
+    expect(within(favoriteRow(1)).getByText('Tea and cake')).toBeTruthy();
     expect(screen.queryByText('offers.favoriteReverted')).toBeNull();
   });
 
@@ -374,9 +388,10 @@ describe('FavoritesScreen', () => {
       () => new Promise<{ success: boolean }>((resolve) => { resolveRemoval = resolve; })
     );
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.favoriteRemove' }));
+    await fireEvent.press(favoriteRow(0));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i3_0'));
 
     expect(await screen.findByText('common.saving')).toBeTruthy();
     await act(async () => resolveRemoval?.({ success: true }));
@@ -386,54 +401,62 @@ describe('FavoritesScreen', () => {
   it('offers no undo when a removal fails (APP.FEEDBACK.001-R11)', async () => {
     mockSetOfferFavorite.mockResolvedValue({ success: false });
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.favoriteRemove' }));
+    await fireEvent.press(favoriteRow(0));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i3_0'));
 
     expect(await screen.findByText('favorites.removeFailed')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'common.undo' })).toBeNull();
-    expect(screen.getByText('Main Street Cafe')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-sh_favorites:i4_0:action')).toBeNull();
+    expect(within(favoriteRow(0)).getByText('Coffee and snacks')).toBeTruthy();
   });
 
-  it('announces the removal action with a canonical name and an offer-specific state (OFFERS.FAVORITES.001-R13)', async () => {
+  it('keeps the designed Remove favorite action disabled until a saved offer is selected (OFFERS.FAVORITES.001-R13)', async () => {
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
 
-    const removal = screen.getByRole('button', { name: 'offers.favoriteRemove' });
-    expect(removal.props.accessibilityRole).toBe('button');
-    expect(removal.props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('m3e-sh_favorites:i3_0').props.enabled).toBe(false);
+    await fireEvent.press(favoriteRow(0));
+    expect(screen.getByTestId('m3e-sh_favorites:i3_0').props.enabled).toBe(true);
+    expect(mockSelectionFeedback).toHaveBeenCalledTimes(1);
   });
 
-  it('uses Material 3 button and snackbar surfaces (OFFERS.FAVORITES.001-R15)', async () => {
+  it('shows the removal status on the designed snackbar with its single Undo (OFFERS.FAVORITES.001-R15)', async () => {
+    const secondOffer = { ...offer, offerId: 'o2', description: 'Tea and cake' } as never;
+    mockSearchOffers.mockResolvedValue({ offers: [offer, secondOffer] });
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_1');
 
-    expect(hasComponent(screen.root, Button)).toBe(true);
+    await fireEvent.press(favoriteRow(0));
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i3_0'));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.favoriteRemove' }));
-    expect(await screen.findByText('offers.favoriteReverted')).toBeTruthy();
-    expect(hasComponent(screen.root, Snackbar)).toBe(true);
+    expect(await screen.findByTestId('m3e-sh_favorites:i4_0')).toBeTruthy();
+    expect(screen.getByText('offers.favoriteReverted')).toBeTruthy();
+    expect(screen.getByText('common.undo')).toBeTruthy();
+    expect(screen.getAllByText('common.undo')).toHaveLength(1);
   });
 
-  it('uses a list row with the offer copy and one Remove favorite action per favorite (APP.PLATFORM.CHROME.001-R18)', async () => {
+  it('draws each saved offer as a designed row with its own More disclosure (APP.PLATFORM.CHROME.001-R18)', async () => {
     await render(<FavoritesScreen />);
-    await screen.findByText('Main Street Cafe');
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
 
-    expect(screen.getByText(/favorites\.saved/u)).toBeTruthy();
-    expect(screen.getByText('Coffee and snacks')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'offers.favoriteRemove' })).toBeTruthy();
+    expect(within(favoriteRow(0)).getByText('Coffee and snacks')).toBeTruthy();
+    expect(within(favoriteRow(0)).getByText(/favorites\.saved/u)).toBeTruthy();
+    expect(screen.getByTestId('m3e-sh_favorites:i2_0:trailing')).toBeTruthy();
   });
 
-  it('keeps the location alert inside a card body with card actions (APP.PLATFORM.CHROME.001-R18)', async () => {
-    requestPermission.mockResolvedValue({ granted: false });
+  it('opens the row disclosure with Directions and Remove favorite (OFFERS.FAVORITES.001-R7/R8)', async () => {
     await render(<FavoritesScreen />);
-    await screen.findByText('offers.locationUnavailable');
+    await screen.findByTestId('m3e-sh_favorites:i2_0');
 
-    expect(hasComponent(screen.root, Card.Title)).toBe(true);
-    expect(hasComponent(screen.root, Card.Content)).toBe(true);
-    expect(hasComponent(screen.root, Card.Actions)).toBe(true);
-    expect(screen.getByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'offers.retryLocation' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-sh_favorites:i2_0:trailing'));
+    expect(screen.getByTestId('m3e-fav-overflow-directions')).toBeTruthy();
+    expect(screen.getByTestId('m3e-fav-overflow-remove')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-fav-overflow-remove'));
+    await waitFor(() =>
+      expect(mockSetOfferFavorite).toHaveBeenCalledWith('o1', { isFavorite: false })
+    );
   });
 });
 
