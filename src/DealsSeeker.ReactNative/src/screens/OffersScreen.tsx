@@ -24,6 +24,7 @@ import { partitionOffers } from '../utils/format';
 import { selectionFeedback, successFeedback } from '../utils/haptics';
 import { openDirections } from '../utils/maps';
 import { resolveOffersViewState } from '../utils/offersState';
+import { registerBackHandler } from '../utils/backHandlers';
 import { loadFirstRunCompleted, saveFirstRunCompleted } from '../utils/storage';
 import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 
@@ -95,11 +96,13 @@ export function OffersScreen() {
 
   // System back closes the topmost M3E overlay before the tab route pops, so
   // back and gesture back behave predictably on every sheet and zoom overlay.
+  // The handler registers in the shared dispatcher too: Android routes Back
+  // through the predictive-back callback the shell installs, not this listener.
   useEffect(() => {
     if (!photoZoom && !statusSheetOffer && !commentsOffer && !signInGuardVisible) {
       return;
     }
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+    const closeTopOverlay = () => {
       if (photoZoom) {
         setPhotoZoom(null);
         return true;
@@ -117,8 +120,13 @@ export function OffersScreen() {
         return true;
       }
       return false;
-    });
-    return () => subscription.remove();
+    };
+    const unregister = registerBackHandler(closeTopOverlay);
+    const subscription = BackHandler.addEventListener('hardwareBackPress', closeTopOverlay);
+    return () => {
+      subscription.remove();
+      unregister();
+    };
   }, [photoZoom, statusSheetOffer, commentsOffer, signInGuardVisible]);
 
   // A change applied on the Search destination re-runs the search here (APP.SHELL.001-R39).
