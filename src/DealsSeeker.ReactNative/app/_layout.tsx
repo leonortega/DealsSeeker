@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Platform, StatusBar, StyleSheet, useColorScheme } from 'react-native';
-import { PaperProvider, Surface } from 'react-native-paper';
+import { StatusBar, StyleSheet, useColorScheme } from 'react-native';
+import { PaperProvider } from 'react-native-paper';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { MAIN_TAB_DESTINATIONS, resolveTabFromRoute } from '../src/navigation/tabs';
-import { shouldShowShellCreateAction } from '../src/navigation/createActionVisibility';
 import { BackNavigationHandler } from '../src/components/BackNavigationHandler';
-import { CreateOfferFab } from '../src/components/CreateOfferFab';
 import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { SplashScreen } from '../src/screens/SplashScreen';
 import { AppProvider } from '../src/context/AppContext';
 import { useApp } from '../src/hooks/useApp';
-import { useAppStatus } from '../src/hooks/useAppStatus';
-import { spacing } from '../src/theme';
-import { platformTouchFloor } from '../src/utils/layout';
 import { resolvePaperTheme, resolveRouteChrome } from '../src/utils/theme';
 
 function AppStatusBar() {
@@ -92,32 +87,6 @@ function RouteSync() {
   return null;
 }
 
-/** One Create action outside the native tab bar, hidden while a sheet is open. */
-function CreateAction() {
-  const pathname = usePathname();
-  const insets = useSafeAreaInsets();
-  const { openAddOffer, t } = useApp();
-  const { sheetCount } = useAppStatus();
-  const showCreate = shouldShowShellCreateAction({ platform: Platform.OS, pathname, sheetCount });
-
-  if (!showCreate) {
-    return null;
-  }
-
-  return (
-    <Surface
-      elevation={0}
-      style={{
-        bottom: insets.bottom + platformTouchFloor * 2,
-        position: 'absolute',
-        right: spacing.lg,
-      }}
-    >
-      <CreateOfferFab label={t('nav.createOffer')} onPress={() => openAddOffer()} />
-    </Surface>
-  );
-}
-
 function AuthGate({ children }: { children: ReactNode }) {
   const { authScreen, bootstrapped, guestMode, isAuthenticated } = useApp();
   const pathname = usePathname();
@@ -181,7 +150,6 @@ export default function RootLayout() {
               <RouteSync />
               <RootStack />
             </AuthGate>
-            <CreateAction />
             <LoadingOverlay />
           </Providers>
         </AppProvider>
