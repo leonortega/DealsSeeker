@@ -72,34 +72,6 @@ jest.mock('react-native-maps', () => {
   };
 });
 
-jest.mock('@gorhom/bottom-sheet', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  return {
-    __esModule: true,
-    default: React.forwardRef(({ children, index, snapPoints, enablePanDownToClose, backgroundStyle, containerStyle, onClose }, ref) => {
-      React.useImperativeHandle(ref, () => ({ expand() {}, close() {}, snapToIndex() {} }));
-      if (index === -1) {
-        return null;
-      }
-      return React.createElement(
-        View,
-        {
-          testID: 'native-bottom-sheet',
-          snapPoints,
-          enablePanDownToClose,
-          backgroundStyle,
-          containerStyle,
-          onClose,
-        },
-        children
-      );
-    }),
-    BottomSheetView: ({ children }) => React.createElement(View, null, children),
-    BottomSheetBackdrop: () => null,
-  };
-});
-
 jest.mock('react-native-safe-area-context', () => {
   const actual = jest.requireActual('react-native-safe-area-context');
   return {

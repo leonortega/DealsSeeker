@@ -1,5 +1,5 @@
-import { FONT_FAMILY } from '../../../src/DealsSeeker.ReactNative/src/theme';
-import { contrastRatio, resolvePaperTheme, resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+import { FONT_FAMILY, typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
+import { contrastRatio, resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 describe('theme utilities', () => {
   it('resolves explicit modes regardless of the system scheme', () => {
@@ -51,11 +51,8 @@ describe('theme utilities', () => {
     expect(resolveTheme('dark', 'dark', 'unknown' as never).background).toBe('#121417');
   });
 
-  it('maps every Paper type role onto the bundled font', () => {
-    const fonts = resolvePaperTheme('light', null, 'tangerine').fonts as Record<
-      string,
-      { fontFamily?: string }
-    >;
+  it('maps every Material 3 type role onto the bundled font', () => {
+    const fonts = typeScale as Record<string, { fontFamily?: string }>;
     expect(fonts.titleLarge.fontFamily).toBe(FONT_FAMILY);
     expect(fonts.labelSmall.fontFamily).toBe(FONT_FAMILY);
     expect(Object.keys(fonts).length).toBeGreaterThanOrEqual(15);

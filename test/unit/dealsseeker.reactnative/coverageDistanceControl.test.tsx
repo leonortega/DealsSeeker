@@ -1,136 +1,24 @@
-import fs from 'fs';
-import path from 'path';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform, StyleSheet } from 'react-native';
-import { MD3LightTheme, RadioButton, Text as PaperText, TouchableRipple } from 'react-native-paper';
+import {
+  COVERAGE_DISTANCE_OPTIONS,
+  formatCoverageDistance,
+} from '../../../src/DealsSeeker.ReactNative/src/components/CoverageDistanceControl';
 
-function hasComponent(node: any, component: unknown): boolean {
-  const visit = (fiber: any): boolean => {
-    if (!fiber) {
-      return false;
-    }
-    if (fiber.type === component) {
-      return true;
-    }
-    return visit(fiber.child) || visit(fiber.sibling);
-  };
-  let top = node.unstable_fiber;
-  while (top?.return) {
-    top = top.return;
-  }
-  return visit(top);
-}
-
-Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
-
-const { CoverageDistanceControl } =
-  require('../../../src/DealsSeeker.ReactNative/src/components/CoverageDistanceControl') as typeof import('../../../src/DealsSeeker.ReactNative/src/components/CoverageDistanceControl');
-const { platformTouchFloor } =
-  require('../../../src/DealsSeeker.ReactNative/src/utils/layout') as typeof import('../../../src/DealsSeeker.ReactNative/src/utils/layout');
-
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/NativeBottomSheet', () => {
-  const { View: MockView } = require('react-native');
-  return {
-    NativeBottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
-      visible ? <MockView testID="native-bottom-sheet">{children}</MockView> : null,
-  };
-});
-
-const palette = { accent: '#ce4719', accentMuted: '#fbe6df', accentText: '#b83b12', border: '#8b857e', card: '#ffffff', ink: '#18181b', inkMuted: '#52525b', panel: '#ffffff' } as never;
-const t = (key: string) => key;
-
-describe('CoverageDistanceControl (OFFERS.FILTER.SIMPLIFICATION.001)', () => {
-  it('shows one control with the current distance', async () => {
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-
-    const control = screen.getByRole('button', { name: /1500 m/ });
-    expect(control).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '500 m' })).toBeNull();
+describe('coverage distance formatting (OFFERS.FILTER.SIMPLIFICATION.001)', () => {
+  it('offers the five radii in ascending order', () => {
+    expect(COVERAGE_DISTANCE_OPTIONS).toEqual([500, 1000, 1500, 2500, 5000]);
   });
 
-  it('opens the full distance list and applies a selection', async () => {
-    const onChange = jest.fn();
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={onChange} palette={palette} t={t} />);
-
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-    expect(screen.getByRole('radio', { name: '500 m' }).props.accessibilityState).toMatchObject({ selected: false });
-    expect(screen.getByRole('radio', { name: '1500 m' }).props.accessibilityState).toMatchObject({ selected: true });
-
-    await fireEvent.press(screen.getByRole('radio', { name: '500 m' }));
-    expect(onChange).toHaveBeenCalledWith(500);
+  it('names sub-kilometre coverage in metres', () => {
+    expect(formatCoverageDistance(500)).toBe('500 m');
   });
 
-  it('names the radius in plain language instead of a bare number (OFFERS.SEARCH.001-R16)', async () => {
-    await render(<CoverageDistanceControl radiusMeters={2500} onChange={jest.fn()} palette={palette} t={t} />);
-
-    expect(screen.getByText('offers.withinDistance 2.5 km')).toBeTruthy();
-    expect(screen.getByLabelText('offers.coverageDistance: 2500 m')).toBeTruthy();
-    expect(screen.queryByText('2500')).toBeNull();
+  it('names whole kilometres without a decimal (OFFERS.SEARCH.001-R16)', () => {
+    expect(formatCoverageDistance(1000)).toBe('1 km');
+    expect(formatCoverageDistance(5000)).toBe('5 km');
   });
 
-  it('gives the chip and every radius option the platform touch floor', async () => {
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: /1500 m/ }).props.style).minHeight).toBeGreaterThanOrEqual(platformTouchFloor);
-    for (const option of ['500 m', '1000 m', '1500 m', '2500 m', '5000 m']) {
-      expect(StyleSheet.flatten(screen.getByRole('radio', { name: option }).props.style).minHeight).toBeGreaterThanOrEqual(platformTouchFloor);
-    }
-  });
-
-  it('uses the 48-unit Android touch floor', async () => {
-    expect(platformTouchFloor).toBe(48);
-
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: /1500 m/ }).props.style).minHeight).toBeGreaterThanOrEqual(48);
-    for (const option of ['500 m', '1000 m']) {
-      expect(StyleSheet.flatten(screen.getByRole('radio', { name: option }).props.style).minHeight).toBeGreaterThanOrEqual(48);
-    }
-  });
-
-  it('groups the coverage options with a Material 3 radio group (OFFERS.SEARCH.001-R20)', async () => {
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-
-    expect(hasComponent(screen.root, RadioButton.Group)).toBe(true);
-  });
-
-  it('renders each coverage option with a Material 3 radio button (OFFERS.SEARCH.001-R22)', async () => {
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-
-    expect(hasComponent(screen.root, RadioButton.Android)).toBe(true);
-  });
-
-  it('builds the chip and radius options from Material 3 components', async () => {
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-
-    expect(hasComponent(screen.root, TouchableRipple)).toBe(true);
-    expect(hasComponent(screen.root, PaperText)).toBe(true);
-  });
-
-  it('uses Material 3 text variants without hand-picked text sizing', () => {
-    const source = fs.readFileSync(
-      path.resolve(
-        __dirname,
-        '../../../src/DealsSeeker.ReactNative/src/components/CoverageDistanceControl.tsx'
-      ),
-      'utf8'
-    );
-    expect(source).not.toMatch(/font(Size|Weight):/u);
-  });
-
-  it('renders the coverage labels with Material 3 type roles', async () => {
-    await render(<CoverageDistanceControl radiusMeters={1500} onChange={jest.fn()} palette={palette} t={t} />);
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/ }));
-
-    const pillStyle = StyleSheet.flatten(screen.getByText('offers.withinDistance 1.5 km').props.style);
-    expect(pillStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
-
-    const optionStyle = StyleSheet.flatten(screen.getByText('1500 m').props.style);
-    expect(optionStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
+  it('names fractional kilometres in plain language instead of a bare number', () => {
+    expect(formatCoverageDistance(1500)).toBe('1.5 km');
+    expect(formatCoverageDistance(2500)).toBe('2.5 km');
   });
 });

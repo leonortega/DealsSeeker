@@ -1,44 +1,40 @@
 import {
   auditPaletteContrast,
   contrastRatio,
-  resolvePaperTheme,
   resolveRouteChrome,
-  resolveShellChrome,
   resolveTheme,
   type ThemeWorld,
 } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 const light = resolveTheme('system', 'light', 'tangerine');
 const dark = resolveTheme('system', 'dark', 'tangerine');
-const lightRoles = resolvePaperTheme('system', 'light', 'tangerine').colors;
-const darkRoles = resolvePaperTheme('system', 'dark', 'tangerine').colors;
 const worlds: ThemeWorld[] = ['golden', 'market', 'tangerine'];
 
-describe('resolveShellChrome (APP.THEME.001-R8)', () => {
-  it('uses the M3 dark tonal surface and light status icons for immersive light theme', () => {
-    expect(resolveShellChrome(true, light)).toEqual({
-      background: lightRoles.inverseSurface,
+describe('resolveRouteChrome (APP.THEME.001-R8)', () => {
+  it('uses the inverse surface and light status icons for an immersive light route', () => {
+    expect(resolveRouteChrome('immersive', light)).toEqual({
+      background: light.inverseSurface,
       statusBarStyle: 'light',
     });
   });
 
-  it('uses the M3 dark surface and light status icons for immersive dark theme', () => {
-    expect(resolveShellChrome(true, dark)).toEqual({
-      background: darkRoles.surface,
+  it('uses the dark surface and light status icons for an immersive dark route', () => {
+    expect(resolveRouteChrome('immersive', dark)).toEqual({
+      background: dark.background,
       statusBarStyle: 'light',
     });
   });
 
-  it('keeps the M3 light surface and dark status icons outside immersive', () => {
-    expect(resolveShellChrome(false, light)).toEqual({
-      background: lightRoles.surface,
+  it('keeps the light surface and dark status icons outside immersive', () => {
+    expect(resolveRouteChrome('standard', light)).toEqual({
+      background: light.background,
       statusBarStyle: 'dark',
     });
   });
 
-  it('keeps the M3 dark surface and light status icons outside immersive', () => {
-    expect(resolveShellChrome(false, dark)).toEqual({
-      background: darkRoles.surface,
+  it('keeps the dark surface and light status icons outside immersive', () => {
+    expect(resolveRouteChrome('standard', dark)).toEqual({
+      background: dark.background,
       statusBarStyle: 'light',
     });
   });
@@ -47,18 +43,18 @@ describe('resolveShellChrome (APP.THEME.001-R8)', () => {
 describe('resolveRouteChrome (APP.PLATFORM.CHROME.001-R7)', () => {
   it('uses dark status icons on a light auth route even if a global immersive flag is set', () => {
     expect(resolveRouteChrome('auth', light)).toEqual({
-      background: lightRoles.surface,
+      background: light.background,
       statusBarStyle: 'dark',
     });
     expect(resolveRouteChrome('auth', dark)).toEqual({
-      background: darkRoles.surface,
+      background: dark.background,
       statusBarStyle: 'light',
     });
   });
 
   it('uses light status icons for the immersive route', () => {
     expect(resolveRouteChrome('immersive', light)).toEqual({
-      background: lightRoles.inverseSurface,
+      background: light.inverseSurface,
       statusBarStyle: 'light',
     });
   });
@@ -69,9 +65,9 @@ describe('resolveRouteChrome (APP.PLATFORM.CHROME.001-R7)', () => {
     expect(resolveRouteChrome('standard', light).statusBarStyle).toBe('dark');
   });
 
-  it('keeps the splash background in the M3 light surface role', () => {
+  it('keeps the splash background in the light surface role', () => {
     expect(resolveRouteChrome('splash', light)).toEqual({
-      background: lightRoles.surface,
+      background: light.background,
       statusBarStyle: 'dark',
     });
   });

@@ -1,21 +1,19 @@
 import { useEffect, useState } from 'react';
 import { PixelRatio, type ImageSourcePropType } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useTheme } from 'react-native-paper';
 import { unstable_getMaterialSymbolSourceAsync, type AndroidSymbol } from 'expo-symbols';
 import { useApp } from '../../src/hooks/useApp';
 
 type TabIcons = Record<'offers' | 'favorites' | 'search' | 'suggestions' | 'account', ImageSourcePropType | null>;
 
 export default function TabsLayout() {
-  const { t } = useApp();
-  const theme = useTheme();
+  const { palette, t } = useApp();
   const compactLabels = PixelRatio.getFontScale() >= 1.5;
   const [icons, setIcons] = useState<TabIcons | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const color = theme.colors.onSurfaceVariant;
+    const color = palette.inkMuted;
     void (async () => {
       const [offers, favorites, search, suggestions, account] = await Promise.all([
         unstable_getMaterialSymbolSourceAsync('explore' as AndroidSymbol, 24, color),
@@ -31,14 +29,14 @@ export default function TabsLayout() {
     return () => {
       cancelled = true;
     };
-  }, [theme.colors.onSurfaceVariant]);
+  }, [palette.inkMuted]);
 
   return (
     <NativeTabs
       backBehavior="history"
-      backgroundColor={theme.colors.surface}
-      iconColor={{ default: theme.colors.onSurfaceVariant, selected: theme.colors.primary }}
-      indicatorColor={theme.colors.primaryContainer}
+      backgroundColor={palette.background}
+      iconColor={{ default: palette.inkMuted, selected: palette.accent }}
+      indicatorColor={palette.accentMuted}
     >
       <NativeTabs.Trigger labelVisibilityMode="labeled" name="offers">
         <NativeTabs.Trigger.Label>{t('nav.offers')}</NativeTabs.Trigger.Label>

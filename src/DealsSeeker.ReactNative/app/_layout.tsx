@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { StatusBar, StyleSheet, useColorScheme } from 'react-native';
-import { PaperProvider } from 'react-native-paper';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, usePathname, useRouter } from 'expo-router';
@@ -10,7 +9,7 @@ import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { SplashScreen } from '../src/screens/SplashScreen';
 import { AppProvider } from '../src/context/AppContext';
 import { useApp } from '../src/hooks/useApp';
-import { resolvePaperTheme, resolveRouteChrome } from '../src/utils/theme';
+import { resolveRouteChrome } from '../src/utils/theme';
 
 function AppStatusBar() {
   const { activeTab, bootstrapped, guestMode, immersiveOffers, isAuthenticated, palette } = useApp();
@@ -24,16 +23,6 @@ function AppStatusBar() {
           : 'standard';
   const chrome = resolveRouteChrome(surface, palette);
   return <StatusBar barStyle={chrome.statusBarStyle === 'light' ? 'light-content' : 'dark-content'} />;
-}
-
-function Providers({ children }: { children: ReactNode }) {
-  const { preferences } = useApp();
-  const systemScheme = useColorScheme();
-  const theme = useMemo(
-    () => resolvePaperTheme(preferences.themeMode, systemScheme, preferences.themeWorld),
-    [preferences.themeMode, preferences.themeWorld, systemScheme]
-  );
-  return <PaperProvider theme={theme}>{children}</PaperProvider>;
 }
 
 /** Mirrors the active file-based tab into the app context once per route change. */
@@ -143,15 +132,13 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <AppProvider>
-          <Providers>
-            <AppStatusBar />
-            <BackNavigationHandler />
-            <AuthGate>
-              <RouteSync />
-              <RootStack />
-            </AuthGate>
-            <LoadingOverlay />
-          </Providers>
+          <AppStatusBar />
+          <BackNavigationHandler />
+          <AuthGate>
+            <RouteSync />
+            <RootStack />
+          </AuthGate>
+          <LoadingOverlay />
         </AppProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -1,25 +1,20 @@
-import { StyleSheet } from 'react-native';
-import { Surface, Text } from 'react-native-paper';
+import { StyleSheet, Text, View } from 'react-native';
+import { spacing, typeScale } from '../theme';
 import { useApp } from '../hooks/useApp';
 
 export function SplashScreen() {
   const { palette, t } = useApp();
 
   return (
-    <Surface
-      elevation={0}
-      style={[styles.root, { backgroundColor: palette.background }]}
-      testID="splash-surface"
-    >
+    <View style={[styles.root, { backgroundColor: palette.background }]} testID="splash-surface">
       <Text
         accessibilityRole="header"
-        style={{ color: palette.ink }}
+        style={[typeScale.displaySmall, { color: palette.ink }]}
         testID="brand-mark"
-        variant="displaySmall"
       >
         {t('app.title')}
       </Text>
-    </Surface>
+    </View>
   );
 }
 
@@ -28,6 +23,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl,
   },
 });

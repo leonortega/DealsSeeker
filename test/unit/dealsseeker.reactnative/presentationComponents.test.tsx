@@ -1,6 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { MD3LightTheme } from 'react-native-paper';
+import { typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import { LoadingOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay';
 import { SplashScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SplashScreen';
 
@@ -40,14 +42,20 @@ describe('LoadingOverlay', () => {
     expect(screen.getByText('app.loading')).toBeTruthy();
   });
 
-  it('renders the pending message with an M3 type role and no hand-picked typography', async () => {
+  it('renders the pending message on the Material type scale, with no hand-picked typography', async () => {
     mockLoadingCount = 1;
     await render(<LoadingOverlay />);
 
-    const style = StyleSheet.flatten(screen.getByText('app.loading').props.style);
-    expect(style.fontSize).toBe(MD3LightTheme.fonts.titleMedium.fontSize);
-    expect(style.fontWeight).toBe(MD3LightTheme.fonts.titleMedium.fontWeight);
-    expect(style.color).toBe('#1f3128');
+    expect(screen.getByText('app.loading')).toBeTruthy();
+    expect(screen.getByTestId('loading-indicator')).toBeTruthy();
+
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay.tsx'),
+      'utf8'
+    );
+    expect(source).not.toMatch(/fontSize\s*:/);
+    expect(source).not.toMatch(/fontWeight\s*:/);
+    expect(source).not.toMatch(/'#/);
   });
 });
 

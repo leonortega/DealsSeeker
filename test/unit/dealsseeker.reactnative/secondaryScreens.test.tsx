@@ -1,123 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import * as Location from 'expo-location';
-import {
-  ActivityIndicator as PaperActivityIndicator,
-  Text as PaperText,
-} from 'react-native-paper';
 import { LoadingOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay';
 import { FavoritesScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/FavoritesScreen';
-
-function hasComponent(node: any, component: unknown): boolean {
-  const visit = (fiber: any): boolean => {
-    if (!fiber) {
-      return false;
-    }
-    if (fiber.type === component) {
-      return true;
-    }
-    return visit(fiber.child) || visit(fiber.sibling);
-  };
-  let top = node.unstable_fiber;
-  while (top?.return) {
-    top = top.return;
-  }
-  return visit(top);
-}
 import { OfferReportSheet } from '../../../src/DealsSeeker.ReactNative/src/components/OfferReportSheet';
 import { SuggestionsScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SuggestionsScreen';
-
-// Paper primitives keep testID/accessibilityRole/style so the authored assertions still hold.
-jest.mock('react-native-paper', () => {
-  const React = require('react');
-  const { View, Pressable, TextInput, Text } = require('react-native');
-  const basic = (Component: any) => ({
-    children, label, testID, style, accessibilityLabel, accessibilityRole, accessibilityState,
-    onPress, disabled, placeholder, placeholderTextColor, value, onChangeText, maxLength,
-    accessibilityHint, accessibilityLiveRegion, inputStyle, visible,
-  }: any) => {
-    if (visible === false) {
-      return null;
-    }
-    const content = children ?? label;
-    const rendered = typeof content === 'string' && Component !== Text
-      ? React.createElement(Text, null, content)
-      : content;
-    return React.createElement(Component, {
-      testID,
-      style: style ?? inputStyle,
-      accessibilityLabel,
-      accessibilityRole,
-      accessibilityState,
-      accessibilityHint,
-      accessibilityLiveRegion,
-      disabled,
-      onPress,
-      placeholder,
-      placeholderTextColor,
-      value,
-      onChangeText,
-      maxLength,
-    }, rendered);
-  };
-  const button = (props: any) =>
-    basic(Pressable)({ accessibilityRole: 'button', accessible: true, ...props });
-  const radioItem = ({ status, ...props }: any) =>
-    basic(Pressable)({
-      accessibilityRole: 'radio',
-      accessibilityState: { checked: status === 'checked', disabled: false },
-      ...props,
-    });
-  const RadioButton = { Group: basic(View) };
-  RadioButton.Android = radioItem;
-  RadioButton.Item = radioItem;
-  const card = Object.assign(basic(View), {
-    Title: ({ title, subtitle, titleStyle, subtitleStyle }: any) =>
-      React.createElement(
-        View,
-        null,
-        title ? React.createElement(Text, { style: titleStyle }, title) : null,
-        subtitle ? React.createElement(Text, { style: subtitleStyle }, subtitle) : null
-      ),
-    Content: basic(View),
-    Actions: basic(View),
-  });
-  return {
-    useTheme: () => ({ colors: { primary: '#b85c38', onPrimary: '#ffffff', primaryContainer: '#ffdbcf', surface: '#fffdf8', surfaceVariant: '#f5ded6', background: '#fffdf8', onSurface: '#1f3128', onSurfaceVariant: '#53433e', outline: '#d7c9b5', outlineVariant: '#d8c2bb', error: '#ba1a1a', onError: '#ffffff', elevation: { level1: '#fff' } }, fonts: {} }),
-    MD3LightTheme: { colors: {}, fonts: {} },
-    MD3DarkTheme: { colors: {}, fonts: {} },
-    DefaultTheme: { colors: {}, fonts: {} },
-    Searchbar: basic(TextInput),
-    Chip: basic(Pressable),
-    Button: button,
-    TouchableRipple: basic(Pressable),
-    Card: card,
-    Badge: basic(View),
-    FAB: basic(Pressable),
-    TextInput: basic(TextInput),
-    HelperText: basic(Text),
-    ActivityIndicator: basic(View),
-    Dialog: Object.assign(basic(View), {
-      Title: basic(Text),
-      Content: basic(View),
-      Actions: basic(View),
-    }),
-    RadioButton,
-    Snackbar: basic(View),
-    Surface: basic(View),
-    Text: basic(Text),
-    Divider: basic(View),
-    Switch: basic(Pressable),
-    Avatar: { Text: basic(Text), Icon: basic(View) },
-    List: { Section: basic(View), Item: basic(Pressable), Icon: basic(View), Subheader: basic(Text) },
-    Appbar: Object.assign(basic(View), { Header: basic(View), Content: basic(Text), Action: basic(Pressable), BackAction: basic(Pressable) }),
-    SegmentedButtons: basic(View),
-    Checkbox: Object.assign(basic(Pressable), { Item: basic(Pressable) }),
-    Portal: ({ children }: any) => children,
-    IconButton: button,
-    ProgressBar: basic(View),
-  };
-});
 
 let mockActiveTab = 'favorites';
 let mockOverlayRoute: { name: string } | null = { name: 'favorites' };
@@ -828,11 +715,10 @@ describe('OfferReportSheet', () => {
 });
 
 describe('LoadingOverlay', () => {
-  it('renders the pending message and spinner with Material 3 Paper primitives', async () => {
-    const view = await render(<LoadingOverlay visible />);
+  it('renders the pending message and spinner while visible', async () => {
+    await render(<LoadingOverlay visible />);
 
     expect(screen.getByText('app.loading')).toBeTruthy();
-    expect(hasComponent(view.root, PaperActivityIndicator)).toBe(true);
-    expect(hasComponent(view.root, PaperText)).toBe(true);
+    expect(screen.getByTestId('loading-indicator')).toBeTruthy();
   });
 });

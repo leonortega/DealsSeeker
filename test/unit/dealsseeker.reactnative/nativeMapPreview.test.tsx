@@ -33,9 +33,9 @@ describe('NativeMapPreview', () => {
       require('path').resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/components/NativeMapPreview.tsx'),
       'utf8'
     ) as string;
-    expect(source).toMatch(/from 'react-native-paper'/);
-    expect(source).toMatch(/variant="/);
-    expect(source).not.toMatch(/from 'react-native'.*\bText\b/);
+    expect(source).toMatch(/typeScale\.bodyMedium/);
+    expect(source).toMatch(/palette\.ink/);
+    expect(source).not.toMatch(/font(Size|Weight):/u);
   });
 
   it('clips the map surface to structural panel corners', async () => {

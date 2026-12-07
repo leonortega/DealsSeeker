@@ -1,6 +1,4 @@
-import { MD3DarkTheme as PaperDarkBase, MD3LightTheme as PaperLightBase, type MD3Theme } from 'react-native-paper';
 import { ThemeMode, ThemeWorld } from '../api/types';
-import { typeScale } from '../theme';
 
 export interface Palette {
   mode: 'light' | 'dark';
@@ -331,118 +329,27 @@ export function resolveTheme(
   return systemScheme === 'dark' ? pair.dark : pair.light;
 }
 
-/** Navigation surface colors from the active Material 3 role set, never an authored footer surface. */
+/** Navigation surface colors from the active palette roles, never an authored footer surface. */
 export function resolveFooterColors(palette: Palette) {
-  const { colors } = resolvePaperTheme(palette.mode, palette.mode);
   return {
-    surface: colors.surface,
-    border: colors.outline,
-    active: colors.secondaryContainer,
-    accent: colors.onSecondaryContainer,
-    ink: colors.onSurface,
-    inkMuted: colors.onSurfaceVariant,
+    surface: palette.background,
+    border: palette.border,
+    active: palette.accentMuted,
+    accent: palette.accentText,
+    ink: palette.ink,
+    inkMuted: palette.inkMuted,
   };
 }
 
 export type ShellSurface = 'standard' | 'immersive' | 'auth' | 'splash';
 
-/** Status bar chrome follows the rendered M3 surface, never a global immersive flag. */
+/** Status bar chrome follows the rendered surface, never a global immersive flag. */
 export function resolveRouteChrome(surface: ShellSurface, palette: Palette) {
-  const { colors, dark } = resolvePaperTheme(palette.mode, palette.mode);
+  const dark = palette.mode === 'dark';
   const immersive = surface === 'immersive';
   return {
-    background: immersive && !dark ? colors.inverseSurface : colors.surface,
+    background: immersive && !dark ? palette.inverseSurface : palette.background,
     statusBarStyle: immersive || dark ? ('light' as const) : ('dark' as const),
   };
 }
 
-export function resolveShellChrome(immersive: boolean, palette: Palette) {
-  return resolveRouteChrome(immersive ? 'immersive' : 'standard', palette);
-}
-
-/**
- * Material 3 role tables generated with the Google Design MCP from each
- * brand primary (TONAL_SPOT, standard contrast). Kept explicit so the
- * authored worlds survive theme changes and remain reviewable.
- */
-type PaperRoles = Partial<MD3Theme['colors']>;
-
-const paperRoles: Record<ThemeWorld, { light: PaperRoles; dark: PaperRoles }> = {
-  golden: {
-    light: {
-      primary: '#8f4c33', onPrimary: '#ffffff', primaryContainer: '#ffdbcf', onPrimaryContainer: '#72361e',
-      secondary: '#77574c', onSecondary: '#ffffff', secondaryContainer: '#ffdbcf', onSecondaryContainer: '#5d4035',
-      tertiary: '#695e2f', onTertiary: '#ffffff', tertiaryContainer: '#f2e2a8', onTertiaryContainer: '#50471a',
-      surface: '#fff8f6', onSurface: '#231a16', surfaceVariant: '#f5ded6', onSurfaceVariant: '#53433e',
-      background: '#fff8f6', onBackground: '#231a16', error: '#ba1a1a', onError: '#ffffff',
-      errorContainer: '#ffdad6', onErrorContainer: '#93000a', outline: '#85736d', outlineVariant: '#d8c2bb',
-      inverseSurface: '#392e2b', inverseOnSurface: '#ffede7', inversePrimary: '#ffb59a',
-    },
-    dark: {
-      primary: '#ffb59a', onPrimary: '#55200a', primaryContainer: '#72361e', onPrimaryContainer: '#ffdbcf',
-      secondary: '#e7beaf', onSecondary: '#442a20', secondaryContainer: '#5d4035', onSecondaryContainer: '#ffdbcf',
-      tertiary: '#d5c68e', onTertiary: '#393005', tertiaryContainer: '#50471a', onTertiaryContainer: '#f2e2a8',
-      surface: '#1a110e', onSurface: '#f1dfd9', surfaceVariant: '#53433e', onSurfaceVariant: '#d8c2bb',
-      background: '#1a110e', onBackground: '#f1dfd9', error: '#ffb4ab', onError: '#690005',
-      errorContainer: '#93000a', onErrorContainer: '#ffdad6', outline: '#a08d86', outlineVariant: '#53433e',
-      inverseSurface: '#f1dfd9', inverseOnSurface: '#392e2b', inversePrimary: '#8f4c33',
-    },
-  },
-  market: {
-    light: {
-      primary: '#815512', onPrimary: '#ffffff', primaryContainer: '#ffddb6', onPrimaryContainer: '#643f00',
-      secondary: '#705b40', onSecondary: '#ffffff', secondaryContainer: '#e9d6bd', onSecondaryContainer: '#53412b',
-      tertiary: '#53643e', onTertiary: '#ffffff', tertiaryContainer: '#d5e7bd', onTertiaryContainer: '#3b4b28',
-      surface: '#fff8f4', onSurface: '#211a13', surfaceVariant: '#eee0d1', onSurfaceVariant: '#53483c',
-      background: '#fff8f4', onBackground: '#211a13', error: '#ba1a1a', onError: '#ffffff',
-      errorContainer: '#ffdad6', onErrorContainer: '#93000a', outline: '#827568', outlineVariant: '#d5c6b8',
-      inverseSurface: '#392f26', inverseOnSurface: '#f8ecdf', inversePrimary: '#e9bc70',
-    },
-    dark: {
-      primary: '#f6bc70', onPrimary: '#462a00', primaryContainer: '#643f00', onPrimaryContainer: '#ffddb6',
-      secondary: '#dec2a2', onSecondary: '#33261a', secondaryContainer: '#53412b', onSecondaryContainer: '#e9d6bd',
-      tertiary: '#bacd9f', onTertiary: '#27331a', tertiaryContainer: '#3b4b28', onTertiaryContainer: '#d5e7bd',
-      surface: '#18120c', onSurface: '#ede0d4', surfaceVariant: '#453a2f', onSurfaceVariant: '#c9baa9',
-      background: '#18120c', onBackground: '#ede0d4', error: '#ffb4ab', onError: '#690005',
-      errorContainer: '#93000a', onErrorContainer: '#ffdad6', outline: '#9c8e80', outlineVariant: '#51473c',
-      inverseSurface: '#ede0d4', inverseOnSurface: '#31281f', inversePrimary: '#815512',
-    },
-  },
-  tangerine: {
-    light: {
-      primary: '#8f4c37', onPrimary: '#ffffff', primaryContainer: '#ffdbd0', onPrimaryContainer: '#723522',
-      secondary: '#77574d', onSecondary: '#ffffff', secondaryContainer: '#f3d9d1', onSecondaryContainer: '#5d4036',
-      tertiary: '#6b5e2f', onTertiary: '#ffffff', tertiaryContainer: '#eae0a9', onTertiaryContainer: '#514619',
-      surface: '#fff8f6', onSurface: '#231917', surfaceVariant: '#f3ded8', onSurfaceVariant: '#55423d',
-      background: '#fff8f6', onBackground: '#231917', error: '#ba1a1a', onError: '#ffffff',
-      errorContainer: '#ffdad6', onErrorContainer: '#93000a', outline: '#85736e', outlineVariant: '#d9c3bd',
-      inverseSurface: '#392d2a', inverseOnSurface: '#ffede9', inversePrimary: '#ffb59f',
-    },
-    dark: {
-      primary: '#ffb59f', onPrimary: '#561f0e', primaryContainer: '#723522', onPrimaryContainer: '#ffdbd0',
-      secondary: '#e7bdb1', onSecondary: '#442a20', secondaryContainer: '#5d4036', onSecondaryContainer: '#f3d9d1',
-      tertiary: '#d8c68d', onTertiary: '#393005', tertiaryContainer: '#514619', onTertiaryContainer: '#eae0a9',
-      surface: '#1a110f', onSurface: '#f1dfda', surfaceVariant: '#51423d', onSurfaceVariant: '#d6c3bd',
-      background: '#1a110f', onBackground: '#f1dfda', error: '#ffb4ab', onError: '#690005',
-      errorContainer: '#93000a', onErrorContainer: '#ffdad6', outline: '#a08c87', outlineVariant: '#55423d',
-      inverseSurface: '#f1dfda', inverseOnSurface: '#392d2a', inversePrimary: '#8f4c37',
-    },
-  },
-};
-
-/** Maps the active authored world onto a React Native Paper MD3 theme. */
-export function resolvePaperTheme(
-  themeMode: ThemeMode,
-  systemScheme: 'light' | 'dark' | null | undefined,
-  themeWorld: ThemeWorld = 'tangerine'
-): MD3Theme {
-  const dark = themeMode === 'dark' || (themeMode === 'system' && systemScheme === 'dark');
-  const base = dark ? PaperDarkBase : PaperLightBase;
-  const world = paperRoles[themeWorld] ?? paperRoles.tangerine;
-  const roles = dark ? world.dark : world.light;
-  return {
-    ...base,
-    colors: { ...base.colors, ...roles },
-    fonts: { ...base.fonts, ...typeScale },
-  } as MD3Theme;
-}

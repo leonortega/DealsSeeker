@@ -25,10 +25,12 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     expect(source).not.toMatch(/react-native-paper/);
   });
 
-  it('uses Paper components for the splash surface', () => {
+  it('draws the splash surface from the app palette and type scale', () => {
     const splash = read('screens/SplashScreen.tsx');
-    expect(splash).toMatch(/\bSurface\b/);
-    expect(splash).toMatch(/\bText\b/);
+    expect(splash).not.toMatch(/react-native-paper/);
+    expect(splash).toMatch(/palette\.background/);
+    expect(splash).toMatch(/typeScale\.displaySmall/);
+    expect(splash).toMatch(/testID="brand-mark"/);
     expect(splash).toMatch(/t\('app\.title'\)/);
   });
 
@@ -41,10 +43,10 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     }
   });
 
-  it('uses Material 3 default fonts from resolvePaperTheme without a serif landmark override', () => {
+  it('keeps the authored type scale without a serif landmark override', () => {
     const source = read('utils/theme.ts');
-    expect(source).toMatch(/resolvePaperTheme/);
     expect(source).not.toMatch(/landmarkFontFamily/);
+    expect(source).not.toMatch(/react-native-paper/);
   });
 
   it('uses only Material 3 controls and type roles in the owned chrome components', () => {
@@ -52,8 +54,7 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     expect(source).not.toMatch(/<Pressable/);
     expect(source).not.toMatch(/android_ripple/);
     expect(source).not.toMatch(/landmarkFontFamily/);
-    expect(source).not.toMatch(/from 'react-native'[^\n]*\bText\b/);
-    expect(source).toMatch(/from 'react-native-paper'/);
-    expect(source).toMatch(/variant=/);
+    expect(source).toMatch(/typeScale\.bodyMedium/);
+    expect(source).toMatch(/palette\.ink/);
   });
 });
