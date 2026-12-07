@@ -87,7 +87,6 @@ export interface ReportBindingsInput {
   message: string;
   messageMaxLength: number;
   canReview: boolean;
-  status: string | null;
   actions: {
     selectReason: (reason: ReportReasonKey) => void;
     cancel: () => void;

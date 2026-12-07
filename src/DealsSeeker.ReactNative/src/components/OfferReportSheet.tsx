@@ -1,4 +1,4 @@
-import type { ElementRef, RefObject } from 'react';
+﻿import type { ElementRef, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import {
@@ -184,7 +184,7 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
         : palette.inkMuted;
 
   if (Platform.OS === 'android') {
-    // APP.M3E.001 S3–S5: the Report sheet draws the designed frames; the mapping
+    // APP.M3E.001 S3â€“S5: the Report sheet draws the designed frames; the mapping
     // lives in `feedbackBindings`.
     const frameId = reportFrameId({ submitted });
     const bindings = reportBindings({
@@ -196,7 +196,6 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
       message,
       messageMaxLength,
       canReview: canSend,
-      status,
       actions: {
         selectReason: (key: ReportReasonKey) => {
           setReason(key);
@@ -445,3 +444,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
 });
+

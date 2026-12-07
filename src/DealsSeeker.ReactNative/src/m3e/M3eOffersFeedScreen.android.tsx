@@ -233,7 +233,6 @@ export function M3eOffersFeedScreen({
       <M3eOffersLandscape
         favoritesOnly={favoritesOnly}
         onCreate={onCreate}
-        mode="feed"
         offers={offers}
         onComments={onComments}
         onDirections={onDirections}
@@ -258,7 +257,6 @@ export function M3eOffersFeedScreen({
       <M3eOffersTablet
         favoritesOnly={favoritesOnly}
         onCreate={onCreate}
-        mode="feed"
         offers={offers}
         onComments={onComments}
         onDirections={onDirections}
@@ -559,5 +557,6 @@ export function M3eOffersFeedScreen({
     </GestureDetector>
   );
 }
+
 
 

@@ -25,7 +25,6 @@ const TABLET_CARDS = { x: 244, y: 536, width: 1032, height: 240 };
 const CARD_GAP = 12;
 
 export interface M3eOffersAdaptiveProps {
-  mode: 'feed' | 'map';
   offers: OfferItemDto[];
   palette: Palette;
   t: (key: string) => string;
@@ -47,7 +46,7 @@ export interface M3eOffersAdaptiveProps {
 
 /** D1: the offer photo is the page; Directions and More stay on the short viewport. */
 export function M3eOffersLandscape(props: M3eOffersAdaptiveProps) {
-  const { mode, offers, palette, t } = props;
+  const { offers, palette, t } = props;
   const viewport = useWindowDimensions();
   const offer = offers[0];
   const [moreOpen, setMoreOpen] = useState(false);
@@ -66,7 +65,7 @@ export function M3eOffersLandscape(props: M3eOffersAdaptiveProps) {
     },
     'adp_landscape:i3_0': {
       tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
-      selected: mode === 'map' ? 1 : 0,
+      selected: 0,
       onSelect: (index) => (index === 1 ? props.onOpenMap() : props.onOpenFeed()),
     },
     'adp_landscape:i4_0': { label: offer ? shorten(offer.description, 60) : '' },
@@ -145,7 +144,7 @@ export function M3eOffersLandscape(props: M3eOffersAdaptiveProps) {
 
 /** D2: bounded column with the map and the offer cards, then the wide details. */
 export function M3eOffersTablet(props: M3eOffersAdaptiveProps) {
-  const { mode, offers, palette, t } = props;
+  const { offers, palette, t } = props;
   const viewport = useWindowDimensions();
   const markers: BusinessMarkerDto[] = offers.map((offer) => ({
     businessId: offer.businessId,
@@ -166,7 +165,7 @@ export function M3eOffersTablet(props: M3eOffersAdaptiveProps) {
     },
     'adp_tablet:i2_0': {
       tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
-      selected: mode === 'map' ? 1 : 0,
+      selected: 0,
       onSelect: (index) => (index === 1 ? props.onOpenMap() : props.onOpenFeed()),
     },
     'adp_tablet:i3_0': {
@@ -259,3 +258,4 @@ export function M3eOffersTablet(props: M3eOffersAdaptiveProps) {
 const styles = StyleSheet.create({
   host: { flex: 1 },
 });
+
