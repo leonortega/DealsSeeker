@@ -83,12 +83,21 @@ describe('adaptive behavior (APP.ADAPTIVE.UX.002)', () => {
   });
 
   it('keeps the auth link at the touch floor', async () => {
+    const { m3eDesign, m3eDesignedHeight } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
+    const frame = m3eDesign.frames.find((entry: { id: string }) => entry.id === 'ac_login');
+    const group = m3eDesign.groups.find(
+      (entry: { id: string; items: Array<{ id: string }> }) =>
+        entry.id.startsWith('ac_login:') && entry.items.some((item) => item.id === 'ac_login:i6_0')
+    );
+    const item = group.items.find((entry: { id: string }) => entry.id === 'ac_login:i6_0');
+
+    // The designed registration action is a full-width Material 3 text button,
+    // so the frame gives it the 48dp touch floor rather than a text-sized row.
+    expect(m3eDesignedHeight(item, frame)).toBeGreaterThanOrEqual(48);
+    expect(item.size).toBeGreaterThanOrEqual(48);
+
     await render(<LoginScreen />);
-    const link = screen.getByRole('link', { name: 'auth.createAccountLink' });
-    expect(link).toBeTruthy();
-    const linkText = screen.getByText('auth.createAccountLink');
-    expect(linkText).toBeTruthy();
-    expect(link.props.accessibilityRole).toBe('link');
+    expect(screen.getByText('auth.createAccountLink')).toBeTruthy();
   });
 
   it('keeps offer card vote controls at the touch floor', async () => {

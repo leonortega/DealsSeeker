@@ -56,22 +56,24 @@ describe('palette-derived chrome (APP.THEME.001-R10)', () => {
 describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM.CHROME.001-R18)', () => {
   const read = (file: string) => fs.readFileSync(path.join(sourceRoot, file), 'utf8');
 
-  it('uses Paper list, dialog, radio, surface and switch components on My Account', () => {
+  it('draws My Account with the approved M3E account frames', () => {
     const source = read('screens/AccountScreen.tsx');
-    expect(source).toMatch(/from 'react-native-paper'/);
-    for (const component of ['List', 'Dialog', 'RadioButton', 'Surface', 'Switch', 'Button']) {
-      expect(source).toMatch(new RegExp(`\\b${component}\\b`));
-    }
+    expect(source).not.toMatch(/react-native-paper/);
+    expect(source).toMatch(/<AccountView/);
+    expect(read('screens/accountView.tsx')).toMatch(/accountFrame\(/);
   });
 
-  it('uses labelled Paper text inputs, buttons and feedback on the auth screens', () => {
-    for (const file of ['screens/loginView.tsx', 'screens/RegisterScreen.tsx']) {
-      const source = read(file);
-      expect(source).toMatch(/from 'react-native-paper'/);
-      expect(source).toMatch(/\bTextInput\b/);
-      expect(source).toMatch(/\bButton\b/);
-    }
-    expect(read('screens/loginView.tsx')).toMatch(/\bSnackbar\b/);
+  it('uses labelled Paper text inputs and buttons on the create-user screen', () => {
+    const source = read('screens/RegisterScreen.tsx');
+    expect(source).toMatch(/from 'react-native-paper'/);
+    expect(source).toMatch(/\bTextInput\b/);
+    expect(source).toMatch(/\bButton\b/);
+  });
+
+  it('draws the sign-in surface with the approved M3E login frame', () => {
+    const source = read('screens/loginView.tsx');
+    expect(source).toMatch(/frameId="ac_login"/);
+    expect(source).not.toMatch(/react-native-paper/);
   });
 
   it('uses Paper components for the splash and the RNP navigation bar', () => {

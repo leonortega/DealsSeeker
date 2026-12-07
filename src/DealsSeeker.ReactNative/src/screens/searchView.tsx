@@ -1,9 +1,8 @@
 /**
- * APP.M3E.001 `of_search` (O3 · Search) on Android: the search destination draws
- * the approved frame. The frame/data mapping lives in `searchBindings`; this view
- * renders it and owns the Compose-only overlays: the distance options panel, the
- * query validation hint and the scrolling bands for accelerator lists that outgrow
- * the designed slots.
+ * APP.M3E.001 `of_search` (O3 · Search): the search destination draws the approved
+ * frame. The frame/data mapping lives in `searchBindings`; this view renders it and
+ * owns the Compose-only overlays: the distance options panel, the query validation
+ * hint and the scrolling bands for accelerator lists that outgrow the designed slots.
  */
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -126,6 +125,7 @@ export function SearchView(props: M3eSearchViewProps) {
                         onSelectDistance(option);
                         setDistanceOpen(false);
                       }}
+                      testID={`search-distance-${option}`}
                     />
                   ))}
                 </Column>

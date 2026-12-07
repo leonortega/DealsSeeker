@@ -118,14 +118,30 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     const Component = ({ children, modifiers, testID, onClick, onCheckedChange, ...rest }) => {
       // Compose applies testIDs and press handlers through props/modifiers; expose
       // them as React Native props so tests can find and press the real controls.
-      const modifierTestId = (Array.isArray(modifiers) ? modifiers : [])
+      const modifierList = Array.isArray(modifiers) ? modifiers : [];
+      const modifierTestId = modifierList
         .map((modifier) =>
           modifier && String(modifier.type).toLowerCase().includes('testid') ? modifier.args?.[0] : undefined
         )
         .find(Boolean);
+      // A `clickable`/`combinedClickable` modifier is a press surface in Compose.
+      const modifierPress = modifierList
+        .map((modifier) => {
+          if (!modifier || !String(modifier.type).toLowerCase().includes('clickable')) {
+            return undefined;
+          }
+          const [target] = modifier.args ?? [];
+          return typeof target === 'function' ? target : target?.onClick;
+        })
+        .find(Boolean);
       return React.createElement(
         View,
-        { onPress: onClick, onValueChange: onCheckedChange, testID: testID ?? modifierTestId, ...rest },
+        {
+          onPress: onClick ?? modifierPress,
+          onValueChange: onCheckedChange,
+          testID: testID ?? modifierTestId,
+          ...rest,
+        },
         children
       );
     };
@@ -141,8 +157,15 @@ jest.mock('@expo/ui/jetpack-compose', () => {
   };
   const components = {
     __esModule: true,
-    Host: ({ children, colorScheme, seedColor, colorOverrides, matchContents, ...rest }) =>
-      React.createElement(View, rest, children),
+    Host: ({ children, colorScheme, seedColor, colorOverrides, matchContents, modifiers, testID, ...rest }) => {
+      // The Compose host carries the screen-level testID through a modifier.
+      const modifierTestId = (Array.isArray(modifiers) ? modifiers : [])
+        .map((modifier) =>
+          modifier && String(modifier.type).toLowerCase().includes('testid') ? modifier.args?.[0] : undefined
+        )
+        .find(Boolean);
+      return React.createElement(View, { ...rest, testID: testID ?? modifierTestId }, children);
+    },
     Text: ({ children, color, style, ...rest }) => React.createElement(Text, rest, children),
     Shape: {
       RoundedCorner: passthrough('RoundedCorner'),

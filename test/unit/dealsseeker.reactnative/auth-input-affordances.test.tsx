@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { LoginScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/LoginScreen';
 
 const mockLogin = jest.fn();
@@ -18,8 +18,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
     api: { login: mockLogin },
     enterGuestMode: mockEnterGuestMode,
+    openTab: jest.fn(),
     palette: {
       accent: '#b85c38',
+      accentMuted: '#e9c9b8',
       accentText: '#8d2f2f',
       background: '#f4efe6',
       border: '#d7c9b5',
@@ -27,9 +29,13 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       danger: '#8d2f2f',
       ink: '#1f3128',
       inkMuted: '#5f6d63',
+      inverseOnSurface: '#fff9f0',
+      inverseSurface: '#1f3128',
       onAccent: '#fffdf8',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
+      success: '#0d7a5f',
     },
     sessionNotice: null,
     setSession: mockSetSession,
@@ -38,42 +44,57 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   }),
 }));
 
+const session = { accessToken: 'tok' } as never;
+
+type HelpSheetProps = { visible?: boolean; topic?: string; onClose?: () => void };
+
+function latestHelpProps(): HelpSheetProps {
+  return (mockHelpSheet.mock.calls.at(-1)?.[0] ?? {}) as HelpSheetProps;
+}
+
 describe('Sign-in guard contextual help (APP.HELP.CONTEXTUAL.001)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLogin.mockResolvedValue(session);
+    mockSetSession.mockResolvedValue(undefined);
   });
 
   it('opens the shared help surface with the contribution topic first without touching the form', async () => {
     await render(<LoginScreen />);
 
-    const email = screen.getByPlaceholderText('auth.email');
-    const password = screen.getByPlaceholderText('auth.password');
-    await fireEvent.changeText(email, 'user@example.com');
-    await fireEvent.changeText(password, 'correct horse');
-    const helpProps = () => mockHelpSheet.mock.calls.at(-1)?.[0] as { visible?: boolean; topic?: string };
-    expect(helpProps().visible).toBe(false);
+    await fireEvent(screen.getByTestId('login-email'), 'valueChange', 'user@example.com');
+    await fireEvent(screen.getByTestId('login-password'), 'valueChange', 'correct horse');
+    expect(latestHelpProps().visible).toBe(false);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'common.why' }));
+    await fireEvent.press(screen.getByTestId('login-help'));
 
-    expect(helpProps().visible).toBe(true);
-    expect(helpProps().topic).toBe('help.contribute');
-
-    expect(email.props.value).toBe('user@example.com');
-    expect(password.props.value).toBe('correct horse');
-    expect(screen.getByRole('button', { name: 'auth.browseGuest' })).toBeTruthy();
+    expect(latestHelpProps().visible).toBe(true);
+    expect(latestHelpProps().topic).toBe('help.contribute');
     expect(mockShowRegister).not.toHaveBeenCalled();
     expect(mockSetSession).not.toHaveBeenCalled();
     expect(mockLogin).not.toHaveBeenCalled();
+
+    // Both entries survived the help visit: signing in sends them untouched.
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i5_0'));
+
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenCalledWith({ email: 'user@example.com', password: 'correct horse' })
+    );
   });
 
-  it('hands the Why affordance to the help surface so focus returns on dismissal', async () => {
+  it('closes back to the sign-in form without signing in', async () => {
     await render(<LoginScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'common.why' }));
+    await fireEvent.press(screen.getByTestId('login-help'));
+    expect(latestHelpProps().visible).toBe(true);
 
-    const { returnFocusRef } = mockHelpSheet.mock.calls.at(-1)?.[0] as {
-      returnFocusRef: { current: { props: { accessibilityLabel?: string } } | null };
-    };
-    expect(returnFocusRef.current?.props.accessibilityLabel).toBe('common.why');
+    // The Compose sheet owns focus while it is open and restores the tapped
+    // control on dismissal, so the screen only has to close it.
+    const { onClose } = latestHelpProps();
+    await act(async () => onClose?.());
+
+    expect(latestHelpProps().visible).toBe(false);
+    expect(mockLogin).not.toHaveBeenCalled();
+    expect(mockSetSession).not.toHaveBeenCalled();
   });
 });

@@ -215,11 +215,22 @@ describe('touch target and label floors', () => {
   });
 
   it('gives the coverage control on the Search destination the platform touch floor', async () => {
+    const { m3eDesign, m3eDesignedHeight } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
+    const frame = m3eDesign.frames.find((entry: { id: string }) => entry.id === 'of_search');
+    const group = m3eDesign.groups.find(
+      (entry: { id: string; items: Array<{ id: string }> }) =>
+        entry.id.startsWith('of_search:') && entry.items.some((item) => item.id === 'of_search:i3_0')
+    );
+    const distance = group.items.find((entry: { id: string }) => entry.id === 'of_search:i3_0');
+
+    // The Search destination draws the designed coverage select, which meets the
+    // Android floor; the distance options only exist while the panel is open.
+    expect(m3eDesignedHeight(distance, frame)).toBeGreaterThanOrEqual(48);
+
     await render(<SearchScreen />);
 
-    const control = await screen.findByRole('button', { name: /1500 m/ });
-    expect(styleOf(control).minHeight).toBeGreaterThanOrEqual(platformTouchFloor);
-    expect(screen.queryByRole('button', { name: '500 m' })).toBeNull();
+    expect(screen.getByTestId('m3e-of_search:i3_0')).toBeTruthy();
+    expect(screen.queryByTestId('search-distance-500')).toBeNull();
   });
 
   it('gives the immersive search control a 44-unit touch target', async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { LoginScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/LoginScreen';
 import { OfferCard } from '../../../src/DealsSeeker.ReactNative/src/components/OfferCard';
@@ -77,14 +77,18 @@ describe('accessible control semantics (APP.ACCESSIBILITY.UX.002)', () => {
 
   it('labels both auth inputs', async () => {
     await render(<LoginScreen />);
-    expect(screen.getByLabelText('auth.email')).toBeTruthy();
-    expect(screen.getByLabelText('auth.password')).toBeTruthy();
+
+    expect(within(screen.getByTestId('login-email')).getByText('auth.email')).toBeTruthy();
+    expect(within(screen.getByTestId('login-password')).getByText('auth.password')).toBeTruthy();
   });
 
-  it('announces the login button as an action and the register link as a link', async () => {
+  it('draws the sign-in action and the registration action', async () => {
     await render(<LoginScreen />);
-    expect(screen.getByRole('button', { name: 'auth.loginButton' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'auth.createAccountLink' })).toBeTruthy();
+
+    expect(screen.getByTestId('m3e-ac_login:i5_0')).toBeTruthy();
+    expect(screen.getByText('auth.loginButton')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ac_login:i6_0')).toBeTruthy();
+    expect(screen.getByText('auth.createAccountLink')).toBeTruthy();
   });
 
   it('exposes favorite selected state and vote disabled state on an offer card', async () => {
@@ -122,7 +126,7 @@ describe('announced feedback (APP.ACCESSIBILITY.UX.003)', () => {
   it('announces a login failure without requiring focus movement', async () => {
     mockLogin.mockResolvedValue(null);
     await render(<LoginScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i5_0'));
     await waitFor(() =>
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('auth.invalidCredentials')
     );

@@ -1,21 +1,23 @@
-import {
-  Button,
-  HelperText,
-  Snackbar,
-  Surface,
-  Text,
-  TextInput,
-  TouchableRipple,
-} from 'react-native-paper';
-import { Image, StyleSheet } from 'react-native';
-import { platformTouchFloor } from '../utils/layout';
-import { spacing } from '../theme';
+/**
+ * APP.M3E.001 `ac_login` / C1 · Login.
+ *
+ * The frame comes straight from design.json; this screen only binds the real
+ * authentication state and actions to the designed items. Required controls the
+ * frame does not draw (guest browsing, contextual help) are placed as
+ * frame-space extras.
+ */
+import { Text, TextButton } from '@expo/ui/jetpack-compose';
+import { Image as RNImage, View } from 'react-native';
+import { MAIN_TAB_DESTINATIONS } from '../navigation/tabs';
+import { M3eFrame, type M3eFrameBinding } from '../m3e/frame.android';
+import { M3eTextField, fillMaxSize, testIdModifier, type M3eAndroidIconName } from '../m3e/kit.android';
 import type { LoginViewProps } from './loginViewProps';
 
-const emailMaxLength = 254;
-const passwordMaxLength = 200;
+const NAV_ICONS: M3eAndroidIconName[] = ['explore', 'favorite', 'search', 'chat', 'person'];
+const NAV_LABEL_KEYS = ['nav.offers', 'nav.favorites.short', 'nav.search', 'nav.suggestions.short', 'nav.account.short'];
 
-/** Non-Android login composition; Android renders the M3E `ac_login` frame. */
+const brandMarkUri = RNImage.resolveAssetSource(require('../../assets/brand/logo-icon.png'))?.uri ?? 'brand-logo';
+
 export function LoginView({
   palette,
   t,
@@ -23,7 +25,6 @@ export function LoginView({
   password,
   showPassword,
   status,
-  sessionMessage,
   onChangeEmail,
   onChangePassword,
   onTogglePassword,
@@ -31,119 +32,100 @@ export function LoginView({
   onOpenHelp,
   onShowRegister,
   onGuest,
-  helpRef,
+  onNavigate,
 }: LoginViewProps) {
-  const passwordLabel = t(showPassword ? 'auth.hidePassword' : 'auth.showPassword');
+  const emailSupporting = status ?? t('auth.emailSupporting');
 
-  return (
-    <>
-      <Surface elevation={0} style={[styles.brandCard, { backgroundColor: palette.panelAlt }]}>
-        <Image source={require('../../assets/brand/logo-icon.png')} style={styles.brandMark} testID="brand-mark" />
-        <Text variant="headlineSmall">{t('app.title')}</Text>
-        <Text variant="bodyMedium">{t('app.subtitle')}</Text>
-      </Surface>
-
-      <Surface elevation={1} style={[styles.formCard, { backgroundColor: palette.card }]} testID="login-form-card">
-        <Text variant="titleLarge">{t('auth.loginTitle')}</Text>
-        <Button
-          accessibilityLabel={t('common.why')}
-          contentStyle={styles.buttonContent}
-          mode="text"
-          onPress={onOpenHelp}
-          style={styles.inlineAffordance}
-          textColor={palette.accent}
-          touchableRef={helpRef as never}
-        >
-          {t('common.why')}
-        </Button>
-        <TextInput
-          accessibilityLabel={t('auth.email')}
-          autoCapitalize="none"
-          autoComplete="username"
-          keyboardType="email-address"
+  const bindings: Record<string, M3eFrameBinding> = {
+    'ac_login:i0_0': {
+      selected: 4,
+      tabs: MAIN_TAB_DESTINATIONS.map((_, index) => ({
+        icon: NAV_ICONS[index],
+        label: t(NAV_LABEL_KEYS[index]),
+      })),
+      onSelect: (index) => onNavigate(MAIN_TAB_DESTINATIONS[index]?.name ?? 'account'),
+    },
+    'ac_login:i2_0': {
+      imageUri: brandMarkUri,
+      label: t('app.title'),
+      testID: 'brand-mark',
+    },
+    'ac_login:i3_0': {
+      render: () => (
+        <M3eTextField
+          icon="mail"
+          keyboardType="email"
+          imeAction="next"
+          isError={Boolean(status)}
           label={t('auth.email')}
-          maxLength={emailMaxLength}
-          mode="outlined"
-          onChangeText={(value) => onChangeEmail(value.slice(0, emailMaxLength))}
-          placeholder={t('auth.email')}
-          textContentType="username"
+          onValueChange={onChangeEmail}
+          supporting={emailSupporting}
+          testID="login-email"
           value={email}
         />
-        <TextInput
-          accessibilityLabel={t('auth.password')}
-          autoComplete="current-password"
-          error={Boolean(status)}
+      ),
+    },
+    'ac_login:i4_0': {
+      render: () => (
+        <M3eTextField
+          icon="lock"
+          imeAction="done"
           label={t('auth.password')}
-          maxLength={passwordMaxLength}
-          mode="outlined"
-          onChangeText={(value) => onChangePassword(value.slice(0, passwordMaxLength))}
-          placeholder={t('auth.password')}
-          secureTextEntry={!showPassword}
-          textContentType="password"
+          onImeAction={onSubmit}
+          onTrailingClick={onTogglePassword}
+          onValueChange={onChangePassword}
+          secure={!showPassword}
+          supporting={t('auth.passwordSupporting')}
+          testID="login-password"
+          trailingIcon={showPassword ? 'visibility_off' : 'visibility'}
+          trailingLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
           value={password}
         />
-        {status ? (
-          <HelperText accessibilityLiveRegion="polite" type="error" visible>
-            {status}
-          </HelperText>
-        ) : null}
-        <TouchableRipple
-          accessibilityLabel={passwordLabel}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showPassword }}
-          onPress={onTogglePassword}
-          style={styles.inlineAffordance}
-        >
-          <Text variant="labelLarge" style={{ color: palette.accent }}>
-            {passwordLabel}
-          </Text>
-        </TouchableRipple>
-        <Button
-          accessibilityLabel={t('auth.loginButton')}
-          contentStyle={styles.buttonContent}
-          mode="contained"
-          onPress={onSubmit}
-        >
-          {t('auth.loginButton')}
-        </Button>
-        <Button accessibilityLabel={t('auth.createAccountLink')} accessibilityRole="link" mode="text" onPress={onShowRegister}>
-          {t('auth.createAccountLink')}
-        </Button>
-        <Button accessibilityLabel={t('auth.browseGuest')} mode="text" onPress={onGuest}>
-          {t('auth.browseGuest')}
-        </Button>
-        <Snackbar duration={Number.POSITIVE_INFINITY} onDismiss={() => undefined} visible={Boolean(sessionMessage)}>
-          <Text variant="labelLarge" style={{ color: palette.danger }}>
-            {sessionMessage}
-          </Text>
-        </Snackbar>
-      </Surface>
-    </>
+      ),
+    },
+    'ac_login:i5_0': {
+      label: t('auth.loginButton'),
+      onPress: onSubmit,
+    },
+    'ac_login:i6_0': {
+      label: t('auth.createAccountLink'),
+      onPress: onShowRegister,
+    },
+  };
+
+  return (
+    <View style={{ flex: 1 }} accessibilityLabel="C1 · Login" testID="m3e-screen-ac_login">
+      <M3eFrame
+        frameId="ac_login"
+        palette={palette}
+        bindings={bindings}
+        extras={[
+          {
+            id: 'ac_login:guest',
+            x: 16,
+            y: 526,
+            width: 380,
+            height: 48,
+            render: () => (
+              <TextButton onClick={onGuest} modifiers={[fillMaxSize(), testIdModifier('login-guest')]}>
+                <Text>{t('auth.browseGuest')}</Text>
+              </TextButton>
+            ),
+          },
+          {
+            id: 'ac_login:help',
+            x: 292,
+            y: 8,
+            width: 112,
+            height: 48,
+            render: () => (
+              <TextButton onClick={onOpenHelp} modifiers={[testIdModifier('login-help')]}>
+                <Text>{t('common.why')}</Text>
+              </TextButton>
+            ),
+          },
+        ]}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  brandCard: {
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-    padding: spacing.xl,
-  },
-  brandMark: {
-    height: 64,
-    resizeMode: 'contain',
-    width: 64,
-  },
-  formCard: {
-    gap: spacing.md,
-    padding: spacing.xl,
-  },
-  buttonContent: {
-    minHeight: platformTouchFloor,
-  },
-  inlineAffordance: {
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    minHeight: platformTouchFloor,
-  },
-});

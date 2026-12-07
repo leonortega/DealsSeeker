@@ -252,7 +252,8 @@ function designedWidth(item: M3eDesignItem, frame: M3eDesignFrame): number | und
   }
 }
 
-function designedHeight(item: M3eDesignItem, frame: M3eDesignFrame): number | undefined {
+/** The height the approved design gives an item; interactive kinds meet the 48dp floor. */
+export function m3eDesignedHeight(item: M3eDesignItem, frame: M3eDesignFrame): number | undefined {
   switch (item.kind) {
     case 'topAppBar':
       return 64;
@@ -336,7 +337,7 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
 
       const designedW =
         item.kind === 'text' ? availWidth : designedWidth(item, designFrame);
-      const designedH = designedHeight(item, designFrame);
+      const designedH = m3eDesignedHeight(item, designFrame);
       const onPress = binding?.onPress ?? (() => onItemPress?.(item, group));
 
       return (
@@ -457,8 +458,13 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
 
   if (binding?.render) {
     const rendered = binding.render();
-    // A replacement view keeps the designed behaviour: the item stays pressable.
-    return binding.onPress ? <Box modifiers={[clickable(binding.onPress)]}>{rendered}</Box> : rendered;
+    // A replacement view keeps the designed behaviour: the item stays pressable
+    // and keeps the handle the screen gave it.
+    const modifiers = [
+      ...(binding.onPress ? [clickable(binding.onPress)] : []),
+      ...(binding.testID ? [testIdModifier(binding.testID)] : []),
+    ];
+    return modifiers.length > 0 ? <Box modifiers={modifiers}>{rendered}</Box> : rendered;
   }
 
   const label = binding?.label ?? item.label;
@@ -663,7 +669,12 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           color="transparent"
           border={{ width: 1, color: withAlpha(palette.ink, '33') }}
           shape={Shape.RoundedCorner({ cornerRadii: { topStart: 8, topEnd: 8, bottomStart: 8, bottomEnd: 8 } })}
-          modifiers={[fillMaxSize(), clickable(onPress), semantics({ contentDescription: label })]}
+          modifiers={[
+            fillMaxSize(),
+            clickable(onPress),
+            semantics({ contentDescription: label }),
+            testIdModifier(`m3e-${item.id}`),
+          ]}
         >
           <Row
             modifiers={[fillMaxSize(), paddingModifier(16, 4, 16, 4)]}
@@ -827,9 +838,10 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
     case 'switch':
       return (
         <M3eSwitchRow
-          label={label}
           checked={binding?.checked ?? item.checked ?? false}
+          label={label}
           onChange={(checked) => (binding?.onCheckedChange ? binding.onCheckedChange(checked) : onPress())}
+          testID={`m3e-${item.id}`}
         />
       );
 

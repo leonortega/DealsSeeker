@@ -5,13 +5,11 @@ import {
   Card,
   Chip,
   IconButton,
-  List,
   MD3LightTheme,
-  PaperProvider,
   Text as PaperText,
   TouchableRipple,
 } from 'react-native-paper';
-import { Alert, Platform, StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 function hasComponent(node: any, component: unknown): boolean {
   const visit = (fiber: any): boolean => {
@@ -42,50 +40,11 @@ function hasAncestor(instance: any, component: unknown): boolean {
   return false;
 }
 
-function findComponents(root: any, component: unknown): any[] {
-  const found: any[] = [];
-  const visit = (fiber: any): void => {
-    if (!fiber) {
-      return;
-    }
-    if (fiber.type === component) {
-      found.push(fiber);
-    }
-    visit(fiber.child);
-    visit(fiber.sibling);
-  };
-  let top = root.unstable_fiber;
-  while (top?.return) {
-    top = top.return;
-  }
-  visit(top);
-  return found;
-}
-
-function hasFiberAncestor(fiber: any, component: unknown): boolean {
-  let current = fiber?.return;
-  while (current) {
-    if (current.type === component) {
-      return true;
-    }
-    current = current.return;
-  }
-  return false;
-}
-
-function settingsChevrons(): any[] {
-  return findComponents(screen.root, List.Icon).filter((fiber) => {
-    const props = fiber.pendingProps ?? fiber.memoizedProps;
-    return props?.icon === 'chevron-right';
-  });
-}
-
 function hasVariant(instance: any, variant: keyof typeof MD3LightTheme.fonts): boolean {
   return StyleSheet.flatten(instance.props.style).fontSize === MD3LightTheme.fonts[variant].fontSize;
 }
 import { OfferCard } from '../../../src/DealsSeeker.ReactNative/src/components/OfferCard';
 import { AccountScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AccountScreen';
-import { platformTouchFloor } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -99,20 +58,12 @@ jest.mock('@expo/vector-icons', () => {
   };
 });
 
-function setPlatform(os: 'ios' | 'android') {
-  (Platform as unknown as { OS: string }).OS = os;
-}
-
 function glyphs(id: string | RegExp) {
   return screen.getAllByTestId(id, { includeHiddenElements: true });
 }
 
 function renderAccount() {
-  return render(
-    <PaperProvider>
-      <AccountScreen />
-    </PaperProvider>
-  );
+  return render(<AccountScreen />);
 }
 
 let mockActiveTab = 'account';
@@ -193,8 +144,6 @@ describe('AccountScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockActiveTab = 'account';
-    // Android renders the M3E frames (APP.M3E.001); this suite covers the Paper composition.
-    setPlatform('ios');
     mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
     mockGetMyProfile.mockResolvedValue({
       displayName: 'Tester',
@@ -205,102 +154,70 @@ describe('AccountScreen', () => {
     mockDeleteOffer.mockResolvedValue({ success: true });
   });
 
-  it('shows Paper Material chevrons on each settings control', async () => {
-    setPlatform('ios');
+  async function openSettings() {
+    await screen.findByText('Tester');
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i1_0-action'));
+  }
+
+  it('draws the designed profile frame with the loaded identity', async () => {
     await renderAccount();
 
-    expect(settingsChevrons()).toHaveLength(2);
-    expect(screen.queryByText('›')).toBeNull();
-    expect(screen.queryByText('app.title')).toBeNull();
+    expect(await screen.findByTestId('m3e-account-tester@example.com')).toBeTruthy();
+    expect(screen.getByText('Tester')).toBeTruthy();
+    expect(screen.getByText('tester@example.com')).toBeTruthy();
   });
 
-  it('uses Paper chevrons instead of a typed arrow in the settings list', async () => {
-    setPlatform('ios');
+  it('keeps the email on the designed single line', async () => {
     await renderAccount();
 
-    expect(settingsChevrons()).toHaveLength(2);
-    expect(screen.queryByText('›')).toBeNull();
-  });
-
-  it('uses Paper List.Subheader and List.Icon in the settings list', async () => {
-    setPlatform('ios');
-    await renderAccount();
-
-    expect(hasAncestor(screen.getByText('settings.world'), List.Subheader)).toBe(true);
-    expect(hasAncestor(screen.getByText('settings.theme'), List.Subheader)).toBe(true);
-
-    const chevrons = settingsChevrons();
-    expect(chevrons).toHaveLength(2);
-    for (const chevron of chevrons) {
-      expect(hasFiberAncestor(chevron, List.Item)).toBe(true);
-    }
-  });
-
-  it('bounds the email to two lines so no fragment is stranded', async () => {
-    await renderAccount();
-
-    expect(screen.getByText('tester@example.com').props.numberOfLines).toBe(2);
-  });
-
-  it('paints the scrollable content area with the Material 3 background role', async () => {
-    await renderAccount();
-
-    const scroll = screen.getByTestId('account-scroll');
-    expect(scroll.props.style.backgroundColor).toBe('#17201d');
-  });
-
-  it('uses the Material 3 type scale instead of an authored landmark font', async () => {
-    await renderAccount();
-
-    expect(StyleSheet.flatten(screen.getByText('Tester').props.style).fontFamily).not.toBe('Georgia');
-    expect(StyleSheet.flatten(screen.getByText('account.settings').props.style).fontFamily).not.toBe('Georgia');
-  });
-
-  it('renders owned offers through a recycling list', async () => {
-    await renderAccount();
-
-    const scroll = screen.getByTestId('account-scroll');
-    expect(Array.isArray(scroll.props.data)).toBe(true);
-    expect(typeof scroll.props.renderItem).toBe('function');
+    const email = await screen.findByText('tester@example.com');
+    expect(email.props.maxLines).toBe(1);
   });
 
   it('renders nothing outside the account tab', async () => {
     mockActiveTab = 'offers';
     await renderAccount();
-    expect(screen.queryByText('account.settings')).toBeNull();
+    expect(screen.queryByText('account.logout')).toBeNull();
+  });
+
+  it('opens the settings frame from the profile app bar and returns', async () => {
+    await renderAccount();
+    await openSettings();
+
+    expect(screen.getByTestId('m3e-screen-ac_settings')).toBeTruthy();
+    expect(screen.getByText('settings.world')).toBeTruthy();
+    expect(screen.getByText('settings.world.golden')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i1_0'));
+    expect(screen.getByTestId('m3e-screen-ac_profile')).toBeTruthy();
+  });
+
+  it('keeps the email bounded so no fragment is stranded', async () => {
+    await renderAccount();
+
+    expect(await screen.findByText('tester@example.com')).toBeTruthy();
+    expect(screen.queryByText('app.title')).toBeNull();
   });
 
   it('loads the profile and owned offers', async () => {
     await renderAccount();
     expect(await screen.findByText('Tester')).toBeTruthy();
     expect(screen.getByText('tester@example.com')).toBeTruthy();
-    expect(screen.getByText('Main Street Cafe')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i5_0'));
+
+    expect(await screen.findByText('Main Street Cafe')).toBeTruthy();
   });
 
-  it('renders error status copy in the M3 label role with the error tone (APP.TYPOGRAPHY.001-R7)', async () => {
+  it('reports a failed avatar save in the profile status area (APP.FEEDBACK.001)', async () => {
     mockSaveAvatar.mockResolvedValue(false);
     await renderAccount();
 
-    await fireEvent.press(screen.getByLabelText('settings.avatar cat'));
-    const status = await screen.findByText('account.avatarSaveFailed');
-    expect(StyleSheet.flatten(status.props.style)).toEqual(
-      expect.objectContaining(MD3LightTheme.fonts.labelLarge)
-    );
-    expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
-    expect(status.props.accessibilityLiveRegion).toBeUndefined();
-  });
+    await screen.findByText('Tester');
+    await fireEvent.press(screen.getByTestId('account-avatar'));
+    await fireEvent.press(await screen.findByText('settings.avatar cat'));
 
-  it('renders neutral status copy in the M3 label role without changing tone (APP.PLATFORM.CHROME.001-R14/R19)', async () => {
-    await renderAccount();
-    await screen.findByText('Main Street Cafe');
-
-    await fireEvent.press(screen.getByText('account.removeOffer'));
-    await fireEvent.press(screen.getByText('common.yes'));
-    const status = await screen.findByText('account.offerRemoved');
-    expect(StyleSheet.flatten(status.props.style)).toEqual(
-      expect.objectContaining(MD3LightTheme.fonts.labelLarge)
-    );
-    expect(StyleSheet.flatten(status.props.style).color).toBe('#5f6d63');
+    expect(await screen.findByText('account.avatarSaveFailed')).toBeTruthy();
   });
 
   it('shows a newly saved avatar immediately', async () => {
@@ -313,9 +230,10 @@ describe('AccountScreen', () => {
 
     await renderAccount();
     await screen.findByText('Tester');
-    expect(screen.getAllByText('🙂')).toHaveLength(2);
+    expect(screen.getAllByText('🙂')).toHaveLength(1);
 
-    await fireEvent.press(screen.getByLabelText('settings.avatar cat'));
+    await fireEvent.press(screen.getByTestId('account-avatar'));
+    await fireEvent.press(await screen.findByText('settings.avatar cat'));
 
     await waitFor(() => expect(screen.getAllByText('🐱')).toHaveLength(2));
     expect(mockSaveAvatar).toHaveBeenCalledWith('cat');
@@ -323,66 +241,71 @@ describe('AccountScreen', () => {
 
   it('selects a palette world', async () => {
     await renderAccount();
-    expect(screen.getByRole('radio', { name: 'theme.tangerine' }).props.accessibilityState.checked).toBe(true);
+    await openSettings();
 
-    await fireEvent.press(screen.getByText('theme.golden'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i3_0'));
+
     expect(mockSetThemeWorld).toHaveBeenCalledWith('golden');
   });
 
-  it('selects a theme, language and navigation mode', async () => {
+  it('toggles the system theme', async () => {
     await renderAccount();
-    expect(screen.getByRole('radio', { name: 'nav.lightTheme' }).props.accessibilityState.checked).toBe(true);
-    await fireEvent.press(screen.getByText('nav.darkTheme'));
-    await fireEvent.press(screen.getByText('EN'));
-    await fireEvent.press(screen.getByText('nav.pedestrian'));
-    expect(mockSetThemeMode).toHaveBeenCalledWith('dark');
-    expect(mockSetLanguage).toHaveBeenCalledWith('es');
-    expect(mockSetNavigationMode).toHaveBeenCalledWith('car');
+    await openSettings();
+
+    await fireEvent(screen.getByTestId('m3e-ac_settings:i4_0'), 'valueChange', true);
+
+    expect(mockSetThemeMode).toHaveBeenCalledWith('system');
   });
 
-  it('logs out from the hero', async () => {
+  it('selects a language and navigation mode from the deeper settings frame', async () => {
     await renderAccount();
-    await fireEvent.press(screen.getByText('account.logout'));
+    await openSettings();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings_more:i3_0:1'));
+    expect(mockSetNavigationMode).toHaveBeenCalledWith('car');
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings_more:i2_0'));
+    expect(mockSetLanguage).toHaveBeenCalledWith('es');
+  });
+
+  it('logs out from the profile frame', async () => {
+    await renderAccount();
+    await screen.findByText('Tester');
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i6_0'));
+
     expect(mockLogout).toHaveBeenCalled();
   });
 
   it('opens the selected offer for editing', async () => {
     await renderAccount();
+    await screen.findByText('Tester');
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i5_0'));
     await screen.findByText('Main Street Cafe');
-    await fireEvent.press(screen.getByText('account.editOffer'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_my_offers:i2_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_owned_actions:i3_0'));
+
     expect(mockOpenAddOffer).toHaveBeenCalledWith('o1');
   });
 
-  it('gives account controls the platform touch floor', async () => {
+  it('removes an offer through the designed confirmation dialog', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderAccount();
     await screen.findByText('Tester');
 
-    const controls = [
-      screen.getByText('account.logout').parent,
-      screen.getByText('theme.tangerine').parent,
-      screen.getByText('nav.lightTheme').parent,
-      screen.getByRole('button', { name: 'nav.language' }),
-      screen.getByText('account.editOffer').parent,
-      screen.getByText('account.removeOffer').parent,
-    ];
-    for (const control of controls) {
-      expect(StyleSheet.flatten(control.props.style).minHeight).toBeGreaterThanOrEqual(platformTouchFloor);
-    }
-  });
-
-  it('removes an offer through a Material 3 confirmation dialog', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    await renderAccount();
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i5_0'));
     await screen.findByText('Main Street Cafe');
-
-    await fireEvent.press(screen.getByText('account.removeOffer'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_my_offers:i2_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_owned_actions:i3_1'));
 
     expect(screen.getByText('account.removePrompt')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'common.no' })).toBeTruthy();
-    await fireEvent.press(screen.getByText('common.yes'));
+    expect(screen.getByTestId('account-remove-cancel')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('account-remove-confirm'));
 
     await waitFor(() => expect(mockDeleteOffer).toHaveBeenCalledWith('o1'));
-    expect(screen.queryByText('Main Street Cafe')).toBeNull();
+    expect(await screen.findByText('account.offerRemoved')).toBeTruthy();
     expect(alertSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
   });

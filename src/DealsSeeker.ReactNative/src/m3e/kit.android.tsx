@@ -349,7 +349,12 @@ export function M3eTabs({ labels, selected, onSelect, testID }: M3eTabsProps) {
   return (
     <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}>
       {labels.map((label, index) => (
-        <SegmentedButton key={label} selected={index === selected} onClick={() => onSelect?.(index)}>
+        <SegmentedButton
+          key={label}
+          selected={index === selected}
+          onClick={() => onSelect?.(index)}
+          modifiers={testID ? [testIdModifier(`${testID}:${index}`)] : undefined}
+        >
           <SegmentedButton.Label>
             <Text>{label}</Text>
           </SegmentedButton.Label>
@@ -823,13 +828,18 @@ export interface M3eSwitchRowProps {
   label: string;
   checked: boolean;
   onChange?: (checked: boolean) => void;
+  testID?: string;
 }
 
-export function M3eSwitchRow({ label, checked, onChange }: M3eSwitchRowProps) {
+export function M3eSwitchRow({ label, checked, onChange, testID }: M3eSwitchRowProps) {
   return (
     <Row verticalAlignment="center" horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
       <M3eText size={16}>{label}</M3eText>
-      <Switch value={checked} onCheckedChange={onChange} />
+      <Switch
+        value={checked}
+        onCheckedChange={onChange}
+        modifiers={testID ? [testIdModifier(testID)] : undefined}
+      />
     </Row>
   );
 }

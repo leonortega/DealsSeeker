@@ -32,8 +32,8 @@ describe('guest entry point (OFFERS.GUEST.001, ACCOUNT.AUTH.LOGIN.001)', () => {
   it('offers read-only browsing without an account', async () => {
     await render(<LoginScreen />);
 
-    const guestButton = screen.getByRole('button', { name: 'auth.browseGuest' });
-    expect(guestButton).toBeTruthy();
+    const guestButton = screen.getByTestId('login-guest');
+    expect(screen.getByText('auth.browseGuest')).toBeTruthy();
     await fireEvent.press(guestButton);
     expect(mockEnterGuestMode).toHaveBeenCalledTimes(1);
   });

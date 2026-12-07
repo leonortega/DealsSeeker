@@ -40,11 +40,6 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   }),
 }));
 
-// Force the Android M3E view; module resolution is platform-static in Jest.
-jest.mock('../../../src/DealsSeeker.ReactNative/src/screens/loginView', () =>
-  require('../../../src/DealsSeeker.ReactNative/src/screens/loginView.android')
-);
-
 jest.mock('../../../src/DealsSeeker.ReactNative/src/m3e/m3eAndroidIcons.android', () => ({
   m3eAndroidIconSource: () => 1,
 }));

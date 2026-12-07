@@ -1,6 +1,5 @@
-import { type ElementRef, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, StyleSheet, type View } from 'react-native';
 import { HelpSheet } from '../components/HelpSheet';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
@@ -18,7 +17,7 @@ export function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
-  const helpRef = useRef<ElementRef<typeof TouchableRipple> | null>(null);
+  const helpRef = useRef<View | null>(null);
   const { status, reportStatus: setStatus } = useStatusNotice();
   const sessionMessage = sessionNotice ? t(sessionNotice) : null;
 

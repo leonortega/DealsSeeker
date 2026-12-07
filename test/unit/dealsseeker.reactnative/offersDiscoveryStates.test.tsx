@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Button, Card, IconButton, Searchbar, Text as PaperText } from 'react-native-paper';
+import { Card } from 'react-native-paper';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
 import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
 
@@ -179,7 +179,7 @@ describe('Offers discovery states', () => {
   it('caps the query at 200 characters on the Search destination', async () => {
     await render(<SearchScreen />);
 
-    expect(screen.getByLabelText('offers.searchPlaceholder').props.maxLength).toBe(200);
+    expect(screen.getByTestId('m3e-of_search:i2_0').props.maxLength).toBe(200);
   });
 
   it('shows authored guidance instead of a blank surface when no offers exist', async () => {
@@ -205,6 +205,16 @@ describe('Offers discovery states', () => {
 });
 
 describe('Offers search accelerators and inline validation', () => {
+  function queryField() {
+    return screen.getByTestId('m3e-of_search:i2_0');
+  }
+
+  /** The value the designed search pill is driven with (Compose keeps it natively). */
+  function queryValue() {
+    const value = queryField().props.value;
+    return typeof value === 'string' ? value : value?.value;
+  }
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsAuthenticated = true;
@@ -217,60 +227,61 @@ describe('Offers search accelerators and inline validation', () => {
   it('applies a recalled recent immediately (APP.SEARCH.INTERACTION.001-R8)', async () => {
     mockRecentSearchesSeed = ['coffee'];
     await render(<SearchScreen />);
-    const input = screen.getByLabelText('offers.searchPlaceholder');
 
-    await fireEvent.changeText(input, 'cof');
+    await fireEvent(queryField(), 'valueChange', 'cof');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i5_0'));
 
-    expect(screen.getByLabelText('offers.searchPlaceholder').props.value).toBe('coffee');
+    expect(queryValue()).toBe('coffee');
   });
 
   it('keeps the applied distance while a recent is recalled', async () => {
     mockRecentSearchesSeed = ['tea', 'coffee'];
     await render(<SearchScreen />);
-    const input = screen.getByLabelText('offers.searchPlaceholder');
 
-    await fireEvent.changeText(input, 'tea');
-    await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
+    await fireEvent(queryField(), 'valueChange', 'tea');
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i5_1'));
 
     expect(screen.getByText('offers.withinDistance 1.5 km')).toBeTruthy();
-    expect(screen.getByLabelText('offers.searchPlaceholder').props.value).toBe('coffee');
+    expect(queryValue()).toBe('coffee');
   });
 
   it('lets the user clear seeded recents (OFFERS.SEARCH.RECENTS.001-R5/R11)', async () => {
     mockRecentSearchesSeed = ['one', 'two', 'three', 'four', 'five'];
     await render(<SearchScreen />);
 
-    expect(screen.getAllByRole('button', { name: /^(one|two|three|four|five)$/iu })).toHaveLength(5);
+    expect(screen.getAllByTestId(/^search-recent-/u)).toHaveLength(5);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.clearRecents' }));
-    expect(screen.queryByRole('button', { name: 'one' })).toBeNull();
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i6_0'));
+    expect(screen.queryByTestId('search-recent-one')).toBeNull();
   });
 
   it('saves and reapplies a radius preset from the Search destination without any coordinate (OFFERS.SEARCH.RECENTS.001-R3/R6)', async () => {
     await render(<SearchScreen />);
 
-    await fireEvent.press(screen.getByTestId('search-save-preset'));
-    const preset = await screen.findByTestId('search-preset-1500-false');
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i9_0'));
+    const preset = await screen.findByTestId('m3e-of_search:i8_0');
     expect(preset).toBeTruthy();
+    expect(screen.getByText('1.5 km')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: /1500 m/u }));
-    await fireEvent.press(screen.getByRole('radio', { name: '500 m' }));
+    await fireEvent.press(preset);
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i3_0'));
+    expect(screen.getByText('search.distanceSupporting')).toBeTruthy();
 
-    expect(screen.getByTestId('search-distance-supporting')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('search-distance-500'));
+
+    expect(screen.getByText('offers.withinDistance 500 m')).toBeTruthy();
     expect(screen.queryByText(/-?\d+\.\d{4,}/u)).toBeNull();
   });
 
   it('announces an inline search validation message and clears it when corrected (APP.VALIDATION.001-R12/R14)', async () => {
     await render(<SearchScreen />);
-    const input = screen.getByLabelText('offers.searchPlaceholder');
 
-    await fireEvent.changeText(input, 'x');
-    expect(screen.getByTestId('search-validation')).toBeTruthy();
+    await fireEvent(queryField(), 'valueChange', 'x');
+    expect(screen.getByText('offers.searchMinLength')).toBeTruthy();
 
-    await fireEvent.changeText(input, 'co');
-    expect(screen.queryByTestId('search-validation')).toBeNull();
+    await fireEvent(queryField(), 'valueChange', 'co');
+    expect(screen.queryByText('offers.searchMinLength')).toBeNull();
   });
 
   it('offers a labelled batch selection mode with an explicit exit', async () => {
@@ -306,17 +317,19 @@ describe('Offers search accelerators and inline validation', () => {
     expect(screen.getByText('offers.feedbackRegistered')).toBeTruthy();
   });
 
-  it('uses the Material 3 search field and buttons for discovery controls (OFFERS.SEARCH.001-R20)', async () => {
-    const view = await render(<SearchScreen />);
+  it('uses the designed Material 3 search field and actions for discovery controls (OFFERS.SEARCH.001-R20)', async () => {
+    await render(<SearchScreen />);
 
-    expect(hasComponent(view.root, Searchbar)).toBe(true);
-    expect(hasComponent(view.root, Button)).toBe(true);
+    expect(screen.getByTestId('m3e-search')).toBeTruthy();
+    expect(queryField()).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i9_0')).toBeTruthy();
   });
 
-  it('uses Material 3 icon surfaces and type roles for search chrome (APP.PLATFORM.CHROME.001-R18/R19)', async () => {
-    const view = await render(<SearchScreen />);
+  it('draws the search chrome from the authored section labels and icon actions (APP.PLATFORM.CHROME.001-R18/R19)', async () => {
+    await render(<SearchScreen />);
 
-    expect(hasComponent(view.root, PaperText)).toBe(true);
-    expect(hasComponent(view.root, IconButton)).toBe(true);
+    expect(screen.getByText('offers.recentSearches')).toBeTruthy();
+    expect(screen.getByText('offers.savedPresets')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i6_0')).toBeTruthy();
   });
 });

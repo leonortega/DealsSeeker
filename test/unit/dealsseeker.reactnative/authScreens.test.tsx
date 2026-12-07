@@ -1,21 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Button as PaperButton, MD3LightTheme } from 'react-native-paper';
 import { LoginScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/LoginScreen';
 import { RegisterScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/RegisterScreen';
-
-function hasAncestorComponent(node: any, component: unknown): boolean {
-  let current = node?.unstable_fiber?.return ?? null;
-  while (current) {
-    if (current.type === component) {
-      return true;
-    }
-    current = current.return;
-  }
-  return false;
-}
 
 const mockKeyboardAvoidanceBehavior = jest.fn((os: string) => (os === 'ios' ? 'padding' : 'height'));
 
@@ -33,17 +21,27 @@ const mockShowLogin = jest.fn();
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
     api: { login: mockLogin, registerUser: mockRegisterUser },
+    enterGuestMode: jest.fn(),
+    openTab: jest.fn(),
     palette: {
       accent: '#b85c38',
+      accentMuted: '#e9c9b8',
+      accentText: '#8d2f2f',
       background: '#f4efe6',
       border: '#d7c9b5',
       card: '#fffdf8',
       danger: '#8d2f2f',
       ink: '#1f3128',
       inkMuted: '#5f6d63',
+      inverseOnSurface: '#fff9f0',
+      inverseSurface: '#1f3128',
+      onAccent: '#fffdf8',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
       panelAlt: '#e6f0e6',
+      success: '#0d7a5f',
     },
+    sessionNotice: null,
     setSession: mockSetSession,
     showLogin: mockShowLogin,
     showRegister: mockShowRegister,
@@ -53,6 +51,12 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
 
 const session = { accessToken: 'tok' } as never;
 
+/**
+ * The sign-in surface is the approved `ac_login` frame; its own behavior suite is
+ * `loginScreenAndroid.test.tsx`. What remains here is the platform chrome the
+ * Login screen owns (keyboard avoidance) and the shared auth copy authored in
+ * the screens themselves.
+ */
 describe('LoginScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -60,103 +64,15 @@ describe('LoginScreen', () => {
     mockSetSession.mockResolvedValue(undefined);
   });
 
-  it('shows the authored brand mark beside the localized app name', async () => {
+  it('renders the designed sign-in frame', async () => {
     await render(<LoginScreen />);
 
+    expect(screen.getByLabelText('C1 · Login')).toBeTruthy();
     expect(screen.getByTestId('brand-mark')).toBeTruthy();
-    expect(screen.getByText('app.title')).toBeTruthy();
-    expect(screen.queryByText('DS')).toBeNull();
-  });
-
-  it('gives the sign-in fields persistent Material 3 labels', async () => {
-    await render(<LoginScreen />);
-
-    expect(screen.getByLabelText('auth.email')).toBeTruthy();
-    expect(screen.getByLabelText('auth.password')).toBeTruthy();
-    expect(screen.getAllByText('auth.email').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('auth.password').length).toBeGreaterThan(0);
-  });
-
-  it('uses Material 3 surfaces and typography for the sign-in form', async () => {
-    await render(<LoginScreen />);
-
-    expect(StyleSheet.flatten(screen.getByText('app.title').props.style).fontFamily).not.toBe('Georgia');
-    expect(StyleSheet.flatten(screen.getByTestId('login-form-card').props.style).backgroundColor).toBe(
-      '#fffdf8'
-    );
-  });
-
-  it('renders the Why help affordance with the Material 3 button component', async () => {
-    await render(<LoginScreen />);
-
-    const why = screen.getByRole('button', { name: 'common.why' });
-    expect(hasAncestorComponent(why, PaperButton)).toBe(true);
-  });
-
-  it('uses the email keyboard and can reveal the masked password', async () => {
-    await render(<LoginScreen />);
-
-    expect(screen.getByPlaceholderText('auth.email').props.keyboardType).toBe('email-address');
-    expect(screen.getByPlaceholderText('auth.password').props.secureTextEntry).toBe(true);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'auth.showPassword' }));
-    expect(screen.getByPlaceholderText('auth.password').props.secureTextEntry).toBe(false);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'auth.hidePassword' }));
-    expect(screen.getByPlaceholderText('auth.password').props.secureTextEntry).toBe(true);
-  });
-
-  it('logs in with a trimmed email and establishes the session', async () => {
-    await render(<LoginScreen />);
-
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.email'), '  user@example.com  ');
-    await fireEvent.changeText(screen.getByPlaceholderText('auth.password'), 'password1');
-    await fireEvent.press(screen.getByText('auth.loginButton'));
-
-    await waitFor(() => expect(mockLogin).toHaveBeenCalledWith({ email: 'user@example.com', password: 'password1' }));
-    expect(mockSetSession).toHaveBeenCalledWith(session);
-  });
-
-  it('shows an invalid-credentials message when login returns no session', async () => {
-    mockLogin.mockResolvedValue(null);
-    await render(<LoginScreen />);
-
-    await fireEvent.press(screen.getByText('auth.loginButton'));
-
-    expect(await screen.findByText('auth.invalidCredentials')).toBeTruthy();
-  });
-
-  it('shows a login-failed message when the request rejects', async () => {
-    mockLogin.mockRejectedValue(new Error('offline'));
-    await render(<LoginScreen />);
-
-    await fireEvent.press(screen.getByText('auth.loginButton'));
-
-    expect(await screen.findByText('auth.loginFailed')).toBeTruthy();
-  });
-
-  it('offers a link to registration', async () => {
-    await render(<LoginScreen />);
-
-    await fireEvent.press(screen.getByText('auth.createAccountLink'));
-
-    expect(mockShowRegister).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('Authentication input caps (ACCOUNT.AUTH.INPUT.001)', () => {
-  it('caps login email at 254 and password at 200 characters', async () => {
-    await render(<LoginScreen />);
-
-    const email = screen.getByPlaceholderText('auth.email');
-    const password = screen.getByPlaceholderText('auth.password');
-    await fireEvent.changeText(email, 'a'.repeat(300));
-    await fireEvent.changeText(password, 'b'.repeat(250));
-
-    expect(email.props.value).toHaveLength(254);
-    expect(password.props.value).toHaveLength(200);
-  });
-
   it('caps register display name at 80, email at 254 and password at 200 characters', async () => {
     await render(<RegisterScreen />);
 
@@ -277,16 +193,6 @@ describe('Material 3 controls on auth screens (APP.PLATFORM.CHROME.001-R14/R18/R
     );
     const source = fs.readFileSync(stylesPath, 'utf8');
     expect(source).not.toMatch(/font(Size|Weight):/u);
-  });
-
-  it('maps auth headings and actions to Material 3 type roles', async () => {
-    await render(<LoginScreen />);
-
-    const titleStyle = StyleSheet.flatten(screen.getByText('auth.loginTitle').props.style);
-    expect(titleStyle.fontSize).toBe(MD3LightTheme.fonts.titleLarge.fontSize);
-
-    const showPasswordStyle = StyleSheet.flatten(screen.getByText('auth.showPassword').props.style);
-    expect(showPasswordStyle.fontSize).toBe(MD3LightTheme.fonts.labelLarge.fontSize);
   });
 });
 
