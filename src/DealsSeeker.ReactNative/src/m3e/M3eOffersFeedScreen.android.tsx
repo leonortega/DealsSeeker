@@ -404,13 +404,14 @@ export function M3eOffersFeedScreen({
       'st_reported:i4_0': { label: t('offers.reported.text') },
       'st_reported:i5_0': { label: t('offers.reported.lowerNow') },
       'st_reported:i6_0': { label: t('offers.reported.undo'), onPress: () => setReportUndoUnavailable(true) },
-      'st_reported:i7_0': reportUndoUnavailable
-        ? { label: t('offers.reported.undoUnavailable') }
-        : {
-            label: t('offers.reported.snackbar'),
-            supporting: t('common.undo'),
-            onPress: () => setReportUndoUnavailable(true),
-          },
+      // The designed snackbar states the demotion; it carries no undo action, and
+      // reports are irreversible, so the answer to the undo control stands in for
+      // it only after that control is used (OFFERS.ACTION.UNDO.001-R12). The empty
+      // supporting value overrides the design's own Undo action.
+      'st_reported:i7_0': {
+        label: reportUndoUnavailable ? t('offers.reported.undoUnavailable') : t('offers.reported.snackbar'),
+        supporting: '',
+      },
     };
 
     // Swiping between offers still works here: the state keeps the feed operable

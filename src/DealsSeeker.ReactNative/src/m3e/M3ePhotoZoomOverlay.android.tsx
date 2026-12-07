@@ -13,7 +13,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { OfferItemDto } from '../api/types';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import type { Palette } from '../utils/theme';
-import { M3eFrame, type M3eFrameBinding } from './frame.android';
+import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
+import { M3eChip, Row, horizontalScroll } from './kit.android';
 
 export interface M3ePhotoZoomOverlayProps {
   offer: OfferItemDto;
@@ -74,16 +75,42 @@ export function M3ePhotoZoomOverlay({
 
   // The designed dots stand in for the photo selector; only as many as the offer
   // has photos are drawn, and the active photo keeps the filled treatment.
+  const extras: M3eFrameExtra[] = [];
+  const dotsOverflow = images.length > 3;
   for (let chip = 0; chip < 3; chip += 1) {
-    bindings[`of_carousel_zoom:i2_${chip}`] =
-      chip >= images.length
-        ? { hidden: true }
-        : {
-            label: String(chip + 1),
-            variant: photoIndex === chip ? 'filled' : 'tonal',
-            checked: photoIndex === chip,
-            onPress: () => setPhotoIndex(chip),
-          };
+    bindings[`of_carousel_zoom:i2_${chip}`] = dotsOverflow || chip >= images.length
+      ? { hidden: true }
+      : {
+          label: String(chip + 1),
+          variant: photoIndex === chip ? 'filled' : 'tonal',
+          checked: photoIndex === chip,
+          onPress: () => setPhotoIndex(chip),
+        };
+  }
+  // With more photos than the three designed dots, the same row scrolls so every
+  // photo keeps a visible, labelled selector (APP.M3E.001-R3/-R9).
+  if (dotsOverflow) {
+    extras.push({
+      id: 'of_carousel_zoom:dot-row',
+      x: 16,
+      y: 430,
+      width: 380,
+      height: 40,
+      render: () => (
+        <Row modifiers={[horizontalScroll()]}>
+          {images.map((_, index) => (
+            <M3eChip
+              key={`dot-${index + 1}`}
+              label={String(index + 1)}
+              onClick={() => setPhotoIndex(index)}
+              selected={photoIndex === index}
+              testID={`m3e-photo-dot-${index + 1}`}
+              variant={photoIndex === index ? 'filled' : 'tonal'}
+            />
+          ))}
+        </Row>
+      ),
+    });
   }
 
   // The pan gesture needs a concrete, non-flattened child (react-native-gesture-handler
@@ -91,7 +118,7 @@ export function M3ePhotoZoomOverlay({
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ flex: 1 }} testID="m3e-photo-zoom">
-        <M3eFrame bindings={bindings} footer="frame" frameId="of_carousel_zoom" palette={palette} />
+        <M3eFrame bindings={bindings} extras={extras} footer="frame" frameId="of_carousel_zoom" palette={palette} />
       </View>
     </GestureDetector>
   );

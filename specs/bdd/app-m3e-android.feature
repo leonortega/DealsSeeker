@@ -104,6 +104,20 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
     Then the wide place frame shall present the address search, the map, the location label and the Confirm and Edit pair
     And the same Confirm, Edit, Back and Next actions shall stay bound
 
+  Scenario: A reported offer offers no undo affordance
+    Given an Android user reported an offer and the reported frame is shown
+    When the status and the undo control are presented
+    Then the status shall state that the offer is shown lower in the feed without an undo action
+    And the undo control shall answer that the report cannot be reversed
+    And this follows OFFERS.ACTION.UNDO.001-R12 over the designed snackbar action
+
+  Scenario: Every photo keeps a selector in the zoom overlay
+    Given an Android offer has more photos than the three designed dots
+    When the zoom overlay is shown
+    Then the dot row shall offer one labelled selector per photo
+    And the active photo shall keep the filled treatment
+    And swiping shall keep working between photos
+
   Scenario Outline: Android view matches M3E source frame
     Given the Android app is using the approved `m3e-build/design.json` source
     And the M3E source contains frame `<frame_id>` named `<name>`
