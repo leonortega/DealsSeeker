@@ -90,7 +90,7 @@ describe('feedback forms keyboard access', () => {
     jest.useRealTimers();
   });
 
-  it('keeps report success visible until the explicit Done control (REPORTS.SUBMIT.001-R7)', async () => {
+  it('keeps report completion visible until the explicit return control (REPORTS.SUBMIT.001-R7)', async () => {
     jest.useFakeTimers();
     const onClose = jest.fn();
     const draft = {
@@ -101,25 +101,23 @@ describe('feedback forms keyboard access', () => {
     };
 
     await render(<OfferReportSheet draft={draft as never} onClose={onClose} visible />);
-    await fireEvent.press(screen.getByRole('radio', { name: 'reports.reason.closed' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await fireEvent.press(screen.getByTestId('m3e-fb_report:i4_0'));
+    await fireEvent.press(screen.getByTestId('m3e-fb_report:i12_1'));
     await act(async () => {
       jest.advanceTimersByTime(250);
     });
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'reports.confirmSend', includeHiddenElements: true })
-    );
-    await screen.findByText('reports.success');
+    await fireEvent.press(screen.getByTestId('m3e-report-confirm-send'));
+    await screen.findByTestId('m3e-fb_report_done');
 
     await act(async () => {
       jest.advanceTimersByTime(10000);
       await Promise.resolve();
     });
 
-    expect(screen.getByText('reports.success')).toBeTruthy();
+    expect(screen.getByTestId('m3e-fb_report_done')).toBeTruthy();
     expect(mockOpenTab).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByTestId('report-done'));
+    await fireEvent.press(screen.getByTestId('m3e-fb_report_done:i5_0'));
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
     expect(onClose).toHaveBeenCalled();
     jest.useRealTimers();

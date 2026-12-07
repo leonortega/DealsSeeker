@@ -725,9 +725,21 @@ export interface M3eDialogProps {
   dismissLabel?: string;
   onConfirm?: () => void;
   onDismiss?: () => void;
+  /** Test handles for the two dialog controls (the labels stay localized). */
+  confirmTestID?: string;
+  dismissTestID?: string;
 }
 
-export function M3eDialog({ title, supporting, confirmLabel, dismissLabel, onConfirm, onDismiss }: M3eDialogProps) {
+export function M3eDialog({
+  title,
+  supporting,
+  confirmLabel,
+  dismissLabel,
+  onConfirm,
+  onDismiss,
+  confirmTestID,
+  dismissTestID,
+}: M3eDialogProps) {
   return (
     <AlertDialog onDismissRequest={onDismiss}>
       <AlertDialog.Title>
@@ -739,13 +751,19 @@ export function M3eDialog({ title, supporting, confirmLabel, dismissLabel, onCon
         </AlertDialog.Text>
       ) : null}
       <AlertDialog.ConfirmButton>
-        <TextButton onClick={onConfirm}>
+        <TextButton
+          modifiers={confirmTestID ? [testIdModifier(confirmTestID)] : undefined}
+          onClick={onConfirm}
+        >
           <Text>{confirmLabel}</Text>
         </TextButton>
       </AlertDialog.ConfirmButton>
       {dismissLabel ? (
         <AlertDialog.DismissButton>
-          <TextButton onClick={onDismiss}>
+          <TextButton
+            modifiers={dismissTestID ? [testIdModifier(dismissTestID)] : undefined}
+            onClick={onDismiss}
+          >
             <Text>{dismissLabel}</Text>
           </TextButton>
         </AlertDialog.DismissButton>
@@ -781,16 +799,21 @@ export interface M3eRadioRowProps {
   label: string;
   selected: boolean;
   onClick?: () => void;
+  testID?: string;
 }
 
-export function M3eRadioRow({ label, selected, onClick }: M3eRadioRowProps) {
+export function M3eRadioRow({ label, selected, onClick, testID }: M3eRadioRowProps) {
   return (
     <Row
       verticalAlignment="center"
       horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
       modifiers={[fillMaxWidth(), ...(onClick ? [clickable(onClick)] : [])]}
     >
-      <RadioButton selected={selected} onClick={onClick} />
+      <RadioButton
+        modifiers={testID ? [testIdModifier(testID)] : undefined}
+        selected={selected}
+        onClick={onClick}
+      />
       <M3eText size={16}>{label}</M3eText>
     </Row>
   );

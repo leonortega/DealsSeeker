@@ -30,13 +30,18 @@ export interface M3eReportSheetProps {
   message: string;
   messageMaxLength: number;
   messageError: boolean;
+  /**
+   * Inline guidance attached to the message field while the report decision is
+   * incomplete (APP.HELP.CONTEXTUAL.001-R10/R12/R13). It shares the field's
+   * supporting line with the live counter; `null` collapses it.
+   */
+  guidance: string | null;
   /** Failure feedback the design's sheet does not draw (APP.M3E.001-R9). */
   status: string | null;
   /** The sheet is open but the review confirmation stands in front of it. */
   confirming: boolean;
   confirmationLines: string[];
   onMessageChange: (value: string) => void;
-  onReview: () => void;
   onCancel: () => void;
   onConfirmSend: () => void;
   onDismissConfirmation: () => void;
@@ -50,6 +55,7 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
     confirmationLines,
     confirming,
     frameId,
+    guidance,
     message,
     messageError,
     messageMaxLength,
@@ -59,7 +65,6 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
     onDismissConfirmation,
     onMessageChange,
     onOpenHelp,
-    onReview,
     palette,
     status,
     t,
@@ -85,7 +90,11 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
                       minLines={3}
                       multiline
                       onValueChange={onMessageChange}
-                      supporting={`${message.length}/${messageMaxLength}`}
+                      supporting={
+                        guidance
+                          ? `${guidance}\n${message.length}/${messageMaxLength}`
+                          : `${message.length}/${messageMaxLength}`
+                      }
                       value={message}
                       testID="m3e-report-message"
                     />
@@ -145,7 +154,9 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
           <M3eTheme palette={palette}>
             <M3eDialog
               confirmLabel={t('reports.confirmSend')}
+              confirmTestID="m3e-report-confirm-send"
               dismissLabel={t('common.cancel')}
+              dismissTestID="m3e-report-confirm-cancel"
               onConfirm={onConfirmSend}
               onDismiss={onDismissConfirmation}
               supporting={confirmationLines.join(' · ')}

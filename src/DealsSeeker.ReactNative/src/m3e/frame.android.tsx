@@ -815,7 +815,14 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       );
 
     case 'radio':
-      return <M3eRadioRow label={label} selected={binding?.checked ?? item.checked ?? false} onClick={onPress} />;
+      return (
+        <M3eRadioRow
+          label={label}
+          selected={binding?.checked ?? item.checked ?? false}
+          onClick={onPress}
+          testID={`m3e-${item.id}`}
+        />
+      );
 
     case 'switch':
       return (

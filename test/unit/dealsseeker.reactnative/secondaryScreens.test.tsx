@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import * as Location from 'expo-location';
 import {
@@ -525,6 +525,12 @@ describe('SuggestionsScreen', () => {
   });
 });
 
+function visibleText(node: { children: Array<unknown> }): string[] {
+  return node.children.flatMap((child) =>
+    typeof child === 'string' ? [child] : visibleText(child as { children: Array<unknown> })
+  );
+}
+
 describe('OfferReportSheet', () => {
   const draft = {
     offer: { offerId: 'o9', businessName: 'Draft Cafe', description: 'Draft offer' },
@@ -534,13 +540,23 @@ describe('OfferReportSheet', () => {
   };
   let onClose: jest.Mock;
 
+  // The Android report sheet draws the approved M3E frames: `fb_report` with the
+  // five designed reasons and the message field, and the designed confirmation.
   async function chooseReason() {
-    await fireEvent.press(screen.getByRole('radio', { name: 'reports.reason.closed', includeHiddenElements: true }));
+    await fireEvent.press(screen.getByTestId('m3e-fb_report:i4_0'));
+  }
+
+  async function writeMessage(value: string) {
+    await fireEvent(screen.getByTestId('m3e-report-message'), 'valueChange', value);
+  }
+
+  async function review() {
+    await fireEvent.press(screen.getByTestId('m3e-fb_report:i12_1'));
   }
 
   async function requestSend() {
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
-    await fireEvent.press(screen.getByTestId('report-confirm-send', { includeHiddenElements: true }));
+    await review();
+    await fireEvent.press(screen.getByTestId('m3e-report-confirm-send'));
   }
 
   beforeEach(() => {
@@ -553,86 +569,89 @@ describe('OfferReportSheet', () => {
   it('shows the offer preview and prefilled message', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
 
+    expect(screen.getByTestId('m3e-fb_report')).toBeTruthy();
     expect(screen.getByText('Draft Cafe')).toBeTruthy();
-    expect(screen.getByPlaceholderText('reports.message').props.value).toBe('Report draft for o9');
-    expect(screen.getByTestId('native-bottom-sheet')).toBeTruthy();
+    expect(screen.getByText('Draft offer')).toBeTruthy();
+    // The counter reports the prefilled draft (REPORTS.SUBMIT.001-R10).
+    expect(screen.getByText(/19\/120/)).toBeTruthy();
   });
 
   it('shows a live message counter that stops at 120 characters', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
 
-    const input = screen.getByPlaceholderText('reports.message');
-    expect(screen.getByText(`${draft.initialMessage.length}/120`)).toBeTruthy();
+    expect(screen.getByText(/19\/120/)).toBeTruthy();
 
-    await fireEvent.changeText(input, 'x'.repeat(130));
-    expect(input.props.value).toHaveLength(120);
-    expect(screen.getByText('120/120')).toBeTruthy();
+    await writeMessage('x'.repeat(130));
+    expect(screen.getByText(/120\/120/)).toBeTruthy();
+    expect(screen.queryByText(/130\/120/)).toBeNull();
   });
 
   it('requires a message before submitting', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), '');
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await writeMessage('   ');
 
-    expect(screen.getByText('reports.messageRequired')).toBeTruthy();
+    const reviewAction = screen.getByTestId('m3e-fb_report:i12_1');
+    expect(reviewAction.props.enabled).toBe(false);
+    await fireEvent.press(reviewAction);
+
+    expect(screen.queryByText('reports.confirmTitle')).toBeNull();
     expect(mockSubmitReport).not.toHaveBeenCalled();
   });
 
   it('requires a fixed reason before the send action is available', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
 
-    expect(screen.getByRole('radio', { name: 'reports.reason.closed', includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'reports.reason.inaccurate', includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'reports.reason.unavailable', includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'reports.reason.other', includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'reports.submit' }).props.accessibilityState?.disabled).toBe(true);
+    for (const index of [4, 5, 6, 7, 8]) {
+      expect(screen.getByTestId(`m3e-fb_report:i${index}_0`)).toBeTruthy();
+    }
+    const reviewAction = screen.getByTestId('m3e-fb_report:i12_1');
+    expect(reviewAction.props.enabled).toBe(false);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await fireEvent.press(reviewAction);
     expect(mockSubmitReport).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('report-confirm-send', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText('reports.confirmTitle')).toBeNull();
   });
 
   it('confirms the reason, message and offer before sending anything', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await writeMessage('Closed down');
+    await review();
 
-    expect(screen.getByText('reports.confirmTitle', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText('reports.reason.closed', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText('Closed down', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getAllByText('Draft Cafe', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    expect(screen.getByText('reports.confirmTitle')).toBeTruthy();
+    expect(
+      screen.getByText(/reports.reason.gone · Closed down · Draft Cafe/)
+    ).toBeTruthy();
     expect(mockSubmitReport).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByTestId('report-confirm-send', { includeHiddenElements: true }));
+    await fireEvent.press(screen.getByTestId('m3e-report-confirm-send'));
     await waitFor(() => expect(mockSubmitReport).toHaveBeenCalledTimes(1));
   });
 
-  it('uses a Material dialog for the send confirmation', async () => {
-    const view = await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
+  it('uses the designed confirmation dialog for sending', async () => {
+    await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await writeMessage('Closed down');
+    await review();
 
-    await waitFor(() => expect(view.getByText('reports.confirmTitle', { includeHiddenElements: true })).toBeTruthy());
-    expect(view.getByTestId('report-confirm-send', { includeHiddenElements: true })).toBeTruthy();
-    expect(view.getByText('reports.reason.closed', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('reports.confirmTitle')).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-confirm-send')).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-confirm-cancel')).toBeTruthy();
+    expect(screen.getByText(/reports.reason.gone · Closed down/)).toBeTruthy();
   });
 
   it('cancel returns to the form with everything preserved and sends nothing', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
-    await fireEvent.press(screen.getByTestId('report-confirm-cancel', { includeHiddenElements: true }));
+    await writeMessage('Closed down');
+    await review();
+    await fireEvent.press(screen.getByTestId('m3e-report-confirm-cancel'));
 
     expect(mockSubmitReport).not.toHaveBeenCalled();
-    expect(screen.queryByText('reports.confirmTitle', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'reports.reason.closed', includeHiddenElements: true }).props.accessibilityState).toMatchObject({
-      checked: true,
-    });
-    expect(screen.getByPlaceholderText('reports.message').props.value).toBe('Closed down');
+    expect(screen.queryByText('reports.confirmTitle')).toBeNull();
+    expect(screen.getByTestId('m3e-fb_report:i4_0').props.selected).toBe(true);
+    expect(screen.getByText(/11\/120/)).toBeTruthy();
   });
 
   it('system Back from the confirmation behaves as cancel', async () => {
@@ -644,8 +663,8 @@ describe('OfferReportSheet', () => {
 
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await writeMessage('Closed down');
+    await review();
     expect(backHandler).toBeDefined();
 
     await act(async () => {
@@ -653,43 +672,51 @@ describe('OfferReportSheet', () => {
     });
 
     expect(mockSubmitReport).not.toHaveBeenCalled();
-    expect(screen.queryByText('reports.confirmTitle', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByPlaceholderText('reports.message').props.value).toBe('Closed down');
+    expect(screen.queryByText('reports.confirmTitle')).toBeNull();
+    expect(screen.getByText(/11\/120/)).toBeTruthy();
   });
 
   it('never shows the machine timestamp or identifier in user-facing text', async () => {
-    const view = await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
+    await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.press(screen.getByRole('button', { name: 'reports.submit' }));
+    await review();
 
-    const tree = JSON.stringify(view.toJSON());
-    expect(tree).not.toContain('2026-01-01T00:00:00.000Z');
+    expect(visibleText(screen.root).join(' ')).not.toContain('2026-01-01T00:00:00.000Z');
     expect(screen.queryByLabelText('reports.reportedAt')).toBeNull();
     expect(screen.queryByLabelText('reports.offerId')).toBeNull();
     expect(screen.queryByLabelText('reports.userId')).toBeNull();
   });
 
-  it('attaches guidance to the message field while it is active', async () => {
+  it('attaches guidance to the message field while the decision is active', async () => {
+    mockReportDraft = { ...draft, initialMessage: '' };
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
-    await fireEvent(screen.getByPlaceholderText('reports.message'), 'focus');
+    const messageField = () => screen.getByTestId('m3e-report-message');
 
-    const guidance = screen.getByTestId('report-guidance');
-    expect(guidance.props.accessibilityLabel).toBeTruthy();
-    expect(screen.getByPlaceholderText('reports.message').props.value).toBe('Report draft for o9');
+    // Inline guidance rides with the field until the reason and message are set
+    // (APP.HELP.CONTEXTUAL.001-R10/R12/R13).
+    expect(within(messageField()).getByText(/reports.guidance/)).toBeTruthy();
+    await chooseReason();
+    expect(within(messageField()).getByText(/reports.guidance/)).toBeTruthy();
+
+    await writeMessage('Closed down');
+    expect(within(messageField()).queryByText(/reports.guidance/)).toBeNull();
+    expect(within(messageField()).getByText(/11\/120/)).toBeTruthy();
   });
 
-  it('submits, keeps success visible, then closes via Done', async () => {
+  it('submits, keeps the completion visible, then closes via the return control', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
+    await writeMessage('Closed down');
     await requestSend();
 
     await waitFor(() => expect(mockSubmitReport).toHaveBeenCalled());
-    expect(await screen.findByText('reports.success')).toBeTruthy();
+    expect(screen.getByTestId('m3e-fb_report_done')).toBeTruthy();
+    expect(screen.getByText('reports.doneTitle')).toBeTruthy();
     expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
     expect(mockOpenTab).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('report-done'));
+
+    await fireEvent.press(screen.getByTestId('m3e-fb_report_done:i5_0'));
     expect(mockClearReportDraft).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
@@ -699,7 +726,7 @@ describe('OfferReportSheet', () => {
     jest.useFakeTimers();
     const view = await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
+    await writeMessage('Closed down');
     await requestSend();
     await waitFor(() => expect(mockSubmitReport).toHaveBeenCalled());
 
@@ -718,10 +745,11 @@ describe('OfferReportSheet', () => {
     mockSubmitReport.mockResolvedValue({ success: false });
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
+    await writeMessage('Closed down');
     await requestSend();
 
-    expect(await screen.findByText('reports.failed', { includeHiddenElements: true })).toBeTruthy();
+    expect(await screen.findByText('reports.failed')).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-status')).toBeTruthy();
     expect(mockSuccessFeedback).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -737,7 +765,7 @@ describe('OfferReportSheet', () => {
   it('attaches the authenticated user id without showing it', async () => {
     await render(<OfferReportSheet draft={mockReportDraft} onClose={onClose} visible />);
     await chooseReason();
-    await fireEvent.changeText(screen.getByPlaceholderText('reports.message'), 'Closed down');
+    await writeMessage('Closed down');
     await requestSend();
 
     await waitFor(() =>

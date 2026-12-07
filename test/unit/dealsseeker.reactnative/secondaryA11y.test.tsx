@@ -1,7 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { AccessibilityInfo } from 'react-native';
-import { MD3LightTheme } from 'react-native-paper';
 import { SuggestionsScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SuggestionsScreen';
 import { OfferReportSheet } from '../../../src/DealsSeeker.ReactNative/src/components/OfferReportSheet';
 import { FavoritesScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/FavoritesScreen';
@@ -78,7 +77,8 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
       initialMessage: '',
     };
     await render(<OfferReportSheet draft={draft} onClose={jest.fn()} visible />);
-    expect(screen.getByLabelText('reports.message')).toBeTruthy();
+    // The Compose field carries its label as the designed floating label.
+    expect(within(screen.getByTestId('m3e-report-message')).getByText('reports.message')).toBeTruthy();
     expect(screen.queryByLabelText('reports.offerId')).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
     expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
   });
 
-  it('renders report status without a hand-picked weight over its M3 label role (APP.TYPOGRAPHY.001-R7)', async () => {
+  it('announces a failed report through the sheet status (REPORTS.REASONS.001-R8)', async () => {
     mockSubmitReport.mockResolvedValue({ success: false });
     const draft = {
       offer: { offerId: 'o9', businessName: 'Draft Cafe', description: 'Draft offer' },
@@ -109,16 +109,15 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
     };
     await render(<OfferReportSheet draft={draft} onClose={jest.fn()} visible />);
 
-    await fireEvent.press(screen.getByTestId('report-reason-reports.reason.closed'));
-    await fireEvent.changeText(screen.getByTestId('report-message'), 'Not available');
-    await fireEvent.press(screen.getByTestId('report-submit'));
-    await fireEvent.press(screen.getByTestId('report-confirm-send'));
+    await fireEvent.press(screen.getByTestId('m3e-fb_report:i4_0'));
+    await fireEvent(screen.getByTestId('m3e-report-message'), 'valueChange', 'Not available');
+    await fireEvent.press(screen.getByTestId('m3e-fb_report:i12_1'));
+    await fireEvent.press(screen.getByTestId('m3e-report-confirm-send'));
 
     const status = await screen.findByText('reports.failed');
-    expect(StyleSheet.flatten(status.props.style)).toEqual(
-      expect.objectContaining(MD3LightTheme.fonts.labelLarge)
-    );
-    expect(StyleSheet.flatten(status.props.style).color).toBe('#8d2f2f');
-    expect(status.props.accessibilityLiveRegion).toBeUndefined();
+    expect(status).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-status')).toBeTruthy();
+    // The status is announced for assistive technology, not left to colour alone.
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('reports.failed');
   });
 });

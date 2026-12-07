@@ -1,5 +1,5 @@
 ﻿/**
- * APP.M3E.001 `st_comments` (O5 Â· Comments) for Android: the native bottom sheet
+ * APP.M3E.001 `st_comments` (O5 · Comments) for Android: the native bottom sheet
  * shared with reports. Paged comments, one publish action, a live character counter
  * and a keyboard-safe action (OFFERS.COMMENTS.001, OFFERS.COMMENTS.PAGINATION.001,
  * APP.TEXTCOUNTER.001).
