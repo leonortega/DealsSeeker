@@ -1,4 +1,4 @@
-﻿/**
+/**
  * APP.M3E.001 `of_feed` / O1 · Feed (immersive) for Android.
  *
  * The frame comes straight from design.json; this screen only binds the real
@@ -117,6 +117,13 @@ export function M3eOffersFeedScreen({
   };
 
   // Design frames O9-O14: each state keeps the shared chrome and swaps the body.
+  // Their designed snackbar carries the view's transient status and stays hidden
+  // while no notice stands (APP.M3E.001).
+  function stateNotice(): M3eFrameBinding {
+    return notice
+      ? { label: notice.message, supporting: notice.actionLabel, onPress: notice.onAction }
+      : { hidden: true };
+  }
   function stateFrame(): { frameId: string; bindings: Record<string, M3eFrameBinding> } | null {
     if (locationUnavailable) {
       return {
@@ -130,7 +137,7 @@ export function M3eOffersFeedScreen({
           'of_no_position:i3_0': { label: t('offers.locationUnavailableHint') },
           'of_no_position:i4_0': { hidden: true },
           'of_no_position:i5_0': { label: t('offers.retryLocation'), onPress: onRetryLocation },
-          'of_no_position:i6_0': { hidden: true },
+          'of_no_position:i6_0': stateNotice(),
         },
       };
     }
@@ -144,7 +151,7 @@ export function M3eOffersFeedScreen({
           'st_offline:i3_0': { label: t('offers.offlineHint') },
           'st_offline:i4_0': { hidden: true },
           'st_offline:i5_0': { label: t('offers.retry'), onPress: onRetry },
-          'st_offline:i6_0': { hidden: true },
+          'st_offline:i6_0': stateNotice(),
         },
       };
     }
@@ -159,7 +166,7 @@ export function M3eOffersFeedScreen({
           'st_error:i3_0': { label: t('offers.searchFailedHint') },
           'st_error:i4_0': { hidden: true },
           'st_error:i5_0': { label: t('offers.retry'), onPress: onRetry },
-          'st_error:i6_0': { hidden: true },
+          'st_error:i6_0': stateNotice(),
         },
       };
     }
@@ -174,7 +181,7 @@ export function M3eOffersFeedScreen({
           'of_no_results:i3_0': { label: t('offers.noResultsHint') },
           'of_no_results:i4_0': { label: t('offers.clearFilters'), onPress: onClearFilters },
           'of_no_results:i5_0': { label: t('offers.widenSearch'), onPress: onWidenSearch },
-          'of_no_results:i6_0': { hidden: true },
+          'of_no_results:i6_0': stateNotice(),
         },
       };
     }
@@ -197,6 +204,8 @@ export function M3eOffersFeedScreen({
         frameId: 'of_empty',
         bindings: {
           'of_empty:i0_0': navBinding,
+          // The frame's own help action opens finding deals first (APP.HELP.001-R1).
+          'of_empty:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp('help.find') },
           'of_empty:i2_0': { label: t('offers.emptyTitle') },
           'of_empty:i3_0': { label: t('offers.emptyHint') },
           'of_empty:i4_0': { hidden: true },

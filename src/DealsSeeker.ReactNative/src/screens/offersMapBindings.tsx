@@ -45,6 +45,8 @@ export interface OffersMapStateArgs {
   locationUnavailable: boolean;
   stateKind: OffersMapStateKind;
   loading: boolean;
+  /** Offers in the current result set; none means the designed empty frame. */
+  offerCount: number;
   radiusMeters: number;
   t: (key: string) => string;
   onNavigate: (tab: MainTab) => void;
@@ -53,6 +55,19 @@ export interface OffersMapStateArgs {
   onClearFilters: () => void;
   onWidenSearch: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
+  onCreate: () => void;
+  notice?: { message: string; actionLabel?: string; onAction?: () => void };
+}
+
+/** The designed state snackbar: the view's transient status, hidden with no notice. */
+function stateNotice(args: OffersMapStateArgs): M3eFrameBinding {
+  return args.notice
+    ? {
+        label: args.notice.message,
+        supporting: args.notice.actionLabel,
+        onPress: args.notice.onAction,
+      }
+    : { hidden: true };
 }
 
 /** Design frames O9-O14: each state keeps the shared chrome and swaps the body. */
@@ -77,7 +92,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         'of_no_position:i3_0': { label: args.t('offers.locationUnavailableHint') },
         'of_no_position:i4_0': { hidden: true },
         'of_no_position:i5_0': { label: args.t('offers.retryLocation'), onPress: args.onRetryLocation },
-        'of_no_position:i6_0': { hidden: true },
+        'of_no_position:i6_0': stateNotice(args),
       },
     };
   }
@@ -91,7 +106,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         'st_offline:i3_0': { label: args.t('offers.offlineHint') },
         'st_offline:i4_0': { hidden: true },
         'st_offline:i5_0': { label: args.t('offers.retry'), onPress: args.onRetry },
-        'st_offline:i6_0': { hidden: true },
+        'st_offline:i6_0': stateNotice(args),
       },
     };
   }
@@ -110,7 +125,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         'st_error:i3_0': { label: args.t('offers.searchFailedHint') },
         'st_error:i4_0': { hidden: true },
         'st_error:i5_0': { label: args.t('offers.retry'), onPress: args.onRetry },
-        'st_error:i6_0': { hidden: true },
+        'st_error:i6_0': stateNotice(args),
       },
     };
   }
@@ -129,7 +144,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         'of_no_results:i3_0': { label: args.t('offers.noResultsHint') },
         'of_no_results:i4_0': { label: args.t('offers.clearFilters'), onPress: args.onClearFilters },
         'of_no_results:i5_0': { label: args.t('offers.widenSearch'), onPress: args.onWidenSearch },
-        'of_no_results:i6_0': { hidden: true },
+        'of_no_results:i6_0': stateNotice(args),
       },
     };
   }
@@ -144,6 +159,26 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
         },
         'st_loading_map:i3_1': { label: args.t('offers.favoritesOnly') },
+      },
+    };
+  }
+
+  if (args.stateKind === 'empty' || args.offerCount === 0) {
+    return {
+      frameId: 'of_empty',
+      bindings: {
+        'of_empty:i0_0': navBinding,
+        // The frame's own help action opens finding deals first (APP.HELP.001-R1).
+        'of_empty:i1_0': {
+          icon2: 'help',
+          actionLabel: args.t('common.help'),
+          onActionPress: () => args.onOpenHelp('help.find'),
+        },
+        'of_empty:i2_0': { label: args.t('offers.emptyTitle') },
+        'of_empty:i3_0': { label: args.t('offers.emptyHint') },
+        'of_empty:i4_0': { hidden: true },
+        'of_empty:i5_0': { label: args.t('offers.createFirstOffer'), onPress: args.onCreate },
+        'of_empty:i6_0': { label: args.t('offers.widenSearch'), onPress: args.onWidenSearch },
       },
     };
   }

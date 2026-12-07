@@ -1,23 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { ProgressBar, Snackbar, Text as PaperText } from 'react-native-paper';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
-
-function hasComponent(node: any, component: unknown): boolean {
-  const visit = (fiber: any): boolean => {
-    if (!fiber) {
-      return false;
-    }
-    if (fiber.type === component) {
-      return true;
-    }
-    return visit(fiber.child) || visit(fiber.sibling);
-  };
-  let top = node.unstable_fiber;
-  while (top?.return) {
-    top = top.return;
-  }
-  return visit(top);
-}
 
 const mockVote = jest.fn();
 const mockSetFavorite = jest.fn();
@@ -26,7 +8,6 @@ const mockRunOperation = (_key: string | null, task: () => Promise<unknown>) => 
 const mockSelectionFeedback = jest.fn();
 const mockSuccessFeedback = jest.fn();
 let mockIsAuthenticated = true;
-let mockFeedFavorite = false;
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/utils/haptics', () => ({
   selectionFeedback: (...args: unknown[]) => mockSelectionFeedback(...args),
@@ -72,81 +53,73 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       setOfferFavorite: mockSetFavorite,
       voteOfferAvailability: mockVote,
     },
+    clearReportDraft: jest.fn(),
     closeImmersiveOffers: jest.fn(),
     immersiveOffers: true,
     isAuthenticated: mockIsAuthenticated,
+    session: { userId: 'usr-1', accessToken: 'tok' },
     closeSheet: jest.fn(),
     isPending: () => false,
     openSheet: jest.fn(),
     openAddOffer: jest.fn(),
     openImmersiveOffers: jest.fn(),
+    openTab: jest.fn(),
     palette: {
       accent: '#b85c38',
+      accentMuted: '#e9c9b8',
+      accentText: '#8a5a00',
+      backdrop: '#121417',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
+      panelAlt: '#e6f0e6',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
+    reportDraft: null,
     runOperation: mockRunOperation,
     setReportDraft: jest.fn(),
+    showLogin: jest.fn(),
     t: (key: string) => key,
   }),
 }));
 
 const offer = {
   offerId: 'o1',
+  businessId: 'b1',
   businessName: 'Cafe',
   description: 'Coffee',
   tags: [],
   imageUrl: '',
   imageUrls: [],
+  isActive: true,
   isPromoted: false,
   isReported: false,
   isFavorite: false,
+  relevanceScore: 1,
+  matchStrategies: [],
   distanceMeters: 100,
   hasCurrentUserVoted: false,
   positiveAvailabilityCount: 0,
   negativeAvailabilityCount: 0,
   location: { lat: 40.7, lng: -74 },
-} as never;
+};
 
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed', () => {
-  const React = require('react');
-  const { Pressable } = require('react-native');
-  return {
-    ImmersiveOfferFeed: ({ onFavorite, onVote }: { onFavorite: (o: unknown) => void; onVote: (o: unknown, v: number) => void }) => {
-      const feedOffer = {
-        offerId: 'o1', businessName: 'Cafe', description: 'Coffee', tags: [], imageUrl: '', imageUrls: [],
-        isPromoted: false, isReported: false, isFavorite: mockFeedFavorite, distanceMeters: 100,
-        hasCurrentUserVoted: false, positiveAvailabilityCount: 0, negativeAvailabilityCount: 0,
-        location: { lat: 40.7, lng: -74 },
-      };
-      return React.createElement(
-        React.Fragment,
-        null,
-        React.createElement(Pressable, { accessibilityLabel: 'favorite', accessibilityRole: 'button', onPress: () => onFavorite(feedOffer) }),
-        React.createElement(Pressable, { accessibilityLabel: 'vote', accessibilityRole: 'button', onPress: () => onVote(feedOffer, 1) })
-      );
-    },
-  };
-});
+jest.mock('../../../src/DealsSeeker.ReactNative/src/components/HelpSheet', () => ({ HelpSheet: () => null }));
+jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferReportSheet', () => ({ OfferReportSheet: () => null }));
+jest.mock('../../../src/DealsSeeker.ReactNative/src/components/FirstRunSheet', () => ({ FirstRunSheet: () => null }));
 
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferCard', () => ({ OfferCard: () => null }));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferDetailModal', () => ({
-  OfferDetailModal: () => null,
-}));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferCommentsModal', () => ({
-  OfferCommentsModal: () => null,
-}));
-
-async function chooseFallbackArea() {
-  const browse = screen.queryByRole('button', { name: 'offers.browseApproximateArea' });
-  if (browse) {
-    await fireEvent.press(browse);
-  }
-}
+const favoriteAction = () => screen.getByTestId('m3e-of_feed:i5_0');
+const voteAction = () => screen.getByTestId('m3e-of_feed:i7_0');
 
 describe('immersive action feedback (OFFERS.UX.002)', () => {
   beforeEach(() => {
@@ -162,8 +135,8 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     await render(<OffersScreen />);
     await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(1));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'vote' }));
+    await fireEvent.press(favoriteAction());
+    await fireEvent.press(voteAction());
 
     await act(async () => {
       jest.advanceTimersByTime(4300);
@@ -176,7 +149,7 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
   it('shows a confirmation when a vote succeeds', async () => {
     jest.useFakeTimers();
     await render(<OffersScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'vote' }));
+    await fireEvent.press(voteAction());
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
     await act(async () => {
@@ -190,7 +163,7 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     jest.useFakeTimers();
     mockVote.mockResolvedValue({ success: false, message: 'Conflict' });
     await render(<OffersScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'vote' }));
+    await fireEvent.press(voteAction());
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
     await act(async () => {
@@ -203,23 +176,24 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
 
   it('confirms a successful favorite toggle and stays silent on failure', async () => {
     await render(<OffersScreen />);
-    await chooseFallbackArea();
-    await fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
+    await fireEvent.press(favoriteAction());
+    expect(await screen.findByText('offers.favoriteUpdated')).toBeTruthy();
     expect(mockSelectionFeedback).toHaveBeenCalledTimes(1);
 
     mockSetFavorite.mockResolvedValue({ success: false });
-    await fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
+    await fireEvent.press(favoriteAction());
+    expect(await screen.findByText('offers.favoriteFailed')).toBeTruthy();
     expect(mockSelectionFeedback).toHaveBeenCalledTimes(1);
   });
 
   it('replaces earlier feedback with the latest outcome', async () => {
     jest.useFakeTimers();
     await render(<OffersScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'vote' }));
+    await fireEvent.press(voteAction());
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
     mockVote.mockResolvedValue({ success: false, message: 'Conflict' });
-    await fireEvent.press(screen.getByRole('button', { name: 'vote' }));
+    await fireEvent.press(voteAction());
     await act(async () => {
       jest.advanceTimersByTime(4300);
     });
@@ -234,7 +208,7 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     );
 
     await render(<OffersScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
+    fireEvent.press(favoriteAction());
 
     expect(await screen.findByText('common.saving')).toBeTruthy();
     await act(async () => resolveFavorite?.({ success: true }));
@@ -242,60 +216,36 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     expect(screen.getByText('offers.favoriteUpdated')).toBeTruthy();
   });
 
-  it('uses one status surface in the feed and keeps a persistent message dismissible (APP.POLISH.UX.001-R15)', async () => {
+  it('offers a guest the designed sign-in entry instead of contribution actions (OFFERS.GUEST.001-R4/R5)', async () => {
     mockIsAuthenticated = false;
     await render(<OffersScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
+    await screen.findByTestId('m3e-offers-guest');
 
-    expect(await screen.findByText('auth.signInToContribute')).toBeTruthy();
-    expect(screen.getAllByTestId('offers-status-surface')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'offers.dismissNotice' })).toBeTruthy();
+    expect(screen.getByText('offers.guest.browsing')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-of_feed:i5_0')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.dismissNotice' }));
-    expect(screen.queryByText('auth.signInToContribute')).toBeNull();
+    await fireEvent.press(screen.getByTestId('m3e-of_guest:i5_0'));
+
+    expect(mockSetFavorite).not.toHaveBeenCalled();
   });
 
   it('keeps undo for a favorite toggle in sync with the prior state (OFFERS.ACTION.UNDO.001-R4)', async () => {
     jest.useFakeTimers();
-    mockFeedFavorite = true;
+    mockSearchOffers.mockResolvedValue({ offers: [{ ...offer, isFavorite: true }], businesses: [] });
     await render(<OffersScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
+    await fireEvent.press(favoriteAction());
     expect(await screen.findByText('offers.favoriteUpdated')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'common.undo' }));
+    await fireEvent.press(screen.getByTestId('m3e-of_feed:i19_0:action'));
     expect(mockSetFavorite).toHaveBeenLastCalledWith('o1', { isFavorite: true });
-    mockFeedFavorite = false;
     jest.useRealTimers();
   });
 
-  it('uses the Material 3 snackbar pattern for the one status surface (APP.FEEDBACK.001-R15)', async () => {
+  it('uses the one designed status snackbar for action feedback (APP.FEEDBACK.001-R15)', async () => {
     await render(<OffersScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'vote' }));
+    await fireEvent.press(voteAction());
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
-    expect(hasComponent(screen.root, Snackbar)).toBe(true);
-    expect(screen.getAllByTestId('offers-status-surface')).toHaveLength(1);
-  });
-
-  it('renders status feedback with a Material 3 type role (APP.TYPOGRAPHY.001-R7)', async () => {
-    await render(<OffersScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'vote' }));
-    expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
-
-    expect(hasComponent(screen.root, PaperText)).toBe(true);
-  });
-
-  it('shows pending feedback through a Material 3 progress indicator (APP.FEEDBACK.001-R10)', async () => {
-    let resolveFavorite: ((value: { success: boolean }) => void) | null = null;
-    mockSetFavorite.mockImplementation(
-      () => new Promise<{ success: boolean }>((resolve) => { resolveFavorite = resolve; })
-    );
-
-    await render(<OffersScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'favorite' }));
-    expect(await screen.findByText('common.saving')).toBeTruthy();
-    expect(hasComponent(screen.root, ProgressBar)).toBe(true);
-
-    await act(async () => resolveFavorite?.({ success: true }));
+    expect(screen.getAllByTestId('m3e-of_feed:i19_0')).toHaveLength(1);
   });
 });

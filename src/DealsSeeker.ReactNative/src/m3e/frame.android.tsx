@@ -736,6 +736,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           modifiers={[
             fillMaxSize(),
             combinedClickable({ onClick: binding.onPress, onLongClick: binding.onLongPress }),
+            ...(binding.testID ? [testIdModifier(binding.testID)] : [testIdModifier(`m3e-${item.id}`)]),
           ]}
         >
           {imageNode}

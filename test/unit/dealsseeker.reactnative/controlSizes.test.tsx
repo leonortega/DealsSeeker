@@ -24,8 +24,8 @@ const palette = {
 
 jest.mock('expo-location', () => ({
   LocationAccuracy: { Balanced: 3 },
-  getCurrentPositionAsync: jest.fn(),
-  requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  getCurrentPositionAsync: jest.fn().mockResolvedValue({ coords: { latitude: 40.7128, longitude: -74.006 } }),
+  requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
 }));
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
@@ -61,7 +61,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       setOfferFavorite: jest.fn(),
       voteOfferAvailability: jest.fn(),
     },
-    immersiveOffers: false,
+    immersiveOffers: true,
+    isAuthenticated: true,
+    session: { userId: 'usr-1', accessToken: 'tok' },
+    showLogin: jest.fn(),
     isPending: () => false,
     openAddOffer: jest.fn(),
     openTab: jest.fn(),
@@ -110,7 +113,31 @@ const footerItems = [
 
 describe('touch target and label floors', () => {
   beforeEach(() => {
-    mockSearchOffers.mockResolvedValue({ offers: [], businesses: [] });
+    mockSearchOffers.mockResolvedValue({
+      offers: [
+        {
+          offerId: 'o1',
+          businessId: 'b1',
+          businessName: 'Cafe',
+          description: 'Coffee',
+          tags: ['coffee'],
+          imageUrl: 'https://example.test/one.png',
+          imageUrls: ['https://example.test/one.png'],
+          isActive: true,
+          isPromoted: false,
+          isFavorite: false,
+          isReported: false,
+          relevanceScore: 1,
+          matchStrategies: [],
+          location: { lat: 40.7, lng: -74 },
+          distanceMeters: 100,
+          positiveAvailabilityCount: 0,
+          negativeAvailabilityCount: 0,
+          hasCurrentUserVoted: false,
+        },
+      ],
+      businesses: [],
+    });
   });
 
   it('uses the Material 3 bar surface and active indicator from the Paper theme', async () => {
@@ -147,25 +174,17 @@ describe('touch target and label floors', () => {
     expect(styleOf(label).flexShrink).toBeGreaterThan(0);
   });
 
-  it('keeps both filter chips in one row on the standard Offers view', async () => {
+  it('keeps both filter chips in one row on the immersive Offers view', async () => {
     await render(<OffersScreen />);
 
-    expect(screen.getByTestId('offers-filter-row')).toBeTruthy();
-    expect(screen.getByTestId('offers-coverage-summary')).toBeTruthy();
-    expect(screen.getByTestId('offers-favorites-only')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_feed:i4_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_feed:i4_1')).toBeTruthy();
   });
 
-  it('keeps the coverage summary chip legible against the muted fill', async () => {
+  it('keeps the coverage chip label legible as a summary of the active radius', async () => {
     await render(<OffersScreen />);
 
-    expect(styleOf(screen.getByText(/1\.5 km/)).color).toBe('#8a5a00');
-  });
-
-  it('reserves scroll space for the floating action below the search controls', async () => {
-    await render(<OffersScreen />);
-
-    const scroll = screen.getByTestId('offers-scroll');
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(88);
+    expect(screen.getByText('offers.withinDistance 1.5 km')).toBeTruthy();
   });
 
   it('keeps the Create action outside the navigation destinations', async () => {
@@ -210,7 +229,7 @@ describe('touch target and label floors', () => {
   it('shows the offers coverage as a summary chip instead of a distance-selection control (OFFERS.LAYOUT.001-R4)', async () => {
     await render(<OffersScreen />);
 
-    expect(await screen.findByTestId('offers-coverage-summary')).toBeTruthy();
+    expect(await screen.findByText('offers.withinDistance 1.5 km')).toBeTruthy();
     expect(screen.queryByRole('radio', { name: '500 m' })).toBeNull();
   });
 

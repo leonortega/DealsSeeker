@@ -51,6 +51,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     get immersiveOffers() {
       return mockImmersive;
     },
+    clearReportDraft: jest.fn(),
     closeImmersiveOffers: jest.fn(),
     closeSheet: jest.fn(),
     isAuthenticated: true,
@@ -58,33 +59,40 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     openAddOffer: jest.fn(),
     openImmersiveOffers: jest.fn(),
     openSheet: jest.fn(),
+    openTab: jest.fn(),
     palette: {
       accent: '#b85c38',
+      accentMuted: '#e9c9b8',
+      accentText: '#8a5a00',
       backdrop: '#121417',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      danger: '#8d2f2f',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
+      panelAlt: '#e6f0e6',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
+    reportDraft: null,
     runOperation: mockRunOperation,
+    session: { userId: 'usr-1', accessToken: 'tok' },
     setReportDraft: jest.fn(),
+    showLogin: jest.fn(),
     t: (key: string) => key,
   }),
 }));
 
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/ImmersiveOfferFeed', () => ({
-  ImmersiveOfferFeed: () => null,
-}));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferCard', () => ({ OfferCard: () => null }));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferDetailModal', () => ({
-  OfferDetailModal: () => null,
-}));
-jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferCommentsModal', () => ({
-  OfferCommentsModal: () => null,
-}));
+jest.mock('../../../src/DealsSeeker.ReactNative/src/components/HelpSheet', () => ({ HelpSheet: () => null }));
+jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferReportSheet', () => ({ OfferReportSheet: () => null }));
+jest.mock('../../../src/DealsSeeker.ReactNative/src/components/FirstRunSheet', () => ({ FirstRunSheet: () => null }));
 
 describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
   beforeEach(() => {
@@ -101,7 +109,7 @@ describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
 
     expect(await screen.findByText('offers.locationUnavailable')).toBeTruthy();
     expect(screen.getByText('offers.locationUnavailableHint')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'offers.retry' })).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
     expect(screen.queryByText('offers.locationFallbackNotice')).toBeNull();
     expect(screen.queryByText('offers.browseApproximateArea')).toBeNull();
   });
@@ -134,7 +142,7 @@ describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
 
     mockRequestPermission.mockResolvedValue({ granted: true });
     mockReverseLocation.mockResolvedValue({ label: 'Central Station' });
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.retry' }));
+    await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
 
     await waitFor(() => expect(screen.queryByText('offers.locationUnavailable')).toBeNull());
     // The resolved place name is announced, not rendered in a hero line (M3E O2 has no location line).
@@ -142,13 +150,13 @@ describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
     await waitFor(() => expect(mockSearchOffers).toHaveBeenCalled());
   });
 
-  it('reports a failed retry while keeping the unavailable state', async () => {
+  it('reports a failed retry in the designed status band while keeping the state', async () => {
     await render(<OffersScreen />);
     await screen.findByText('offers.locationUnavailable');
 
     mockRequestPermission.mockResolvedValue({ granted: true });
     mockGetCurrentPosition.mockRejectedValue(new Error('no fix'));
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.retry' }));
+    await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
 
     expect(await screen.findByText('offers.locationRetryFailed')).toBeTruthy();
     expect(screen.getByText('offers.locationUnavailable')).toBeTruthy();
@@ -160,7 +168,7 @@ describe('location unavailable state (APP.LOCATION.FALLBACK.001 v2.0)', () => {
     await render(<OffersScreen />);
 
     expect(await screen.findByText('offers.locationUnavailable')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'offers.retry' })).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
     expect(screen.queryByText('offers.browseApproximateArea')).toBeNull();
   });
 });

@@ -26,6 +26,7 @@ jest.mock('react-native-gesture-handler', () => {
     enabled: () => chain,
     activeOffsetX: () => chain,
     failOffsetY: () => chain,
+    runOnJS: () => chain,
     onStart: () => chain,
     onUpdate: () => chain,
     onEnd: () => chain,
@@ -115,7 +116,7 @@ jest.mock('@expo/ui/jetpack-compose', () => {
   const React = require('react');
   const { View, Text } = require('react-native');
   const passthrough = (name) => {
-    const Component = ({ children, modifiers, testID, onClick, onCheckedChange, ...rest }) => {
+    const Component = ({ children, modifiers, testID, onClick, onCheckedChange, onLongPress, ...rest }) => {
       // Compose applies testIDs and press handlers through props/modifiers; expose
       // them as React Native props so tests can find and press the real controls.
       const modifierList = Array.isArray(modifiers) ? modifiers : [];
@@ -134,10 +135,21 @@ jest.mock('@expo/ui/jetpack-compose', () => {
           return typeof target === 'function' ? target : target?.onClick;
         })
         .find(Boolean);
+      // The long-press half of `combinedClickable` (batch selection entry).
+      const modifierLongPress = modifierList
+        .map((modifier) => {
+          if (!modifier || !String(modifier.type).toLowerCase().includes('combinedclickable')) {
+            return undefined;
+          }
+          const [target] = modifier.args ?? [];
+          return target?.onLongClick;
+        })
+        .find(Boolean);
       return React.createElement(
         View,
         {
           onPress: onClick ?? modifierPress,
+          onLongPress: onLongPress ?? modifierLongPress,
           onValueChange: onCheckedChange,
           testID: testID ?? modifierTestId,
           ...rest,

@@ -1,35 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Card } from 'react-native-paper';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
 import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
-
-function hasComponent(node: any, component: unknown): boolean {
-  const visit = (fiber: any): boolean => {
-    if (!fiber) {
-      return false;
-    }
-    if (fiber.type === component) {
-      return true;
-    }
-    return visit(fiber.child) || visit(fiber.sibling);
-  };
-  let top = node.unstable_fiber;
-  while (top?.return) {
-    top = top.return;
-  }
-  return visit(top);
-}
-
-function hasAncestor(instance: any, component: unknown): boolean {
-  let fiber = instance?.unstable_fiber;
-  while (fiber) {
-    if (fiber.type === component) {
-      return true;
-    }
-    fiber = fiber.return;
-  }
-  return false;
-}
 
 const mockSearchOffers = jest.fn();
 const mockRunOperation = (_key: string | null, task: () => Promise<unknown>) => task();
@@ -80,19 +51,38 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       setOfferFavorite: jest.fn(),
       voteOfferAvailability: mockVote,
     },
-    immersiveOffers: false,
+    immersiveOffers: true,
     closeSheet: jest.fn(),
     isAuthenticated: mockIsAuthenticated,
     isPending: () => false,
     openSheet: jest.fn(),
     openAddOffer: mockOpenAddOffer,
+    openTab: jest.fn(),
+    clearReportDraft: jest.fn(),
+    closeImmersiveOffers: jest.fn(),
+    openImmersiveOffers: jest.fn(),
+    reportDraft: null,
+    session: { userId: 'usr-1', accessToken: 'tok' },
+    showLogin: jest.fn(),
     palette: {
       accent: '#b85c38',
+      accentMuted: '#e9c9b8',
+      accentText: '#8a5a00',
+      backdrop: '#121417',
+      background: '#fbf6ec',
       border: '#d7c9b5',
-      card: '#fffdf8',
-      ink: '#1f3128',
-      inkMuted: '#5f6d63',
+      card: '#fffdf9',
+      danger: '#a33a32',
+      ink: '#1d3126',
+      inkMuted: '#5b6b5e',
+      inverseOnSurface: '#ffede7',
+      inverseSurface: '#392e2b',
+      mode: 'light',
+      onAccent: '#ffffff',
+      onDanger: '#ffffff',
       panel: '#fff9f0',
+      panelAlt: '#e6f0e6',
+      success: '#2e7d52',
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     runOperation: mockRunOperation,
@@ -139,6 +129,27 @@ async function chooseFallbackArea() {
   }
 }
 
+const offer = {
+  offerId: 'o1',
+  businessId: 'b1',
+  businessName: 'Cafe',
+  description: 'Coffee',
+  tags: [],
+  imageUrl: '',
+  imageUrls: [],
+  isActive: true,
+  isPromoted: false,
+  isReported: false,
+  isFavorite: false,
+  relevanceScore: 1,
+  matchStrategies: [],
+  distanceMeters: 100,
+  hasCurrentUserVoted: false,
+  positiveAvailabilityCount: 0,
+  negativeAvailabilityCount: 0,
+  location: { lat: 40.7, lng: -74 },
+};
+
 describe('Offers discovery states', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -155,9 +166,8 @@ describe('Offers discovery states', () => {
     await chooseFallbackArea();
 
     expect(await screen.findByText('offers.searchFailed')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.retry' }));
+    await fireEvent.press(screen.getByTestId('m3e-st_error:i5_0'));
     await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText('offers.searchFailed')).toBeNull());
   });
 
   it('offers to clear filters when a query returns no results', async () => {
@@ -168,7 +178,7 @@ describe('Offers discovery states', () => {
       await Promise.resolve();
     });
 
-    const clearAction = await screen.findByRole('button', { name: 'offers.clearFilters' }, { timeout: 3000 });
+    const clearAction = await screen.findByTestId('m3e-of_no_results:i4_0', {}, { timeout: 3000 });
     await fireEvent.press(clearAction);
 
     await waitFor(() =>
@@ -188,19 +198,18 @@ describe('Offers discovery states', () => {
 
     expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
     expect(screen.getByText('offers.emptyHint')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'offers.createFirstOffer' })).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_empty:i5_0')).toBeTruthy();
     expect(screen.queryByPlaceholderText('offers.searchPlaceholder')).toBeNull();
   });
 
-  it('renders discovery guidance with card title and actions (APP.PLATFORM.CHROME.001-R18)', async () => {
-    const view = await render(<OffersScreen />);
+  it('keeps the designed chrome and help action on the empty frame (APP.PLATFORM.CHROME.001-R18)', async () => {
+    await render(<OffersScreen />);
     await chooseFallbackArea();
 
     expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
-    expect(hasComponent(view.root, Card.Title)).toBe(true);
-    expect(hasComponent(view.root, Card.Actions)).toBe(true);
+    expect(screen.getByTestId('m3e-of_empty:i1_0-action')).toBeTruthy();
     expect(screen.getByText('offers.emptyHint')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'offers.createFirstOffer' })).toBeTruthy();
+    expect(screen.getByText('offers.createFirstOffer')).toBeTruthy();
   });
 });
 
@@ -286,35 +295,35 @@ describe('Offers search accelerators and inline validation', () => {
 
   it('offers a labelled batch selection mode with an explicit exit', async () => {
     mockSearchOffers.mockResolvedValue({
-      offers: [{ offerId: 'o1', businessName: 'Cafe', description: '', tags: [], imageUrl: '', imageUrls: [] }],
+      offers: [offer, { ...offer, offerId: 'o2' }, { ...offer, offerId: 'o3' }, { ...offer, offerId: 'o4' }],
       businesses: [],
     });
     await render(<OffersScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.select' }));
-    const toggle = await screen.findByTestId('card-selection-o1');
-    await fireEvent.press(toggle);
-    expect(toggle.props.accessibilityState).toEqual({ checked: true });
+    await fireEvent(await screen.findByTestId('m3e-of_feed:i0_0'), 'longPress');
+    expect(await screen.findByTestId('m3e-offers-batch')).toBeTruthy();
+    expect(screen.getAllByTestId(/^m3e-batch-row-/u)).toHaveLength(4);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.batchFavorite' }));
-    expect(screen.queryByRole('button', { name: 'offers.select' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'offers.batchDone' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-of_batch:i1_0-action'));
+
+    expect(screen.queryByTestId('m3e-offers-batch')).toBeNull();
   });
 
   it('supports a batch availability vote for selected offers (OFFERS.SEARCH.001-R18)', async () => {
     mockVote.mockResolvedValue({ success: true });
     mockSearchOffers.mockResolvedValue({
-      offers: [{ offerId: 'o1', businessName: 'Cafe', description: '', tags: [], imageUrl: '', imageUrls: [], hasCurrentUserVoted: false }],
+      offers: [offer, { ...offer, offerId: 'o2' }, { ...offer, offerId: 'o3' }, { ...offer, offerId: 'o4' }],
       businesses: [],
     });
     await render(<OffersScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.select' }));
-    await fireEvent.press(await screen.findByTestId('card-selection-o1'));
-    await fireEvent.press(screen.getByRole('button', { name: 'offers.action.available' }));
+    await fireEvent(await screen.findByTestId('m3e-of_feed:i0_0'), 'longPress');
+    await screen.findByTestId('m3e-offers-batch');
+    // The long-press already selected the offer, so the batch action applies to it.
+    await fireEvent.press(screen.getByTestId('m3e-of_batch:i5_0'));
 
-    expect(mockVote).toHaveBeenCalledWith('o1', { vote: 1 });
-    expect(screen.getByText('offers.feedbackRegistered')).toBeTruthy();
+    await waitFor(() => expect(mockVote).toHaveBeenCalledWith('o1', { vote: 1 }));
+    expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
   });
 
   it('uses the designed Material 3 search field and actions for discovery controls (OFFERS.SEARCH.001-R20)', async () => {

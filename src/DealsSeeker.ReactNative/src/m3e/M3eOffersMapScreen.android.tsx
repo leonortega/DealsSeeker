@@ -88,7 +88,10 @@ export function M3eOffersMapScreen({
 }: M3eOffersMapScreenProps) {
   const state = offersMapStateFrame({
     locationUnavailable,
+    notice,
+    offerCount: offers.length,
     onClearFilters,
+    onCreate,
     onNavigate,
     onOpenHelp,
     onRetry,
