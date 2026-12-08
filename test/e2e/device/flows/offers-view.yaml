@@ -1,23 +1,26 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Offers view — one walkthrough path. Steps follow the user's journey:
+# Offers view — one walkthrough path on the approved M3E frames:
 # discover -> act on an offer -> search -> recover -> help.
 # The runner supplies a single sign-in and stops at this marker.
 - assertVisible: "Feed"
-- tapOn: { text: "Use my location", optional: true }
-- tapOn: { text: "Clear filters", optional: true }
-- tapOn: { text: "Got it", optional: true }
 - takeScreenshot: "offers-01-feed.png"
 
-# Discovery: the full-bleed image and labelled rail actions
-- assertVisible: { id: "offer-image" }
-- assertVisible: { id: "rail-action-directions" }
-- assertVisible: { id: "rail-action-favorite" }
-- assertVisible: { id: "rail-action-comments" }
-- takeScreenshot: "offers-02-offer.png"
+# The labelled action rail and the filter row are the designed parts.
+- assertVisible: { id: "m3e-of_feed:i5_0" }
+- assertVisible: { id: "m3e-of_feed:i6_0" }
+- assertVisible: { id: "m3e-of_feed:i7_0" }
+- assertVisible: { id: "m3e-of_feed:i11_0" }
+- assertVisible: { id: "m3e-of_feed:i4_0" }
+- assertVisible: { id: "m3e-of_feed:i4_1" }
+- takeScreenshot: "offers-02-rail.png"
 
-# Comments sheet opens and system Back returns to the feed
-- tapOn: { id: "rail-action-comments" }
+# Detail, then the comments sheet over the same Offers context.
+- tapOn: { id: "m3e-of_feed:i17_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-of_detail:i9_1" }
+    timeout: 15000
+- tapOn: { id: "m3e-of_detail:i9_1" }
 - extendedWaitUntil:
     visible: "Comments"
     timeout: 15000
@@ -25,40 +28,38 @@ appId: com.anonymous.dealsseekerreactnative
 - back
 - assertVisible: "Feed"
 
-# Availability vote and favorite are reversible from the rail
-- tapOn: { id: "offer-available-button", optional: true }
-- tapOn: { id: "rail-action-favorite" }
-- assertVisible: "Favorites"
-- tapOn: { text: "View all", optional: true }
-- assertVisible: "Feed"
+# A favorite toggle answers on the designed status surface, with one Undo.
+- tapOn: { id: "m3e-of_feed:i5_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-of_feed:i19_0" }
+    timeout: 10000
 - takeScreenshot: "offers-04-favorite.png"
 
-# Search, empty state and recovery
-- tapOn: "Map"
-- assertVisible: "Search by tag or keyword"
-- tapOn: "Search by tag or keyword"
-- inputText: "coffee"
-- pressKey: Enter
-- assertVisible: "Nearby offers"
-- takeScreenshot: "offers-05-search.png"
-- tapOn: "Search by tag or keyword"
-- eraseText
+# Search lives on its own destination; a filtered-empty result offers Clear filters.
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: { id: "m3e-of_search:i2_0" }
+    timeout: 15000
+- tapOn: { id: "m3e-of_search:i2_0" }
 - inputText: "zzzznotreal"
 - pressKey: Enter
-- swipe: { direction: UP }
+- hideKeyboard
+- tapOn: "Offers"
 - extendedWaitUntil:
-    visible: "No offers matched the current filters."
+    visible: { id: "m3e-of_no_results:i4_0" }
     timeout: 25000
-- takeScreenshot: "offers-06-no-results.png"
-- tapOn: "Clear filters"
-- swipe: { direction: DOWN }
-- tapOn: "Feed"
-- assertVisible: "Feed"
+- takeScreenshot: "offers-05-no-results.png"
+- tapOn: { id: "m3e-of_no_results:i4_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
 
-# Help is reachable from the Offers top bar and dismisses with Back
-- tapOn: "Help"
-- assertVisible: "How DealsSeeker works"
-- takeScreenshot: "offers-07-help.png"
+# Help is reachable from the Offers top bar and dismisses with Back.
+- tapOn: { id: "m3e-of_feed:i2_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-help-sheet" }
+    timeout: 15000
+- takeScreenshot: "offers-06-help.png"
 - back
-- assertNotVisible: "How DealsSeeker works"
+- assertNotVisible: { id: "m3e-help-sheet" }
 - assertVisible: "Feed"

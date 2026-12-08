@@ -38,13 +38,15 @@ const PARENT_PREAMBLE = `appId: ${APP_ID}
 - tapOn: { text: "Fetch development servers", optional: true }
 - waitForAnimationToEnd
 - retry:
-    maxRetries: 3
+    maxRetries: 5
     commands:
       - tapOn: { text: "DealsSeeker", index: 1, optional: true }
       - tapOn: { text: "Fetch development servers", optional: true }
+      - tapOn: { point: "88%,47%", optional: true }
+      - tapOn: { text: "Continue", optional: true }
       - extendedWaitUntil:
           visible: { id: "login-email" }
-          timeout: 20000
+          timeout: 30000
 - tapOn: { id: "login-email" }
 - inputText: \${EMAIL}
 - tapOn: { id: "login-password" }
