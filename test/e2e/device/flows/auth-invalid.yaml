@@ -6,16 +6,31 @@ appId: com.anonymous.dealsseekerreactnative
     maxRetries: 3
     commands:
       - tapOn: { text: "DealsSeeker", index: 1, optional: true }
-      - tapOn: { point: "88%,47%", optional: true }
-      - tapOn: { text: "Continue", optional: true }
+      - tapOn: { text: "Fetch development servers", optional: true }
       - extendedWaitUntil:
-          visible: "Sign in"
-          timeout: 10000
-- tapOn: "Email"
+          visible: { id: "login-email" }
+          timeout: 20000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "wrong-password"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: "Login"
+- tapOn: { id: "m3e-ac_login:i5_0" }
+# A rejected sign-in draws the C3 validation frame with one status surface.
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_auth_validation" }
+    timeout: 15000
 - assertVisible: "Login failed."
+- assertVisible: { id: "login-email" }
+- assertVisible: { id: "login-password" }
+- assertNotVisible: { id: "m3e-screen-ac_login" }
+- takeScreenshot: "auth-invalid-01-c3.png"
+# Correcting a field returns to the C1 frame.
+- tapOn: { id: "login-password" }
+- eraseText
+- inputText: "password1"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_login" }
+    timeout: 10000

@@ -41,21 +41,20 @@ const PARENT_PREAMBLE = `appId: ${APP_ID}
     maxRetries: 3
     commands:
       - tapOn: { text: "DealsSeeker", index: 1, optional: true }
-      - tapOn: { point: "88%,47%", optional: true }
-      - tapOn: { text: "Continue", optional: true }
+      - tapOn: { text: "Fetch development servers", optional: true }
       - extendedWaitUntil:
-          visible: "Sign in"
-          timeout: 10000
-- tapOn: "Email"
+          visible: { id: "login-email" }
+          timeout: 20000
+- tapOn: { id: "login-email" }
 - inputText: \${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: "Login"
-- tapOn:
-    text: "Got it"
-    optional: true
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
 - assertVisible: "Feed"
 `;
 
