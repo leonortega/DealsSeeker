@@ -3,6 +3,7 @@ import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/O
 import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
 
 const mockSearchOffers = jest.fn();
+const mockGetPosition = jest.fn();
 const mockRunOperation = (_key: string | null, task: () => Promise<unknown>) => task();
 const mockOpenAddOffer = jest.fn();
 const mockVote = jest.fn();
@@ -11,15 +12,18 @@ let mockQuerySeed = '';
 let mockRecentSearchesSeed: string[] = [];
 /** Lets a test apply a search from the Search destination (APP.SHELL.001-R39). */
 let mockApplySearch: (() => void) | null = null;
+/** Lets a test leave the Offers destination and come back (re-entry reload). */
+let mockSetActiveTab: (tab: string) => void = () => {};
 
 jest.mock('expo-location', () => ({
   LocationAccuracy: { Balanced: 3 },
-  getCurrentPositionAsync: jest.fn().mockResolvedValue({ coords: { latitude: 40.7128, longitude: -74.006 } }),
+  getCurrentPositionAsync: (...args: unknown[]) => mockGetPosition(...args),
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
 }));
 
 /** The Search destination shares one applied search with Offers (APP.SHELL.001-R39). */
 type MockSearchState = {
+  activeTab: string;
   query: string;
   radiusMeters: number;
   favoritesOnly: boolean;
@@ -30,6 +34,7 @@ type MockSearchState = {
 
 function mockCreateSearchState(): MockSearchState {
   return {
+    activeTab: 'offers',
     query: mockQuerySeed,
     radiusMeters: 1500,
     favoritesOnly: false,
@@ -69,6 +74,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       };
     }, []);
     mockApplySearch = () => mockUpdateSearch({ revision: mockSearchState.revision + 1 });
+    mockSetActiveTab = (tab: string) => mockUpdateSearch({ activeTab: tab });
     return {
       search: {
         ...mockSearchState,
@@ -83,7 +89,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
         apply: () => mockUpdateSearch({ revision: mockSearchState.revision + 1 }),
       },
 
-      activeTab: 'offers',
+      activeTab: mockSearchState.activeTab,
       api: {
         reverseLocation: jest.fn().mockResolvedValue(null),
         searchOffers: mockSearchOffers,
@@ -141,6 +147,8 @@ async function chooseFallbackArea() {
 beforeEach(() => {
   mockSearchListeners.clear();
   mockSearchStoreDirty = true;
+  mockGetPosition.mockReset();
+  mockGetPosition.mockResolvedValue({ coords: { latitude: 40.7128, longitude: -74.006 } });
 });
 
 const offer = {
@@ -258,6 +266,48 @@ describe('Offers discovery states', () => {
 
     expect(screen.getByText('Coffee')).toBeTruthy();
     expect(screen.queryByText('offers.emptyTitle')).toBeNull();
+  });
+
+  it('re-entering Offers reloads the last requested search, not a stale one (OFFERS.SEARCH.001-R3/R9)', async () => {
+    mockSearchOffers.mockResolvedValue({ offers: [offer], businesses: [] });
+    await render(<OffersScreen />);
+    await chooseFallbackArea();
+    await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(1));
+
+    // A search applied from Search waits for the Offers destination (APP.SHELL.001-R39).
+    await act(async () => {
+      mockSetActiveTab('search');
+      mockUpdateSearch({ query: 'coffee' });
+      mockApplySearch?.();
+    });
+
+    // Re-entering Offers reloads, but its location is slow to resolve...
+    let resolvePosition: (value: unknown) => void = () => {};
+    mockGetPosition.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePosition = resolve;
+        })
+    );
+    await act(async () => {
+      mockSetActiveTab('offers');
+    });
+    await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(2));
+
+    // ...and Clear filters runs while it waits. The reload must not answer
+    // with the 'coffee' query it was created with.
+    await act(async () => {
+      mockUpdateSearch({ query: '' });
+      mockApplySearch?.();
+    });
+    await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(3));
+
+    await act(async () => {
+      resolvePosition({ coords: { latitude: 40.7128, longitude: -74.006 } });
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(mockSearchOffers.mock.calls.at(-1)?.[0].query).toBe(''));
   });
 });
 

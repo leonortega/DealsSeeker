@@ -76,6 +76,10 @@ export function OffersScreen() {
   const [signInGuardVisible, setSignInGuardVisible] = useState(false);
   const searchRequest = useAbortableRequest();
   const searchSequence = useRef(0);
+  // The last search this screen issued. Re-entering the Offers destination
+  // re-issues it, so a load that is still resolving a location can never answer
+  // with a query that has since been replaced (OFFERS.SEARCH.001-R3/R9).
+  const lastRequestedSearch = useRef({ query, radiusMeters, favoritesOnly });
   const voteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([]);
@@ -216,6 +220,11 @@ export function OffersScreen() {
 
     const sequence = searchSequence.current + 1;
     searchSequence.current = sequence;
+    lastRequestedSearch.current = {
+      query: nextQuery,
+      radiusMeters: nextRadius,
+      favoritesOnly: nextFavoritesOnly,
+    };
     const signal = searchRequest.begin();
 
     try {
@@ -269,15 +278,17 @@ export function OffersScreen() {
         // The first load takes a sequence like any other search: a later search
         // (Clear filters, a recalled recent) must win even when this response
         // lands after it, so the list keeps matching the applied search
-        // (OFFERS.SEARCH.001-R3/R9).
+        // (OFFERS.SEARCH.001-R3/R9). It re-issues the last requested search for
+        // the same reason: its own closure may predate that search.
+        const applied = lastRequestedSearch.current;
         sequence = searchSequence.current + 1;
         searchSequence.current = sequence;
         const response = await api.searchOffers({
-          query,
+          query: applied.query,
           userLocation: location,
-          radiusMeters,
+          radiusMeters: applied.radiusMeters,
           locale: preferences.language,
-          favoritesOnly,
+          favoritesOnly: applied.favoritesOnly,
         });
         if (sequence !== searchSequence.current) {
           return;
