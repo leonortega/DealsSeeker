@@ -1,38 +1,57 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# APP.ADAPTIVE.LANDSCAPE.001 on the approved M3E frames: the short viewport keeps
+# the offer photo as the page with the Feed/Map switch, the top bar's help action
+# and the native footer reachable, and rotating back restores the portrait feed.
 - setOrientation: PORTRAIT
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The landscape presentation replaces the portrait feed.
 - assertVisible: "Feed"
 - setOrientation: LANDSCAPE_LEFT
-- tapOn:
-    text: "Got it"
-    optional: true
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "m3e-adp_landscape" }
+    timeout: 15000
 - assertVisible: "Feed"
-- assertVisible: "Help"
+- assertVisible: { id: "m3e-adp_landscape:i3_0:0" }
+- assertVisible: { id: "m3e-adp_landscape:i2_0-action" }
 - assertVisible: "Offers"
+- takeScreenshot: "ux-landscape-01.png"
+
+# Rotating back keeps the portrait feed and its chrome.
 - setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "m3e-of_feed:i0_0" }
+    timeout: 15000
+- assertVisible: "Feed"

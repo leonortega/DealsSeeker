@@ -1,22 +1,75 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers the cross-cutting coordinate-privacy rule in Add Offer and Offers views.
-# Asserts that no raw decimal coordinate pattern is rendered as user-facing text.
+# Cross-cutting coordinate privacy on the approved M3E frames: no raw decimal
+# coordinate is rendered in the Offers or Add Offer surfaces, and leaving the
+# draft still asks before discarding it.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The Offers views state distance and area, never coordinates.
 - assertVisible: "Feed"
-- takeScreenshot: "m3-offers-privacy.png"
-- tapOn: "Create"
-- assertVisible: "Add Offer"
-- tapOn: { text: "Next" }
-- scrollUntilVisible:
-    element: { text: "Next" }
-    direction: DOWN
-    timeout: 15000
-- tapOn: { text: "Next" }
-- assertVisible: { id: "add-description-input" }
-- takeScreenshot: "m3-add-offer-privacy.png"
 - assertNotVisible:
     text: "-?[0-9]{2,3}\\.[0-9]{4,}"
+- takeScreenshot: "m3-offers-privacy.png"
+
+# The stepped Add Offer flow keeps the same rule on every step.
+- tapOn: { id: "m3e-of_feed:i18_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
+    timeout: 15000
+- assertVisible: "Step 1 of 3 · Photo"
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
+    timeout: 15000
+- assertNotVisible:
+    text: "-?[0-9]{2,3}\\.[0-9]{4,}"
+- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 15000
+- assertNotVisible:
+    text: "-?[0-9]{2,3}\\.[0-9]{4,}"
+- takeScreenshot: "m3-add-offer-privacy.png"
+
+# Leaving the draft still asks first, and the discard returns to the feed.
+- tapOn: { id: "m3e-add-description" }
+- inputText: "unsaved privacy draft"
+- hideKeyboard
 - back
-- assertVisible: "Discard this offer?"
-- tapOn: "Discard"
-- assertVisible: "Feed"
+- extendedWaitUntil:
+    visible: { id: "m3e-add-discard:confirm" }
+    timeout: 15000
+- assertVisible: "Discard this draft?"
+- tapOn: { id: "m3e-add-discard:confirm" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000

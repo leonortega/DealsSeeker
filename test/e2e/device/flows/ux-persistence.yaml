@@ -1,35 +1,56 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# APP.SHELL.001-R39 on the approved M3E frames: the chosen Offers presentation
+# survives a switch to another destination and back.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# Choose the Map presentation.
 - assertVisible: "Feed"
-- tapOn: "Map"
-- assertVisible: "Search by tag or keyword"
-- tapOn: "Reports"
-- assertVisible: "Reports"
+- tapOn: { id: "m3e-of_feed:i3_0:1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-offers-map" }
+    timeout: 15000
+- assertVisible: { id: "m3e-of_map:i3_0" }
+
+# Leave to another destination and come back.
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: { id: "m3e-of_search:i2_0" }
+    timeout: 15000
 - tapOn: "Offers"
-- assertVisible: "Search by tag or keyword"
+- extendedWaitUntil:
+    visible: { id: "m3e-offers-map" }
+    timeout: 15000
+
+# The Map presentation and its coverage control are still the Offers view.
+- assertVisible: { id: "m3e-of_map:i3_0" }
+- takeScreenshot: "ux-persistence-01-map.png"

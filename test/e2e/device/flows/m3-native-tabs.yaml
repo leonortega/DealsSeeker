@@ -1,18 +1,67 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers APP.SHELL.001 / APP.SHELL.002 native tab shell and destination focus.
-# The shared-session runner supplies login and stops at this marker.
+# APP.SHELL.001 / APP.SHELL.002 on the approved M3E frames: the native tab shell
+# keeps every destination and its designed surface reachable.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# Offers is the immersive feed.
 - assertVisible: "Feed"
 - takeScreenshot: "m3-feed.png"
+
+# Suggestions draws its designed sheet.
 - tapOn: { text: "Suggestions" }
+- extendedWaitUntil:
+    visible: { id: "m3e-suggestion-message" }
+    timeout: 15000
 - assertVisible: "Suggestions"
 - assertVisible: "Suggestion"
 - takeScreenshot: "m3-suggestions.png"
-- tapOn: { text: "My Account" }
-- assertVisible: "Settings"
+
+# Account draws the profile, and its app bar opens the settings surface.
+- tapOn: { text: "Account" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_profile" }
+    timeout: 15000
+- tapOn: { id: "m3e-ac_profile:i1_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings" }
+    timeout: 15000
 - assertVisible: "Palette"
 - takeScreenshot: "m3-account.png"
+
+# Back on Offers the feed presentation keeps its content.
 - tapOn: { text: "Offers" }
-- assertVisible: "Feed"
-- assertVisible: "View all"
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+- assertVisible: { id: "m3e-of_feed:i14_0" }
 - takeScreenshot: "m3-back-to-feed.png"

@@ -1,15 +1,64 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers OFFERS.PHOTOS.CAROUSEL.001: swipe to next/previous photo and dot state.
-- assertVisible: "Feed"
-- tapOn: { text: "Use my location", optional: true }
+# OFFERS.PHOTOS.CAROUSEL.001 on the approved M3E frames: tapping the offer photo
+# opens the designed carousel, a horizontal swipe moves between photos, and the
+# viewer keeps the same photo surface.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
 - tapOn: { text: "Got it", optional: true }
-- assertVisible: "offer-image"
+- waitForAnimationToEnd
+
+# The full-bleed photo of the current offer opens the designed carousel.
+- assertVisible: { id: "m3e-of_feed:i0_0" }
+- tapOn: { id: "m3e-of_feed:i0_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-photo-zoom" }
+    timeout: 15000
+- assertVisible: { id: "m3e-photo-zoom-image" }
 - takeScreenshot: "m3-photo-1.png"
-- swipe: { from: { id: "offer-image" }, direction: LEFT, duration: 400 }
+
+# Swiping left moves to the next photo and right returns to the previous one.
+- swipe:
+    from: { id: "m3e-photo-zoom-image" }
+    direction: LEFT
+    duration: 400
 - waitForAnimationToEnd
 - takeScreenshot: "m3-photo-2.png"
-- swipe: { from: { id: "offer-image" }, direction: RIGHT, duration: 400 }
+- swipe:
+    from: { id: "m3e-photo-zoom-image" }
+    direction: RIGHT
+    duration: 400
 - waitForAnimationToEnd
-- assertVisible: "offer-image"
+- assertVisible: { id: "m3e-photo-zoom-image" }
 - takeScreenshot: "m3-photo-back.png"
+
+# Back returns to the same offer page.
+- back
+- assertNotVisible: { id: "m3e-photo-zoom" }
+- assertVisible: { id: "m3e-of_feed:i0_0" }

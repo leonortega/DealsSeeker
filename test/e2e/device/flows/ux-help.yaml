@@ -1,34 +1,47 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# APP.HELP.001 on the approved M3E frames: the help sheet lists the essential
+# topics and its own Close control dismisses it.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
 - assertVisible: "Feed"
-- tapOn: "Help"
-- assertVisible: "How DealsSeeker works"
+- tapOn: { id: "m3e-of_feed:i2_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-help-sheet" }
+    timeout: 15000
 - assertVisible: "Find nearby deals"
-- tapOn: "Close"
-- assertNotVisible: "How DealsSeeker works"
+- takeScreenshot: "ux-help-01-sheet.png"
+
+# The sheet's designed Close control dismisses it.
+- tapOn: { id: "m3e-sh_help:i0_0" }
+- assertNotVisible: { id: "m3e-help-sheet" }
+- assertVisible: "Feed"

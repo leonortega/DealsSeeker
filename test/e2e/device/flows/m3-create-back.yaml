@@ -1,21 +1,69 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers APP.SHELL.004 native Back and ADD.OFFER.EXIT.001 draft discard.
+# APP.SHELL.004 native Back and ADD.OFFER.EXIT.001 draft discard on the
+# approved M3E frames: Back on a draft asks in the designed dialog, and Discard
+# returns to the Offers feed.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The create action opens the stepped flow on its first designed step.
 - assertVisible: "Feed"
-- tapOn: "Create"
-- assertVisible: "Add Offer"
-- tapOn: { text: "Next" }
-- scrollUntilVisible:
-    element: { text: "Next" }
-    direction: DOWN
+- tapOn: { id: "m3e-of_feed:i18_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
-- tapOn: { text: "Next" }
-- assertVisible: { id: "add-description-input" }
-- tapOn: { id: "add-description-input" }
+- assertVisible: "Step 1 of 3 · Photo"
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
+    timeout: 15000
+- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 15000
+- tapOn: { id: "m3e-add-description" }
 - inputText: "unsaved m3 e2e draft"
 - hideKeyboard
+- waitForAnimationToEnd
+
+# System Back on a draft asks in the designed confirmation.
 - back
-- assertVisible: "Discard this offer?"
-- tapOn: "Discard"
-- assertVisible: "Feed"
+- extendedWaitUntil:
+    visible: { id: "m3e-add-discard:confirm" }
+    timeout: 15000
+- assertVisible: "Discard this draft?"
+- takeScreenshot: "m3-create-back-01-discard.png"
+- tapOn: { id: "m3e-add-discard:confirm" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+- assertVisible: { id: "m3e-of_feed:i14_0" }
 - takeScreenshot: "m3-after-discard.png"

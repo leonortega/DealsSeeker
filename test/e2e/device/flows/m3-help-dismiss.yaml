@@ -1,12 +1,51 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers APP.HELP.001 and APP.SHELL.003 modal dismissal/focus return.
+# APP.HELP.001 and APP.SHELL.003 on the approved M3E frames: the Offers top bar
+# opens the designed help sheet, it lists the essential topics, and Back dismisses
+# only the sheet.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The top bar's help action opens the one help surface.
 - assertVisible: "Feed"
-- tapOn: "Help"
-- assertVisible: "How DealsSeeker works"
+- tapOn: { id: "m3e-of_feed:i2_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-help-sheet" }
+    timeout: 15000
+- assertVisible: "Help"
 - assertVisible: "Find nearby deals"
 - takeScreenshot: "m3-help.png"
+
+# One Back closes the sheet and returns to the same feed.
 - back
-- assertNotVisible: "How DealsSeeker works"
+- assertNotVisible: { id: "m3e-help-sheet" }
 - assertVisible: "Feed"
 - takeScreenshot: "m3-after-help.png"

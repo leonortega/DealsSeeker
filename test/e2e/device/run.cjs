@@ -29,7 +29,10 @@ const sharedFlows = [
   'shell-views.yaml',
 ];
 const allFlows = [...authFlows, ...sharedFlows];
-const flows = process.env.E2E_FLOWS ? process.env.E2E_FLOWS.split(',').filter(Boolean) : allFlows;
+// E2E_ONLY runs one focused flow (standalone, with the session preamble);
+// E2E_FLOWS runs a group; E2E_AUTH runs the isolated auth flows.
+const only = process.env.E2E_ONLY ? process.env.E2E_ONLY.split(',').filter(Boolean) : null;
+const flows = only ?? (process.env.E2E_FLOWS ? process.env.E2E_FLOWS.split(',').filter(Boolean) : allFlows);
 
 const PARENT_PREAMBLE = `appId: ${APP_ID}
 ---
@@ -80,12 +83,14 @@ function buildSharedSession(files) {
   // Fix-and-continue: an explicit group selection skips the isolated auth flows.
   // An explicit E2E_FLOWS selection runs just those groups; E2E_AUTH runs the
   // isolated auth flows (which the group selection otherwise skips).
-  const standalone = process.env.E2E_AUTH
-    ? files.filter((file) => authFlows.includes(file))
-    : process.env.E2E_FLOWS
-      ? []
-      : files.filter((file) => !sharedFlows.includes(file));
-  const preamble = process.env.E2E_FLOWS
+  const standalone = only
+    ? files.filter((file) => only.includes(file))
+    : process.env.E2E_AUTH
+      ? files.filter((file) => authFlows.includes(file))
+      : process.env.E2E_FLOWS
+        ? []
+        : files.filter((file) => !sharedFlows.includes(file));
+  const preamble = process.env.E2E_FLOWS || only
     ? `appId: ${APP_ID}\n---\n- launchApp: { clearState: true }\n${PARENT_PREAMBLE.split('---\n')[1]}`
     : PARENT_PREAMBLE;
 
@@ -184,15 +189,25 @@ async function main() {
     process.exit(1);
   }
 
+  // A focused run (E2E_ONLY) has no shared flows, so its parent suite would be
+  // an empty boot; skip it and let each selected flow boot itself.
   const files = [
     ...generated.standalone.map((file) => path.join(flowsDir, file)),
-    generated.parentPath,
+    ...(generated.shared.length > 0 ? [generated.parentPath] : []),
   ];
 
   console.log(`Device E2E: ${generated.standalone.length} isolated auth flow(s) + ${generated.shared.length} shared-session flow(s).`);
   const result = spawnSync(
     'maestro',
-    ['test', `--udid=${DEVICE_SERIAL}`, '-e', `EMAIL=${email}`, '-e', `NEW_EMAIL=${newEmail}`, ...files],
+    [
+      'test',
+      `--udid=${DEVICE_SERIAL}`,
+      '-e',
+      `EMAIL=${email}`,
+      '-e',
+      `NEW_EMAIL=${newEmail}`,
+      ...files,
+    ],
     { stdio: 'inherit', shell: process.platform === 'win32' }
   );
 

@@ -1,36 +1,90 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# APP.THEME.001/003/004/005/006, APP.NAVIGATION.MODE.001 and
+# ACCOUNT.PROFILE.AVATAR.001 on the approved M3E frames: the profile opens the
+# designed settings surface, a palette, the system theme switch, the directions
+# mode and the avatar presets all answer there, and the destination is kept.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
-- assertVisible: "Feed"
-- tapOn: "My Account"
-- tapOn: { text: "Dark theme", optional: true }
-- tapOn: { text: "Light theme", optional: true }
-- tapOn: { text: "Car", optional: true }
-- tapOn: { text: "Pedestrian", optional: true }
-- tapOn: { text: "Avatar cat", optional: true }
-- assertVisible: "My Account"
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The profile frame is the account destination; its app bar opens settings.
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_profile" }
+    timeout: 15000
+- tapOn: { id: "m3e-ac_profile:i1_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings" }
+    timeout: 15000
+- assertVisible: "Palette"
+
+# The three designed palettes are the theme worlds.
+- tapOn: { id: "m3e-ac_settings:i3_1" }
+- takeScreenshot: "account-settings-01-world.png"
+- tapOn: { id: "m3e-ac_settings:i3_2" }
+- waitForAnimationToEnd
+
+# Appearance follows the system through the designed switch.
+- tapOn: { id: "m3e-ac_settings:i4_0" }
+- waitForAnimationToEnd
+
+# Directions mode lives on the second designed settings surface.
+- tapOn: { id: "m3e-ac_settings:i5_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings_more" }
+    timeout: 15000
+- tapOn: { id: "m3e-ac_settings_more:i3_0:1" }
+- extendedWaitUntil:
+    visible: "Get driving directions"
+    timeout: 15000
+- takeScreenshot: "account-settings-02-directions.png"
+- tapOn: { id: "m3e-ac_settings_more:i1_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings" }
+    timeout: 15000
+
+# The avatar presets stay reachable from the profile frame.
+- tapOn: { id: "m3e-ac_settings:i1_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_profile" }
+    timeout: 15000
+- tapOn: { id: "account-avatar" }
+- extendedWaitUntil:
+    visible: "Avatar cat"
+    timeout: 15000
+- tapOn: "Avatar cat"
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+
+# The account destination keeps its profile frame after every choice.
+- assertVisible: { id: "m3e-screen-ac_profile" }
+- takeScreenshot: "account-settings-03-profile.png"

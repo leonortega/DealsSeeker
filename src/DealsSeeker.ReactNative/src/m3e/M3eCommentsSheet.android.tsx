@@ -69,10 +69,14 @@ export function M3eCommentsSheet({
       return;
     }
     try {
-      await createComment(offer.offerId, text);
+      const created = await createComment(offer.offerId, text);
+      // The published comment joins the list directly (comments are read oldest
+      // first, so a new one goes last). Re-reading here could coalesce with a
+      // read that started before the write and answer with the pre-publish set,
+      // leaving the just-published comment invisible (OFFERS.COMMENTS.001).
+      setComments((previous) => [...previous, created]);
       setBody('');
       setStatus(t('comments.published'));
-      await load(null);
     } catch {
       setStatus(t('comments.publishFailed'));
     }

@@ -1,54 +1,62 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# REPORTS.SHEET.001 on the approved M3E frames: reporting from the offer's own
+# action prefills the designed report sheet with that offer, the reason and the
+# message are reviewed, and nothing is sent until Send.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
-- assertVisible: "Feed"
-- scrollUntilVisible:
-    element:
-      id: "offer-report-button"
-    direction: DOWN
-- tapOn: { id: "offer-report-button" }
-- assertVisible: "Reports"
-- tapOn: "Report message"
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The offer the rail reports is the one the sheet must restate.
+- copyTextFrom: { id: "m3e-of_feed:i14_0" }
+- tapOn: { id: "m3e-of_feed:i11_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-fb_report" }
+    timeout: 15000
+- assertVisible: "Report this offer"
+- assertVisible: ${maestro.copiedText}
+- takeScreenshot: "offer-report-prefill-01-sheet.png"
+
+# The sheet's message field starts empty and takes the report body.
+- tapOn: { id: "m3e-report-message" }
 - inputText: "Report from offer action"
 - hideKeyboard
-- evalScript: ${output.found = false}
-- evalScript: ${output.n = 0}
-- repeat:
-    while:
-      true: ${output.found == false && output.n < 8}
-    commands:
-      - runFlow:
-          when:
-            visible:
-              id: "report-submit-button"
-          commands:
-            - evalScript: ${output.found = true}
-      - evalScript: ${output.n = output.n + 1}
-      - swipe: { start: "50%,85%", end: "50%,55%" }
-- tapOn: { id: "report-submit-button" }
-- assertVisible: "Report sent."
+- tapOn: { id: "m3e-fb_report:i4_0" }
+- tapOn: { id: "m3e-fb_report:i12_1" }
+- extendedWaitUntil:
+    visible: "Send this report?"
+    timeout: 15000
+- takeScreenshot: "offer-report-prefill-02-review.png"
+- tapOn: { id: "m3e-report-confirm-send" }
+- extendedWaitUntil:
+    visible: { id: "m3e-fb_report_done" }
+    timeout: 20000
+- assertVisible: "Report recorded"
+- takeScreenshot: "offer-report-prefill-03-done.png"

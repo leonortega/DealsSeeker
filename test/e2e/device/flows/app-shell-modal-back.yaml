@@ -1,45 +1,76 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# APP.SHELL + ADD.OFFER.EXIT.001 on the approved M3E frames: system Back on the
+# full-screen Add Offer modal asks before discarding a draft, declining keeps it,
+# and only the confirm returns to Offers.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
-- assertVisible: "Feed"
-- tapOn: "Create"
-- assertVisible: "Add Offer"
-- tapOn: { text: "Next" }
-- scrollUntilVisible:
-    element: { text: "Next" }
-    direction: DOWN
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# Open the modal from the designed create action and fill the draft.
+- tapOn: { id: "m3e-of_feed:i18_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
-- tapOn: { text: "Next" }
-- assertVisible: { id: "add-description-input" }
-- tapOn: { id: "add-description-input" }
-- inputText: "unsaved draft"
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
+    timeout: 10000
+- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 10000
+- tapOn: { id: "m3e-add-description" }
+- inputText: "unsaved shell draft"
 - hideKeyboard
+- waitForAnimationToEnd
+
+# System Back asks first; keeping editing keeps the modal and its draft.
 - back
-- assertVisible: "Discard this offer?"
-- tapOn: "Discard"
-- assertVisible: "Feed"
+- extendedWaitUntil:
+    visible: { id: "m3e-add-discard:confirm" }
+    timeout: 10000
+- assertVisible: "Discard this draft?"
+- takeScreenshot: "app-shell-modal-back-01-confirm.png"
+- tapOn: { id: "m3e-add-discard:dismiss" }
+- assertNotVisible: { id: "m3e-add-discard:confirm" }
+- assertVisible: "unsaved shell draft"
+
+# Confirming the exit discards the draft and returns to the shell.
+- back
+- extendedWaitUntil:
+    visible: { id: "m3e-add-discard:confirm" }
+    timeout: 10000
+- tapOn: { id: "m3e-add-discard:confirm" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+- assertVisible: { id: "m3e-offers-feed" }
+- takeScreenshot: "app-shell-modal-back-02-feed.png"

@@ -1,43 +1,54 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# OFFERS.COMMENTS.001 on the approved M3E frames: the rail opens the designed
+# comments sheet, a comment is written and published, and it appears in the list.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
-- assertVisible: "Feed"
-- tapOn: { text: "Use my location", optional: true }
-- tapOn: { text: "Clear filters", optional: true }
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
 - waitForAnimationToEnd
-- tapOn: { id: "rail-action-comments" }
-- scrollUntilVisible:
-    element: { text: "Publish" }
-    direction: DOWN
+
+# The comments action on the immersive rail opens the shared sheet.
+- tapOn: { id: "m3e-offers-feed-comments" }
+- extendedWaitUntil:
+    visible: { id: "m3e-comments-sheet" }
     timeout: 15000
 - assertVisible: "Publish"
-- tapOn: { id: "comments-input" }
+- takeScreenshot: "offers-comment-01-sheet.png"
+
+# The sheet's own field carries the body; Publish sends it.
+- tapOn: { id: "m3e-comment-field" }
 - inputText: "m3comment"
 - hideKeyboard
-- tapOn: { text: "Publish" }
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-st_comments:i7_0" }
+- extendedWaitUntil:
+    visible: "m3comment"
+    timeout: 15000
 - assertVisible: "m3comment"
+- takeScreenshot: "offers-comment-02-published.png"

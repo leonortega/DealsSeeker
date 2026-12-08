@@ -1,36 +1,65 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
+# REPORTS.SUBMIT.001 on the approved M3E frames: the report form opened from the
+# offer detail takes a message plus a reason, review restates it, and Send records
+# the report on its own completion frame.
 - launchApp:
     clearState: true
-- tapOn:
-    text: "DealsSeeker"
-    index: 1
-    optional: true
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    point: "88%,47%"
-    optional: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 20000
-- tapOn: "Email"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn: { id: "login-password" }
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn:
-    point: "50%,76%"
-- tapOn:
-    text: "Got it"
-    optional: true
-- assertVisible: "Feed"
-- tapOn: "Reports"
-- tapOn: "Report message"
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The detail surface carries the offer's own Report action.
+- tapOn: { id: "m3e-of_feed:i17_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-offer-detail" }
+    timeout: 15000
+- tapOn: { id: "m3e-of_detail:i11_2" }
+- extendedWaitUntil:
+    visible: { id: "m3e-fb_report" }
+    timeout: 15000
+- tapOn: { id: "m3e-report-message" }
 - inputText: "This offer looks outdated"
 - hideKeyboard
-- swipe: { start: "50%,75%", end: "50%,45%" }
-- tapOn: "Send Report"
-- assertVisible: "Report sent."
+
+# A report needs a reason and a message before it can be reviewed.
+- tapOn: { id: "m3e-fb_report:i5_0" }
+- tapOn: { id: "m3e-fb_report:i12_1" }
+- extendedWaitUntil:
+    visible: "Send this report?"
+    timeout: 15000
+# The confirmation restates the reason, the message and the offer.
+- assertVisible: "Wrong location · This offer looks outdated · .*"
+- takeScreenshot: "reports-submit-01-review.png"
+- tapOn: { id: "m3e-report-confirm-send" }
+- extendedWaitUntil:
+    visible: { id: "m3e-fb_report_done" }
+    timeout: 20000
+- assertVisible: "Report sent"
+- assertVisible: "The offer is shown lower in the feed"
+- takeScreenshot: "reports-submit-02-done.png"

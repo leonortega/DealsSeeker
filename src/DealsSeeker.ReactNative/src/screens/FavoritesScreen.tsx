@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
 import { OfferItemDto } from '../api/types';
@@ -136,20 +136,12 @@ export function FavoritesScreen() {
     setSelectedOfferId((current) => (current === offerId ? null : offerId));
   }
 
-  useEffect(() => {
-    void load();
-  }, [preferences.language]);
-
-  // Reopening the destination lists the current saved set (OFFERS.FAVORITES.001-R4/R5).
-  // Native tabs keep this screen mounted, so the mount effect above does not run
-  // again on a later visit; the first focus is skipped because mount already loaded.
-  const firstFocus = useRef(true);
+  // Every visit lists the current saved set (OFFERS.FAVORITES.001-R4/R5). Native
+  // tabs keep this screen mounted, so mount is not a visit: focusing is the only
+  // trigger, including the first one, so a saved set changed since boot is not
+  // shown stale (the spec's "no list left over from a previous visit").
   useFocusEffect(
     useCallback(() => {
-      if (firstFocus.current) {
-        firstFocus.current = false;
-        return;
-      }
       void load();
     }, [preferences.language])
   );

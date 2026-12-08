@@ -1,23 +1,62 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers OFFERS.DETAIL.ACTIONS.001, OFFERS.COMMENTS.001, OFFERS.FAVORITES.001 and
-# APP.ACCESSIBILITY.UX.003 focus return on the immersive rail.
-- assertVisible: "Feed"
-- tapOn: { text: "Use my location", optional: true }
-- tapOn: { text: "Got it", optional: true }
-- assertVisible: "Directions"
-- assertVisible: "Favorite"
-- assertVisible: "Comments"
-- takeScreenshot: "m3-offer-rail.png"
-- tapOn: "Comments"
+# OFFERS.DETAIL.ACTIONS.001, OFFERS.COMMENTS.001 and OFFERS.FAVORITES.001 on the
+# approved M3E frames: the immersive rail carries Directions, Favorite and
+# Comments, the comments sheet dismisses with Back, and the favorite answers on
+# the designed status surface.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Comments"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# Every canonical action is reachable on the rail.
+- assertVisible: { id: "m3e-of_feed:i6_0" }
+- assertVisible: { id: "m3e-of_feed:i5_0" }
+- assertVisible: { id: "m3e-offers-feed-comments" }
+- takeScreenshot: "m3-offer-rail.png"
+
+# Comments open the designed sheet and Back closes only the sheet.
+- tapOn: { id: "m3e-offers-feed-comments" }
+- extendedWaitUntil:
+    visible: { id: "m3e-comments-sheet" }
     timeout: 15000
 - back
-- assertNotVisible: "Comments"
+- assertNotVisible: { id: "m3e-comments-sheet" }
 - assertVisible: "Feed"
-- tapOn: "Favorite"
-- assertVisible: "Favorites"
-- tapOn: { text: "View all", optional: true }
+
+# The favorite answers on the designed status surface with its single Undo.
+- tapOn: { id: "m3e-of_feed:i5_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-of_feed:i19_0" }
+    timeout: 15000
+- assertVisible: "Favorite state updated."
+- assertVisible: { id: "m3e-of_feed:i19_0:action" }
+- assertVisible: "Remove favorite"
 - assertVisible: "Feed"
 - takeScreenshot: "m3-after-favorite.png"

@@ -1,21 +1,93 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Covers OFFERS.MODE.SWITCH.001, OFFERS.SEARCH.001 and OFFERS.EMPTY.001.
-- assertVisible: "Feed"
-- tapOn: { text: "Use my location", optional: true }
-- tapOn: { text: "Got it", optional: true }
-- tapOn: "Map"
-- assertVisible: "Search by tag or keyword"
-- assertVisible: "View all"
-- takeScreenshot: "m3-map-mode.png"
-- tapOn: { id: "offers-search-input", optional: true }
-- inputText: "no-such-tag-xyz"
-- hideKeyboard
+# OFFERS.MODE.SWITCH.001, OFFERS.SEARCH.001 and OFFERS.EMPTY.001 on the approved
+# M3E frames: the Map presentation shows its offer list, an unmatched query lands
+# on the designed no-results state, and Clear filters restores the offers.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "No results"
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The designed switch opens the Map presentation with its offer list.
+- assertVisible: "Feed"
+- tapOn: { id: "m3e-of_feed:i3_0:1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-offers-map" }
+    timeout: 15000
+# The map lists the nearby offers: the designed rows, or the scrolling band that
+# keeps them reachable when the list outgrows those rows (APP.M3E.001 edge cases).
+- runFlow:
+    when:
+      notVisible: { id: "m3e-of_map:i6_0" }
+    commands:
+      - assertVisible: { id: "m3e-offers-map-row-0" }
+- runFlow:
+    when:
+      visible: { id: "m3e-of_map:i6_0" }
+    commands:
+      - assertVisible: { id: "m3e-of_map:i6_0" }
+- takeScreenshot: "m3-map-mode.png"
+
+# An unmatched query is applied from the search destination.
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: { id: "m3e-of_search:i2_0" }
+    timeout: 15000
+- tapOn: { id: "m3e-of_search:i2_0" }
+- inputText: "no-such-tag-xyz"
+- pressKey: Enter
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: "Offers"
+- extendedWaitUntil:
+    visible: { id: "m3e-of_no_results:i4_0" }
     timeout: 20000
 - takeScreenshot: "m3-no-results.png"
-- tapOn: { text: "Clear filters", optional: true }
-- tapOn: "Feed"
-- assertVisible: "Feed"
+
+# Clear filters restores the offers; the Feed presentation still answers.
+- tapOn: { id: "m3e-of_no_results:i4_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-offers-map" }
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible: { id: "m3e-of_map:i6_0" }
+    commands:
+      - assertVisible: { id: "m3e-offers-map-row-0" }
+- runFlow:
+    when:
+      visible: { id: "m3e-of_map:i6_0" }
+    commands:
+      - assertVisible: { id: "m3e-of_map:i6_0" }
+- tapOn: { id: "m3e-of_map:i2_0:0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+- assertVisible: { id: "m3e-of_feed:i14_0" }
 - takeScreenshot: "m3-feed-return.png"
