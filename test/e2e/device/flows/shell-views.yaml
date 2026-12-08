@@ -49,6 +49,6 @@ appId: com.anonymous.dealsseekerreactnative
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd
 - assertVisible: "Feed"
-- assertVisible: { id: "adp_landscape:i2_0-action" }
+- assertVisible: { id: "m3e-adp_landscape:i2_0-action" }
 - takeScreenshot: "shell-06-landscape.png"
 - setOrientation: PORTRAIT

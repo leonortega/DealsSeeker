@@ -37,16 +37,21 @@ const PARENT_PREAMBLE = `appId: ${APP_ID}
     clearState: true
 - tapOn: { text: "Fetch development servers", optional: true }
 - waitForAnimationToEnd
-- retry:
-    maxRetries: 5
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Continue"
+    optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: { text: "Go home" }
     commands:
-      - tapOn: { text: "DealsSeeker", index: 1, optional: true }
-      - tapOn: { text: "Fetch development servers", optional: true }
-      - tapOn: { point: "88%,47%", optional: true }
-      - tapOn: { text: "Continue", optional: true }
-      - extendedWaitUntil:
-          visible: { id: "login-email" }
-          timeout: 30000
+      - back
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
 - tapOn: { id: "login-email" }
 - inputText: \${EMAIL}
 - tapOn: { id: "login-password" }

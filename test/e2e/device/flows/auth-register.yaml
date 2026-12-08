@@ -2,16 +2,21 @@ appId: com.anonymous.dealsseekerreactnative
 ---
 - launchApp:
     clearState: true
-- retry:
-    maxRetries: 5
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Continue"
+    optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: { text: "Go home" }
     commands:
-      - tapOn: { text: "DealsSeeker", index: 1, optional: true }
-      - tapOn: { text: "Fetch development servers", optional: true }
-      - tapOn: { point: "88%,47%", optional: true }
-      - tapOn: { text: "Continue", optional: true }
-      - extendedWaitUntil:
-          visible: { id: "login-email" }
-          timeout: 30000
+      - back
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
 # C1 offers the create-account link below the fields.
 - tapOn: "Create an account"
 - extendedWaitUntil:
