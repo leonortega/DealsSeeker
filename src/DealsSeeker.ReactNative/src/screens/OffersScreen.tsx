@@ -260,11 +260,18 @@ export function OffersScreen() {
 
     // Scoped, not blocking: the first load must never cover the other destinations with a modal spinner.
     void runOperation('offers-initial-load', async () => {
+      let sequence = searchSequence.current;
       try {
         const location = await resolveCurrentLocation();
         if (!location) {
           return;
         }
+        // The first load takes a sequence like any other search: a later search
+        // (Clear filters, a recalled recent) must win even when this response
+        // lands after it, so the list keeps matching the applied search
+        // (OFFERS.SEARCH.001-R3/R9).
+        sequence = searchSequence.current + 1;
+        searchSequence.current = sequence;
         const response = await api.searchOffers({
           query,
           userLocation: location,
@@ -272,12 +279,15 @@ export function OffersScreen() {
           locale: preferences.language,
           favoritesOnly,
         });
+        if (sequence !== searchSequence.current) {
+          return;
+        }
         setResults(response);
         setActionStatus(null);
         setSearchFailed(false);
         setOffline(false);
       } catch (error) {
-        if (!isRequestAborted(error)) {
+        if (!isRequestAborted(error) && sequence === searchSequence.current) {
           const networkFailure =
             error instanceof TypeError || /network|failed to fetch/i.test(String(error));
           setOffline(networkFailure);

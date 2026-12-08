@@ -2,18 +2,19 @@ appId: com.anonymous.dealsseekerreactnative
 ---
 - launchApp:
     clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
 - openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
 - waitForAnimationToEnd
-- tapOn:
-    text: "Continue"
-    optional: true
-- waitForAnimationToEnd
-- runFlow:
-    when:
-      visible: { text: "Go home" }
+- repeat:
+    times: 5
     commands:
-      - back
-- waitForAnimationToEnd
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: { id: "login-email" }
     timeout: 30000

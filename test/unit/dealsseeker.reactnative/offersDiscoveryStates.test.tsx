@@ -9,6 +9,8 @@ const mockVote = jest.fn();
 let mockIsAuthenticated = true;
 let mockQuerySeed = '';
 let mockRecentSearchesSeed: string[] = [];
+/** Lets a test apply a search from the Search destination (APP.SHELL.001-R39). */
+let mockApplySearch: (() => void) | null = null;
 
 jest.mock('expo-location', () => ({
   LocationAccuracy: { Balanced: 3 },
@@ -16,79 +18,117 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
 }));
 
-jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
-  useApp: () => ({
-    search: (() => {
-      const { useState } = require('react');
-      const [query, setQuery] = useState(mockQuerySeed);
-      const [radiusMeters, setRadiusMeters] = useState(1500);
-      const [favoritesOnly, setFavoritesOnly] = useState(false);
-      const [recentSearches, setRecentSearches] = useState<string[]>([...mockRecentSearchesSeed]);
-      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
-      const [revision, setRevision] = useState(0);
-      return {
-        query,
-        radiusMeters,
-        favoritesOnly,
-        recentSearches,
-        presets,
-        revision,
-        setQuery,
-        setRadiusMeters,
-        setFavoritesOnly,
-        setRecentSearches,
-        setPresets,
-        apply: () => {
-          setRevision((current) => current + 1);
-        },
-      };
-    })(),
+/** The Search destination shares one applied search with Offers (APP.SHELL.001-R39). */
+type MockSearchState = {
+  query: string;
+  radiusMeters: number;
+  favoritesOnly: boolean;
+  recentSearches: string[];
+  presets: Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>;
+  revision: number;
+};
 
-    activeTab: 'offers',
-    api: {
-      reverseLocation: jest.fn().mockResolvedValue(null),
-      searchOffers: mockSearchOffers,
-      setOfferFavorite: jest.fn(),
-      voteOfferAvailability: mockVote,
-    },
-    immersiveOffers: true,
-    closeSheet: jest.fn(),
-    isAuthenticated: mockIsAuthenticated,
-    isPending: () => false,
-    openSheet: jest.fn(),
-    openAddOffer: mockOpenAddOffer,
-    openTab: jest.fn(),
-    clearReportDraft: jest.fn(),
-    closeImmersiveOffers: jest.fn(),
-    openImmersiveOffers: jest.fn(),
-    reportDraft: null,
-    session: { userId: 'usr-1', accessToken: 'tok' },
-    showLogin: jest.fn(),
-    palette: {
-      accent: '#b85c38',
-      accentMuted: '#e9c9b8',
-      accentText: '#8a5a00',
-      backdrop: '#121417',
-      background: '#fbf6ec',
-      border: '#d7c9b5',
-      card: '#fffdf9',
-      danger: '#a33a32',
-      ink: '#1d3126',
-      inkMuted: '#5b6b5e',
-      inverseOnSurface: '#ffede7',
-      inverseSurface: '#392e2b',
-      mode: 'light',
-      onAccent: '#ffffff',
-      onDanger: '#ffffff',
-      panel: '#fff9f0',
-      panelAlt: '#e6f0e6',
-      success: '#2e7d52',
-    },
-    preferences: { language: 'en', navigationMode: 'pedestrian' },
-    runOperation: mockRunOperation,
-    setReportDraft: jest.fn(),
-    t: (key: string) => key,
-  }),
+function mockCreateSearchState(): MockSearchState {
+  return {
+    query: mockQuerySeed,
+    radiusMeters: 1500,
+    favoritesOnly: false,
+    recentSearches: [...mockRecentSearchesSeed],
+    presets: [],
+    revision: 0,
+  };
+}
+
+let mockSearchState: MockSearchState = mockCreateSearchState();
+const mockSearchListeners = new Set<() => void>();
+/** The seeds are per test: the shared store is rebuilt on the first render. */
+let mockSearchStoreDirty = true;
+
+function mockUpdateSearch(patch: Partial<MockSearchState>) {
+  mockSearchState = { ...mockSearchState, ...patch };
+  mockSearchListeners.forEach((notify) => notify());
+}
+
+function mockResolveNext<T>(value: unknown, current: T): T {
+  return typeof value === 'function' ? (value as (previous: T) => T)(current) : (value as T);
+}
+
+jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
+  useApp: () => {
+    const { useEffect, useState } = require('react');
+    const [, forceRender] = useState(0);
+    if (mockSearchStoreDirty) {
+      mockSearchState = mockCreateSearchState();
+      mockSearchStoreDirty = false;
+    }
+    useEffect(() => {
+      const notify = () => forceRender((current: number) => current + 1);
+      mockSearchListeners.add(notify);
+      return () => {
+        mockSearchListeners.delete(notify);
+      };
+    }, []);
+    mockApplySearch = () => mockUpdateSearch({ revision: mockSearchState.revision + 1 });
+    return {
+      search: {
+        ...mockSearchState,
+        setQuery: (next: unknown) => mockUpdateSearch({ query: mockResolveNext(next, mockSearchState.query) }),
+        setRadiusMeters: (next: unknown) =>
+          mockUpdateSearch({ radiusMeters: mockResolveNext(next, mockSearchState.radiusMeters) }),
+        setFavoritesOnly: (next: unknown) =>
+          mockUpdateSearch({ favoritesOnly: mockResolveNext(next, mockSearchState.favoritesOnly) }),
+        setRecentSearches: (next: unknown) =>
+          mockUpdateSearch({ recentSearches: mockResolveNext(next, mockSearchState.recentSearches) }),
+        setPresets: (next: unknown) => mockUpdateSearch({ presets: mockResolveNext(next, mockSearchState.presets) }),
+        apply: () => mockUpdateSearch({ revision: mockSearchState.revision + 1 }),
+      },
+
+      activeTab: 'offers',
+      api: {
+        reverseLocation: jest.fn().mockResolvedValue(null),
+        searchOffers: mockSearchOffers,
+        setOfferFavorite: jest.fn(),
+        voteOfferAvailability: mockVote,
+      },
+      immersiveOffers: true,
+      closeSheet: jest.fn(),
+      isAuthenticated: mockIsAuthenticated,
+      isPending: () => false,
+      openSheet: jest.fn(),
+      openAddOffer: mockOpenAddOffer,
+      openTab: jest.fn(),
+      clearReportDraft: jest.fn(),
+      closeImmersiveOffers: jest.fn(),
+      openImmersiveOffers: jest.fn(),
+      reportDraft: null,
+      session: { userId: 'usr-1', accessToken: 'tok' },
+      showLogin: jest.fn(),
+      palette: {
+        accent: '#b85c38',
+        accentMuted: '#e9c9b8',
+        accentText: '#8a5a00',
+        backdrop: '#121417',
+        background: '#fbf6ec',
+        border: '#d7c9b5',
+        card: '#fffdf9',
+        danger: '#a33a32',
+        ink: '#1d3126',
+        inkMuted: '#5b6b5e',
+        inverseOnSurface: '#ffede7',
+        inverseSurface: '#392e2b',
+        mode: 'light',
+        onAccent: '#ffffff',
+        onDanger: '#ffffff',
+        panel: '#fff9f0',
+        panelAlt: '#e6f0e6',
+        success: '#2e7d52',
+      },
+      preferences: { language: 'en', navigationMode: 'pedestrian' },
+      runOperation: mockRunOperation,
+      setReportDraft: jest.fn(),
+      t: (key: string) => key,
+    };
+  },
 }));
 
 async function chooseFallbackArea() {
@@ -97,6 +137,11 @@ async function chooseFallbackArea() {
     await fireEvent.press(browse);
   }
 }
+
+beforeEach(() => {
+  mockSearchListeners.clear();
+  mockSearchStoreDirty = true;
+});
 
 const offer = {
   offerId: 'o1',
@@ -179,6 +224,40 @@ describe('Offers discovery states', () => {
     expect(screen.getByTestId('m3e-of_empty:i1_0-action')).toBeTruthy();
     expect(screen.getByText('offers.emptyHint')).toBeTruthy();
     expect(screen.getByText('offers.createFirstOffer')).toBeTruthy();
+  });
+
+  it('keeps the newer search when the first load answers late (OFFERS.SEARCH.001-R3/R9)', async () => {
+    let resolveFirstLoad: (value: unknown) => void = () => {};
+    mockSearchOffers
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirstLoad = resolve;
+          })
+      )
+      .mockResolvedValue({ offers: [offer], businesses: [] });
+
+    await render(<OffersScreen />);
+    await chooseFallbackArea();
+    // The first load is in flight; its location is settled by now.
+    await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(1));
+
+    // A search applied on the Search destination answers before the first load.
+    await act(async () => {
+      mockApplySearch?.();
+    });
+    await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Coffee')).toBeTruthy();
+
+    // The first load, issued before it, answers with an empty area afterwards;
+    // it must not replace the newer result with the empty frame.
+    await act(async () => {
+      resolveFirstLoad({ offers: [], businesses: [] });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Coffee')).toBeTruthy();
+    expect(screen.queryByText('offers.emptyTitle')).toBeNull();
   });
 });
 

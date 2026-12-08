@@ -50,8 +50,10 @@ appId: com.anonymous.dealsseekerreactnative
     timeout: 25000
 - takeScreenshot: "offers-05-no-results.png"
 - tapOn: { id: "m3e-of_no_results:i4_0" }
+# The feed frame's own top bar is the signal that the cleared filter reloaded;
+# the Feed/Map switch label is present on the state frame too and would match early.
 - extendedWaitUntil:
-    visible: "Feed"
+    visible: { id: "m3e-of_feed:i2_0-action" }
     timeout: 25000
 
 # Help is reachable from the Offers top bar and dismisses with Back.
