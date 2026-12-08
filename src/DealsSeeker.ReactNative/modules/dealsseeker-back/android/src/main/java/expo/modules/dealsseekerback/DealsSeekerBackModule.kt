@@ -1,10 +1,9 @@
 package expo.modules.dealsseekerback
 
+import android.app.Activity
 import android.os.Build
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RequiresApi
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -19,17 +18,17 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * shell can answer Back (close a sheet, leave the immersive view, or ask before
  * exiting) instead of the activity finishing on its own.
  *
- * `setEnabled(false)` unregisters it again, which restores the default Back
- * behaviour (sheets and routes handle it natively).
+ * API 33 is the first release with the dispatcher; older devices keep React
+ * Native's `BackHandler`, which the shell also registers. `setEnabled(false)`
+ * restores the default Back behaviour.
  */
 class DealsSeekerBackModule : Module() {
   private var invokedCallback: OnBackInvokedCallback? = null
-  private var legacyCallback: OnBackPressedCallback? = null
 
-  private fun activity(): ComponentActivity? = appContext.currentActivity as? ComponentActivity
+  private fun activity(): Activity? = appContext.currentActivity
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-  private fun enablePredictive(activity: ComponentActivity) {
+  private fun enablePredictive(activity: Activity) {
     if (invokedCallback == null) {
       invokedCallback = OnBackInvokedCallback { sendEvent(EVENT_BACK_INVOKED) }
     }
@@ -40,40 +39,22 @@ class DealsSeekerBackModule : Module() {
   }
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-  private fun disablePredictive(activity: ComponentActivity) {
+  private fun disablePredictive(activity: Activity) {
     invokedCallback?.let { activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
     invokedCallback = null
   }
 
-  private fun enable() {
+  private fun setEnabled(enabled: Boolean) {
     val activity = activity() ?: return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+      return
+    }
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if (enabled) {
       enablePredictive(activity)
       return
     }
-
-    // Android 12 and older still use the legacy dispatcher.
-    if (legacyCallback == null) {
-      legacyCallback = object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-          sendEvent(EVENT_BACK_INVOKED)
-        }
-      }
-    }
-    activity.onBackPressedDispatcher.addCallback(legacyCallback!!)
-  }
-
-  private fun disable() {
-    val activity = activity() ?: return
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      disablePredictive(activity)
-      return
-    }
-
-    legacyCallback?.remove()
-    legacyCallback = null
+    disablePredictive(activity)
   }
 
   override fun definition() = ModuleDefinition {
@@ -82,11 +63,11 @@ class DealsSeekerBackModule : Module() {
     Events(EVENT_BACK_INVOKED)
 
     Function("setEnabled") { enabled: Boolean ->
-      if (enabled) enable() else disable()
+      setEnabled(enabled)
     }
 
     OnDestroy {
-      disable()
+      setEnabled(false)
     }
   }
 
