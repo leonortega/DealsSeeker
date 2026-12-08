@@ -11,10 +11,14 @@ export interface LoginViewProps {
   showPassword: boolean;
   status: string | null;
   sessionMessage: string | null;
+  /** A rejected sign-in: the view draws the C3 validation frame (APP.VALIDATION.001). */
+  rejected?: boolean;
   onChangeEmail: (value: string) => void;
   onChangePassword: (value: string) => void;
   onTogglePassword: () => void;
   onSubmit: () => void;
+  /** Leaves the validation state and returns to the C1 frame. */
+  onDismissRejection?: () => void;
   onOpenHelp: () => void;
   onShowRegister: () => void;
   onGuest: () => void;

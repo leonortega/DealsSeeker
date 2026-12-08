@@ -16,26 +16,31 @@ export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rejected, setRejected] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
   const helpRef = useRef<View | null>(null);
   const { status, reportStatus: setStatus } = useStatusNotice();
   const sessionMessage = sessionNotice ? t(sessionNotice) : null;
 
   function reportFailure(message: string) {
+    setRejected(true);
     setStatus(message);
     announceStatus(message);
   }
 
   function changeEmail(value: string) {
+    setRejected(false);
     setEmail(value.slice(0, emailMaxLength));
   }
 
   function changePassword(value: string) {
+    setRejected(false);
     setPassword(value.slice(0, passwordMaxLength));
   }
 
   async function submit() {
     setStatus(null);
+    setRejected(false);
 
     try {
       const session = await api.login({
@@ -61,6 +66,10 @@ export function LoginScreen() {
         helpRef={helpRef}
         onChangeEmail={changeEmail}
         onChangePassword={changePassword}
+        onDismissRejection={() => {
+          setRejected(false);
+          setStatus(null);
+        }}
         onGuest={enterGuestMode}
         onNavigate={openTab}
         onOpenHelp={() => setHelpVisible(true)}
@@ -69,6 +78,7 @@ export function LoginScreen() {
         onTogglePassword={() => setShowPassword((shown) => !shown)}
         palette={palette}
         password={password}
+        rejected={rejected}
         sessionMessage={sessionMessage}
         showPassword={showPassword}
         status={status}

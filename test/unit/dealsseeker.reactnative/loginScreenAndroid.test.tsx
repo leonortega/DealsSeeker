@@ -301,6 +301,42 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     expect(await screen.findByText('auth.loginFailed')).toBeTruthy();
   });
 
+  it('draws the C3 validation frame after a rejected sign-in (APP.VALIDATION.001)', async () => {
+    mockLogin.mockResolvedValue(null);
+    await render(<LoginScreenUnderTest />);
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
+
+    expect(await screen.findByTestId('m3e-screen-ac_auth_validation')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-screen-ac_login')).toBeNull();
+    expect(screen.getByText('auth.invalidCredentials')).toBeTruthy();
+
+    // The same controls stay reachable on the validation frame.
+    expect(screen.getByTestId('login-email')).toBeTruthy();
+    expect(screen.getByTestId('login-password')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'auth.browseGuest' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'auth.createAccountLink' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'nav.account.short' }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+
+    // Correcting a field returns to the C1 frame.
+    await fireEvent(screen.getByTestId('login-email'), 'valueChange', 'user@example.com');
+    expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-screen-ac_auth_validation')).toBeNull();
+  });
+
+  it('leaves the validation frame through its designed back control', async () => {
+    mockLogin.mockResolvedValue(null);
+    await render(<LoginScreenUnderTest />);
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
+    await screen.findByTestId('m3e-screen-ac_auth_validation');
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_auth_validation:i1_0'));
+
+    expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
+    expect(screen.queryByText('auth.invalidCredentials')).toBeNull();
+  });
+
   it('links to registration and offers read-only guest browsing', async () => {
     await render(<LoginScreenUnderTest />);
 
