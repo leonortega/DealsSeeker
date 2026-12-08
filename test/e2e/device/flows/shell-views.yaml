@@ -1,36 +1,54 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Shell, Account, Suggestions and Reports views in one navigation path.
+# Shell, Account, Suggestions and landscape in one navigation path.
 - assertVisible: "Feed"
 - takeScreenshot: "shell-01-offers.png"
 
-# Native tabs: Suggestions -> Account -> Offers
-- tapOn: { text: "Suggestions" }
+# Suggestions destination: submit from the designed sheet.
+- tapOn: "Suggestions"
+- extendedWaitUntil:
+    visible: { id: "m3e-suggestion-message" }
+    timeout: 15000
 - assertVisible: "Suggestions"
-- assertVisible: "Suggestion"
-- takeScreenshot: "shell-02-suggestions.png"
-
-# Suggestions submission from its own view
-- tapOn: "Suggestion"
+- tapOn: { id: "m3e-suggestion-message" }
 - inputText: "Add more local deals"
 - hideKeyboard
-- tapOn: "Send Suggestion"
-- assertVisible: "Suggestion sent."
+- takeScreenshot: "shell-02-suggestions.png"
+- tapOn: { id: "m3e-fb_suggest:i9_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-fb_suggest_done" }
+    timeout: 15000
+- assertVisible: "Thanks for the suggestion"
+- takeScreenshot: "shell-03-suggestion-sent.png"
+- tapOn: { id: "m3e-fb_suggest_done:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
 
-# Account settings and theme affordances
-- tapOn: { text: "My Account" }
-- assertVisible: "Settings"
+# Account destination and the settings surface it opens.
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: { id: "m3e-ac_profile:i1_0-action" }
+    timeout: 15000
+- takeScreenshot: "shell-04-account.png"
+- tapOn: { id: "m3e-ac_profile:i1_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings" }
+    timeout: 15000
 - assertVisible: "Palette"
-- tapOn: { text: "Car", optional: true }
-- tapOn: { text: "Pedestrian", optional: true }
-- tapOn: { text: "Avatar cat", optional: true }
-- takeScreenshot: "shell-03-account.png"
+- takeScreenshot: "shell-05-settings.png"
+- back
+- waitForAnimationToEnd
 
-# Return to Offers and verify landscape keeps core controls reachable
+# Back on Offers, the landscape presentation keeps the chrome reachable.
 - tapOn: { text: "Offers", optional: true }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
 - assertVisible: "Feed"
 - setOrientation: LANDSCAPE_LEFT
-- assertVisible: "Help"
-- assertVisible: "Offers"
-- takeScreenshot: "shell-04-landscape.png"
+- waitForAnimationToEnd
+- assertVisible: "Feed"
+- assertVisible: { id: "adp_landscape:i2_0-action" }
+- takeScreenshot: "shell-06-landscape.png"
 - setOrientation: PORTRAIT

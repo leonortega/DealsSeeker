@@ -73,9 +73,13 @@ function buildSharedSession(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dealsseeker-maestro-'));
   const shared = files.filter((file) => sharedFlows.includes(file));
   // Fix-and-continue: an explicit group selection skips the isolated auth flows.
-  const standalone = process.env.E2E_FLOWS
-    ? []
-    : files.filter((file) => !sharedFlows.includes(file));
+  // An explicit E2E_FLOWS selection runs just those groups; E2E_AUTH runs the
+  // isolated auth flows (which the group selection otherwise skips).
+  const standalone = process.env.E2E_AUTH
+    ? files.filter((file) => authFlows.includes(file))
+    : process.env.E2E_FLOWS
+      ? []
+      : files.filter((file) => !sharedFlows.includes(file));
   const preamble = process.env.E2E_FLOWS
     ? `appId: ${APP_ID}\n---\n- launchApp: { clearState: true }\n${PARENT_PREAMBLE.split('---\n')[1]}`
     : PARENT_PREAMBLE;

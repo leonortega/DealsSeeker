@@ -1,60 +1,54 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# Add Offer view — one walkthrough path: open, abandon a draft, then complete.
+# Add Offer view — one walkthrough path on the approved frames:
+# open -> details -> rejected submission -> fix -> discard.
 - assertVisible: "Feed"
 
-# First pass: open, enter text on the Details step, abandon with Back
-- tapOn: "Create"
-- assertVisible: "Add Offer"
-- tapOn: { text: "Next" }
-- scrollUntilVisible:
-    element: { text: "Next" }
-    direction: DOWN
+# Open the stepped flow from the designed create action.
+- tapOn: { id: "m3e-of_feed:i18_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
-- tapOn: { text: "Next" }
-- assertVisible: { id: "add-description-input" }
-- tapOn: { id: "add-description-input" }
+- assertVisible: "Step 1 of 3 · Photo"
+- takeScreenshot: "add-offer-01-photo.png"
+
+# Advance to the final step and describe the offer.
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
+    timeout: 10000
+- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 10000
+- tapOn: { id: "m3e-add-description" }
 - inputText: "unsaved e2e draft"
 - hideKeyboard
-- takeScreenshot: "add-offer-01-draft.png"
-- back
-- assertVisible: "Discard this offer?"
-- tapOn: "Discard"
-- assertVisible: "Feed"
+- takeScreenshot: "add-offer-02-details.png"
 
-# Second pass: complete submission
-- tapOn: "Create"
-- assertVisible: "Add Offer"
-- tapOn: { text: "Next" }
-- scrollUntilVisible:
-    element: { text: "Next" }
-    direction: DOWN
+# Publishing without a photo is explained on the validation frame.
+- tapOn: { id: "m3e-ad_step_details:i12_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_add_validation" }
     timeout: 15000
-- tapOn: { text: "Next" }
-- assertVisible: { id: "add-description-input" }
-- tapOn: { id: "add-description-input" }
-- inputText: "coffee shop 50% discount"
-- hideKeyboard
-- evalScript: ${output.found = false}
-- evalScript: ${output.n = 0}
-- repeat:
-    while:
-      true: ${output.found == false && output.n < 12}
-    commands:
-      - runFlow:
-          when:
-            visible:
-              id: "add-submit-button"
-          commands:
-            - evalScript: ${output.found = true}
-      - evalScript: ${output.n = output.n + 1}
-      - swipe: { start: "50%,90%", end: "50%,75%" }
-- tapOn: { id: "add-submit-button" }
-- tapOn: { text: "Back" }
-- tapOn: { text: "Back" }
-- assertVisible: { id: "add-error-photo" }
-- takeScreenshot: "add-offer-02-validation.png"
+- assertVisible: "Check these details"
+- assertVisible: "Nothing was sent"
+- takeScreenshot: "add-offer-03-validation.png"
+
+# Fix details returns to the first missing part, which carries its own message.
+- tapOn: { id: "m3e-ad_add_validation:i5_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
+    timeout: 10000
+- assertVisible: "At least one photo is required."
+
+# Leaving a draft asks before discarding it.
 - back
-- assertVisible: "Discard this offer?"
-- tapOn: "Discard"
-- assertVisible: "Feed"
+- extendedWaitUntil:
+    visible: { id: "m3e-add-discard:confirm" }
+    timeout: 10000
+- takeScreenshot: "add-offer-04-discard.png"
+- tapOn: { id: "m3e-add-discard:confirm" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
