@@ -162,6 +162,7 @@ Per-screen checklist:
 - Optional and disabled by default: Figma MCP, enabled only when working from Figma frames.
 - Keep the enabled set small; every server adds tokens to every turn. Prefer per-agent enablement over global.
 - Expo MCP local capabilities need the Metro dev server. After any Metro start or stop, reconnect or restart the Expo MCP connection.
+- On Windows the local tunnel needs three patches inside `node_modules/expo-mcp@0.2.4`; a fresh `npm install` overwrites them, so reapply: (1) import/`usePowerShell()` from `zx` in `dist/automation/AutomationAndroid.js`; (2) replace the quoted-`zx` `runAdbCommand()` with Node `execFile` and an argument array (absolute adb path, `-s <device>`, `...args`); (3) `.trim()` the `adb devices` state before comparing to `device` in `dist/automation/device.js`. `package.json` also pins `react-dom` `19.3.0` through `overrides` for the Expo UI/Router peer dependency.
 
 ```json
 {
@@ -180,7 +181,9 @@ Per-screen checklist:
   - API: check the listen port (`5005` by default).
   - Metro: `http://localhost:8081/status` or the listen port `8081`.
 - When something is missing, ask the user to start it (they may use `scripts/run-reactnative-android.ps1`, which starts the API (`-Target api`), Metro and the app (`-Target app`) and the AVD with the project's expected resolution, host and ports). Start only the piece that is missing; leave already-running ones alone.
-- Re-establish `adb reverse tcp:8081 tcp:8081` and `adb reverse tcp:5005 tcp:5005` after any emulator or adb restart — these mappings are session-local.
+- Re-establish `adb reverse tcp:8081 tcp:8081` and `adb reverse tcp:5005 tcp:5005` after any emulator or adb restart - these mappings are session-local.
+- The rendered frame set is `m3e-build/design.json`. After changing a module under `m3e-build/`, run `node m3e-build/build.mjs` and copy the result to `src/DealsSeeker.ReactNative/src/m3e/design.json`; the two files SHALL stay identical.
+- Verify a frame on device through its `m3e-<frameId>` testID and the designed item ids (`<frame>:i<group>_<item>`). For a tablet viewport use `adb shell wm size 1280x800 && adb shell wm density 160`, then restore `1080x2340` / `420`.
 - After restarting Metro, reconnect Expo MCP (see MCP Servers). Prefer Expo MCP screenshots for UI verification; use `adb` screenshots only as a fallback.
 
 ## Skills (Agent Playbook)

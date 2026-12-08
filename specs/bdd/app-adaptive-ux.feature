@@ -22,6 +22,19 @@ Feature: Device class, orientation, foldable posture and font-scale adaptivity
     Then the compact layout is used
     And controls remain reachable
 
+  Scenario Outline: Viewport measures select the adapted presentation
+    Given the Android viewport is <width> dp wide and <height> dp tall
+    When the Offers view is displayed
+    Then the <presentation> presentation shall be used
+    And it shall keep the same data and actions
+
+    Examples:
+      | width | height | presentation    |
+      | 412   | 892    | compact phone   |
+      | 1280  | 800    | expanded tablet |
+      | 892   | 412    | short landscape |
+      | 600   | 500    | compact phone   |
+
   Scenario: Wide footer stays compact and centered
     Given the device is in landscape orientation
     When the shared footer is rendered

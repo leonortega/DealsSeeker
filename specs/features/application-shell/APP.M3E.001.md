@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: M3E Android Source-of-Truth Presentation
-- **Version**: `v1.2`
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: Application Shell / all Android views
 - **Priority**: High
@@ -29,6 +29,7 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 - `APP.M3E.001-R7`: When older approved wording conflicts with `m3e-build/design.json`, `m3e-build/design.json` wins for Android presentation; related behavioral requirements remain unless superseded by an approved spec update.
 - `APP.M3E.001-R8`: The 52 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
 - `APP.M3E.001-R9`: Functionality that an approved behavioral requirement demands but the frame does not depict shall remain available on that frame's view; it shall be placed after the listed parts it belongs to, using the same Material 3 structure, and shall not insert, reorder, remove or rename a listed part. When the affordance's own approved requirement fixes its position, that position shall govern and no listed part shall be moved to accommodate it.
+- `APP.M3E.001-R10`: The shared bottom navigation shall remain the app's own chrome: where a view already presents the app's shared footer, the matching frame's designed bottom navigation part shall not be drawn, and no view shall show two footers.
 
 ## Android M3E frames (52)
 | Frame `id` | `name` | View |
@@ -164,6 +165,13 @@ Scenario: Comments presentation is consistent across Offers presentations on And
   Given an Android user opens comments from the immersive feed, the offer detail, or an offer card in the map presentation
   When the comments section opens
   Then it shall be presented through the same `st_comments` frame
+
+Scenario: The shared footer appears exactly once on a standard view
+  Given an Android standard view presents the app's shared footer
+  And the matching M3E frame draws a designed bottom navigation part
+  When the view is shown
+  Then the designed bottom navigation part shall not be drawn
+  And the app's shared footer shall be the only footer on screen
 ```
 
 ## Example Inputs/Outputs

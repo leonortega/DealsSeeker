@@ -18,10 +18,9 @@ Android draws the approved M3E Canvas design set in `m3e-build/design.json`
 - `src/DealsSeeker.ReactNative/src/m3e/design.json` — the frames the app renders.
 - `src/DealsSeeker.ReactNative/src/m3e/frame.android.tsx` — the frame renderer (structure, geometry, bindings).
 - `src/DealsSeeker.ReactNative/src/m3e/kit.android.tsx` — the Material 3 primitives (`Host`, buttons, fields, sheets, snackbars, dialogs, progress).
-- `src/DealsSeeker.ReactNative/src/screens/*Bindings.ts` — the state → frame mapping per view, unit-tested without Compose or a device.
+- `src/DealsSeeker.ReactNative/src/screens/*Bindings.ts` / `*.tsx` — the state → frame mapping per view, unit-tested without Compose or a device.
 
-How the design set was produced and how to review it: `docs/M3E_CANVAS_DESIGNS.md`.
-Material 3 reference material: `docs/MATERIAL3_GUIDELINES.md`.
+The design contract and the scenarios it must pass: `specs/features/application-shell/APP.M3E.001.md` and `specs/bdd/app-m3e-android.feature`. The set is assembled from the `m3e-build/` modules (`build.mjs`, `engine.mjs`, `screens-*.mjs`).
 
 ## Specs and BDD
 Behavior is specified before code (`AGENTS.md` "Change Workflow"):

@@ -32,6 +32,13 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
     When the comments section opens
     Then it shall be presented through the same `st_comments` frame
 
+  Scenario: The shared footer appears exactly once on a standard view
+    Given an Android standard view presents the app's shared footer
+    And the matching M3E frame draws a designed bottom navigation part
+    When the view is shown
+    Then the designed bottom navigation part shall not be drawn
+    And the app's shared footer shall be the only footer on screen
+
   Scenario: Favorites removal maps the designed button to a selected offer
     Given an Android user is in the Favorites destination
     And the frame lists saved offers above a full-width Remove favorite button

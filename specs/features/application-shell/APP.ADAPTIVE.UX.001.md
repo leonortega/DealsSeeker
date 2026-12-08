@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Device class, orientation, foldable posture and font-scale adaptivity
-- **Version**: `v1.2`
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: Offers View and Application Shell (standard and immersive presentations)
 - **Priority**: High
@@ -27,6 +27,7 @@ Keep discovery usable across phone, tablet, landscape and foldable postures, wit
 - `APP.ADAPTIVE.UX.001-R7`: At tablet width the navigation rail or drawer and the N-column offer grid shall be verified together, with evidence showing the same destinations and card composition as the phone layout, as defined by `APP.ADAPTIVE.UX.002`.
 - `APP.ADAPTIVE.UX.001-R8`: On a foldable device, both folded and unfolded postures shall keep every primary control reachable, with no control or label hidden by a hinge or fold boundary; a posture change shall reflow content without losing the user's place.
 - `APP.ADAPTIVE.UX.001-R9`: Verification evidence shall be captured at the default and 200 percent font scales for phone, tablet and landscape, and for both foldable postures where a foldable is a target, as defined by `APP.THEME.001`.
+- `APP.ADAPTIVE.UX.001-R10`: The expanded tablet presentation shall apply at a viewport of at least 840 dp wide and 600 dp tall; a landscape viewport shorter than 500 dp tall shall use the short-landscape presentation; any viewport below those measures shall use the compact phone layout.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -48,6 +49,19 @@ Scenario: A narrow window uses the compact layout
   When the Offers view is displayed
   Then the compact layout is used
   And controls remain reachable
+
+Scenario Outline: Viewport measures select the adapted presentation
+  Given the Android viewport is <width> dp wide and <height> dp tall
+  When the Offers view is displayed
+  Then the <presentation> presentation shall be used
+  And it shall keep the same data and actions
+
+  Examples:
+    | width | height | presentation    |
+    | 412   | 892    | compact phone   |
+    | 1280  | 800    | expanded tablet |
+    | 892   | 412    | short landscape |
+    | 600   | 500    | compact phone   |
 
 Scenario: Wide footer stays compact and centered
   Given the device is in landscape orientation
