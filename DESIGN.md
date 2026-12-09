@@ -155,6 +155,8 @@ Elevation is tonal, not shadow-based. Material 3 surfaces are differentiated wit
 
 There is no single authored ambient card shadow, no stacked shadows and no hard-offset shadows. Scrims use the M3 `scrim` role. Immersive surfaces use the active scheme's tonal surface roles rather than a fixed dark backdrop; overlay text uses the matching on-surface role so it stays legible in both appearances.
 
+The shared footer is the one component that carries a cast elevation shadow: its surface has rounded top corners and a soft shadow above it, separating navigation from scrolling content (`APP.SHELL.001-R44`, `APP.PLATFORM.CHROME.001-R21`). That is a Material 3 component elevation, not a reintroduction of the retired brand ambient shadow.
+
 ## Motion
 
 Motion follows Material 3 physics: spring-based transitions described by stiffness, damping and initial velocity replace hand-authored duration/easing curves. The standard preset (minimal bounce) is the default across the product; the expressive preset is reserved for deliberate moments. Spatial tokens (position, rotation, size, corner radius) may overshoot; effect tokens (color, opacity) do not. Token values adapt to device class.
@@ -187,7 +189,7 @@ Each distinct meaning uses a distinct verified name; one screen never uses the s
 Material 3 component patterns are used for all shell chrome and content widgets, with their default behavior, states and accessibility semantics. The library's defaults are authoritative for styling: no authored brand role overrides them.
 
 - **App bars:** A Material 3 app bar pattern is present on every destination — standard tabs, overlay destinations and the immersive presentation alike. It names the current page and holds its essential actions; no destination is headerless. On scroll, app bars use a color fill rather than a drop shadow.
-- **Navigation:** A Material 3 navigation bar at compact width (three to five equal-importance destinations, active indicator, no drop shadow); a Material 3 navigation rail or drawer at expanded width. The active destination is marked by the M3 pattern's active indicator, not an authored tile.
+- **Navigation:** A Material 3 navigation bar at compact width (three to five equal-importance destinations, active indicator), presented on a surface with rounded top corners and a soft shadow above it; a Material 3 navigation rail or drawer at expanded width. The active destination is marked by the M3 pattern's active indicator, not an authored tile.
 - **Buttons:** Material 3 filled, tonal, outlined and text button patterns, taking their colors from the active role set. No variant introduces a second accent.
 - **Chips, cards, text fields, switches, checkboxes and radios:** Material 3 patterns with their standard states, using M3 shape and color tokens.
 - **Sheets and dialogs:** Material 3 bottom sheet and dialog patterns for focused sub-tasks and interrupting decisions. Only one sheet modality is used; dialogs are reserved for decisions that must interrupt.

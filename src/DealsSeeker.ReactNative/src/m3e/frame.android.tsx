@@ -45,6 +45,7 @@ import {
   width as widthModifier,
   type M3eAndroidIconName,
 } from './kit.android';
+import { zIndex as zIndexModifier } from '@expo/ui/jetpack-compose/modifiers';
 import designDocument from './design.json';
 import { withAlpha } from '../utils/theme';
 
@@ -53,6 +54,8 @@ export interface M3eDesignItem {
   label: string;
   icon: M3eAndroidIconName | null;
   icon2?: M3eAndroidIconName | null;
+  /** Position badge drawn in place of the leading icon (map offer list). */
+  leadingNumber?: number;
   variant: 'filled' | 'tonal' | 'text' | 'outlined';
   kind: string;
   size?: number;
@@ -113,6 +116,8 @@ export interface M3eFrameBinding {
   disabled?: boolean;
   selected?: number;
   checked?: boolean;
+  /** Position badge drawn in place of a list row's leading icon. */
+  leadingNumber?: number;
   /** Localized labels/icons for tabs, bottom navigation and nav rail items. */
   tabs?: Array<{ icon?: M3eAndroidIconName; label: string }>;
   /** Progress 0-100 for linear progress items. */
@@ -283,7 +288,7 @@ export function m3eDesignedHeight(item: M3eDesignItem, frame: M3eDesignFrame): n
     case 'searchBar':
       return 56;
     case 'listItem':
-      return 72;
+      return item.supporting?.includes('\n') ? 88 : 72;
     case 'switch':
       return 56;
     case 'select':
@@ -376,9 +381,12 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
       return null;
     }
 
+    // The create action and the status surface float above app-drawn list bands.
+    const floats = group.items.some((item) => item.kind === 'extendedFab' || item.kind === 'snackbar');
+
     if (group.items.length === 1) {
       return (
-        <Box key={group.id} modifiers={[offsetModifier(x, y)]}>
+        <Box key={group.id} modifiers={[offsetModifier(x, y), ...(floats ? [zIndexModifier(1)] : [])]}>
           {items[0]}
         </Box>
       );
@@ -386,7 +394,7 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
 
     // The design canvas flows a group's items along its axis; spacing is 8dp.
     return (
-      <Box key={group.id} modifiers={[offsetModifier(x, y)]}>
+      <Box key={group.id} modifiers={[offsetModifier(x, y), ...(floats ? [zIndexModifier(1)] : [])]}>
         {group.axis === 'y' ? (
           <Column verticalArrangement={{ spacedBy: 0 }}>{items}</Column>
         ) : (
@@ -667,6 +675,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           title={label}
           supporting={supporting}
           icon={icon}
+          leadingNumber={binding?.leadingNumber ?? item.leadingNumber}
           trailingIcon={binding?.trailingIcon !== undefined ? binding.trailingIcon : item.icon2 ?? null}
           trailingLabel={binding?.actionLabel ?? label}
           onClick={onPress}

@@ -1,8 +1,8 @@
 const NAV = [
-  { icon: 'explore', label: 'Offers' },
+  { icon: 'attach_money', label: 'Offers' },
   { icon: 'favorite', label: 'Favorites' },
   { icon: 'search', label: 'Search' },
-  { icon: 'chat', label: 'Suggestions' },
+  { icon: 'lightbulb', label: 'Suggestions' },
   { icon: 'person', label: 'Account' },
 ];
 
@@ -43,7 +43,9 @@ function layout(s, w, h, x0) {
     switch (tag) {
       // Header: title is announced, not drawn as header text; icons are optional.
       case 'bar':
-        at(0, 0, P({ kind: 'topAppBar', label: e === true ? (a || '') : '', icon: b || null, icon2: c || null }));
+        // The header sits 10 dp below the window top so its back and action
+        // controls clear the status bar.
+        at(0, 10, P({ kind: 'topAppBar', label: e === true ? (a || '') : '', icon: b || null, icon2: c || null }));
         break;
       case 'rail': at(0, 100, P({ kind: 'navRail', tabs: NAV, selected: a || 0, railExpanded: true, size2: h - 100 })); break;
       case 'nav':
@@ -87,7 +89,7 @@ function layout(s, w, h, x0) {
       // Vertical action rail; availability actions carry their count under the glyph.
       case 'actrail':
         (a || []).forEach(([icon, variant, count], i) => {
-          const top = 300 + i * 72;
+          const top = (b ?? 300) + i * 72;
           at(w - GUTTER - 56, top, P({ kind: 'iconButton', icon, variant: variant || 'tonal' }));
           if (count !== undefined) at(w - GUTTER - 40, top + 56, P({ kind: 'text', label: String(count), size: 12 }));
         });
@@ -150,8 +152,15 @@ function layout(s, w, h, x0) {
 
       case 'list':
         push(bodyX, y, 'y', (a || []).map((r) =>
-          P({ kind: 'listItem', label: r[0], supporting: (r[1] || '').slice(0, 60), icon: r[2] || null, icon2: r[3] || null })));
-        y += (a || []).length * 72 + 14;
+          P({
+            kind: 'listItem',
+            label: r[0],
+            supporting: (r[1] || '').slice(0, 60),
+            ...(typeof r[2] === 'number' ? { leadingNumber: r[2] } : { icon: r[2] || null }),
+            icon2: r[3] || null,
+          })));
+        // A row whose supporting text carries a tag line is a three-line item.
+        y += (a || []).reduce((total, r) => total + ((r[1] || '').includes('\n') ? 88 : 72), 0) + 14;
         break;
 
       case 'radios':

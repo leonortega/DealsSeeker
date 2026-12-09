@@ -46,5 +46,5 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 15000
-- assertVisible: { id: "m3e-of_feed:i14_0" }
+- assertVisible: { id: "m3e-of_feed:i15_0" }
 - takeScreenshot: "ux-mode-switch-01-feed.png"

@@ -7,16 +7,16 @@ appId: com.anonymous.dealsseekerreactnative
 - takeScreenshot: "offers-01-feed.png"
 
 # The labelled action rail and the filter row are the designed parts.
-- assertVisible: { id: "m3e-of_feed:i5_0" }
 - assertVisible: { id: "m3e-of_feed:i6_0" }
 - assertVisible: { id: "m3e-of_feed:i7_0" }
-- assertVisible: { id: "m3e-of_feed:i11_0" }
+- assertVisible: { id: "m3e-of_feed:i8_0" }
+- assertVisible: { id: "m3e-of_feed:i12_0" }
 - assertVisible: { id: "m3e-of_feed:i4_0" }
 - assertVisible: { id: "m3e-of_feed:i4_1" }
 - takeScreenshot: "offers-02-rail.png"
 
 # Detail, then the comments sheet over the same Offers context.
-- tapOn: { id: "m3e-of_feed:i17_0" }
+- tapOn: { id: "m3e-of_feed:i18_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-of_detail:i9_1" }
     timeout: 15000
@@ -29,9 +29,9 @@ appId: com.anonymous.dealsseekerreactnative
 - assertVisible: "Feed"
 
 # A favorite toggle answers on the designed status surface, with one Undo.
-- tapOn: { id: "m3e-of_feed:i5_0" }
+- tapOn: { id: "m3e-of_feed:i6_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_feed:i19_0" }
+    visible: { id: "m3e-of_feed:i20_0" }
     timeout: 10000
 - takeScreenshot: "offers-04-favorite.png"
 

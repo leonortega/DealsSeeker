@@ -34,15 +34,15 @@ appId: com.anonymous.dealsseekerreactnative
 - waitForAnimationToEnd
 
 # The designed "available" vote is the rail's thumb up control.
-- assertVisible: { id: "m3e-of_feed:i7_0" }
-- tapOn: { id: "m3e-of_feed:i7_0" }
+- assertVisible: { id: "m3e-of_feed:i8_0" }
+- tapOn: { id: "m3e-of_feed:i8_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_feed:i19_0" }
+    visible: { id: "m3e-of_feed:i20_0" }
     timeout: 15000
 - assertVisible: "Availability feedback registered."
-- assertVisible: { id: "m3e-of_feed:i19_0:action" }
+- assertVisible: { id: "m3e-of_feed:i20_0:action" }
 - takeScreenshot: "offer-vote-01-registered.png"
 
 # The vote keeps the feed: the offer is still the page.
 - assertVisible: "Feed"
-- assertVisible: { id: "m3e-of_feed:i14_0" }
+- assertVisible: { id: "m3e-of_feed:i15_0" }

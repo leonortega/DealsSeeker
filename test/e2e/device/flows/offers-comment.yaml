@@ -34,7 +34,7 @@ appId: com.anonymous.dealsseekerreactnative
 - waitForAnimationToEnd
 
 # The comments action on the immersive rail opens the shared sheet.
-- tapOn: { id: "m3e-offers-feed-comments" }
+- tapOn: { id: "m3e-of_feed:i5_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-comments-sheet" }
     timeout: 15000

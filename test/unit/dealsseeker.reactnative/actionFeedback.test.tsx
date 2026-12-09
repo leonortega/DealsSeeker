@@ -118,8 +118,8 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/components/HelpSheet', () =>
 jest.mock('../../../src/DealsSeeker.ReactNative/src/components/OfferReportSheet', () => ({ OfferReportSheet: () => null }));
 jest.mock('../../../src/DealsSeeker.ReactNative/src/components/FirstRunSheet', () => ({ FirstRunSheet: () => null }));
 
-const favoriteAction = () => screen.getByTestId('m3e-of_feed:i5_0');
-const voteAction = () => screen.getByTestId('m3e-of_feed:i7_0');
+const favoriteAction = () => screen.getByTestId('m3e-of_feed:i6_0');
+const voteAction = () => screen.getByTestId('m3e-of_feed:i8_0');
 
 describe('immersive action feedback (OFFERS.UX.002)', () => {
   beforeEach(() => {
@@ -222,7 +222,7 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     await screen.findByTestId('m3e-offers-guest');
 
     expect(screen.getByText('offers.guest.browsing')).toBeTruthy();
-    expect(screen.queryByTestId('m3e-of_feed:i5_0')).toBeNull();
+    expect(screen.queryByTestId('m3e-of_feed:i6_0')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('m3e-of_guest:i5_0'));
 
@@ -236,7 +236,7 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     await fireEvent.press(favoriteAction());
     expect(await screen.findByText('offers.favoriteUpdated')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('m3e-of_feed:i19_0:action'));
+    await fireEvent.press(screen.getByTestId('m3e-of_feed:i20_0:action'));
     expect(mockSetFavorite).toHaveBeenLastCalledWith('o1', { isFavorite: true });
     jest.useRealTimers();
   });
@@ -246,6 +246,6 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     await fireEvent.press(voteAction());
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
-    expect(screen.getAllByTestId('m3e-of_feed:i19_0')).toHaveLength(1);
+    expect(screen.getAllByTestId('m3e-of_feed:i20_0')).toHaveLength(1);
   });
 });

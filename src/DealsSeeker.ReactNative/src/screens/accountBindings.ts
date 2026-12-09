@@ -12,12 +12,11 @@ export interface AccountFrameOffer {
   description: string;
 }
 
-export type AccountDestination = 'profile' | 'settings' | 'settings-more' | 'my-offers' | 'owned-actions';
+export type AccountDestination = 'profile' | 'settings' | 'my-offers' | 'owned-actions';
 
 export type AccountFrameId =
   | 'ac_profile'
   | 'ac_settings'
-  | 'ac_settings_more'
   | 'ac_my_offers'
   | 'ac_my_offers_empty'
   | 'ac_owned_actions';
@@ -25,13 +24,13 @@ export type AccountFrameId =
 export interface AccountFrameActions {
   toProfile: () => void;
   toSettings: () => void;
-  toSettingsMore: () => void;
   toMyOffers: () => void;
   toOwnedActions: (offerId: string) => void;
   selectWorld: (world: M3eThemeWorld) => void;
   toggleSystemTheme: () => void;
+  selectAppearance: (appearance: 'light' | 'dark') => void;
   toggleNavigationMode: () => void;
-  toggleLanguage: () => void;
+  selectLanguage: (language: 'en' | 'es') => void;
   addOffer: () => void;
   editOffer: (offerId: string) => void;
   removeOffer: (offerId: string) => void;
@@ -44,6 +43,7 @@ export interface AccountFrameInput {
   displayName: string;
   email: string;
   themeWorld: M3eThemeWorld;
+  appearance: 'system' | 'light' | 'dark';
   systemTheme: boolean;
   carMode: boolean;
   language: string;
@@ -82,10 +82,10 @@ function statusBinding(status: string | null): M3eFrameBinding {
   return status ? { label: status } : { hidden: true };
 }
 
-const WORLDS: Array<{ world: M3eThemeWorld; labelKey: string; hintKey: string; icon: 'light_mode' | 'wb_sunny' | 'palette' }> = [
-  { world: 'golden', labelKey: 'theme.golden', hintKey: 'settings.world.golden', icon: 'light_mode' },
-  { world: 'market', labelKey: 'theme.market', hintKey: 'settings.world.market', icon: 'wb_sunny' },
-  { world: 'tangerine', labelKey: 'theme.tangerine', hintKey: 'settings.world.tangerine', icon: 'palette' },
+const WORLDS: Array<{ world: M3eThemeWorld; labelKey: string; hintKey: string }> = [
+  { world: 'golden', labelKey: 'theme.golden', hintKey: 'settings.world.golden' },
+  { world: 'market', labelKey: 'theme.market', hintKey: 'settings.world.market' },
+  { world: 'tangerine', labelKey: 'theme.tangerine', hintKey: 'settings.world.tangerine' },
 ];
 
 function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
@@ -107,53 +107,13 @@ function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBindi
 }
 
 function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
-  const { actions, t } = input;
+  const { actions, appearance, carMode, language, systemTheme, t } = input;
   const bindings: Record<string, M3eFrameBinding> = {
     'ac_settings:i0_0': accountNavBinding(t),
     'ac_settings:i1_0': backBinding(t, actions.toProfile),
     'ac_settings:i2_0': { label: t('settings.world') },
-    'ac_settings:i4_0': {
-      label: t('nav.systemTheme'),
-      checked: input.systemTheme,
-      onCheckedChange: actions.toggleSystemTheme,
-    },
+    'ac_settings:i4_0': { label: t('nav.navigation') },
     'ac_settings:i5_0': {
-      label: t('nav.navigation'),
-      supporting: t('settings.directionsHint'),
-      onPress: actions.toSettingsMore,
-    },
-    'ac_settings:i6_0': {
-      label: t('nav.language'),
-      supporting: input.language.toUpperCase(),
-      icon: 'translate',
-      onPress: actions.toSettingsMore,
-    },
-  };
-
-  WORLDS.forEach((entry, index) => {
-    bindings[`ac_settings:i3_${index}`] = {
-      label: t(entry.labelKey),
-      supporting: t(entry.hintKey),
-      icon: entry.icon,
-      trailingIcon: entry.world === input.themeWorld ? 'check' : null,
-      onPress: () => actions.selectWorld(entry.world),
-    };
-  });
-
-  return bindings;
-}
-
-function settingsMoreBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
-  const { actions, carMode, language, t } = input;
-  return {
-    'ac_settings_more:i0_0': accountNavBinding(t),
-    'ac_settings_more:i1_0': backBinding(t, actions.toSettings),
-    'ac_settings_more:i2_0': {
-      label: t('nav.language'),
-      supporting: language === 'es' ? 'Español' : 'English',
-      onPress: actions.toggleLanguage,
-    },
-    'ac_settings_more:i3_0': {
       selected: carMode ? 1 : 0,
       tabs: [{ label: t('nav.pedestrian') }, { label: t('nav.car') }],
       onSelect: (index: number) => {
@@ -162,11 +122,40 @@ function settingsMoreBindings(input: AccountFrameInput): Record<string, M3eFrame
         }
       },
     },
-    'ac_settings_more:i4_0': {
-      label: carMode ? t('settings.directionsCar') : t('settings.directionsWalk'),
-      onPress: actions.toSettings,
+    'ac_settings:i6_0': { label: t('nav.language') },
+    'ac_settings:i7_0': {
+      selected: language === 'es' ? 1 : 0,
+      tabs: [{ label: t('language.en') }, { label: t('language.es') }],
+      onSelect: (index: number) => actions.selectLanguage(index === 1 ? 'es' : 'en'),
+    },
+    'ac_settings:i8_0': {
+      label: t('nav.systemTheme'),
+      checked: systemTheme,
+      onCheckedChange: actions.toggleSystemTheme,
     },
   };
+
+  // The explicit appearance choice exists only while the system option is off,
+  // and it sits last so hiding it never leaves a hole in the designed layout.
+  bindings['ac_settings:i9_0'] = { label: t('settings.appearance'), hidden: systemTheme };
+  bindings['ac_settings:i10_0'] = {
+    hidden: systemTheme,
+    selected: appearance === 'dark' ? 1 : 0,
+    tabs: [{ label: t('settings.light') }, { label: t('settings.dark') }],
+    onSelect: (index: number) => actions.selectAppearance(index === 1 ? 'dark' : 'light'),
+  };
+
+  WORLDS.forEach((entry, index) => {
+    bindings[`ac_settings:i3_${index}`] = {
+      label: t(entry.labelKey),
+      supporting: t(entry.hintKey),
+      icon: 'palette',
+      trailingIcon: entry.world === input.themeWorld ? 'check' : null,
+      onPress: () => actions.selectWorld(entry.world),
+    };
+  });
+
+  return bindings;
 }
 
 function myOffersBindings(input: AccountFrameInput): AccountFrameResult {
@@ -233,8 +222,6 @@ export function accountFrame(destination: AccountDestination, input: AccountFram
   switch (destination) {
     case 'settings':
       return { frameId: 'ac_settings', bindings: settingsBindings(input) };
-    case 'settings-more':
-      return { frameId: 'ac_settings_more', bindings: settingsMoreBindings(input) };
     case 'my-offers':
       return myOffersBindings(input);
     case 'owned-actions':

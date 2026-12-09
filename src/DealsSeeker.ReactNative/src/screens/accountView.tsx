@@ -28,7 +28,8 @@ export function AccountView(props: M3eAccountViewProps) {
     onRemoveOffer,
     onSelectAvatar,
     onSelectWorld,
-    onToggleLanguage,
+    onSelectAppearance,
+    onSelectLanguage,
     onToggleNavigationMode,
     onToggleSystemTheme,
   } = props;
@@ -40,7 +41,6 @@ export function AccountView(props: M3eAccountViewProps) {
   const actions: AccountFrameActions = {
     toProfile: () => setDestination('profile'),
     toSettings: () => setDestination('settings'),
-    toSettingsMore: () => setDestination('settings-more'),
     toMyOffers: () => setDestination('my-offers'),
     toOwnedActions: (offerId) => {
       setSelectedOfferId(offerId);
@@ -48,8 +48,9 @@ export function AccountView(props: M3eAccountViewProps) {
     },
     selectWorld: onSelectWorld,
     toggleSystemTheme: onToggleSystemTheme,
+    selectAppearance: onSelectAppearance,
     toggleNavigationMode: onToggleNavigationMode,
-    toggleLanguage: onToggleLanguage,
+    selectLanguage: onSelectLanguage,
     addOffer: onAddOffer,
     editOffer: onEditOffer,
     removeOffer: onRemoveOffer,
@@ -59,6 +60,7 @@ export function AccountView(props: M3eAccountViewProps) {
 
   const frame = accountFrame(destination, {
     actions,
+    appearance: props.appearance,
     carMode: props.carMode,
     displayName: props.displayName,
     email: props.email,

@@ -36,8 +36,8 @@ appId: com.anonymous.dealsseekerreactnative
 
 # The designed create control is on the feed.
 - assertVisible: "Feed"
-- assertVisible: { id: "m3e-of_feed:i18_0" }
-- tapOn: { id: "m3e-of_feed:i18_0" }
+- assertVisible: { id: "m3e-of_feed:i19_0" }
+- tapOn: { id: "m3e-of_feed:i19_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
@@ -48,4 +48,4 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 15000
-- assertVisible: { id: "m3e-of_feed:i14_0" }
+- assertVisible: { id: "m3e-of_feed:i15_0" }

@@ -35,8 +35,8 @@ appId: com.anonymous.dealsseekerreactnative
 - waitForAnimationToEnd
 
 # The offer the rail reports is the one the sheet must restate.
-- copyTextFrom: { id: "m3e-of_feed:i14_0" }
-- tapOn: { id: "m3e-of_feed:i11_0" }
+- copyTextFrom: { id: "m3e-of_feed:i15_0" }
+- tapOn: { id: "m3e-of_feed:i12_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-fb_report" }
     timeout: 15000

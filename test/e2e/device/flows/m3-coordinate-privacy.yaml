@@ -41,7 +41,7 @@ appId: com.anonymous.dealsseekerreactnative
 - takeScreenshot: "m3-offers-privacy.png"
 
 # The stepped Add Offer flow keeps the same rule on every step.
-- tapOn: { id: "m3e-of_feed:i18_0" }
+- tapOn: { id: "m3e-of_feed:i19_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_photo" }
     timeout: 15000

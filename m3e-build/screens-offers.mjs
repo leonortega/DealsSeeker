@@ -16,15 +16,19 @@ export const offersScreens = [
 
       ['bar', 'Offers'],
 
+      ['at', 70],
+
       ['tabs', 0, ['Feed', 'Map']],
 
       ['chips', [['Within 1.5 km', 'near_me'], ['Favorites only', 'favorite']]],
 
-      ['actrail', [['favorite'], ['directions', 'filled'], ['thumb_up', null, 12], ['thumb_down', null, 3], ['report']]],
+      ['actrail', [['chat'], ['favorite'], ['directions', 'filled'], ['thumb_up', null, 12], ['thumb_down', null, 3], ['report']], 260],
 
       ['at', 508],
 
       ['chips', [['Promoted', 'star', 'tonal']]],
+
+      ['at', 624],
 
       ['chips', [['1', '', 'filled', true], ['2', '', 'tonal'], ['3', '', 'tonal']]],
 
@@ -36,9 +40,9 @@ export const offersScreens = [
 
       ['btn', 'more', 'expand_more', 'text', 96],
 
-      ['efab', 'Create', 'add'],
+      ['efab', 'Create', 'add', 740],
 
-      ['snack', 'Offer saved', 'Undo'],
+      ['snack', 'Offer saved', 'Undo', 682],
 
     ],
 
@@ -57,27 +61,32 @@ export const offersScreens = [
 
       ['bar', 'Offers'],
 
+      ['at', 70],
+
       ['tabs', 1, ['Feed', 'Map']],
 
       ['chips', [['Within 1.5 km', 'near_me'], ['Favorites only', 'favorite']]],
 
-      ['map', 150, 'Map of nearby offers. Both presentations share query, coverage and favorites.'],
+      // The filter row moved up; the map keeps its approved slot.
+      ['at', 231],
+
+      ['map', 188, 'Map of nearby offers. Both presentations share query, coverage and favorites.'],
 
       ['txt', 'Promoted', 16, true],
 
       ['list', [
 
-        ['Fresh bakery box · 40% off', '800 m · Bakery · #bakery', 'restaurant', 'directions'],
+        ['Fresh bakery box · 40% off', '800 m · Bakery\n#bakery #fresh', 1, 'directions'],
 
-        ['Taco Tuesday · 30% off', '1200 m · Tacos · #tacos', 'restaurant', 'directions'],
+        ['Taco Tuesday · 30% off', '1200 m · Tacos\n#tacos #mexican', 2, 'directions'],
 
-        ['Happy hour · 20% off', '900 m · Drinks · #happy-hour', 'local_bar', 'directions'],
+        ['Happy hour · 20% off', '900 m · Drinks\n#happy-hour #beer', 3, 'directions'],
 
       ]],
 
-      ['efab', 'Create', 'add'],
+      ['efab', 'Create', 'add', 740],
 
-      ['snack', 'Opening directions'],
+      ['snack', 'Opening directions', '', 682],
 
     ],
 

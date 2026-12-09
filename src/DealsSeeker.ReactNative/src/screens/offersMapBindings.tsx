@@ -8,13 +8,11 @@ import { formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import type { M3eFrameBinding } from '../m3e/frame.android';
-import type { M3eAndroidIconName } from '../m3e/m3eAndroidIcons.android';
 import { formatDistanceMeters, shorten } from '../utils/format';
 
 /** The designed list rows; a longer list scrolls inside the same area. */
 export const LIST_ROW_SLOTS = 3;
 
-const DRINK_TAG_PATTERN = /bar|drink|beer|cocktail|wine|happy.?hour/i;
 
 export const OFFERS_MAP_NAV: Array<{
   icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person';
@@ -198,17 +196,12 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   return null;
 }
 
-/** The designed rows carry a category icon; offers have tags instead of a category. */
-export function offerIcon(offer: OfferItemDto): M3eAndroidIconName {
-  return offer.tags.some((tag) => DRINK_TAG_PATTERN.test(tag)) ? 'local_bar' : 'restaurant';
-}
-
 export function offerSupporting(offer: OfferItemDto) {
-  const parts = [formatDistanceMeters(offer.distanceMeters), offer.businessName];
-  if (offer.tags.length > 0) {
-    parts.push(`#${offer.tags[0]}`);
+  const firstLine = [formatDistanceMeters(offer.distanceMeters), offer.businessName].join(' · ');
+  if (offer.tags.length === 0) {
+    return firstLine;
   }
-  return parts.join(' · ');
+  return `${firstLine}\n${offer.tags.map((tag) => `#${tag}`).join(' ')}`;
 }
 
 export interface OffersMapFrameArgs {
@@ -287,10 +280,10 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
       : { hidden: true },
   };
 
-  const rowBindings = (offer: OfferItemDto): M3eFrameBinding => ({
+  const rowBindings = (offer: OfferItemDto, position: number): M3eFrameBinding => ({
     label: shorten(offer.description, 60),
     supporting: offerSupporting(offer),
-    icon: offerIcon(offer),
+    leadingNumber: position,
     actionLabel: args.t('offers.action.directions'),
     onPress: () => args.onOpenDetail(offer),
     onTrailingPress: () => args.onDirections(offer),
@@ -299,7 +292,7 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
   const listOverflows = args.offers.length > LIST_ROW_SLOTS;
   for (let slot = 0; slot < LIST_ROW_SLOTS; slot += 1) {
     const offer = args.offers[slot];
-    bindings[`of_map:i6_${slot}`] = offer && !listOverflows ? rowBindings(offer) : { hidden: true };
+    bindings[`of_map:i6_${slot}`] = offer && !listOverflows ? rowBindings(offer, slot + 1) : { hidden: true };
   }
 
   return bindings;

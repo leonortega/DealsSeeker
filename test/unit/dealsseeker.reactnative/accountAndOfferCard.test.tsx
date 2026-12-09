@@ -206,21 +206,38 @@ describe('AccountScreen', () => {
     await renderAccount();
     await openSettings();
 
-    await fireEvent(screen.getByTestId('m3e-ac_settings:i4_0'), 'valueChange', true);
+    await fireEvent(screen.getByTestId('m3e-ac_settings:i8_0'), 'valueChange', true);
 
     expect(mockSetThemeMode).toHaveBeenCalledWith('system');
   });
 
-  it('selects a language and navigation mode from the deeper settings frame', async () => {
+  it('shows the Light/Dark choice only while the system option is off', async () => {
     await renderAccount();
     await openSettings();
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i5_0'));
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings_more:i3_0:1'));
-    expect(mockSetNavigationMode).toHaveBeenCalledWith('car');
+    expect(screen.getByTestId('m3e-ac_settings:i10_0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i10_0:1'));
+    expect(mockSetThemeMode).toHaveBeenCalledWith('dark');
+  });
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings_more:i2_0'));
+  it('hides the Light/Dark choice while the system theme is active', async () => {
+    mockPreferences = { ...mockPreferences, themeMode: 'system' };
+    await renderAccount();
+    await openSettings();
+
+    expect(screen.queryByTestId('m3e-ac_settings:i10_0')).toBeNull();
+    expect(screen.queryByTestId('m3e-ac_settings:i9_0')).toBeNull();
+  });
+
+  it('selects a language and a navigation mode on the same settings frame', async () => {
+    await renderAccount();
+    await openSettings();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i7_0:1'));
     expect(mockSetLanguage).toHaveBeenCalledWith('es');
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i5_0:1'));
+    expect(mockSetNavigationMode).toHaveBeenCalledWith('car');
   });
 
   it('logs out from the profile frame', async () => {

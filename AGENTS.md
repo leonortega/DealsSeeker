@@ -99,7 +99,7 @@ Theme, localization, logging, map provider config, navigation mode (pedestrian/c
 Implementation-level rules for `DealsSeeker.ReactNative`. They define *how the UI looks and feels*; the specs still define *what it does*. If a rule here conflicts with an approved spec, the spec wins.
 
 ### Approved UI stack (no justification needed)
-- Expo (latest SDK) + Expo Router. Use native tabs for the bottom navigation. TypeScript strict.
+- Expo (latest SDK) + Expo Router. The bottom navigation is the app's Material 3 footer (Expo UI `NavigationBar` on a rounded-top, shadowed surface) rendered as the tab bar of `expo-router/js-tabs`. TypeScript strict.
 - UI components: `@expo/ui/jetpack-compose` (real native Material 3). Every Compose component SHALL be wrapped in `Host`.
 - Color: `useMaterialColors` (Material 3 dynamic color, follows the system theme).
 - Icons: `@expo/material-symbols`.

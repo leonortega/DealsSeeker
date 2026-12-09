@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: M3E Android Source-of-Truth Presentation
-- **Version**: `v1.3`
+- **Version**: `v1.5`
 - **Status**: Approved
 - **Context/View**: Application Shell / all Android views
 - **Priority**: High
@@ -27,7 +27,7 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 - `APP.M3E.001-R5`: No listed Android view shall expose raw `lat`/`lng`, raw coordinates, raw user identifiers, raw offer identifiers as input, secrets, or provider identifiers; location shall use resolved user-facing descriptions; coordinate privacy in `OFFERS.FEED.IMMERSIVE.001`, `ADD.OFFER.LOCATION.001`, and `ADD.OFFER.LOCATION.003` remains in force.
 - `APP.M3E.001-R6`: System back, gesture back, sheet dismissal, dialog cancel, focus return, status announcements, TalkBack labels, roles, states, contrast, dark mode, dynamic color, Remove animations, and spring motion shall be preserved or improved; nothing in exact presentation may weaken an approved accessibility requirement.
 - `APP.M3E.001-R7`: When older approved wording conflicts with `m3e-build/design.json`, `m3e-build/design.json` wins for Android presentation; related behavioral requirements remain unless superseded by an approved spec update.
-- `APP.M3E.001-R8`: The 52 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
+- `APP.M3E.001-R8`: The 51 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
 - `APP.M3E.001-R9`: Functionality that an approved behavioral requirement demands but the frame does not depict shall remain available on that frame's view; it shall be placed after the listed parts it belongs to, using the same Material 3 structure, and shall not insert, reorder, remove or rename a listed part. When the affordance's own approved requirement fixes its position, that position shall govern and no listed part shall be moved to accommodate it.
 - `APP.M3E.001-R10`: The shared bottom navigation shall remain the app's own chrome: where a view already presents the app's shared footer, the matching frame's designed bottom navigation part shall not be drawn, and no view shall show two footers.
 
@@ -74,7 +74,6 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 | `ac_profile` | `C4 · Profile` | My Account |
 | `ac_avatar_picker` | `C5 · Avatar picker` | My Account |
 | `ac_settings` | `C6 · Settings` | My Account |
-| `ac_settings_more` | `C7 · Language and travel` | My Account |
 | `ac_my_offers` | `C8 · My offers` | My Account |
 | `ac_my_offers_empty` | `C8b · My offers empty` | My Account |
 | `ac_owned_actions` | `C9 · Owned offer actions` | My Account |
@@ -139,7 +138,6 @@ Scenario Outline: Android view matches M3E source frame
     | `ac_profile` | `C4 · Profile` |
     | `ac_avatar_picker` | `C5 · Avatar picker` |
     | `ac_settings` | `C6 · Settings` |
-    | `ac_settings_more` | `C7 · Language and travel` |
     | `ac_my_offers` | `C8 · My offers` |
     | `ac_my_offers_empty` | `C8b · My offers empty` |
     | `ac_owned_actions` | `C9 · Owned offer actions` |
@@ -183,7 +181,7 @@ Scenario: The shared footer appears exactly once on a standard view
 - Expected output: same functionality and source structure, responsive layout, safe-area and keyboard safe.
 
 ## Edge Cases
-- An undepicted affordance whose own approved requirement fixes its placement (the comments action of `OFFERS.COMMENTS.001-R1` above the favorite action) follows that placement without moving, displacing or colliding with any listed part; the "after the listed parts" default of `APP.M3E.001-R9` governs only when no specific placement is approved.
+- An undepicted affordance whose own approved requirement fixes its placement follows that placement without moving, displacing or colliding with any listed part; the "after the listed parts" default of `APP.M3E.001-R9` governs only when no specific placement is approved.
 - The designed `map` and `camera` items are drawn on Android by hosting the app's real native view at the designed slot geometry (the Offers map stays the native Google Maps view of `OFFERS.MAP.STACK.001`/`OFFERS.MAP.001-R4/R5`); no alternate renderer is introduced and the slot keeps its designed size and position.
 - A designed transient snackbar item is bound from the view's status notice and is hidden while no notice stands; the design's snackbar text is an example of transient status, not a permanent frame part.
 - The `of_map` list rows are the whole offers list sorted promoted-first (`OFFERS.FEED.PROMOTED.001-R2`); the designed "Promoted" label heads that section and is shown only while promoted offers exist (`OFFERS.FEED.PROMOTED.001`); when the list outgrows the designed rows it scrolls inside the designed area and no offer is hidden.
@@ -206,6 +204,8 @@ Scenario: The shared footer appears exactly once on a standard view
 ## Related Specs
 - `APP.PLATFORM.CHROME.001`
 - `APP.THEME.001`
+- `APP.THEME.005`
+- `APP.NAVIGATION.MODE.001`
 - `APP.TYPOGRAPHY.001`
 - `APP.LOCALIZATION.001`
 - `APP.ACCESSIBILITY.UX.001`

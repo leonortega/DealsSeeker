@@ -175,7 +175,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `ac_profile` | `C4 · Profile` |
       | `ac_avatar_picker` | `C5 · Avatar picker` |
       | `ac_settings` | `C6 · Settings` |
-      | `ac_settings_more` | `C7 · Language and travel` |
       | `ac_my_offers` | `C8 · My offers` |
       | `ac_my_offers_empty` | `C8b · My offers empty` |
       | `ac_owned_actions` | `C9 · Owned offer actions` |

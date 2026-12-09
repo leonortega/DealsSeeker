@@ -4,7 +4,6 @@
  */
 import {
   LIST_ROW_SLOTS,
-  offerIcon,
   offerSupporting,
   offersMapFrameBindings,
   offersMapNavBinding,
@@ -148,8 +147,8 @@ describe('APP.M3E.001 of_map frame (Android)', () => {
 
     const row = bindings['of_map:i6_0'];
     expect(row.label).toBe('Taco Tuesday — 30% off');
-    expect(row.supporting).toBe('1200 m · Casa Taco · #tacos');
-    expect(row.icon).toBe('restaurant');
+    expect(row.supporting).toBe('1200 m · Casa Taco\n#tacos #mexican');
+    expect(row.leadingNumber).toBe(1);
 
     const first = args.offers[0];
     row.onPress?.();
@@ -265,10 +264,17 @@ describe('APP.M3E.001 of_map state frames (Android)', () => {
 });
 
 describe('APP.M3E.001 of_map row content', () => {
-  it('derives the category icon and the supporting line from real data', () => {
-    expect(offerIcon(offer({ tags: ['bakery'] }))).toBe('restaurant');
-    expect(offerIcon(offer({ tags: ['happy-hour', 'drinks'] }))).toBe('local_bar');
-    expect(offerSupporting(offer())).toBe('1200 m · Casa Taco · #tacos');
+  it('numbers the designed rows by their position in the list', () => {
+    const offers = [offer({ offerId: 'a' }), offer({ offerId: 'b' })];
+    const bindings = offersMapFrameBindings(frameArgs({ offers }).args);
+
+    expect(bindings['of_map:i6_0'].leadingNumber).toBe(1);
+    expect(bindings['of_map:i6_1'].leadingNumber).toBe(2);
+    expect(bindings['of_map:i6_2'].hidden).toBe(true);
+  });
+
+  it('derives the supporting lines from real data', () => {
+    expect(offerSupporting(offer())).toBe('1200 m · Casa Taco\n#tacos');
     expect(offerSupporting(offer({ tags: [] }))).toBe('1200 m · Casa Taco');
   });
 });

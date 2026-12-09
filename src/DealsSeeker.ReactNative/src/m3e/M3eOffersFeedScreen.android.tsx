@@ -14,7 +14,7 @@ import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { immersiveInk, type Palette } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
-import { M3eIconButton, M3eButton } from './kit.android';
+import { M3eButton } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
@@ -478,62 +478,67 @@ export function M3eOffersFeedScreen({
       onPress: onToggleFavoritesOnly,
     },
     'of_feed:i5_0': {
+      icon: 'chat',
+      label: t('comments.title'),
+      onPress: () => onComments(offer),
+    },
+    'of_feed:i6_0': {
       icon: 'favorite',
       variant: offer.isFavorite ? 'filled' : 'tonal',
       label: offer.isFavorite ? t('offers.favoriteRemove') : t('offers.action.favorite'),
       onPress: () => onFavorite(offer),
     },
-    'of_feed:i6_0': {
+    'of_feed:i7_0': {
       icon: 'directions',
       label: t('offers.action.directions'),
       onPress: () => onDirections(offer),
     },
-    'of_feed:i7_0': {
+    'of_feed:i8_0': {
       icon: 'thumb_up',
       label: t('offers.action.available'),
       onPress: () => onVote(offer, 1),
     },
-    'of_feed:i8_0': { label: String(offer.positiveAvailabilityCount) },
-    'of_feed:i9_0': {
+    'of_feed:i9_0': { label: String(offer.positiveAvailabilityCount) },
+    'of_feed:i10_0': {
       icon: 'thumb_down',
       label: t('offers.action.unavailable'),
       onPress: () => onVote(offer, 2),
     },
-    'of_feed:i10_0': { label: String(offer.negativeAvailabilityCount) },
-    'of_feed:i11_0': {
+    'of_feed:i11_0': { label: String(offer.negativeAvailabilityCount) },
+    'of_feed:i12_0': {
       icon: 'report',
       label: t('offers.action.report'),
       onPress: () => onReport(offer),
     },
-    'of_feed:i12_0': {
+    'of_feed:i13_0': {
       label: t('offers.promoted'),
       hidden: !offer.isPromoted,
       onPress: () => onOpenDetail(offer),
     },
-    'of_feed:i14_0': {
+    'of_feed:i15_0': {
       label: shorten(offer.description, 60),
       color: immersiveInk,
       onPress: () => onOpenDetail(offer),
     },
-    'of_feed:i15_0': {
+    'of_feed:i16_0': {
       label: `${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`,
       color: immersiveInk,
     },
-    'of_feed:i16_0': {
+    'of_feed:i17_0': {
       label: offer.tags.slice(0, 4).join(' · '),
       color: immersiveInk,
       hidden: offer.tags.length === 0,
     },
-    'of_feed:i17_0': {
+    'of_feed:i18_0': {
       label: t('offers.action.more'),
       color: immersiveInk,
       onPress: () => onOpenDetail(offer),
     },
-    'of_feed:i18_0': {
+    'of_feed:i19_0': {
       label: t('nav.createOffer'),
       onPress: onCreate,
     },
-    'of_feed:i19_0': notice
+    'of_feed:i20_0': notice
       ? {
           label: notice.message,
           supporting: notice.actionLabel,
@@ -543,42 +548,21 @@ export function M3eOffersFeedScreen({
   };
 
   // Photo selector chips: only as many as the offer has photos.
-  bindings['of_feed:i13_0'] = { hidden: images.length < 2 };
-  bindings['of_feed:i13_1'] = { hidden: images.length < 3 };
-  bindings['of_feed:i13_2'] = { hidden: images.length < 4 };
+  bindings['of_feed:i14_0'] = { hidden: images.length < 2 };
+  bindings['of_feed:i14_1'] = { hidden: images.length < 3 };
+  bindings['of_feed:i14_2'] = { hidden: images.length < 4 };
   for (let chip = 0; chip < Math.min(3, Math.max(0, images.length - 1)); chip += 1) {
-    bindings[`of_feed:i13_${chip}`] = {
+    bindings[`of_feed:i14_${chip}`] = {
       label: String(chip + 1),
       checked: photoIndex === chip,
       onPress: () => setPhotoIndex(chip),
     };
   }
 
-  // OFFERS.COMMENTS.001-R1 with APP.M3E.001-R9: the comments action the frame does
-  // not depict, offered above the favorite action with the rail's own structure and
-  // the designed rail/FAB positions untouched.
-  const extras: M3eFrameExtra[] = [
-    {
-      id: 'of_feed:comments-action',
-      width: 48,
-      height: 48,
-      x: 340,
-      y: 228,
-      render: () => (
-        <M3eIconButton
-          icon="chat"
-          label={t('comments.title')}
-          onClick={() => onComments(offer)}
-          testID="m3e-offers-feed-comments"
-        />
-      ),
-    },
-  ];
-
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ flex: 1 }} testID="m3e-offers-feed">
-        <M3eFrame bindings={bindings} extras={extras} frameId="of_feed" palette={palette} footer="native" />
+        <M3eFrame bindings={bindings} frameId="of_feed" palette={palette} footer="native" />
       </View>
     </GestureDetector>
   );

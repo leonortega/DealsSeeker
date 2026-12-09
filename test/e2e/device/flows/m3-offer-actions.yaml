@@ -36,13 +36,13 @@ appId: com.anonymous.dealsseekerreactnative
 - waitForAnimationToEnd
 
 # Every canonical action is reachable on the rail.
+- assertVisible: { id: "m3e-of_feed:i7_0" }
 - assertVisible: { id: "m3e-of_feed:i6_0" }
 - assertVisible: { id: "m3e-of_feed:i5_0" }
-- assertVisible: { id: "m3e-offers-feed-comments" }
 - takeScreenshot: "m3-offer-rail.png"
 
 # Comments open the designed sheet and Back closes only the sheet.
-- tapOn: { id: "m3e-offers-feed-comments" }
+- tapOn: { id: "m3e-of_feed:i5_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-comments-sheet" }
     timeout: 15000
@@ -51,12 +51,12 @@ appId: com.anonymous.dealsseekerreactnative
 - assertVisible: "Feed"
 
 # The favorite answers on the designed status surface with its single Undo.
-- tapOn: { id: "m3e-of_feed:i5_0" }
+- tapOn: { id: "m3e-of_feed:i6_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_feed:i19_0" }
+    visible: { id: "m3e-of_feed:i20_0" }
     timeout: 15000
 - assertVisible: "Favorite state updated."
-- assertVisible: { id: "m3e-of_feed:i19_0:action" }
+- assertVisible: { id: "m3e-of_feed:i20_0:action" }
 - assertVisible: "Remove favorite"
 - assertVisible: "Feed"
 - takeScreenshot: "m3-after-favorite.png"

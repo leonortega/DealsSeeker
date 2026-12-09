@@ -219,3 +219,10 @@ Feature: Application shell and session-aware landing
     When the shell chrome is rendered
     Then an extended create action is shown above the shared footer
     And no create action is shown on Favorites, Search, Suggestions or My Account
+
+  Scenario: The shared footer has rounded top corners and a shadow
+    Given the user is signed in and any primary full-screen view is shown
+    When the shared footer is rendered
+    Then its top corners are rounded
+    And a shadow is cast above its top edge
+    And the five destinations, their labels and the active indicator are unchanged

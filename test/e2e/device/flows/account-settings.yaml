@@ -1,9 +1,9 @@
 appId: com.anonymous.dealsseekerreactnative
 ---
-# APP.THEME.001/003/004/005/006, APP.NAVIGATION.MODE.001 and
+# APP.THEME.001/003/004/005/006, APP.LOCALIZATION.001, APP.NAVIGATION.MODE.001 and
 # ACCOUNT.PROFILE.AVATAR.001 on the approved M3E frames: the profile opens the
-# designed settings surface, a palette, the system theme switch, the directions
-# mode and the avatar presets all answer there, and the destination is kept.
+# designed single settings surface, where the palette, the appearance, the
+# directions mode, the language and the avatar presets all answer in place.
 - launchApp:
     clearState: true
 - tapOn: { text: "Fetch development servers", optional: true }
@@ -52,23 +52,29 @@ appId: com.anonymous.dealsseekerreactnative
 - tapOn: { id: "m3e-ac_settings:i3_2" }
 - waitForAnimationToEnd
 
-# Appearance follows the system through the designed switch.
-- tapOn: { id: "m3e-ac_settings:i4_0" }
-- waitForAnimationToEnd
+# The system switch starts on, so the explicit appearance choice stays hidden.
+- assertNotVisible: { id: "m3e-ac_settings:i10_0" }
 
-# Directions mode lives on the second designed settings surface.
-- tapOn: { id: "m3e-ac_settings:i5_0" }
+# Turning the system option off reveals the Light/Dark choice, which applies at once.
+- tapOn: { id: "m3e-ac_settings:i8_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-screen-ac_settings_more" }
+    visible: { id: "m3e-ac_settings:i10_0" }
     timeout: 15000
-- tapOn: { id: "m3e-ac_settings_more:i3_0:1" }
+- tapOn: { id: "m3e-ac_settings:i10_0:1" }
+- waitForAnimationToEnd
+- takeScreenshot: "account-settings-02-appearance.png"
+
+# Directions mode and language are segments on the same settings frame.
+- tapOn: { id: "m3e-ac_settings:i5_0:1" }
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_settings:i7_0:1" }
 - extendedWaitUntil:
-    visible: "Get driving directions"
+    visible: "Idioma"
     timeout: 15000
-- takeScreenshot: "account-settings-02-directions.png"
-- tapOn: { id: "m3e-ac_settings_more:i1_0" }
+- takeScreenshot: "account-settings-03-language.png"
+- tapOn: { id: "m3e-ac_settings:i7_0:0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-screen-ac_settings" }
+    visible: "Language"
     timeout: 15000
 
 # The avatar presets stay reachable from the profile frame.
@@ -87,4 +93,4 @@ appId: com.anonymous.dealsseekerreactnative
 
 # The account destination keeps its profile frame after every choice.
 - assertVisible: { id: "m3e-screen-ac_profile" }
-- takeScreenshot: "account-settings-03-profile.png"
+- takeScreenshot: "account-settings-04-profile.png"

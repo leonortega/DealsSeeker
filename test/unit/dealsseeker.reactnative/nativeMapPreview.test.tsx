@@ -54,6 +54,8 @@ describe('NativeMapPreview', () => {
     expect(screen.getByTestId('native-map-marker-b2')).toBeTruthy();
     expect(screen.getByTestId('native-map-user')).toBeTruthy();
     expect(screen.getByTestId('native-map-circle')).toBeTruthy();
+    // The coverage ring must not hide the streets underneath.
+    expect(screen.getByTestId('native-map-circle').props.fillColor).toBe('transparent');
   });
 
   it('keeps marker selection behavior', async () => {

@@ -87,3 +87,35 @@ Feature: Offer list item content and actions
     When the row and status surface are rendered
     Then the row still shows at most four actions
     And no raw latitude or longitude values are displayed
+
+  Scenario: Map list rows lead with their position
+    Given the Offers map presentation lists offers in display order
+    When the list rows are rendered
+    Then each row leads with a circular badge
+    And the first badge shows 1 and each following badge shows the next position
+    And the badge number is announced to assistive technology
+
+  Scenario: Map list rows show every tag on its own line
+    Given an offer in the Offers map list has several tags
+    When its row is rendered
+    Then the first supporting line shows the distance and the business name
+    And the next line shows every tag prefixed with #
+    And an offer without tags shows no tag line
+
+  Scenario: The map list uses the space down to the footer
+    Given the Offers map presentation has more offers than fit
+    When the list is shown
+    Then it extends to the shared footer
+    And the create action and the status surface float above it
+    And the last offer can scroll clear of them
+
+  Scenario: Map list edge indicators follow the scroll position
+    Given the Offers map list has more offers than fit
+    When it is at the first offer
+    Then the downward indicator is shown
+    And the upward indicator is hidden
+    When the user scrolls to the last offer
+    Then the downward indicator is hidden
+    And the upward indicator is shown
+    When the user scrolls back to the first offer
+    Then the upward indicator is hidden

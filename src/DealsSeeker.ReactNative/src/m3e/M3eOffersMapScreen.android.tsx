@@ -8,17 +8,31 @@
  * list band for offers that outgrow the designed rows (OFFERS.LAYOUT.001,
  * OFFERS.MAP.001, OFFERS.FEED.PROMOTED.001, OFFERS.LIST.ITEM.001).
  */
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
+import { Shape } from '@expo/ui/jetpack-compose';
+import { align, onGloballyPositioned, rotate } from '@expo/ui/jetpack-compose/modifiers';
 import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
 import { type HelpTopic } from '../components/HelpSheet';
 import type { Palette } from '../utils/theme';
 import { shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameExtra } from './frame.android';
-import { Column, M3eListItem, verticalScroll } from './kit.android';
+import {
+  Box,
+  Column,
+  Icon,
+  M3eListItem,
+  Surface,
+  fillMaxSize,
+  padding,
+  size,
+  testIdModifier,
+  verticalScroll,
+} from './kit.android';
+import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import {
   LIST_ROW_SLOTS,
-  offerIcon,
   offerSupporting,
   offersMapFrameBindings,
   offersMapStateFrame,
@@ -29,6 +43,39 @@ export interface M3eOffersMapNotice {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+}
+
+interface ListLayout {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Trailing scroll space so the last offer clears the floating create action and status surface. */
+const LIST_BOTTOM_PADDING = 110;
+
+/** A small bar at the list edge that says more offers continue in that direction (OFFERS.MAP.001-R24). */
+function ListEdgeIndicator({ direction, palette }: { direction: 'up' | 'down'; palette: Palette }) {
+  return (
+    <Surface
+      color={palette.card}
+      contentColor={palette.ink}
+      shape={Shape.Pill({})}
+      modifiers={[
+        align(direction === 'up' ? 'topCenter' : 'bottomCenter'),
+        size(56, 22),
+        testIdModifier(`of_map:list-${direction}`),
+      ]}
+    >
+      <Box
+        contentAlignment="center"
+        modifiers={[fillMaxSize(), ...(direction === 'up' ? [rotate(180)] : [])]}
+      >
+        <Icon source={m3eAndroidIconSource('expand_more')} />
+      </Box>
+    </Surface>
+  );
 }
 
 /** The Offers view states that have their own approved frame (APP.M3E.001). */
@@ -87,6 +134,25 @@ export function M3eOffersMapScreen({
   onClearFilters,
   onWidenSearch,
 }: M3eOffersMapScreenProps) {
+  // Scroll-edge state for the offer band (OFFERS.MAP.001-R24): the Compose scroll
+  // position is reported back through onGloballyPositioned.
+  const listViewport = useRef<ListLayout | undefined>(undefined);
+  const listContent = useRef<ListLayout | undefined>(undefined);
+  const [listEdges, setListEdges] = useState({ above: false, below: false });
+
+  function syncListEdges() {
+    const viewport = listViewport.current;
+    const content = listContent.current;
+    const above = !!viewport && !!content && content.y < viewport.y - 1;
+    const below =
+      !!viewport &&
+      !!content &&
+      content.y + content.height - LIST_BOTTOM_PADDING > viewport.y + viewport.height + 1;
+    setListEdges((previous) =>
+      previous.above === above && previous.below === below ? previous : { above, below }
+    );
+  }
+
   const state = offersMapStateFrame({
     locationUnavailable,
     notice,
@@ -142,33 +208,55 @@ export function M3eOffersMapScreen({
     userLocation,
   });
 
-  // A list longer than the designed rows scrolls inside the same area, so no
-  // offer is hidden (APP.M3E.001 edge cases).
+  // A list longer than the designed rows scrolls down to the shared footer, so
+  // no offer is hidden and the floating layers stay reachable above it
+  // (APP.M3E.001 edge cases, OFFERS.MAP.001-R23/R24).
   const listOverflows = offers.length > LIST_ROW_SLOTS;
   const extras: M3eFrameExtra[] = listOverflows
     ? [
         {
           id: 'of_map:list-band',
           width: 380,
-          height: 258,
+          height: 353,
           x: 16,
-          y: 394,
+          y: 459,
           render: () => (
-            <Column modifiers={[verticalScroll()]}>
-              {offers.map((offer, index) => (
-                <M3eListItem
-                  key={offer.offerId}
-                  title={shorten(offer.description, 60)}
-                  supporting={offerSupporting(offer)}
-                  icon={offerIcon(offer)}
-                  trailingIcon="directions"
-                  trailingLabel={t('offers.action.directions')}
-                  onClick={() => onOpenDetail(offer)}
-                  onTrailingClick={() => onDirections(offer)}
-                  testID={`m3e-offers-map-row-${index}`}
-                />
-              ))}
-            </Column>
+            <Box
+              modifiers={[
+                fillMaxSize(),
+                onGloballyPositioned((layout) => {
+                  listViewport.current = layout;
+                  syncListEdges();
+                }),
+              ]}
+            >
+              <Column
+                modifiers={[
+                  verticalScroll(),
+                  padding(0, 0, 0, LIST_BOTTOM_PADDING),
+                  onGloballyPositioned((layout) => {
+                    listContent.current = layout;
+                    syncListEdges();
+                  }),
+                ]}
+              >
+                {offers.map((offer, index) => (
+                  <M3eListItem
+                    key={offer.offerId}
+                    title={shorten(offer.description, 60)}
+                    supporting={offerSupporting(offer)}
+                    leadingNumber={index + 1}
+                    trailingIcon="directions"
+                    trailingLabel={t('offers.action.directions')}
+                    onClick={() => onOpenDetail(offer)}
+                    onTrailingClick={() => onDirections(offer)}
+                    testID={`m3e-offers-map-row-${index}`}
+                  />
+                ))}
+              </Column>
+              {listEdges.above ? <ListEdgeIndicator direction="up" palette={palette} /> : null}
+              {listEdges.below ? <ListEdgeIndicator direction="down" palette={palette} /> : null}
+            </Box>
           ),
         },
       ]

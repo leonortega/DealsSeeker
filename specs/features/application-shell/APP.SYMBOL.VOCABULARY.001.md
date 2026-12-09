@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: One Material Symbols Vocabulary Across All Surfaces
-- **Version**: `v1.2`
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: Application Shell and content glyphs across views
 - **Priority**: Medium
@@ -25,7 +25,7 @@ Use one Material Symbols vocabulary for all shell chrome, content glyphs and the
 - `APP.SYMBOL.VOCABULARY.001-R5`: User-supplied or product avatar artwork, including emoji avatars, is product content rather than a symbol and is exempt from the single-vocabulary rule.
 - `APP.SYMBOL.VOCABULARY.001-R6`: Only the installed Material Symbols resources shall be used; no second icon dependency or hand-drawn glyph set shall be introduced for glyphs covered by this spec.
 - `APP.SYMBOL.VOCABULARY.001-R7`: The offer action rail shall use the same Material Symbols vocabulary as shell chrome; its canonical glyph names are defined by `OFFERS.ACTIONS.LABELS.001`, and no rail glyph shall be reused as a second chrome vocabulary.
-- `APP.SYMBOL.VOCABULARY.001-R8`: The single vocabulary shall be the Material Symbols set on all platforms; a glyph name shall be obtained by a descriptive keyword lookup in the symbol catalog rather than guessed, with these verified names for DealsSeeker roles: `near_me` (current location), `explore` (discover), `my_location` (locate me), `directions` (navigation), `favorite` (save), `report` (flag), `chat` (comments), `add` (create), `search`, `help`, `thumb_up` (availability vote) and `event_available` (available/confirmed).
+- `APP.SYMBOL.VOCABULARY.001-R8`: The single vocabulary shall be the Material Symbols set on all platforms; a glyph name shall be obtained by a descriptive keyword lookup in the symbol catalog rather than guessed, with these verified names for DealsSeeker roles: `near_me` (current location), `explore` (discover), `attach_money` (offers/deals footer destination), `my_location` (locate me), `directions` (navigation), `favorite` (save), `report` (flag), `chat` (comments), `lightbulb` (suggestions footer destination), `add` (create), `search`, `help`, `thumb_up` (availability vote) and `event_available` (available/confirmed).
 - `APP.SYMBOL.VOCABULARY.001-R9`: No screen shall use the same symbol for two different controls or meanings; a second meaning shall use a different verified name.
 
 ## Acceptance Criteria (BDD)
@@ -81,7 +81,7 @@ Scenario: Material Symbols names are looked up by keyword
 Scenario: Verified names cover DealsSeeker roles
   Given the shell, offers, contribution and account glyph roles on both platforms
   When they are rendered
-  Then they use the verified names near_me, explore, my_location, directions, favorite, report, chat, add, search, help, thumb_up and event_available as applicable
+  Then they use the verified names near_me, explore, attach_money, my_location, directions, favorite, report, chat, lightbulb, add, search, help, thumb_up and event_available as applicable
 
 Scenario: A symbol is not reused for a second meaning on a screen
   Given a screen with several symbol-bearing controls

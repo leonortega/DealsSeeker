@@ -21,3 +21,11 @@ Feature: Directions travel mode preference
     When the user opens directions for an offer
     Then Google Maps receives the directions URL with travelmode=walking
     And no navigation starts automatically
+
+  Scenario: Travel mode is selectable on the settings screen
+    Given the user is on the settings screen
+    Then the directions control offers Pedestrian and Car
+    And the active travel mode is marked as selected
+    When the user selects Car
+    Then car mode applies immediately
+    And Car stays marked as selected

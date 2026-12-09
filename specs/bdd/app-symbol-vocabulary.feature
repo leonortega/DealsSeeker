@@ -54,7 +54,7 @@ Feature: One Material Symbols vocabulary across all surfaces
   Scenario: Verified names cover DealsSeeker roles
     Given the shell, offers, contribution and account glyph roles on both platforms
     When they are rendered
-    Then they use the verified names near_me, explore, my_location, directions, favorite, report, chat, add, search, help, thumb_up and event_available as applicable
+    Then they use the verified names near_me, explore, attach_money, my_location, directions, favorite, report, chat, lightbulb, add, search, help, thumb_up and event_available as applicable
 
   Scenario: A symbol is not reused for a second meaning on a screen
     Given a screen with several symbol-bearing controls

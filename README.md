@@ -13,7 +13,7 @@ Implementation stack:
 
 ## UI source of truth
 Android draws the approved M3E Canvas design set in `m3e-build/design.json`
-(52 frames) through one generic renderer:
+(51 frames) through one generic renderer:
 
 - `src/DealsSeeker.ReactNative/src/m3e/design.json` — the frames the app renders.
 - `src/DealsSeeker.ReactNative/src/m3e/frame.android.tsx` — the frame renderer (structure, geometry, bindings).

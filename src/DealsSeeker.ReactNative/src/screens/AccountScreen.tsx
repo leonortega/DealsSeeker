@@ -106,6 +106,7 @@ export function AccountScreen() {
           : null
       }
       status={status}
+      appearance={preferences.themeMode}
       systemTheme={preferences.themeMode === 'system'}
       t={t}
       themeWorld={preferences.themeWorld}
@@ -122,7 +123,8 @@ export function AccountScreen() {
       }}
       onSelectAvatar={(nextAvatarId) => void selectAvatar(nextAvatarId)}
       onSelectWorld={(world) => void setThemeWorld(world)}
-      onToggleLanguage={() => void setLanguage(preferences.language === 'en' ? 'es' : 'en')}
+      onSelectLanguage={(language) => void setLanguage(language)}
+      onSelectAppearance={(appearance) => void setThemeMode(appearance)}
       onToggleNavigationMode={toggleNavigationMode}
       onToggleSystemTheme={() =>
         void setThemeMode(preferences.themeMode === 'system' ? 'light' : 'system')

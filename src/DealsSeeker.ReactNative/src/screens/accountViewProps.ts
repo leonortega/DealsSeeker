@@ -15,6 +15,7 @@ export interface M3eAccountViewProps {
   email: string;
   avatarId: string;
   themeWorld: M3eThemeWorld;
+  appearance: 'system' | 'light' | 'dark';
   systemTheme: boolean;
   carMode: boolean;
   language: string;
@@ -24,8 +25,9 @@ export interface M3eAccountViewProps {
   onLogout: () => void;
   onSelectWorld: (world: M3eThemeWorld) => void;
   onToggleSystemTheme: () => void;
+  onSelectAppearance: (appearance: 'light' | 'dark') => void;
   onToggleNavigationMode: () => void;
-  onToggleLanguage: () => void;
+  onSelectLanguage: (language: 'en' | 'es') => void;
   onAddOffer: () => void;
   onEditOffer: (offerId: string) => void;
   onRemoveOffer: (offerId: string) => void;

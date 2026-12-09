@@ -182,6 +182,13 @@ Feature: Full Material 3 platform shell chrome and conformance
     Then the Material 3 default governs
     And no night-footer surface or waypoint tile is retained
 
+  Scenario: The footer keeps its rounded, elevated surface
+    Given the authenticated shell is displayed on Android
+    When the shared footer is rendered
+    Then the footer surface has rounded top corners
+    And a shadow separates it from the content above
+    And the navigation bar keeps its five destinations and active indicator
+
   Scenario: Replacement preserves behavior and privacy
     Given the Material 3 component library is active
     When splash, immersive feed, palette world and status feedback are exercised

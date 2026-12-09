@@ -10,6 +10,18 @@ Feature: Tangerine and Mint themes
     And the Dark option is marked as selected
     And the preference persists after relaunch
 
+  Scenario: Appearance options follow the system option
+    Given the user is on the settings screen with the system appearance option on
+    Then the Light and Dark options shall not be shown
+    When the user turns the system appearance option off
+    Then the Light and Dark options shall be shown with Light selected
+    When the user selects Dark
+    Then the dark palette applies immediately
+    And the Dark option is marked as selected
+    When the user turns the system appearance option back on
+    Then the app follows the device appearance
+    And the Light and Dark options shall be hidden
+
   Scenario: Deal status is not color-only
     Given an offer is promoted or reported
     When its card is rendered

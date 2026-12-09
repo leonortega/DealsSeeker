@@ -68,7 +68,8 @@ jest.mock('react-native-maps', () => {
       ),
     Marker: ({ testID, title, onPress }) =>
       React.createElement(View, { testID, accessibilityLabel: title, onPress, accessible: true }),
-    Circle: ({ testID, radius }) => React.createElement(View, { testID: testID ?? 'native-map-circle', accessibilityLabel: String(radius) }),
+    Circle: ({ testID, radius, fillColor, strokeColor }) =>
+      React.createElement(View, { testID: testID ?? 'native-map-circle', accessibilityLabel: String(radius), fillColor, strokeColor }),
   };
 });
 
@@ -161,6 +162,10 @@ jest.mock('@expo/ui/jetpack-compose', () => {
       get: () => initialValue,
       set: () => undefined,
       onChange: null,
+    }),
+    useMaterialColors: () => ({
+      secondaryContainer: '#e8def8FF',
+      onSecondaryContainer: '#1d192bFF',
     }),
     TopAppBar: withSlots('TopAppBar', ['Title', 'NavigationIcon', 'Actions']),
     NavigationBarItem: withSlots('NavigationBarItem', ['Icon', 'Label', 'SelectedIcon']),

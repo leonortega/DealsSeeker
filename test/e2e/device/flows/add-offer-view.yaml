@@ -5,7 +5,7 @@ appId: com.anonymous.dealsseekerreactnative
 - assertVisible: "Feed"
 
 # Open the stepped flow from the designed create action.
-- tapOn: { id: "m3e-of_feed:i18_0" }
+- tapOn: { id: "m3e-of_feed:i19_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_photo" }
     timeout: 15000

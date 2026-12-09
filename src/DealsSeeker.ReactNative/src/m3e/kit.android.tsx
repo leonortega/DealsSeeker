@@ -35,12 +35,14 @@ import {
   RadioButton,
   Row,
   SegmentedButton,
+  Shape,
   SingleChoiceSegmentedButtonRow,
   Surface,
   Switch,
   Text,
   TextButton,
   TopAppBar,
+  useMaterialColors,
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import {
@@ -115,38 +117,43 @@ export interface M3eScreenProps {
   testID?: string;
 }
 
+/** The M3 color roles every Compose host applies; screens and the footer share them. */
+export function m3eColorOverrides(palette: M3ePalette) {
+  const rgba = (value: string) => value as `#${string}`;
+  return {
+    primary: rgba(palette.accent),
+    onPrimary: rgba(palette.onAccent),
+    primaryContainer: rgba(palette.accentMuted),
+    onPrimaryContainer: rgba(palette.accentText),
+    secondaryContainer: rgba(palette.panelAlt),
+    onSecondaryContainer: rgba(palette.ink),
+    surface: rgba(palette.background),
+    surfaceContainer: rgba(palette.card),
+    surfaceContainerHigh: rgba(palette.panelAlt),
+    surfaceContainerHighest: rgba(palette.panel),
+    surfaceContainerLow: rgba(palette.background),
+    surfaceVariant: rgba(palette.panelAlt),
+    onSurface: rgba(palette.ink),
+    onSurfaceVariant: rgba(palette.inkMuted),
+    background: rgba(palette.background),
+    onBackground: rgba(palette.ink),
+    outline: rgba(palette.border),
+    outlineVariant: rgba(palette.border),
+    error: rgba(palette.danger),
+    onError: rgba(palette.onDanger),
+    inverseSurface: rgba(palette.inverseSurface),
+    inverseOnSurface: rgba(palette.inverseOnSurface),
+  };
+}
+
 /** One Compose Host for a whole screen; every child inherits the M3 roles. */
 export function M3eTheme({ palette, children, style, testID }: M3eScreenProps) {
   const scheme: ColorSchemeName = palette.mode === 'dark' ? 'dark' : 'light';
-  const rgba = (value: string) => value as `#${string}`;
   return (
     <Host
       colorScheme={scheme}
       seedColor={palette.accent}
-      colorOverrides={{
-        primary: rgba(palette.accent),
-        onPrimary: rgba(palette.onAccent),
-        primaryContainer: rgba(palette.accentMuted),
-        onPrimaryContainer: rgba(palette.accentText),
-        secondaryContainer: rgba(palette.panelAlt),
-        onSecondaryContainer: rgba(palette.ink),
-        surface: rgba(palette.background),
-        surfaceContainer: rgba(palette.card),
-        surfaceContainerHigh: rgba(palette.panelAlt),
-        surfaceContainerHighest: rgba(palette.panel),
-        surfaceContainerLow: rgba(palette.background),
-        surfaceVariant: rgba(palette.panelAlt),
-        onSurface: rgba(palette.ink),
-        onSurfaceVariant: rgba(palette.inkMuted),
-        background: rgba(palette.background),
-        onBackground: rgba(palette.ink),
-        outline: rgba(palette.border),
-        outlineVariant: rgba(palette.border),
-        error: rgba(palette.danger),
-        onError: rgba(palette.onDanger),
-        inverseSurface: rgba(palette.inverseSurface),
-        inverseOnSurface: rgba(palette.inverseOnSurface),
-      }}
+      colorOverrides={m3eColorOverrides(palette)}
       style={[{ flex: 1 }, style]}
       modifiers={testID ? [testIdModifier(testID)] : undefined}
     >
@@ -408,13 +415,18 @@ export interface M3eBottomNavProps {
   items: M3eNavItem[];
   selected: number;
   onSelect?: (index: number) => void;
+  /** Lets a rounded footer surface show through instead of the bar's own fill. */
+  containerColor?: string;
   testID?: string;
 }
 
 /** Shared footer navigation (Offers, Favorites, Search, Suggestions, Account). */
-export function M3eBottomNav({ items, selected, onSelect, testID }: M3eBottomNavProps) {
+export function M3eBottomNav({ items, selected, onSelect, containerColor, testID }: M3eBottomNavProps) {
   return (
-    <NavigationBar modifiers={testID ? [testIdModifier(testID)] : undefined}>
+    <NavigationBar
+      containerColor={containerColor}
+      modifiers={testID ? [testIdModifier(testID)] : undefined}
+    >
       {items.map((item, index) => (
         <NavigationBarItem key={`${item.icon}-${item.label}`} selected={index === selected} onClick={() => onSelect?.(index)}>
           <NavigationBarItem.Icon>
@@ -470,6 +482,8 @@ export interface M3eListItemProps {
   title: string;
   supporting?: string;
   icon?: M3eAndroidIconName | null;
+  /** Position badge drawn in the leading slot instead of an icon. */
+  leadingNumber?: number;
   trailingIcon?: M3eAndroidIconName | null;
   trailingLabel?: string;
   onClick?: () => void;
@@ -478,12 +492,28 @@ export interface M3eListItemProps {
   testID?: string;
 }
 
-export function M3eListItem({ title, supporting, icon, trailingIcon, trailingLabel, onClick, onTrailingClick, testID }: M3eListItemProps) {
+export function M3eListItem({ title, supporting, icon, leadingNumber, trailingIcon, trailingLabel, onClick, onTrailingClick, testID }: M3eListItemProps) {
+  const colors = useMaterialColors();
   return (
     <ListItem
       modifiers={[...(onClick ? [clickable(onClick)] : []), ...(testID ? [testIdModifier(testID)] : [])]}
     >
-      {icon ? (
+      {typeof leadingNumber === 'number' ? (
+        <ListItem.LeadingContent>
+          <Box contentAlignment="center" modifiers={[height(48)]}>
+            <Surface
+              color={colors.secondaryContainer}
+              contentColor={colors.onSecondaryContainer}
+              shape={Shape.Circle({ radius: 1 })}
+              modifiers={[size(32, 32)]}
+            >
+              <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                <Text>{String(leadingNumber)}</Text>
+              </Box>
+            </Surface>
+          </Box>
+        </ListItem.LeadingContent>
+      ) : icon ? (
         <ListItem.LeadingContent>
           <Icon source={m3eAndroidIconSource(icon)} />
         </ListItem.LeadingContent>

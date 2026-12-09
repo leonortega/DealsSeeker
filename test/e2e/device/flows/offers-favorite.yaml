@@ -34,12 +34,12 @@ appId: com.anonymous.dealsseekerreactnative
 - waitForAnimationToEnd
 
 # Saving answers on the designed snackbar, which carries the single Undo.
-- tapOn: { id: "m3e-of_feed:i5_0" }
+- tapOn: { id: "m3e-of_feed:i6_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_feed:i19_0" }
+    visible: { id: "m3e-of_feed:i20_0" }
     timeout: 15000
 - assertVisible: "Favorite state updated."
-- assertVisible: { id: "m3e-of_feed:i19_0:action" }
+- assertVisible: { id: "m3e-of_feed:i20_0:action" }
 - takeScreenshot: "offers-favorite-01-saved.png"
 
 # The Favorites destination lists the offer that was just saved. Its native tab
@@ -59,4 +59,4 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 15000
-- assertVisible: { id: "m3e-of_feed:i14_0" }
+- assertVisible: { id: "m3e-of_feed:i15_0" }

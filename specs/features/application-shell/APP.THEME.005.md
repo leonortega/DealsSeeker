@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Tangerine & Mint Themes with Account Selection
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: My Account, all views
 - **Priority**: High
@@ -27,6 +27,7 @@ Give users an explicit theme choice in My Account and apply the clean warm-light
 - `APP.THEME.005-R8`: A copied promo code state shall announce success to assistive technology where that control exists; no such control is introduced by this spec.
 - `APP.THEME.005-R9`: Theme changes shall apply immediately without restarting the app and shall persist across launches.
 - `APP.THEME.005-R10`: The selector shall be operable with assistive technology and expose the active option.
+- `APP.THEME.005-R11`: While the system option is on, the Light and Dark options shall not be shown; turning it off shall select Light, and selecting Light or Dark shall set that explicit appearance.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -36,6 +37,18 @@ Scenario: Choosing a theme in My Account
   Then the dark palette applies immediately
   And the Dark option is marked as selected
   And the preference persists after relaunch
+
+Scenario: Appearance options follow the system option
+  Given the user is on the settings screen with the system appearance option on
+  Then the Light and Dark options shall not be shown
+  When the user turns the system appearance option off
+  Then the Light and Dark options shall be shown with Light selected
+  When the user selects Dark
+  Then the dark palette applies immediately
+  And the Dark option is marked as selected
+  When the user turns the system appearance option back on
+  Then the app follows the device appearance
+  And the Light and Dark options shall be hidden
 
 Scenario: Deal status is not color-only
   Given an offer is promoted or reported

@@ -71,8 +71,10 @@ export function NativeMapPreview({
           <Circle
             center={{ latitude: center.lat, longitude: center.lng }}
             radius={Math.max(100, radiusMeters)}
-            fillColor={palette.accentMuted}
+            // Transparent fill: the coverage is an outline, so the streets stay visible.
+            fillColor="transparent"
             strokeColor={palette.accent}
+            strokeWidth={2}
           />
         ) : null}
         {showUserMarker ? (

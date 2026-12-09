@@ -3,6 +3,7 @@ export type M3eAndroidIconName =
   | 'add'
   | 'arrow_back'
   | 'arrow_forward'
+  | 'attach_money'
   | 'bookmark_add'
   | 'chat'
   | 'check'
@@ -23,6 +24,7 @@ export type M3eAndroidIconName =
   | 'help'
   | 'history'
   | 'label'
+  | 'lightbulb'
   | 'light_mode'
   | 'list'
   | 'local_bar'
@@ -72,6 +74,7 @@ const sources: Record<string, number> = {
   add: require('@expo/material-symbols/icons/add.xml'),
   arrow_back: require('@expo/material-symbols/icons/arrow_back.xml'),
   arrow_forward: require('@expo/material-symbols/icons/arrow_forward.xml'),
+  attach_money: require('@expo/material-symbols/icons/attach_money.xml'),
   bookmark_add: require('@expo/material-symbols/icons/bookmark_add.xml'),
   chat: require('@expo/material-symbols/icons/chat.xml'),
   check: require('@expo/material-symbols/icons/check.xml'),
@@ -93,6 +96,7 @@ const sources: Record<string, number> = {
   history: require('@expo/material-symbols/icons/history.xml'),
   keyboard_arrow_down: require('@expo/material-symbols/icons/keyboard_arrow_down.xml'),
   label: require('@expo/material-symbols/icons/label.xml'),
+  lightbulb: require('@expo/material-symbols/icons/lightbulb.xml'),
   light_mode: require('@expo/material-symbols/icons/light_mode.xml'),
   list: require('@expo/material-symbols/icons/list.xml'),
   local_bar: require('@expo/material-symbols/icons/local_bar.xml'),

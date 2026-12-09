@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Map Display and Configured Navigation Launch
-- **Version**: `v1.9`
+- **Version**: `v2.2`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -38,6 +38,10 @@ Show user and business locations and support navigation to selected business usi
 - `OFFERS.MAP.001-R18`: Navigation travel mode shall be resolved from user preferences, defaulting to pedestrian when no override exists.
 - `OFFERS.MAP.001-R19`: Marker selection from the native map shall be delivered directly to the Offers view without a serialized cross-surface message bridge.
 - `OFFERS.MAP.001-R20`: No map renderer or redirect provider switch shall be selectable from the Offers view.
+- `OFFERS.MAP.001-R21`: Each offer row in the Offers map list shall lead with a circular badge showing the offer's position in the displayed list, numbered from 1 in display order, and the badge number shall be announced to assistive technology.
+- `OFFERS.MAP.001-R22`: Each offer row in the Offers map list shall show the distance and the business name on its first supporting line and every tag of the offer, each prefixed with `#`, on the following line; an offer without tags shall show no tag line.
+- `OFFERS.MAP.001-R23`: The Offers map list shall extend to the shared footer, with the create action and the status surface floating above it, and shall keep enough trailing space that the last offer can scroll clear of them.
+- `OFFERS.MAP.001-R24`: The Offers map list shall show a downward indicator while offers remain below the visible area and hide it once the last offer is reached; likewise it shall show an upward indicator while offers remain above and hide it at the first offer.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

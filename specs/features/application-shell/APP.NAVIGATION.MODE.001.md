@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: User-Selectable Directions Travel Mode
-- **Version**: `v0.2`
+- **Version**: `v0.3`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: Medium
@@ -24,6 +24,7 @@ Allow the user to choose whether external directions should default to pedestria
 - `APP.NAVIGATION.MODE.001-R4`: The selected directions travel mode shall persist per authenticated user account.
 - `APP.NAVIGATION.MODE.001-R5`: Offer direction actions shall open the Google Maps HTTPS directions URL with `travelmode=walking` for `pedestrian` and `travelmode=driving` for `car`, showing a route preview without auto-starting navigation.
 - `APP.NAVIGATION.MODE.001-R6`: Offer detail direction button text shall reflect the selected directions travel mode.
+- `APP.NAVIGATION.MODE.001-R7`: The settings screen shall present both travel modes together, with the active mode marked as selected, and selecting one shall apply it in place without leaving the screen.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -45,6 +46,14 @@ Scenario: Directions URL carries the selected travel mode
   When the user opens directions for an offer
   Then the directions URL shall request `travelmode=walking`
   And navigation shall not start automatically
+
+Scenario: Travel mode is selectable on the settings screen
+  Given the user is on the settings screen
+  Then the directions control shall offer Pedestrian and Car
+  And the active travel mode shall be marked as selected
+  When the user selects Car
+  Then car mode shall apply immediately
+  And Car shall stay marked as selected
 ```
 
 ## Example Inputs/Outputs

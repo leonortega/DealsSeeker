@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Application Localization and Language Selection
-- **Version**: `v0.3`
+- **Version**: `v0.4`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
@@ -26,6 +26,7 @@ Provide multi-language UI and dictionary behavior with system-locale defaults.
 - `APP.LOCALIZATION.001-R6`: Missing language dictionaries for smart matching or suggestion expansion shall fall back without blocking feature usage.
 - `APP.LOCALIZATION.001-R7`: The My Account view shall include a language-change control.
 - `APP.LOCALIZATION.001-R8`: When the user changes language from the My Account control, UI strings and language-dependent dictionaries shall update instantly in the current view without requiring app restart.
+- `APP.LOCALIZATION.001-R9`: The settings language control shall present English and Spanish together, with the active language marked as selected, and selecting either shall apply it immediately.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -46,6 +47,17 @@ Scenario: User changes language from My Account
   When the user selects Spanish from the My Account language control
   Then visible UI strings in the current view shall update to Spanish immediately
   And search/tag dictionaries shall switch to Spanish resources immediately
+
+Scenario: Language control offers both languages as one choice
+  Given the user is on the settings screen
+  Then the language control shall offer English and Spanish
+  And the active language shall be marked as selected
+  When the user selects Spanish
+  Then visible UI strings shall update to Spanish immediately
+  And Spanish shall stay marked as selected
+  When the user selects English
+  Then visible UI strings shall update to English immediately
+  And English shall stay marked as selected
 
 Scenario: Missing translation key falls back
   Given selected language resources are missing a UI key

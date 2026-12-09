@@ -15,13 +15,13 @@ function actions(): AccountFrameActions {
   return {
     toProfile: jest.fn(),
     toSettings: jest.fn(),
-    toSettingsMore: jest.fn(),
     toMyOffers: jest.fn(),
     toOwnedActions: jest.fn(),
     selectWorld: jest.fn(),
     toggleSystemTheme: jest.fn(),
+    selectAppearance: jest.fn(),
     toggleNavigationMode: jest.fn(),
-    toggleLanguage: jest.fn(),
+    selectLanguage: jest.fn(),
     addOffer: jest.fn(),
     editOffer: jest.fn(),
     removeOffer: jest.fn(),
@@ -37,6 +37,7 @@ function frameFor(
   const acts = actions();
   const result = accountFrame(destination, {
     actions: acts,
+    appearance: 'light',
     carMode: false,
     displayName: 'Tester',
     email: 'tester@example.com',
@@ -54,7 +55,7 @@ function frameFor(
 
 describe('APP.M3E.001 account frames (Android)', () => {
   it('maps every account destination onto an approved frame', () => {
-    const destinations: AccountDestination[] = ['profile', 'settings', 'settings-more', 'my-offers', 'owned-actions'];
+    const destinations: AccountDestination[] = ['profile', 'settings', 'my-offers', 'owned-actions'];
     for (const destination of destinations) {
       const { frameId, bindings } = frameFor(destination);
       const designed = m3eDesign.frames.find((frame: { id: string }) => frame.id === frameId);
@@ -109,7 +110,7 @@ describe('APP.M3E.001 account frames (Android)', () => {
     expect(bindings['ac_settings:i3_0'].label).toBe('theme.golden');
     expect(bindings['ac_settings:i3_0'].trailingIcon).toBeNull();
     expect(bindings['ac_settings:i3_2'].trailingIcon).toBe('check');
-    expect(bindings['ac_settings:i4_0'].checked).toBe(false);
+    expect(bindings['ac_settings:i8_0'].checked).toBe(false);
   });
 
   it('selects a world and toggles the system theme', () => {
@@ -117,42 +118,62 @@ describe('APP.M3E.001 account frames (Android)', () => {
 
     bindings['ac_settings:i3_0'].onPress();
     expect(acts.selectWorld).toHaveBeenCalledWith('golden');
-    expect(bindings['ac_settings:i4_0'].checked).toBe(true);
-    bindings['ac_settings:i4_0'].onCheckedChange?.(false);
+    expect(bindings['ac_settings:i8_0'].checked).toBe(true);
+    bindings['ac_settings:i8_0'].onCheckedChange?.(false);
     expect(acts.toggleSystemTheme).toHaveBeenCalledTimes(1);
   });
 
-  it('reaches language and travel from either settings entry point', () => {
-    const { actions: acts, bindings } = frameFor('settings');
+  it('offers the Light/Dark choice only while the system option is off', () => {
+    const system = frameFor('settings', { systemTheme: true, appearance: 'system' });
+    expect(system.bindings['ac_settings:i9_0'].hidden).toBe(true);
+    expect(system.bindings['ac_settings:i10_0'].hidden).toBe(true);
 
-    bindings['ac_settings:i5_0'].onPress();
-    bindings['ac_settings:i6_0'].onPress();
-    expect(acts.toSettingsMore).toHaveBeenCalledTimes(2);
+    const explicit = frameFor('settings', { systemTheme: false, appearance: 'dark' });
+    expect(explicit.bindings['ac_settings:i9_0'].hidden).toBe(false);
+    expect(explicit.bindings['ac_settings:i10_0'].hidden).toBe(false);
+    expect(explicit.bindings['ac_settings:i10_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+      'settings.light',
+      'settings.dark',
+    ]);
+    expect(explicit.bindings['ac_settings:i10_0'].selected).toBe(1);
+
+    explicit.bindings['ac_settings:i10_0'].onSelect(0);
+    expect(explicit.actions.selectAppearance).toHaveBeenCalledWith('light');
+    explicit.bindings['ac_settings:i10_0'].onSelect(1);
+    expect(explicit.actions.selectAppearance).toHaveBeenCalledWith('dark');
+  });
+
+  it('keeps the language and travel mode on the settings screen', () => {
+    const { actions: acts, bindings } = frameFor('settings', { carMode: true, language: 'es' });
+
+    expect(bindings['ac_settings:i4_0'].label).toBe('nav.navigation');
+    expect(bindings['ac_settings:i5_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+      'nav.pedestrian',
+      'nav.car',
+    ]);
+    expect(bindings['ac_settings:i5_0'].selected).toBe(1);
+    expect(bindings['ac_settings:i6_0'].label).toBe('nav.language');
+    expect(bindings['ac_settings:i7_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+      'language.en',
+      'language.es',
+    ]);
+    expect(bindings['ac_settings:i7_0'].selected).toBe(1);
+
+    bindings['ac_settings:i7_0'].onSelect(0);
+    expect(acts.selectLanguage).toHaveBeenCalledWith('en');
+    bindings['ac_settings:i7_0'].onSelect(1);
+    expect(acts.selectLanguage).toHaveBeenCalledWith('es');
   });
 
   it('applies the travel mode only when the segment actually changes', () => {
-    const { actions: acts, bindings } = frameFor('settings-more');
-    expect(bindings['ac_settings_more:i3_0'].selected).toBe(0);
+    const { actions: acts, bindings } = frameFor('settings');
+    expect(bindings['ac_settings:i5_0'].selected).toBe(0);
 
-    bindings['ac_settings_more:i3_0'].onSelect(0);
+    bindings['ac_settings:i5_0'].onSelect(0);
     expect(acts.toggleNavigationMode).not.toHaveBeenCalled();
 
-    bindings['ac_settings_more:i3_0'].onSelect(1);
+    bindings['ac_settings:i5_0'].onSelect(1);
     expect(acts.toggleNavigationMode).toHaveBeenCalledTimes(1);
-  });
-
-  it('follows the language and the travel mode in the preview button', () => {
-    const walking = frameFor('settings-more');
-    expect(walking.bindings['ac_settings_more:i4_0'].label).toBe('settings.directionsWalk');
-    expect(walking.bindings['ac_settings_more:i2_0'].supporting).toBe('English');
-
-    walking.bindings['ac_settings_more:i2_0'].onPress();
-    expect(walking.actions.toggleLanguage).toHaveBeenCalledTimes(1);
-
-    const driving = frameFor('settings-more', { carMode: true, language: 'es' });
-    expect(driving.bindings['ac_settings_more:i4_0'].label).toBe('settings.directionsCar');
-    expect(driving.bindings['ac_settings_more:i3_0'].selected).toBe(1);
-    expect(driving.bindings['ac_settings_more:i2_0'].supporting).toBe('Español');
   });
 
   it('offers an empty owned-offers frame with a next action', () => {
@@ -197,10 +218,6 @@ describe('APP.M3E.001 account frames (Android)', () => {
     const settings = frameFor('settings');
     settings.bindings['ac_settings:i1_0'].onPress();
     expect(settings.actions.toProfile).toHaveBeenCalledTimes(1);
-
-    const more = frameFor('settings-more');
-    more.bindings['ac_settings_more:i1_0'].onPress();
-    expect(more.actions.toSettings).toHaveBeenCalledTimes(1);
 
     const owned = frameFor('owned-actions');
     owned.bindings['ac_owned_actions:i1_0'].onPress();

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Full Material 3 Platform Shell Chrome and Conformance (Android gate)
-- **Version**: `v5.1`
+- **Version**: `v5.2`
 - **Status**: Approved
 - **Context/View**: Application Shell (all destinations, all presentations)
 - **Priority**: High
@@ -39,6 +39,7 @@ Make all shell chrome Material 3 by default on Android — app bars on every des
 - `APP.PLATFORM.CHROME.001-R18`: Shell chrome components — app bars, the navigation bar and rail, icon buttons, snackbars, dialogs and sheets — shall come from one platform Material 3 component library; a hand-built imitation of those patterns shall not be substituted.
 - `APP.PLATFORM.CHROME.001-R19`: Material 3 color roles, type roles, shape tokens and tonal elevation shall be applied to every such component through that library's defaults. Library defaults are authoritative; no brand role set or authored override shall replace them, as defined by `DESIGN.md`.
 - `APP.PLATFORM.CHROME.001-R20`: This is a replacement of the prior brand-overlay chrome, not a refinement. Behavior, copy semantics, coordinate privacy, navigation, modality and feedback rules shall remain unchanged; the night-footer surface and waypoint tile shall not be reintroduced; the immersive headerless behavior is preserved as product behavior.
+- `APP.PLATFORM.CHROME.001-R21`: The shared footer shall present the platform Material 3 navigation bar on a surface with rounded top corners and a shadow above it, keeping the active scheme's surface role, the five destinations and the pattern's active indicator.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

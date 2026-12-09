@@ -36,7 +36,7 @@ appId: com.anonymous.dealsseekerreactnative
 
 # The create action opens the stepped flow on its first designed step.
 - assertVisible: "Feed"
-- tapOn: { id: "m3e-of_feed:i18_0" }
+- tapOn: { id: "m3e-of_feed:i19_0" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
@@ -65,5 +65,5 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 15000
-- assertVisible: { id: "m3e-of_feed:i14_0" }
+- assertVisible: { id: "m3e-of_feed:i15_0" }
 - takeScreenshot: "m3-after-discard.png"

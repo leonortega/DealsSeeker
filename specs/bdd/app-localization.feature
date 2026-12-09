@@ -21,6 +21,17 @@ Feature: App localization and language override
     Then visible UI text in the current view switches to Spanish immediately
     And search and tag suggestion dictionaries switch to Spanish immediately
 
+  Scenario: Language control offers both languages as one choice
+    Given the user is on the settings screen
+    Then the language control offers English and Spanish
+    And the active language is marked as selected
+    When the user selects Spanish
+    Then visible UI strings update to Spanish immediately
+    And Spanish stays marked as selected
+    When the user selects English
+    Then visible UI strings update to English immediately
+    And English stays marked as selected
+
   Scenario: Missing key falls back to default language
     Given selected language resources are missing a UI key
     When the UI element is rendered

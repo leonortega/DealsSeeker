@@ -49,8 +49,8 @@ describe('APP.M3E.001 frame renderer', () => {
         frameId="of_feed"
         palette={palette}
         bindings={{
-          'of_feed:i14_0': { label: 'Casa Taco — 2 for 1' },
-          'of_feed:i12_0': { hidden: true },
+          'of_feed:i15_0': { label: 'Casa Taco — 2 for 1' },
+          'of_feed:i13_0': { hidden: true },
         }}
       />
     );
@@ -71,7 +71,7 @@ describe('APP.M3E.001 frame renderer', () => {
   it('covers every approved frame with at least one designed group', () => {
     const { m3eDesign } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
 
-    expect(m3eDesign.frames).toHaveLength(52);
+    expect(m3eDesign.frames).toHaveLength(51);
     for (const frame of m3eDesign.frames) {
       const groups = m3eDesign.groups.filter((group: { id: string }) => group.id.startsWith(`${frame.id}:`));
       expect({ frame: frame.id, groups: groups.length }).toEqual({ frame: frame.id, groups: expect.any(Number) });
