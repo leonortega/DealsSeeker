@@ -38,9 +38,11 @@ export const offersScreens = [
 
       ['txt', 'Two tacos, chips and a drink for $12.', 14],
 
+      ['at', 732],
+
       ['btn', 'more', 'expand_more', 'text', 96],
 
-      ['efab', 'Create', 'add', 740],
+      ['efab', 'Create', 'add', 706],
 
       ['snack', 'Offer saved', 'Undo', 682],
 
@@ -84,7 +86,7 @@ export const offersScreens = [
 
       ]],
 
-      ['efab', 'Create', 'add', 740],
+      ['efab', 'Create', 'add', 706],
 
       ['snack', 'Opening directions', '', 682],
 

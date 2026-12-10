@@ -546,10 +546,11 @@ export function M3eOffersFeedScreen({
       id: 'of_feed:text',
       x: 16,
       y: 668,
-      width: 380,
-      // Bounded by the Create action: expanded text scrolls here instead of
-      // running under it (OFFERS.FEED.IMMERSIVE.001-R62).
-      height: 72,
+      // Narrower than the Create action's left edge and bounded above the
+      // floating footer: the text, expanded or not, never runs under either
+      // (OFFERS.FEED.IMMERSIVE.001-R62).
+      width: 254,
+      height: 111,
       render: () => (
         <Column modifiers={[fillMaxSize(), ...(textExpanded ? [verticalScroll()] : [])]}>
           <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
