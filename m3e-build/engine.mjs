@@ -78,6 +78,17 @@ function layout(s, w, h, x0) {
       // The extended FAB is text-sized; keep its right edge on the 16 dp margin, clear of the snackbar rail.
       case 'efab': at(w - GUTTER - (66 + Math.round(8.6 * (a || '').length)), c || 668, P({ kind: 'extendedFab', label: a, icon: b || 'add', collapseOnScroll: true })); break;
 
+      // Photo position: one point per photo at a fixed slot, centered like the
+      // app's indicator (a dot row), not numbered chips.
+      case 'points': {
+        const count = a || 1;
+        const total = count * 8 + Math.max(0, count - 1) * 8;
+        push(Math.round((w - total) / 2), y, 'x', Array.from({ length: count }, (_, index) =>
+          P({ kind: 'box', size: 8, size2: 8, radiusTop: 4, radiusBottom: 4, checked: index === (b || 0) })));
+        y += 20;
+        break;
+      }
+
       case 'tabs':
         here(P({ kind: 'tabs', tabs: (b || []).map((label) => ({ label })), selected: a || 0, size: cw }));
         y += 60;

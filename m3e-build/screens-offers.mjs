@@ -28,9 +28,12 @@ export const offersScreens = [
 
       ['chips', [['Promoted', 'star', 'tonal']]],
 
-      ['at', 624],
+      // The photo indicator is the dot row (the app draws it 15 dp above the text).
+      ['at', 633],
 
-      ['chips', [['1', '', 'filled', true], ['2', '', 'tonal'], ['3', '', 'tonal']]],
+      ['points', 3, 0],
+
+      ['at', 668],
 
       ['txt', 'Taco Tuesday · 30% off', 20, true],
 
