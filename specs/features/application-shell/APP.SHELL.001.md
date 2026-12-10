@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Global Navigation and Session-Aware Landing View
-- **Version**: `v2.13`
+- **Version**: `v2.14`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
@@ -17,7 +17,7 @@ Requirement R3 is superseded by `OFFERS.MODE.SWITCH.001`: the startup default is
 The global application header is no longer rendered in any standard view. Requirements R15, R16, R20 and R29 are retired in favor of `APP.SHELL.005`; their BDD scenarios and header-specific edge cases are removed from this spec. The shared bottom footer remains the sole navigation surface as before.
 
 ## M3E canvas alignment (v2.11)
-The shared footer now follows the M3E design source of truth: five destinations in the order `Offers`, `Favorites`, `Search`, `Suggestions`, `My Account`, with no `Create` destination and no presentation view button. `Favorites` and `Search` are primary full-screen destinations. The coverage-distance control lives on the `Search` destination, and the Offers header shows the current distance as a summary chip. The single create action remains a floating action button per `OFFERS.NAV.ADD.001`. The footer is rendered on every primary full-screen view and omitted on modal, sheet, confirmation and first-run surfaces.
+The shared footer now follows the M3E design source of truth: five destinations in the order `Offers`, `Favorites`, `Search`, `Suggestions`, `My Account`, with no `Create` destination and no presentation view button. `Favorites` is a primary full-screen destination; `Search` and `Suggestions` open their panels over the current view. The coverage-distance control lives on the `Search` panel, and the Offers header shows the current distance as a summary chip. The single create action remains a floating action button per `OFFERS.NAV.ADD.001`. The footer is rendered on every primary full-screen view and omitted on modal, sheet, confirmation and first-run surfaces.
 
 ## Guest discovery (v2.8)
 Requirement R2 now offers a read-only `Browse nearby without an account` path alongside `Login` when no authenticated session exists. The guest session's scope, contribution gating and context-preserving sign-in are defined by `OFFERS.GUEST.001` and `ACCOUNT.AUTH.LOGIN.001`; the unfiltered no-offers guidance available to guests is defined by `OFFERS.EMPTY.001`.
@@ -68,7 +68,7 @@ Define global app sections and startup landing behavior based on session state.
 - `APP.SHELL.001-R36`: Each standard tab destination shall present a Material 3 app bar that exposes the destination's actions and renders no visible title text; the destination name shall remain available to assistive technology and no platform-native header exception shall apply in the Android phase.
 - `APP.SHELL.001-R37`: The immersive offers presentation shall remain headerless, keeping only its own top bar and controls as defined by `APP.SHELL.005`; the Material 3 app bar requirement of R36 shall not add a second top bar to it.
 - `APP.SHELL.001-R38`: The Material 3 app bar shall preserve the name, role and state of each of its controls, the 48 by 48 dp touch floor and 200 percent font reflow, as defined by `APP.ACCESSIBILITY.UX.001` and `APP.ADAPTIVE.UX.002`.
-- `APP.SHELL.001-R39`: The `Search` destination shall be a primary full-screen view that carries the single coverage-distance control, the save-filters action, recent searches and saved presets, and the shared footer with `Search` highlighted, as defined by `OFFERS.FILTER.SIMPLIFICATION.001` and `OFFERS.SEARCH.RECENTS.001`.
+- `APP.SHELL.001-R39`: The `Search` destination shall open the Search panel over the current view, carrying the single coverage-distance control, the save-filters action, recent searches and saved presets, as defined by `OFFERS.FILTER.SIMPLIFICATION.001` and `OFFERS.SEARCH.RECENTS.001`; the shared footer shall not be rendered on the panel.
 - `APP.SHELL.001-R40`: The `Favorites` destination shall be a primary full-screen view reachable from the shared footer, presenting the saved offers list and its empty state with the shared footer and `Favorites` highlighted; it shall not be presented as an overlay and shall not show a back control.
 - `APP.SHELL.001-R41`: At compact width the footer shall be a Material 3 navigation bar; at expanded width it shall be replaced by a Material 3 navigation rail or drawer as defined by `APP.SHELL.002`.
 - `APP.SHELL.001-R43`: The single create action shall be offered on the `Offers` destination only, as an extended floating action button above the footer, and shall not be rendered on the `Favorites`, `Search`, `Suggestions` or `My Account` destinations, whose designs carry no create action.

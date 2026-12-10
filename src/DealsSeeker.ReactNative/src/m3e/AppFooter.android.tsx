@@ -2,7 +2,10 @@
  * APP.SHELL.001-R44 / APP.PLATFORM.CHROME.001-R21: the app's shared footer.
  * A real Material 3 NavigationBar from the platform component library, on a
  * surface with rounded top corners and a shadow, used as the tab bar of the JS
- * tabs so the footer's top edge can carry the app's shape.
+ * tabs so the footer's top edge can carry the app's shape. The bar floats over
+ * the tab scene (the layout gives it no column space) and its corners stay
+ * transparent, so the view behind - the immersive offer photo included - shows
+ * through them.
  */
 import { Host, Shape } from '@expo/ui/jetpack-compose';
 import { StyleSheet } from 'react-native';
@@ -55,9 +58,9 @@ export function AppFooter({ selected, onSelect }: AppFooterProps) {
       seedColor={palette.accent}
       style={styles.host}
     >
-      {/* The gap outside the rounded corners is painted by Compose as well, so it
-          changes in the same frame as the bar when the theme switches. */}
-      <Surface color={palette.background} modifiers={[fillMaxWidth()]}>
+      {/* Transparent outside the rounded bar, so the corners reveal the view
+          behind instead of painting a second background over it. */}
+      <Surface color="#00000000" modifiers={[fillMaxWidth()]}>
         <Column modifiers={[fillMaxWidth(), padding(0, SHADOW_ROOM, 0, 0)]}>
           <Surface
             color={palette.background}
@@ -87,5 +90,7 @@ export function AppFooter({ selected, onSelect }: AppFooterProps) {
 }
 
 const styles = StyleSheet.create({
-  host: { width: '100%' },
+  // The footer floats over the tab scene: the layout keeps no column space for
+  // it, so the scene (and the immersive photo) runs behind the bar.
+  host: { width: '100%', position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

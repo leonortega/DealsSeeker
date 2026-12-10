@@ -9,7 +9,7 @@ export const offersScreens = [
     note: 'Immersive: one offer per page, the photo is the full-bleed page, and all chrome floats over it. The top part is copied exactly from the standard Offers view (top app bar with search, Feed/Map tabs, coverage and Favorites-only filter row) so switching views keeps it unchanged, and the shared bottom navigation (Offers, Favorites, Search, Suggestions, Account) floats over the photo as a footer with Offers selected (APP.SHELL.001); a right action rail (favorite, directions, availability up/down with counts, report), a photo carousel selector for many images, and the lower-left text overlay with a more control for the truncated description (OFFERS.FEED.IMMERSIVE.001-R1/R3/R8/R9/R10/R18/R37/R38/R46/R47, OFFERS.FEED.RESPONSIVE.001-R7/R15/R16/R17/R23/R24/R25/R26/R29/R30, OFFERS.UX.003-R1/R3/R4/R5, OFFERS.PHOTOS.CAROUSEL.001). No lat/lng (OFFERS.FEED.IMMERSIVE.001-R14).',
 
     parts: [
-      ['bleed', 'Full-bleed offer photo: one offer per page, vertical swipe for the next offer, horizontal swipe for the next photo.', 20],
+      ['bleed', 'Full-bleed offer photo: one offer per page, vertical swipe for the next offer, horizontal swipe for the next photo.', 25],
 
       // Shared bottom navigation: drawn after the photo so the footer floats over it.
       ['nav', 0],

@@ -123,8 +123,9 @@ Feature: Immersive vertical full-screen main page feed
   Scenario: Offer image fills the feed page
     Given the user is on the immersive offers view
     When an offer image finishes loading
-    Then the image fills the page from 20 dp below the top edge to the bottom as a full-bleed background
+    Then the image fills the page from 25 dp below the top edge to the bottom of the window as a full-bleed background
     And the band above the photo shows the immersive chrome, not a light strip
+    And the photo continues behind the shared footer, whose rounded top corners reveal it
     And no empty band appears below the photo
 
   Scenario: Immersive view follows the active theme
