@@ -83,8 +83,13 @@ function layout(s, w, h, x0) {
         y += 60;
         break;
 
-      // Immersive feed: the photo is the page, not a block in a column.
-      case 'bleed': at(0, 0, P({ kind: 'image', label: a || '', size: w, size2: h })); break;
+      // Immersive feed: the photo is the page. It starts `b` dp below the top
+      // edge (the band above it is the immersive chrome) and reaches the bottom.
+      case 'bleed': {
+        const top = b || 0;
+        at(0, top, P({ kind: 'image', label: a || '', size: w, size2: h - top }));
+        break;
+      }
 
       // Vertical action rail; availability actions carry their count under the glyph.
       case 'actrail':

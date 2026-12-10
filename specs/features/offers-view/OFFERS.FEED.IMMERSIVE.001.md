@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.7`
+- **Version**: `v2.8`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -65,7 +65,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R33`: The left panel shall not include language, theme, or navigation-mode toggle buttons; those controls shall remain in the Account destination.
 - `OFFERS.FEED.IMMERSIVE.001-R34`: The left panel shall display the current coverage distance as a summary below the search input; selecting it shall open the Search destination, where the radius can be changed as defined by `OFFERS.FILTER.SIMPLIFICATION.001`.
 - `OFFERS.FEED.IMMERSIVE.001-R35`: Text in the left panel, including the application name, shall use the standard application UI text colors.
-- `OFFERS.FEED.IMMERSIVE.001-R36`: Offer images shall fill the page as a full-bleed background without leaving empty bands above or below the photo; when a platform cannot crop the image to fill, bars using the page background color shall cover any remaining space.
+- `OFFERS.FEED.IMMERSIVE.001-R36`: Offer images shall fill the page from 20 dp below the top edge to the bottom as a full-bleed background: the 20 dp band above the photo is intentional, no empty band shall be left below it, and when a platform cannot crop the image to fill, bars using the page background color shall cover any remaining space.
 - `OFFERS.FEED.IMMERSIVE.001-R37`: When an offer has more than one photo, the immersive feed shall allow changing the displayed photo using left and right keyboard arrow keys, a horizontal swipe gesture over the offer page, and a navigation control with one point per photo, displayed above the offer title and horizontally centered within the offer panel.
 - `OFFERS.FEED.IMMERSIVE.001-R48`: A horizontal swipe gesture over the offer page shall change the displayed photo, in both pointer and touch environments.
 - `OFFERS.FED.IMMERSIVE.001-R49`: A horizontal swipe gesture over the offer page shall not prevent the user from scrolling vertically between offers.
@@ -86,7 +86,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R57`: The offer text overlay shall have no surrounding box, border or opaque background, so that the offer image remains unobstructed, while its text shall remain readable over offer images.
 - `OFFERS.FEED.IMMERSIVE.001-R58`: Text and labels placed directly over the fixed plum backdrop, including the top-bar controls, filter labels and action captions, shall use light foreground colors that hold contrast in both the light and dark themes.
 - `OFFERS.FEED.IMMERSIVE.001-R59`: On wide screens the presentation mode control shall keep a compact width and shall not stretch across the full screen.
-- `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation so the full-bleed surface is not framed by a light band, in both themes.
+- `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation for the band above the photo, in both themes.
 - `OFFERS.FEED.IMMERSIVE.001-R61`: At increased text sizes, every offer action in the side rail shall remain visible and independently tappable, with no overlapping labels or clipped controls; decorative captions may be omitted when the controls carry accessible names.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The immersive action rail shall use Material 3 button and icon-button components for its offer actions; no authored-view exception shall keep an action as a custom touchable control.
 - `OFFERS.FEED.IMMERSIVE.001-R63`: Each rail action shall keep the canonical label, announced name, announced role and announced state defined by `OFFERS.ACTIONS.LABELS.001`, shall remain independently tappable with a 48 by 48 dp target, and shall stay visible at 200 percent font scale as defined by `APP.ADAPTIVE.UX.002`.

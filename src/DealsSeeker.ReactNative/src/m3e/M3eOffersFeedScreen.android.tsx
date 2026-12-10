@@ -11,7 +11,7 @@ import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/ty
 import { formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
-import { immersiveInk, type Palette } from '../utils/theme';
+import { immersiveInk, resolveRouteChrome, type Palette } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import { M3eButton } from './kit.android';
@@ -562,7 +562,15 @@ export function M3eOffersFeedScreen({
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ flex: 1 }} testID="m3e-offers-feed">
-        <M3eFrame bindings={bindings} frameId="of_feed" palette={palette} footer="native" />
+        <M3eFrame
+          bindings={bindings}
+          /* The 20 dp band above the photo is the immersive status-bar chrome
+             (OFFERS.FEED.IMMERSIVE.001-R36/R60), never a light strip. */
+          canvasBackground={resolveRouteChrome('immersive', palette).background}
+          footer="native"
+          frameId="of_feed"
+          palette={palette}
+        />
       </View>
     </GestureDetector>
   );
