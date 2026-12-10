@@ -89,6 +89,55 @@ public static class CommentEndpoints
             .WithName("CreateOfferComment")
             .WithSummary("OFFERS.COMMENTS.001: Publish a plain-text comment for an offer.");
 
+        group.MapPut("/{offerId}/comments/{commentId}", async (
+                string offerId,
+                string commentId,
+                CreateCommentRequest request,
+                ICurrentUser currentUser,
+                ICommentService comments,
+                CancellationToken cancellationToken) =>
+            {
+                var profile = currentUser.Profile;
+                if (profile is null)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var outcome = await comments.UpdateAsync(offerId, commentId, profile.UserId, request, cancellationToken);
+                if (!outcome.Result.Success)
+                {
+                    return outcome.Result.Message.StartsWith("Comment not found.", StringComparison.OrdinalIgnoreCase)
+                        ? Results.NotFound(outcome.Result)
+                        : Results.BadRequest(outcome.Result);
+                }
+
+                return Results.Ok(outcome.Comment);
+            })
+            .WithValidation<CreateCommentRequest>()
+            .RequireAuthorization()
+            .WithName("UpdateOfferComment")
+            .WithSummary("OFFERS.COMMENTS.001-R21: Replace the body of a comment authored by the caller.");
+
+        group.MapDelete("/{offerId}/comments/{commentId}", async (
+                string offerId,
+                string commentId,
+                ICurrentUser currentUser,
+                ICommentService comments,
+                CancellationToken cancellationToken) =>
+            {
+                var profile = currentUser.Profile;
+                if (profile is null)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var result = await comments.RemoveAsync(offerId, commentId, profile.UserId, cancellationToken);
+                return result.Success ? Results.Ok(result) : Results.NotFound(result);
+            })
+            .RequireAuthorization()
+            .WithName("DeleteOfferComment")
+            .WithSummary("OFFERS.COMMENTS.001-R22: Remove a comment authored by the caller.");
+
         return app;
     }
 }

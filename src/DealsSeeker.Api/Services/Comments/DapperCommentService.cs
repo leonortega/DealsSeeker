@@ -4,6 +4,7 @@ using DealsSeeker.Api.Persistence;
 using DealsSeeker.Api.Validation;
 using DealsSeeker.Shared.Avatars;
 using DealsSeeker.Shared.Contracts.Comments;
+using DealsSeeker.Shared.Contracts.Common;
 
 namespace DealsSeeker.Api.Services.Comments;
 
@@ -67,7 +68,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
         return new OfferCommentsPage(comments, hasMore, nextCursor);
     }
 
-    public async Task<AddCommentOutcome> AddAsync(
+    public async Task<CommentOutcome> AddAsync(
         string offerId,
         string userId,
         CreateCommentRequest request,
@@ -75,19 +76,12 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
-            return AddCommentOutcome.Failure("Authenticated user is required.");
+            return CommentOutcome.Failure("Authenticated user is required.");
         }
 
-        var body = request.Body?.Trim() ?? string.Empty;
-        if (body.Length == 0)
+        if (!TryNormalizeBody(request, out var body, out var bodyError))
         {
-            return AddCommentOutcome.Failure("Comment body is required.");
-        }
-
-        if (body.Length > RequestLimits.MaxCommentBodyLength)
-        {
-            return AddCommentOutcome.Failure(
-                $"Comment body must be at most {RequestLimits.MaxCommentBodyLength} characters.");
+            return CommentOutcome.Failure(bodyError);
         }
 
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
@@ -114,7 +108,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
 
         if (inserted == 0)
         {
-            return AddCommentOutcome.Failure("Offer not found.");
+            return CommentOutcome.Failure("Offer not found.");
         }
 
         var author = await connection.QuerySingleOrDefaultAsync<AuthorRow>(
@@ -135,7 +129,115 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
             body,
             createdAtUtc);
 
-        return AddCommentOutcome.Success(comment);
+        return CommentOutcome.Success(comment, "Comment published.");
+    }
+
+    public async Task<CommentOutcome> UpdateAsync(
+        string offerId,
+        string commentId,
+        string userId,
+        CreateCommentRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return CommentOutcome.Failure("Authenticated user is required.");
+        }
+
+        if (!TryNormalizeBody(request, out var body, out var bodyError))
+        {
+            return CommentOutcome.Failure(bodyError);
+        }
+
+        await using var lease = await connectionFactory.RentAsync(cancellationToken);
+        var connection = lease.Connection;
+
+        // The owner check is part of the write, so a comment by another user is
+        // indistinguishable from one that does not exist (OFFERS.COMMENTS.001-R21).
+        var updated = await connection.ExecuteAsync(
+            """
+            UPDATE offer_comments
+            SET body = @Body
+            WHERE comment_id = @CommentId
+              AND offer_id = @OfferId
+              AND user_id = @UserId;
+            """,
+            new { CommentId = commentId, OfferId = offerId, UserId = userId, Body = body });
+
+        if (updated == 0)
+        {
+            return CommentOutcome.Failure("Comment not found.");
+        }
+
+        var row = await connection.QuerySingleAsync<CommentRow>(
+            """
+            SELECT
+                c.comment_id AS CommentId,
+                c.offer_id AS OfferId,
+                c.user_id AS UserId,
+                u.display_name AS DisplayName,
+                u.avatar_id AS AvatarId,
+                c.body AS Body,
+                c.created_at_utc AS CreatedAtUtc
+            FROM offer_comments c
+            INNER JOIN users u ON u.user_id = c.user_id
+            WHERE c.comment_id = @CommentId
+            LIMIT 1;
+            """,
+            new { CommentId = commentId });
+
+        return CommentOutcome.Success(Map(row), "Comment updated.");
+    }
+
+    public async Task<CommandResult> RemoveAsync(
+        string offerId,
+        string commentId,
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(commentId))
+        {
+            return new CommandResult(false, "Comment not found.");
+        }
+
+        await using var lease = await connectionFactory.RentAsync(cancellationToken);
+        var connection = lease.Connection;
+
+        var removed = await connection.ExecuteAsync(
+            """
+            DELETE FROM offer_comments
+            WHERE comment_id = @CommentId
+              AND offer_id = @OfferId
+              AND user_id = @UserId;
+            """,
+            new { CommentId = commentId, OfferId = offerId, UserId = userId });
+
+        return removed > 0
+            ? new CommandResult(true, "Comment removed.")
+            : new CommandResult(false, "Comment not found.");
+    }
+
+    /// <summary>
+    /// Trims the body and applies the shared non-empty and length rules, so that
+    /// publishing and editing accept exactly the same bodies (R15).
+    /// </summary>
+    private static bool TryNormalizeBody(CreateCommentRequest request, out string body, out string error)
+    {
+        body = request.Body?.Trim() ?? string.Empty;
+        if (body.Length == 0)
+        {
+            error = "Comment body is required.";
+            return false;
+        }
+
+        if (body.Length > RequestLimits.MaxCommentBodyLength)
+        {
+            error = $"Comment body must be at most {RequestLimits.MaxCommentBodyLength} characters.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
     }
 
     private static OfferCommentDto Map(CommentRow row) => new(

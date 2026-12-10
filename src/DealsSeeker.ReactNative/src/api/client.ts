@@ -657,6 +657,40 @@ export function createDealsSeekerApi(options: ApiFactoryOptions) {
       );
     },
 
+    async updateOfferComment(
+      offerId: string,
+      commentId: string,
+      requestBody: CreateCommentRequest,
+      requestOptions?: RequestOptions
+    ) {
+      return request<OfferCommentDto>(
+        options,
+        `/api/offers/${encodeURIComponent(offerId)}/comments/${encodeURIComponent(commentId)}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(requestBody),
+        },
+        true,
+        requestOptions
+      );
+    },
+
+    async deleteOfferComment(
+      offerId: string,
+      commentId: string,
+      requestOptions?: RequestOptions
+    ) {
+      return requestCommandResult(
+        options,
+        `/api/offers/${encodeURIComponent(offerId)}/comments/${encodeURIComponent(commentId)}`,
+        {
+          method: 'DELETE',
+        },
+        true,
+        requestOptions
+      );
+    },
+
     async createOffer(requestBody: AddOfferRequest, requestOptions?: RequestOptions) {
       return request<OfferItemDto>(
         options,

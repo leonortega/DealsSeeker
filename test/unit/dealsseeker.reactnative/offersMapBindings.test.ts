@@ -4,6 +4,7 @@
  */
 import {
   LIST_ROW_SLOTS,
+  markerOffer,
   offerSupporting,
   offersMapFrameBindings,
   offersMapNavBinding,
@@ -11,7 +12,7 @@ import {
   type OffersMapFrameArgs,
   type OffersMapStateArgs,
 } from '../../../src/DealsSeeker.ReactNative/src/screens/offersMapBindings';
-import type { OfferItemDto } from '../../../src/DealsSeeker.ReactNative/src/api/types';
+import type { BusinessMarkerDto, OfferItemDto } from '../../../src/DealsSeeker.ReactNative/src/api/types';
 
 function offer(overrides: Partial<OfferItemDto> = {}): OfferItemDto {
   return {
@@ -264,6 +265,19 @@ describe('APP.M3E.001 of_map state frames (Android)', () => {
 });
 
 describe('APP.M3E.001 of_map row content', () => {
+  it('opens the first offer of the selected business marker', () => {
+    const offers = [
+      offer({ offerId: 'o1', businessId: 'b1' }),
+      offer({ offerId: 'o2', businessId: 'b1' }),
+      offer({ offerId: 'o3', businessId: 'b2' }),
+    ];
+    const marker = (businessId: string) => ({ businessId }) as BusinessMarkerDto;
+
+    expect(markerOffer(offers, marker('b1'))?.offerId).toBe('o1');
+    expect(markerOffer(offers, marker('b2'))?.offerId).toBe('o3');
+    expect(markerOffer(offers, marker('b3'))).toBeUndefined();
+  });
+
   it('numbers the designed rows by their position in the list', () => {
     const offers = [offer({ offerId: 'a' }), offer({ offerId: 'b' })];
     const bindings = offersMapFrameBindings(frameArgs({ offers }).args);

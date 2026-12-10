@@ -16,7 +16,7 @@ Feature: Single map and geocoding stack
     And no other geocoding service shall be called
 
   Scenario: Directions always open Google Maps
-    Given an offer, a marker, or a detail action offers directions
+    Given an offer or a detail action offers directions
     When the user opens directions
     Then Google Maps shall be opened with the selected destination and travel mode
 

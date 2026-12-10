@@ -15,6 +15,12 @@ jest.mock('react-native-reanimated', () => {
     runOnJS: (fn) => fn,
     useSharedValue: (initial) => ({ value: initial }),
     withSpring: (toValue) => toValue,
+    // Finishing the animation immediately lets tests assert what happens when an
+    // exit transition completes (e.g. a sheet calling onClose).
+    withTiming: (toValue, _config, callback) => {
+      callback?.(true);
+      return toValue;
+    },
     useAnimatedStyle: (factory) => factory(),
   };
 });
@@ -25,6 +31,7 @@ jest.mock('react-native-gesture-handler', () => {
   const chain = {
     enabled: () => chain,
     activeOffsetX: () => chain,
+    activeOffsetY: () => chain,
     failOffsetY: () => chain,
     runOnJS: () => chain,
     onStart: () => chain,
@@ -174,8 +181,8 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     InputChip: withSlots('InputChip', ['Label', 'LeadingIcon', 'TrailingIcon']),
     SuggestionChip: withSlots('SuggestionChip', ['Label']),
     ListItem: withSlots('ListItem', ['HeadlineContent', 'SupportingContent', 'LeadingContent', 'TrailingContent', 'OverlineContent']),
-    OutlinedTextField: withSlots('OutlinedTextField', ['Label', 'LeadingIcon', 'TrailingIcon', 'SupportingText']),
-    TextField: withSlots('TextField', ['Label', 'LeadingIcon', 'TrailingIcon', 'SupportingText']),
+    OutlinedTextField: withSlots('OutlinedTextField', ['Label', 'Placeholder', 'LeadingIcon', 'TrailingIcon', 'SupportingText']),
+    TextField: withSlots('TextField', ['Label', 'Placeholder', 'LeadingIcon', 'TrailingIcon', 'SupportingText']),
     // The bare input of the designed search pill (kit.android M3eSearchInput).
     BasicTextField: withSlots('BasicTextField', ['Placeholder', 'DecorationBox', 'InnerTextField']),
     SegmentedButton: withSlots('SegmentedButton', ['Label']),

@@ -41,6 +41,7 @@ import {
   Switch,
   Text,
   TextButton,
+  TextField,
   TopAppBar,
   useMaterialColors,
   useNativeState,
@@ -60,6 +61,7 @@ import {
   size,
   testID as testIdModifier,
   verticalScroll,
+  weight,
   width,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -200,13 +202,18 @@ export interface M3eButtonProps {
   variant?: M3eVariant;
   onClick?: () => void;
   disabled?: boolean;
-  width?: number;
+  /** A fixed width in dp, or `auto` to wrap the label (for inline text actions). */
+  width?: number | 'auto';
   testID?: string;
 }
 
 export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, width: controlWidth, testID }: M3eButtonProps) {
   const modifiers = [
-    ...(controlWidth ? [width(controlWidth), height(48)] : [fillMaxWidth()]),
+    ...(controlWidth === 'auto'
+      ? [height(48)]
+      : controlWidth
+        ? [width(controlWidth), height(48)]
+        : [fillMaxWidth()]),
     ...(testID ? [testIdModifier(testID)] : []),
   ];
   const content = (
@@ -482,6 +489,8 @@ export interface M3eListItemProps {
   title: string;
   supporting?: string;
   icon?: M3eAndroidIconName | null;
+  /** Node drawn in the leading slot, such as an author avatar. */
+  leading?: ReactNode;
   /** Position badge drawn in the leading slot instead of an icon. */
   leadingNumber?: number;
   trailingIcon?: M3eAndroidIconName | null;
@@ -492,13 +501,32 @@ export interface M3eListItemProps {
   testID?: string;
 }
 
-export function M3eListItem({ title, supporting, icon, leadingNumber, trailingIcon, trailingLabel, onClick, onTrailingClick, testID }: M3eListItemProps) {
+/** The author avatar circle, on the host's Material 3 roles. */
+export function M3eAvatar({ avatar, diameter = 40 }: { avatar: string; diameter?: number }) {
+  const colors = useMaterialColors();
+  return (
+    <Surface
+      color={colors.secondaryContainer}
+      contentColor={colors.onSecondaryContainer}
+      shape={Shape.Circle({ radius: 1 })}
+      modifiers={[size(diameter, diameter)]}
+    >
+      <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+        <Text>{avatar}</Text>
+      </Box>
+    </Surface>
+  );
+}
+
+export function M3eListItem({ title, supporting, icon, leading, leadingNumber, trailingIcon, trailingLabel, onClick, onTrailingClick, testID }: M3eListItemProps) {
   const colors = useMaterialColors();
   return (
     <ListItem
       modifiers={[...(onClick ? [clickable(onClick)] : []), ...(testID ? [testIdModifier(testID)] : [])]}
     >
-      {typeof leadingNumber === 'number' ? (
+      {leading ? (
+        <ListItem.LeadingContent>{leading}</ListItem.LeadingContent>
+      ) : typeof leadingNumber === 'number' ? (
         <ListItem.LeadingContent>
           <Box contentAlignment="center" modifiers={[height(48)]}>
             <Surface
@@ -543,8 +571,92 @@ export function M3eListItem({ title, supporting, icon, leadingNumber, trailingIc
   );
 }
 
+export interface M3eCommentComposerProps {
+  palette: M3ePalette;
+  avatar: string;
+  body: string;
+  maxLength: number;
+  placeholder: string;
+  onChange: (value: string) => void;
+  onPublish: () => void;
+}
+
+/**
+ * The comment composer (OFFERS.COMMENTS.001-R18/R19): the signed-in avatar, an
+ * input that grows with its body, the live counter at the left, and publish on
+ * the keyboard's send action, on the host's own Material 3 roles.
+ */
+export function M3eCommentComposer({
+  palette,
+  avatar,
+  body,
+  maxLength,
+  placeholder,
+  onChange,
+  onPublish,
+}: M3eCommentComposerProps) {
+  return (
+    <Host
+      colorScheme={palette.mode}
+      seedColor={palette.accent}
+      colorOverrides={m3eColorOverrides(palette)}
+      matchContents={{ horizontal: false, vertical: true }}
+      style={COMPOSER_HOST_STYLE}
+    >
+      <Row
+        modifiers={[fillMaxWidth(), padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
+        verticalAlignment="center"
+      >
+        <Surface
+          color={palette.accentMuted}
+          contentColor={palette.accentText}
+          shape={Shape.Circle({ radius: 1 })}
+          modifiers={[size(40, 40)]}
+        >
+          <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+            <Text>{avatar}</Text>
+          </Box>
+        </Surface>
+        <Column
+          modifiers={[weight(1), padding(M3E_SPACE.md, 0, 0, 0)]}
+          verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
+        >
+          <M3eTextField
+            placeholder={placeholder}
+            variant="filled"
+            shape={Shape.RoundedCorner({
+              cornerRadii: { topStart: 20, topEnd: 20, bottomStart: 20, bottomEnd: 20 },
+            })}
+            maxLength={maxLength}
+            minLines={1}
+            multiline
+            imeAction="send"
+            onImeAction={onPublish}
+            onValueChange={onChange}
+            testID="m3e-comment-field"
+            value={body}
+          />
+          <M3eText color={palette.inkMuted} size={12}>
+            {`${body.length}/${maxLength}`}
+          </M3eText>
+        </Column>
+      </Row>
+    </Host>
+  );
+}
+
+/** A Host that sizes to its content instead of filling the screen. */
+const COMPOSER_HOST_STYLE = { width: '100%' } as const;
+
 export interface M3eTextFieldProps {
-  label: string;
+  /** Floating label above the field; omit it for a placeholder-only field. */
+  label?: string;
+  /** Text shown inside an empty field that has no floating label. */
+  placeholder?: string;
+  /** The filled container (with a shape) or the outlined Material field. */
+  variant?: 'outlined' | 'filled';
+  /** Container shape, for example a rounded filled input. */
+  shape?: ReturnType<typeof Shape.RoundedCorner>;
   supporting?: string;
   value?: string;
   onValueChange?: (value: string) => void;
@@ -572,6 +684,9 @@ export interface M3eTextFieldProps {
 
 export function M3eTextField({
   label,
+  placeholder,
+  variant = 'outlined',
+  shape,
   supporting,
   value,
   onValueChange,
@@ -610,8 +725,10 @@ export function M3eTextField({
     onValueChange?.(next);
   }
 
+  const Field = variant === 'filled' ? TextField : OutlinedTextField;
+
   return (
-    <OutlinedTextField
+    <Field
       singleLine={!multiline}
       minLines={multiline ? minLines : undefined}
       maxLength={maxLength}
@@ -624,41 +741,53 @@ export function M3eTextField({
       value={nativeValue}
       onValueChange={handleValueChange}
       isError={isError}
+      shape={shape}
       visualTransformation={secure ? 'password' : 'none'}
       keyboardOptions={{ keyboardType, capitalization: 'none', autoCorrectEnabled: false, imeAction }}
       keyboardActions={
-        onImeAction && (imeAction === 'done' || imeAction === 'next')
-          ? imeAction === 'done'
+        !onImeAction
+          ? undefined
+          : imeAction === 'done'
             ? { onDone: onImeAction }
-            : { onNext: onImeAction }
-          : undefined
+            : imeAction === 'next'
+              ? { onNext: onImeAction }
+              : imeAction === 'send'
+                ? { onSend: onImeAction }
+                : undefined
       }
       modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}
     >
-      <OutlinedTextField.Label>
-        <Text>{label}</Text>
-      </OutlinedTextField.Label>
+      {label ? (
+        <Field.Label>
+          <Text>{label}</Text>
+        </Field.Label>
+      ) : null}
+      {placeholder ? (
+        <Field.Placeholder>
+          <Text>{placeholder}</Text>
+        </Field.Placeholder>
+      ) : null}
       {icon ? (
-        <OutlinedTextField.LeadingIcon>
+        <Field.LeadingIcon>
           <Icon source={m3eAndroidIconSource(icon)} />
-        </OutlinedTextField.LeadingIcon>
+        </Field.LeadingIcon>
       ) : null}
       {trailingIcon ? (
-        <OutlinedTextField.TrailingIcon>
+        <Field.TrailingIcon>
           <IconButton
             onClick={onTrailingClick}
             modifiers={[semantics({ contentDescription: trailingLabel ?? label })]}
           >
             <Icon source={m3eAndroidIconSource(trailingIcon)} />
           </IconButton>
-        </OutlinedTextField.TrailingIcon>
+        </Field.TrailingIcon>
       ) : null}
       {supporting ? (
-        <OutlinedTextField.SupportingText>
+        <Field.SupportingText>
           <Text>{supporting}</Text>
-        </OutlinedTextField.SupportingText>
+        </Field.SupportingText>
       ) : null}
-    </OutlinedTextField>
+    </Field>
   );
 }
 

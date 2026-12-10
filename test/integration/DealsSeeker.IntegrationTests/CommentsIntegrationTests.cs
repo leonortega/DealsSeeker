@@ -115,4 +115,87 @@ public class CommentsIntegrationTests(ApiFactory factory) : IntegrationTestBase(
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Owner_EditsCommentInPlace()
+    {
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client, "editor@example.com");
+
+        var published = await client.SendAsync(Json(
+            HttpMethod.Post,
+            "/api/offers/off-100/comments",
+            new CreateCommentRequest("Original body"),
+            session.AccessToken), TestContext.Current.CancellationToken);
+        var comment = await published.Content.ReadFromJsonAsync<OfferCommentDto>(cancellationToken: TestContext.Current.CancellationToken);
+
+        var updated = await client.SendAsync(Json(
+            HttpMethod.Put,
+            $"/api/offers/off-100/comments/{comment!.CommentId}",
+            new CreateCommentRequest("Edited body"),
+            session.AccessToken), TestContext.Current.CancellationToken);
+        var edited = await updated.Content.ReadFromJsonAsync<OfferCommentDto>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.Equal("Edited body", edited!.Body);
+        Assert.Equal(comment.CommentId, edited.CommentId);
+
+        var page = await (await client.SendAsync(Get("/api/offers/off-100/comments?limit=50", session.AccessToken), TestContext.Current.CancellationToken))
+            .Content.ReadFromJsonAsync<OfferCommentsResponseDto>(cancellationToken: TestContext.Current.CancellationToken);
+        var listed = Assert.Single(page!.Comments, item => item.CommentId == comment.CommentId);
+        Assert.Equal("Edited body", listed.Body);
+    }
+
+    [Fact]
+    public async Task NonOwner_CannotEditOrRemoveComment()
+    {
+        using var client = CreateClient();
+        var author = await RegisterAndLoginAsync(client, "author@example.com");
+        var other = await RegisterAndLoginAsync(client, "other@example.com");
+
+        var published = await client.SendAsync(Json(
+            HttpMethod.Post,
+            "/api/offers/off-100/comments",
+            new CreateCommentRequest("Author body"),
+            author.AccessToken), TestContext.Current.CancellationToken);
+        var comment = await published.Content.ReadFromJsonAsync<OfferCommentDto>(cancellationToken: TestContext.Current.CancellationToken);
+
+        var edit = await client.SendAsync(Json(
+            HttpMethod.Put,
+            $"/api/offers/off-100/comments/{comment!.CommentId}",
+            new CreateCommentRequest("Taken over"),
+            other.AccessToken), TestContext.Current.CancellationToken);
+        var remove = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"/api/offers/off-100/comments/{comment.CommentId}")
+        {
+            Headers = { Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", other.AccessToken) }
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, edit.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, remove.StatusCode);
+    }
+
+    [Fact]
+    public async Task Owner_RemovesComment()
+    {
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client, "remover@example.com");
+
+        var published = await client.SendAsync(Json(
+            HttpMethod.Post,
+            "/api/offers/off-100/comments",
+            new CreateCommentRequest("To remove"),
+            session.AccessToken), TestContext.Current.CancellationToken);
+        var comment = await published.Content.ReadFromJsonAsync<OfferCommentDto>(cancellationToken: TestContext.Current.CancellationToken);
+
+        var removed = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"/api/offers/off-100/comments/{comment!.CommentId}")
+        {
+            Headers = { Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.AccessToken) }
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
+
+        var page = await (await client.SendAsync(Get("/api/offers/off-100/comments?limit=50", session.AccessToken), TestContext.Current.CancellationToken))
+            .Content.ReadFromJsonAsync<OfferCommentsResponseDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(page!.Comments, item => item.CommentId == comment.CommentId);
+    }
 }

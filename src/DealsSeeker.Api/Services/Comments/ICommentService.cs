@@ -23,17 +23,36 @@ public interface ICommentService
         string? cursor,
         CancellationToken cancellationToken);
 
-    Task<AddCommentOutcome> AddAsync(string offerId, string userId, CreateCommentRequest request, CancellationToken cancellationToken);
+    Task<CommentOutcome> AddAsync(string offerId, string userId, CreateCommentRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replaces the body of a comment authored by the caller (OFFERS.COMMENTS.001-R21).
+    /// </summary>
+    Task<CommentOutcome> UpdateAsync(
+        string offerId,
+        string commentId,
+        string userId,
+        CreateCommentRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a comment authored by the caller (OFFERS.COMMENTS.001-R22).
+    /// </summary>
+    Task<CommandResult> RemoveAsync(
+        string offerId,
+        string commentId,
+        string userId,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// The outcome of publishing a comment.
+/// The outcome of publishing or editing a comment.
 /// </summary>
-public sealed record AddCommentOutcome(CommandResult Result, OfferCommentDto? Comment)
+public sealed record CommentOutcome(CommandResult Result, OfferCommentDto? Comment)
 {
-    public static AddCommentOutcome Success(OfferCommentDto comment) =>
-        new(new CommandResult(true, "Comment published."), comment);
+    public static CommentOutcome Success(OfferCommentDto comment, string message) =>
+        new(new CommandResult(true, message), comment);
 
-    public static AddCommentOutcome Failure(string message) =>
+    public static CommentOutcome Failure(string message) =>
         new(new CommandResult(false, message), null);
 }

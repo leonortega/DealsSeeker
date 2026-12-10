@@ -293,6 +293,10 @@ export function AppProvider({ children }: PropsWithChildren) {
         runOperation(null, () => apiBase.getOfferComments(offerId, limit, after, requestOptions)),
       createOfferComment: (offerId, requestBody, requestOptions) =>
         runOperation(null, () => apiBase.createOfferComment(offerId, requestBody, requestOptions)),
+      updateOfferComment: (offerId, commentId, requestBody, requestOptions) =>
+        runOperation(null, () => apiBase.updateOfferComment(offerId, commentId, requestBody, requestOptions)),
+      deleteOfferComment: (offerId, commentId, requestOptions) =>
+        runOperation(null, () => apiBase.deleteOfferComment(offerId, commentId, requestOptions)),
       searchOffers: (requestBody, requestOptions) =>
         runOperation('offers-search', () => apiBase.searchOffers(requestBody, requestOptions)),
       voteOfferAvailability: (offerId, requestBody, requestOptions) =>

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Comments
-- **Version**: `v1.3`
+- **Version**: `v1.8`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed and offer detail view)
 - **Priority**: Medium
@@ -33,6 +33,14 @@ Allow authenticated users to read and publish plain-text comments attached to an
 - `OFFERS.COMMENTS.001-R13`: The comments action shall use the same colors and button styling as the offer actions of the classic offers view.
 - `OFFERS.COMMENTS.001-R14`: The comments section shall load comments progressively and expose the paging affordance defined in `OFFERS.COMMENTS.PAGINATION.001`.
 - `OFFERS.COMMENTS.001-R15`: The comment body input shall display a live counter in `<current>/120` form and shall accept at most 120 characters, as specified in `APP.TEXTCOUNTER.001`.
+- `OFFERS.COMMENTS.001-R16`: The comments section shall rise from the bottom of the window with an entrance animation and stop just below the top of the window as a surface with rounded top corners and a grabber line centered at its top edge, showing the section title and a close action in its top app bar.
+- `OFFERS.COMMENTS.001-R17`: The empty state shall be centered in the comments list area when the offer has no comments.
+- `OFFERS.COMMENTS.001-R18`: The comment composer shall show the signed-in user's avatar beside the input, keep the live counter at the left below the input, grow the input as the body wraps, and stay flush above the keyboard while the input is focused.
+- `OFFERS.COMMENTS.001-R19`: The comment input shall request the keyboard's send action, and activating it shall publish the comment when the body is not empty (R8); the composer shall not add a separate publish button.
+- `OFFERS.COMMENTS.001-R20`: A comment authored by the signed-in user shall offer `Edit` and `Remove` text actions; a comment by another user shall offer neither.
+- `OFFERS.COMMENTS.001-R21`: Editing an own comment shall load its body into the composer, and sending shall replace that comment's body in place, keeping the 120-character cap and the non-empty rule (R8, R15), without adding a second comment; selecting `Edit` again on the comment being edited shall cancel editing and clear the composer.
+- `OFFERS.COMMENTS.001-R22`: Removing an own comment shall delete it and drop it from the list; when removal fails, the comment shall stay and a recoverable status shall be shown.
+- `OFFERS.COMMENTS.001-R23`: Dragging the top app bar down shall move the surface with the gesture; releasing past the dismissal threshold, or with enough downward speed, shall close the surface with the exit animation (R16) and keep the offer open, while a shorter drag shall return the surface to rest.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -98,6 +106,64 @@ Scenario: Comment body counter tracks typing and stops at 120
   When the body reaches 120 characters
   Then the input accepts no further characters
   And the counter shows "120/120"
+
+Scenario: The comments surface rises from the bottom to just below the top
+  Given an authenticated user opens the comments section for an offer
+  Then the comments surface enters from the bottom of the window with an animation
+  And it stops just below the top of the window with rounded top corners
+  And a grabber line is centered at its top edge
+  And its top app bar shows the section title and a close action
+  When the user activates the close action
+  Then the surface leaves towards the bottom and the offer stays open
+
+Scenario: Dragging the top app bar down past the threshold dismisses the surface
+  Given an authenticated user has the comments section open for an offer
+  When the user drags the top app bar down past the dismissal threshold
+  Then the surface follows the drag and leaves towards the bottom with an animation
+  And the offer stays open
+
+Scenario: A short drag returns the surface to rest
+  Given an authenticated user has the comments section open for an offer
+  When the user drags the top app bar down and releases before the dismissal threshold
+  Then the surface returns to its resting position
+  And the comments section stays open
+
+Scenario: The empty state is centered
+  Given an authenticated user opens the comments section for an offer without comments
+  Then the empty state is centered in the comments list area
+
+Scenario: The composer grows and stays above the keyboard
+  Given an authenticated user has the comments section open for an offer
+  Then the composer shows the signed-in user's avatar beside the input
+  And the live counter is at the left below the input
+  When the user focuses the input and the keyboard opens
+  Then the composer stays flush above the keyboard
+  When the body wraps onto another line
+  Then the input grows by that line
+  And the keyboard offers a send action instead of a separate publish button
+  When the user activates the keyboard send action with a non-empty body
+  Then the comment is published
+
+Scenario: Owner actions appear only on the user's own comments
+  Given an authenticated user opens the comments section
+  And the list contains one comment by that user and one by another user
+  Then only the user's own comment offers Edit and Remove
+  And the other user's comment offers neither
+
+Scenario: The owner edits a comment
+  Given the user's own comment is shown
+  When the user selects Edit
+  Then the comment body is loaded into the composer
+  When the user changes the body and activates the keyboard send action
+  Then the comment is replaced with the new body
+  And no second comment is added
+  When the user selects Edit again on that comment
+  Then editing is cancelled and the composer is cleared
+
+Scenario: The owner removes a comment
+  Given the user's own comment is shown
+  When the user selects Remove
+  Then the comment is deleted and dropped from the list
 ```
 
 ## Example Inputs/Outputs

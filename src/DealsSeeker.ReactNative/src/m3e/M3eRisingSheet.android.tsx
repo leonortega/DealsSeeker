@@ -1,0 +1,210 @@
+/**
+ * The shared rising panel chrome used by full-height sheets (Android): a
+ * full-window surface that enters from the bottom with a spring, carries a
+ * centered grabber and a top app bar with its title and close action, follows a
+ * downward header drag, and leaves with the matching exit animation.
+ *
+ * The caller mounts the panel while it should be open and unmounts it from
+ * `onClose`; the panel owns its Modal window, so it covers the whole screen
+ * (including the app footer) and keeps gestures inside that window working
+ * (OFFERS.COMMENTS.001-R16/R23).
+ */
+import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import type { M3eFramePalette } from './frame.android';
+import { Box, M3eIconButton, M3eText, M3eTheme, Row, fillMaxSize } from './kit.android';
+
+/** The surface stops this far below the top of the window (R16). */
+const SHEET_GAP = 12;
+/** The header strip that accepts the dismiss drag: grabber plus top app bar. */
+const DRAG_ZONE_HEIGHT = 76;
+/** Downward travel, in dp, that dismisses the surface on release (R23). */
+const DISMISS_DRAG = 120;
+/** A fast downward flick also dismisses, even under the travel threshold. */
+const DISMISS_VELOCITY = 1000;
+/** Keeps the drag zone clear of the close action at the bar's end. */
+const DRAG_ZONE_END_INSET = 96;
+/** A translation that is guaranteed to be below any window. */
+const OFF_SCREEN = 2000;
+
+const SPRING = { damping: 22, stiffness: 200, mass: 0.9 } as const;
+
+export interface M3eRisingSheetProps {
+  /** Top app bar title, already localized by the caller. */
+  title: string;
+  /** Accessible label of the close action, already localized. */
+  closeLabel: string;
+  palette: M3eFramePalette;
+  /** Test ids the panel exposes as `<prefix>-surface`, `-sheet`, `-grabber`, `-close`, `-drag-zone`. */
+  testIDPrefix: string;
+  /** Runs once the exit animation has finished. */
+  onClose: () => void;
+  /** Panel content; fills the space between the bar and the footer. */
+  children: ReactNode;
+  /** Optional bar pinned above the keyboard, such as a composer. */
+  footer?: ReactNode;
+}
+
+export function M3eRisingSheet({
+  title,
+  closeLabel,
+  palette,
+  testIDPrefix,
+  onClose,
+  children,
+  footer,
+}: M3eRisingSheetProps) {
+  const translateY = useSharedValue(OFF_SCREEN);
+  const [measured, setMeasured] = useState(false);
+  const closing = useRef(false);
+
+  useEffect(() => {
+    if (!measured) {
+      return;
+    }
+    translateY.value = withSpring(0, SPRING);
+  }, [measured, translateY]);
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  function requestClose() {
+    if (closing.current) {
+      return;
+    }
+    closing.current = true;
+    translateY.value = withTiming(OFF_SCREEN, { duration: 220 }, (finished) => {
+      if (finished) {
+        runOnJS(onClose)();
+      }
+    });
+  }
+
+  // Dragging the header moves the surface with the finger; a release past the
+  // threshold finishes the exit animation, otherwise it springs back (R23).
+  const drag = Gesture.Pan()
+    .activeOffsetY(8)
+    .onUpdate((event) => {
+      translateY.value = Math.max(0, event.translationY);
+    })
+    .onEnd((event) => {
+      if (event.translationY > DISMISS_DRAG || event.velocityY > DISMISS_VELOCITY) {
+        runOnJS(requestClose)();
+        return;
+      }
+      translateY.value = withSpring(0, SPRING);
+    });
+
+  return (
+    <Modal
+      animationType="none"
+      navigationBarTranslucent
+      onRequestClose={requestClose}
+      statusBarTranslucent
+      transparent
+      visible
+    >
+      <GestureHandlerRootView style={styles.modal}>
+        <Animated.View
+          onLayout={() => setMeasured(true)}
+          style={[styles.overlay, sheetStyle]}
+          testID={`${testIDPrefix}-surface`}
+        >
+          {/* The footer is the last laid-out child, so the keyboard shrinks this
+              container and leaves the footer flush above it. */}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={[styles.sheet, { backgroundColor: palette.background }]}
+            testID={`${testIDPrefix}-sheet`}
+          >
+            <View style={styles.content}>{children}</View>
+            {footer}
+            <View
+              pointerEvents="none"
+              style={[styles.grabber, { backgroundColor: palette.inkMuted }]}
+              testID={`${testIDPrefix}-grabber`}
+            />
+            <View pointerEvents="box-none" style={styles.header}>
+              <M3eTheme palette={palette}>
+                <Row
+                  modifiers={[fillMaxSize(), paddingModifier(16, 0, 4, 0)]}
+                  verticalAlignment="center"
+                >
+                  <M3eText bold color={palette.ink} maxLines={1} size={22}>
+                    {title}
+                  </M3eText>
+                  <Box modifiers={[weight(1)]} />
+                  <M3eIconButton
+                    icon="close"
+                    label={closeLabel}
+                    onClick={requestClose}
+                    testID={`${testIDPrefix}-close`}
+                    variant="standard"
+                  />
+                </Row>
+              </M3eTheme>
+            </View>
+            <View
+              style={styles.dragLayer}
+              pointerEvents="box-none"
+              testID={`${testIDPrefix}-drag-zone`}
+            >
+              <GestureDetector gesture={drag}>
+                <View style={styles.dragSurface} />
+              </GestureDetector>
+            </View>
+          </KeyboardAvoidingView>
+        </Animated.View>
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  modal: { flex: 1 },
+  overlay: { flex: 1, paddingTop: SHEET_GAP },
+  sheet: {
+    flex: 1,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    overflow: 'hidden',
+  },
+  content: { flex: 1 },
+  grabber: {
+    position: 'absolute',
+    top: 8,
+    left: '50%',
+    marginLeft: -16,
+    width: 32,
+    height: 4,
+    borderRadius: 2,
+    zIndex: 2,
+  },
+  header: {
+    position: 'absolute',
+    top: 16,
+    left: 0,
+    right: 0,
+    height: 56,
+    zIndex: 2,
+  },
+  dragLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: DRAG_ZONE_END_INSET,
+    height: DRAG_ZONE_HEIGHT,
+    zIndex: 3,
+  },
+  dragSurface: { flex: 1 },
+});

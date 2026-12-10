@@ -67,8 +67,8 @@ export const offersScreens = [
 
       ['chips', [['Within 1.5 km', 'near_me'], ['Favorites only', 'favorite']]],
 
-      // The filter row moved up; the map keeps its approved slot.
-      ['at', 231],
+      // The filter row moved up, so the map takes the freed space.
+      ['at', 201],
 
       ['map', 188, 'Map of nearby offers. Both presentations share query, coverage and favorites.'],
 
@@ -171,11 +171,13 @@ export const offersScreens = [
     note: 'Native bottom sheet shared with Reports; paged comments with Load more and one publish action, a larger multi-line comment field with its live counter and keyboard-safe action (OFFERS.COMMENTS.001, OFFERS.COMMENTS.PAGINATION.001, APP.TEXTCOUNTER.001, REPORTS.SHEET.001-R1).',
 
     parts: [
-      ['sheet', 520],
+      ['sheet', 812, 0, 0],
+
+      ['at', 90],
 
       ['txt', 'Comments', 20, true],
 
-      ['list', [['Still available?', 'Yes, still available — Alice', 'chat'], ['Yes, picked up today', 'Confirmed at 18:40 — Bruno', 'chat']]],
+      ['list', [['Still available?', 'Yes, still available · Alice', 'chat'], ['Yes, picked up today', 'Confirmed at 18:40 · Bruno', 'chat']]],
 
       ['btn', 'Load more', 'expand_more', 'text'],
 
@@ -183,7 +185,11 @@ export const offersScreens = [
 
       ['btn', 'Publish', 'send', 'filled'],
 
-      ['snack', 'Comment published'],
+      ['snack', 'Comment published', '', 756],
+
+      // Appended last so it does not renumber the parts above; the app binds
+      // its close action.
+      ['bar', 'Comments', 'close'],
 
     ],
 

@@ -192,6 +192,8 @@ describe('API client', () => {
     await api.reportOffer('off-1', body);
     await api.setOfferFavorite('off-1', body);
     await api.createOfferComment('off-1', body);
+    await api.updateOfferComment('off-1', 'cmt-1', body);
+    await api.deleteOfferComment('off-1', 'cmt-1');
     await api.createOffer(body);
     await api.updateOffer('off-1', body);
     await api.deleteOffer('off-1');
@@ -206,6 +208,8 @@ describe('API client', () => {
       'http://api.test/api/offers/off-1/report',
       'http://api.test/api/offers/off-1/favorite',
       'http://api.test/api/offers/off-1/comments',
+      'http://api.test/api/offers/off-1/comments/cmt-1',
+      'http://api.test/api/offers/off-1/comments/cmt-1',
       'http://api.test/api/offers',
       'http://api.test/api/offers/off-1',
       'http://api.test/api/offers/off-1',

@@ -179,8 +179,9 @@ function layout(s, w, h, x0) {
 
       case 'sheet': {
         const hh = a || 260;
-        at(0, h - hh, P({ kind: 'box', checked: true, size: w, size2: hh, radiusTop: 28 }));
-        y = h - hh + GUTTER;
+        const top = c ?? h - hh;
+        at(0, top, P({ kind: 'box', checked: true, size: w, size2: hh, radiusTop: b ?? 28 }));
+        y = top + GUTTER;
         break;
       }
 

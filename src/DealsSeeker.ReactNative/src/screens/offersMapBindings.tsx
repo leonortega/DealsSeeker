@@ -204,6 +204,11 @@ export function offerSupporting(offer: OfferItemDto) {
   return `${firstLine}\n${offer.tags.map((tag) => `#${tag}`).join(' ')}`;
 }
 
+/** The offer a map marker opens: the first offer of that business in display order (OFFERS.MAP.001-R6). */
+export function markerOffer(offers: OfferItemDto[], marker: BusinessMarkerDto): OfferItemDto | undefined {
+  return offers.find((offer) => offer.businessId === marker.businessId);
+}
+
 export interface OffersMapFrameArgs {
   offers: OfferItemDto[];
   userLocation: GeoPoint | null;

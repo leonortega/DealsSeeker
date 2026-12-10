@@ -8,10 +8,10 @@ Feature: Native map surface
     Then a native map view displays the businesses and coverage radius
     And no embedded web view is used for the map
 
-  Scenario: Marker selection is preserved
+  Scenario: Marker selection opens the offer detail
     Given business markers are visible
     When the user selects a marker
-    Then the same offer selection behavior runs as before
+    Then the offer detail of that business's first offer in display order opens
 
   Scenario: Tap to pin is preserved
     Given the Add Offer map allows pin placement

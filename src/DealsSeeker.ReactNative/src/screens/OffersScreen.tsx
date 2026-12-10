@@ -1,4 +1,3 @@
-import { immersiveScrim } from '../utils/theme';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, BackHandler, View } from 'react-native';
 import * as Location from 'expo-location';
@@ -15,6 +14,7 @@ import { M3eDetailStatusSheet } from '../m3e/M3eDetailStatusSheet.android';
 import { M3eSignInGuard } from '../m3e/M3eSignInGuard.android';
 import { M3eCommentsSheet } from '../m3e/M3eCommentsSheet.android';
 import { OfferReportSheet } from '../components/OfferReportSheet';
+import { markerOffer } from './offersMapBindings';
 import { FirstRunSheet } from '../components/FirstRunSheet';
 import { HelpSheet, type HelpTopic } from '../components/HelpSheet';
 import { useAbortableRequest } from '../hooks/useAbortableRequest';
@@ -31,7 +31,7 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 const searchDebounceMs = 300;
 
 export function OffersScreen() {
-  const { activeTab, api, clearReportDraft, closeImmersiveOffers, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
+  const { activeTab, api, avatarId, clearReportDraft, closeImmersiveOffers, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
     useApp();
   const {
     query,
@@ -582,16 +582,19 @@ export function OffersScreen() {
   // APP.M3E.001 + OFFERS.COMMENTS.001: Android presents comments through the
   // approved st_comments sheet in every Offers presentation (immersive feed and map).
   const commentsSheet = commentsOffer ? (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: immersiveScrim }]} testID="m3e-comments-overlay">
-      <M3eCommentsSheet
-        offer={commentsOffer}
-        palette={palette}
-        t={t}
-        createComment={(offerId, body) => api.createOfferComment(offerId, { body })}
-        getComments={(offerId, limit, after) => api.getOfferComments(offerId, limit, after)}
-        onClose={() => setCommentsOffer(null)}
-      />
-    </View>
+    <M3eCommentsSheet
+      offer={commentsOffer}
+      palette={palette}
+      t={t}
+      avatarId={avatarId}
+      language={preferences.language}
+      currentUserId={session?.userId ?? ''}
+      createComment={(offerId, body) => api.createOfferComment(offerId, { body })}
+      getComments={(offerId, limit, after) => api.getOfferComments(offerId, limit, after)}
+      updateComment={(offerId, commentId, body) => api.updateOfferComment(offerId, commentId, { body })}
+      removeComment={(offerId, commentId) => api.deleteOfferComment(offerId, commentId)}
+      onClose={() => setCommentsOffer(null)}
+    />
   ) : null;
 
   // APP.M3E.001 `of_sign_in_guard`: the one sign-in gate for guest contributions.
@@ -807,7 +810,12 @@ export function OffersScreen() {
         onOpenSearch={() => openTab('search')}
         onRetry={() => void search()}
         onRetryLocation={() => void retryLocation()}
-        onSelectMarker={(marker) => void openDirections(marker.location, preferences.navigationMode)}
+        onSelectMarker={(marker) => {
+          const matchingOffer = markerOffer(results.offers, marker);
+          if (matchingOffer) {
+            setDetailOffer(matchingOffer);
+          }
+        }}
         onToggleFavoritesOnly={() => {
           const next = !favoritesOnly;
           setFavoritesOnly(next);

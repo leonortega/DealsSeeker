@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Map Display and Configured Navigation Launch
-- **Version**: `v2.2`
+- **Version**: `v2.3`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -23,7 +23,7 @@ Show user and business locations and support navigation to selected business usi
 - `OFFERS.MAP.001-R3`: The system shall display a distance indicator bar representing coverage radius.
 - `OFFERS.MAP.001-R4`: The Offers map shall be rendered by the native Google Maps view defined by `APP.MAP.STACK.001`.
 - `OFFERS.MAP.001-R5`: No alternate map renderer shall be used in the Offers view.
-- `OFFERS.MAP.001-R6`: On business marker selection, the system shall open navigation with the configured travel mode and selected location preloaded.
+- `OFFERS.MAP.001-R6`: On business marker selection, the system shall open the offer detail of the first offer of that business in the displayed order.
 - `OFFERS.MAP.001-R7`: On offer item selection for directions, the system shall open navigation with the configured travel mode and selected offer location preloaded.
 - `OFFERS.MAP.001-R8`: Navigation redirect shall open the Google Maps HTTPS directions URL with the selected destination and a `travelmode` matching the user's selected mode.
 - `OFFERS.MAP.001-R9`: The same HTTPS directions URL shall be used on every platform; the Google Maps app handles it when installed and a browser handles it otherwise. No native navigation URI that auto-starts driving shall be used.

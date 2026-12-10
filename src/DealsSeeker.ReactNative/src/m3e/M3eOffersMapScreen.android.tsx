@@ -217,9 +217,9 @@ export function M3eOffersMapScreen({
         {
           id: 'of_map:list-band',
           width: 380,
-          height: 353,
+          height: 383,
           x: 16,
-          y: 459,
+          y: 429,
           render: () => (
             <Box
               modifiers={[
