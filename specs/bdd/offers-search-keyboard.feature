@@ -19,7 +19,7 @@ Feature: Immersive search sheet keyboard avoidance
   Scenario: Keyboard avoidance preserves sheet behavior and styling
     Given the immersive search sheet is open
     When the keyboard appears and the sheet adjusts
-    Then the sheet keeps its resting snap points
+    Then the sheet keeps its resting position
     And its brand palette, type, shapes and copy are unchanged
 
   Scenario: Search submission still works with the keyboard open

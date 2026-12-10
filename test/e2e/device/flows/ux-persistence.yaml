@@ -44,9 +44,9 @@ appId: com.anonymous.dealsseekerreactnative
 # Leave to another destination and come back.
 - tapOn: "Search"
 - extendedWaitUntil:
-    visible: { id: "m3e-of_search:i2_0" }
+    visible: { id: "m3e-of_search:i1_0" }
     timeout: 15000
-- tapOn: "Offers"
+- tapOn: { id: "m3e-search-panel-close" }
 - extendedWaitUntil:
     visible: { id: "m3e-offers-map" }
     timeout: 15000

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Material 3 App Bars on All Views
-- **Version**: `v3.3`
+- **Version**: `v3.4`
 - **Status**: Approved
 - **Context/View**: Application Shell (all views and presentations)
 - **Priority**: Medium
@@ -12,7 +12,7 @@ Require a titleless Material 3 app bar on every standard view; the immersive pre
 
 ## Preconditions
 - The user is authenticated.
-- A standard view is rendered: Offers, Favorites, Search, My Account, Add Offer, or the Suggestions completion surface. The Suggestions entry form opens on the shared rising panel used by the offer comments sheet, and the Reports entry form opens as a Material 3 bottom sheet, so neither of those entry forms is a standard view.
+- A standard view is rendered: Offers, Favorites, My Account, Add Offer, or the Suggestions completion surface. The Search, Suggestions and Reports entry surfaces open on the shared rising panel used by the offer comments sheet, so none of those entry surfaces is a standard view.
 - A Material 3 navigation bar, rail or drawer is present as defined by `APP.SHELL.002`.
 
 ## Trigger
@@ -37,11 +37,17 @@ Scenario: Standard views present a Material 3 app bar
   And the view name is announced to assistive technology
   And no platform-native header or second redundant application-title bar is shown
 
-Scenario: Favorites and Search are top-level destinations
-  Given the authenticated user selects Favorites or Search in the shared footer
+Scenario: Favorites is a top-level destination
+  Given the authenticated user selects Favorites in the shared footer
   When the destination is rendered
   Then a titleless Material 3 app bar is shown without a back affordance
   And the shared footer highlights that destination
+
+Scenario: Search, Suggestions and Reports open as the shared rising panel
+  Given the authenticated user selects Search or Suggestions in the shared footer, or Report on an offer
+  When the panel is rendered
+  Then its title and close action sit in the panel's own top app bar
+  And no titleless Material 3 app bar or shared footer is rendered above it
 
 Scenario: Each standard view keeps its own local heading
   Given the authenticated user opens Offers, My Account, Favorites or Add Offer

@@ -38,13 +38,14 @@ appId: com.anonymous.dealsseekerreactnative
 # Search lives on its own destination; a filtered-empty result offers Clear filters.
 - tapOn: "Search"
 - extendedWaitUntil:
-    visible: { id: "m3e-of_search:i2_0" }
+    visible: { id: "m3e-of_search:i1_0" }
     timeout: 15000
-- tapOn: { id: "m3e-of_search:i2_0" }
+- tapOn: { id: "m3e-of_search:i1_0" }
 - inputText: "zzzznotreal"
 - pressKey: Enter
 - hideKeyboard
-- tapOn: "Offers"
+# The panel's close action returns to the Offers context (OFFERS.SEARCH.001-R26).
+- tapOn: { id: "m3e-search-panel-close" }
 - extendedWaitUntil:
     visible: { id: "m3e-of_no_results:i4_0" }
     timeout: 25000

@@ -3,6 +3,16 @@ Feature: Search offers in Offers view
   I want to search offers by query text and distance radius
   So that I can quickly find relevant deals near me
 
+  Scenario: Search opens as a rising panel over offers
+    Given the user is on the Offers view
+    When the user selects Search in the shared footer
+    Then the Search panel rises over the Offers context
+    And its top app bar carries the Search title and a close action
+    And its save-filters action stays in the panel footer
+    When the user dismisses the panel
+    Then the Offers context is restored with no search change
+    And the query, radius, favorites filter, recent searches and presets are unchanged
+
   Scenario: Search query filters list and map markers
     Given active offers exist with searchable terms including "coffee"
     And businesses are visible on the Offers map

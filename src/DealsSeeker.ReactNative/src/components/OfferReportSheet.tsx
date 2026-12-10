@@ -144,20 +144,10 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
     offerDescription: draft.offer.description,
     offerBusiness: draft.offer.businessName,
     reason,
-    message,
-    messageMaxLength,
-    canReview,
     actions: {
       selectReason: (key: ReportReasonKey) => {
         setReason(key);
         announceStatus(t(key));
-      },
-      cancel: close,
-      // A disabled Review stays inert even where the control is reachable.
-      review: () => {
-        if (canReview) {
-          setConfirming(true);
-        }
       },
       backToOffers: finish,
     },
@@ -167,6 +157,7 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
     <>
       <M3eReportSheet
         bindings={bindings}
+        canReview={canReview}
         confirmationLines={reportConfirmationLines({
           t,
           reason,
@@ -189,6 +180,12 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
           setMessageError(next.trim() ? null : t('reports.messageRequired'));
         }}
         onOpenHelp={() => setHelpVisible(true)}
+        // A disabled Review stays inert even where the control is reachable.
+        onReview={() => {
+          if (canReview) {
+            setConfirming(true);
+          }
+        }}
         palette={palette}
         status={status}
         t={t}

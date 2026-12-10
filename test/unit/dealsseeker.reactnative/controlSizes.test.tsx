@@ -6,6 +6,8 @@ import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/S
 
 const mockSearchOffers = jest.fn();
 const mockRunOperation = (_key: string | null, task: () => Promise<unknown>) => task();
+/** The footer destination the mock shell reports as active. */
+let mockActiveTab = 'offers';
 
 const palette = {
   accent: '#b85c38',
@@ -49,7 +51,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       };
     })(),
 
-    activeTab: 'offers',
+    activeTab: mockActiveTab,
     api: {
       reverseLocation: jest.fn().mockResolvedValue(null),
       searchOffers: mockSearchOffers,
@@ -120,23 +122,25 @@ describe('touch target and label floors', () => {
     expect(screen.queryByRole('radio', { name: '500 m' })).toBeNull();
   });
 
-  it('gives the coverage control on the Search destination the platform touch floor', async () => {
+  it('gives the coverage control on the Search panel the platform touch floor', async () => {
     const { m3eDesign, m3eDesignedHeight } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
     const frame = m3eDesign.frames.find((entry: { id: string }) => entry.id === 'of_search');
     const group = m3eDesign.groups.find(
       (entry: { id: string; items: Array<{ id: string }> }) =>
-        entry.id.startsWith('of_search:') && entry.items.some((item) => item.id === 'of_search:i3_0')
+        entry.id.startsWith('of_search:') && entry.items.some((item) => item.id === 'of_search:i2_0')
     );
-    const distance = group.items.find((entry: { id: string }) => entry.id === 'of_search:i3_0');
+    const distance = group.items.find((entry: { id: string }) => entry.id === 'of_search:i2_0');
 
-    // The Search destination draws the designed coverage select, which meets the
+    // The Search panel draws the designed coverage select, which meets the
     // Android floor; the distance options only exist while the panel is open.
     expect(m3eDesignedHeight(distance, frame)).toBeGreaterThanOrEqual(48);
 
+    mockActiveTab = 'search';
     await render(<SearchScreen />);
 
-    expect(screen.getByTestId('m3e-of_search:i3_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i2_0')).toBeTruthy();
     expect(screen.queryByTestId('search-distance-500')).toBeNull();
+    mockActiveTab = 'offers';
   });
 
   it('keeps the iOS touch floor at 44 units', () => {

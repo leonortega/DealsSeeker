@@ -108,7 +108,7 @@ Feature: Application shell and session-aware landing
     And opening an overlay highlights only the option that opened it
     And selecting Offers opens the standard offers view
     And selecting Favorites opens the Favorites destination
-    And selecting Search opens the Search destination
+    And selecting Search opens the Search panel over Offers with its title and close action
     And no create-offer destination is displayed in the footer
     And no presentation-switch destination is displayed in the footer
     And no back control is displayed in any view

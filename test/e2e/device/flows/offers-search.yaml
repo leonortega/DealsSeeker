@@ -44,16 +44,16 @@ appId: com.anonymous.dealsseekerreactnative
 # The coverage control is the search entry point; the query is typed there.
 - tapOn: { id: "m3e-of_map:i3_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_search:i2_0" }
+    visible: { id: "m3e-of_search:i1_0" }
     timeout: 15000
-- tapOn: { id: "m3e-of_search:i2_0" }
+- tapOn: { id: "m3e-of_search:i1_0" }
 - inputText: "coffee"
 - pressKey: Enter
 - hideKeyboard
 - waitForAnimationToEnd
 
-# Back on Offers the matching offer is the result of the applied query.
-- tapOn: "Offers"
+# The panel's close action returns to the Offers context (OFFERS.SEARCH.001-R26).
+- tapOn: { id: "m3e-search-panel-close" }
 - extendedWaitUntil:
     visible: "Main Street Cafe coffee at 50% off"
     timeout: 25000

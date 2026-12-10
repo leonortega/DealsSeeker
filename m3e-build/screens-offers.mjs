@@ -98,12 +98,13 @@ export const offersScreens = [
 
     name: 'O3 · Search',
 
-    note: 'The search surface carries the single coverage-distance control and one Save these filters action, then recents and saved presets as directly applicable text-labelled entries; entries hold query text and filter or radius only, never coordinates. Selecting a distance applies immediately and keeps the value visible, and all five distances are reachable from the one control instead of a chip row (OFFERS.FILTER.SIMPLIFICATION.001-R1/R2, OFFERS.SEARCH.001-R16/R21/R22, OFFERS.UX.003-R5/R8, OFFERS.SEARCH.RECENTS.001-R3..R6).',
+    note: 'The Search panel is the same full-height rising panel as the comments sheet, opened over the Offers context: a grabber line and a top app bar with the Search title and close action, the single coverage-distance control with one Save-these-filters action pinned in the panel footer, then recent searches and saved presets as directly applicable text-labelled entries; entries hold query text and filter or radius only, never coordinates. Selecting a distance applies immediately and keeps the value visible, and all five distances are reachable from the one control instead of a chip row (OFFERS.FILTER.SIMPLIFICATION.001-R1/R2, OFFERS.SEARCH.001-R16/R21/R22/R26, OFFERS.UX.003-R5/R8, OFFERS.SEARCH.RECENTS.001-R3..R6).',
 
     parts: [
-      ['nav', 2],
+      ['sheet', 812, 0, 0],
 
-      ['bar', 'Search'],
+      // Below the panel's own top app bar, which the app draws over the canvas.
+      ['at', 84],
 
       ['search', 'Search offers or tags', 'mic'],
 
@@ -119,7 +120,11 @@ export const offersScreens = [
 
       ['list', [['Within 1.5 km', 'Radius preset', 'near_me'], ['Favorites only', 'Filter preset', 'favorite']]],
 
-            ['btn', 'Save these filters', 'bookmark_add'],
+      ['btn', 'Save these filters', 'bookmark_add'],
+
+      // Appended last so it does not renumber the parts above; the panel draws
+      // its own bar with the same title and close action.
+      ['bar', 'Search', 'close'],
 
     ],
 

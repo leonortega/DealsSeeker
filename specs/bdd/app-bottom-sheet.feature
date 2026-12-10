@@ -2,10 +2,11 @@ Feature: Native bottom-sheet behavior for overlays
   As a user opening an overlay
   So that it behaves like a natural sheet without changing the DealsSeeker look
 
-  Scenario: Overlay opens as a native sheet
+  Scenario: Overlay opens as a rising panel
     Given the user opens an overlay surface
-    When the sheet is rendered
-    Then it rests at a defined snap point
+    When the panel is rendered
+    Then it rises from the bottom and rests just below the top of the window
+    And it shows a grabber line and a top app bar with its title and close action
     And its content keeps the existing brand styling
 
   Scenario: Swipe-down dismisses an overlay
@@ -35,11 +36,12 @@ Feature: Native bottom-sheet behavior for overlays
     Then no on-screen keyboard appears
     And focus remains on the presenting surface
 
-  Scenario: Overlays do not duplicate the native dismissal affordance
+  Scenario: Overlays expose one dismissal affordance set
     Given an overlay sheet is open
     When the user views its controls
-    Then no separate Close button is rendered
-    And the native handle and swipe dismissal remain available
+    Then one close action is shown in the sheet's top app bar
+    And the grabber and the downward drag remain available
+    And no second dismissal control duplicates them
 
   Scenario: Sheet content is not covered by presenting-view chrome
     Given the immersive offers feed is displayed
@@ -66,7 +68,7 @@ Feature: Native bottom-sheet behavior for overlays
     And the on-screen keyboard is open
     When the input is focused
     Then the input and the primary action remain visible above the keyboard
-    And the sheet keeps its snap points and brand styling
+    And the sheet keeps its resting position and brand styling
 
   Scenario: Taps reach sheet controls while the keyboard is open
     Given a sheet is visible with the on-screen keyboard open
@@ -80,20 +82,20 @@ Feature: Native bottom-sheet behavior for overlays
     Then each uses this sheet system
     And none introduces a separate full-screen modal or a second overlay pattern
 
-  Scenario: Sheets use a Material 3 pattern with a 48 dp drag handle
+  Scenario: Sheets use the Material 3 rising-panel pattern
     Given the user opens an overlay surface
     When the sheet is rendered
-    Then it shall follow a Material 3 bottom-sheet pattern with a visible drag handle of at least 48 dp
-    And it shall rest at the same snap point with the same brand styling
+    Then it shall show a rounded top surface with a grabber line centered at its top edge
+    And it shall rest just below the top of the window with the same brand styling
 
   Scenario: The sheet pattern keeps one modality and dismissal rules
     Given an overlay sheet with unsaved edits is open
-    When the user drags the handle down
+    When the user drags its top app bar down
     Then the existing discard confirmation shall be shown
     And no second sheet or full-screen modal shall be introduced
 
-  Scenario: Large text and a tall keyboard keep the handle usable
+  Scenario: Large text and a tall keyboard keep the panel usable
     Given large text scaling and a tall keyboard on a short viewport
     When the sheet is visible
-    Then the 48 dp drag handle and snap points shall remain usable
+    Then the top app bar, its close action and the resting position shall remain usable
     And the input and primary action shall stay above the keyboard

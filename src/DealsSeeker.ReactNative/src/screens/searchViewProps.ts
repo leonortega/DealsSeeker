@@ -16,4 +16,6 @@ export interface M3eSearchViewProps {
   onClearRecents: () => void;
   onApplyPreset: (preset: SearchPreset) => void;
   onSavePreset: () => void;
+  /** Dismissal through the panel's close action, system Back or a header drag. */
+  onClose: () => void;
 }

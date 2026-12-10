@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offers Search Execution and Radius Refresh
-- **Version**: `v1.13`
+- **Version**: `v1.14`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -21,7 +21,8 @@ Allow users to execute offer search and keep list/map results synchronized as se
 - User executes a search from the search bar or changes coverage radius, or selects a recent search or saved preset.
 
 ## Requirements
-- `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the search field on the Search destination, which is the single query input for the Offers results.
+- `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the search field on the Search destination, which is the single query input for the Offers results and is presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001`, over the Offers context.
+- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the Offers context: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring the Offers context without changing the query, radius, favorites filter, recent searches or presets.
 - `OFFERS.SEARCH.001-R2`: For non-empty query values, the system shall execute matching and scoring strategy defined in `OFFERS.SEARCH.SMART.001`.
 - `OFFERS.SEARCH.001-R3`: The system shall filter and rank offer list results according to search and distance constraints.
 - `OFFERS.SEARCH.001-R4`: The system shall update map markers to reflect the filtered offer set.
@@ -121,10 +122,19 @@ Scenario: Immersive search sheet keeps input and action above the keyboard
   And taps on visible sheet controls reach those controls
 
 Scenario: Search field shows a leading magnifier icon
-  Given the Search destination is displayed
+  Given the Search panel is open
   When the search field is rendered
   Then a search (magnifier) icon shall appear inside the field
   And the field label and trailing input action shall remain visible
+
+Scenario: Search opens as a rising panel over offers
+  Given the user is on the Offers view
+  When the user selects Search in the shared footer, the Offers search action or the coverage summary
+  Then the Search panel shall rise over the Offers context
+  And its top app bar shall carry the Search title and a close action
+  And its save-filters action shall stay in the panel footer
+  When the user dismisses the panel
+  Then the Offers context shall be restored with no search change
 
 Scenario: Coverage radius is shown in plain language
   Given a coverage radius is selected

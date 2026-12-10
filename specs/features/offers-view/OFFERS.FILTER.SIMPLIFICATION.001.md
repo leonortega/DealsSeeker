@@ -18,7 +18,7 @@ Provide one glanceable coverage-distance control on the Search destination, so t
 - The filter controls are rendered, or the user opens or changes the coverage distance.
 
 ## Requirements
-- `OFFERS.FILTER.SIMPLIFICATION.001-R1`: The coverage distance shall be shown as one visible control on the Search destination displaying the current value; the complete set of supported distances shall be reachable from that control.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R1`: The coverage distance shall be shown as one visible control on the Search panel displaying the current value; the complete set of supported distances shall be reachable from that control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R2`: Selecting a distance shall apply it to the search immediately and keep the chosen value visible in the control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R3`: The favorites-only control shall remain directly visible on the Offers view — as a labeled favorites-only chip beside the distance summary chip in both the standard and the immersive header, with no separate favorites/view-all tab pair — and the query input shall remain directly visible on the Search destination.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The distance-selection control shall appear only on the Search destination; the standard Offers view and the immersive header shall show the current distance as a summary chip that opens the Search destination, not as a distance-selection control.

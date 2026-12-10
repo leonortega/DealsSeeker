@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Global Navigation and Session-Aware Landing View
-- **Version**: `v2.12`
+- **Version**: `v2.13`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
@@ -54,7 +54,7 @@ Define global app sections and startup landing behavior based on session state.
 - `APP.SHELL.001-R21`: Every primary full-screen view shall present the same bottom footer navigation with `Offers`, `Favorites`, `Search`, `Suggestions` and `My Account` in that order. At most one footer destination shall be highlighted at a time, and only the active destination, or the one option that opened an overlay, shall be highlighted.
 - `APP.SHELL.001-R22`: The footer shall not include a presentation view button; Feed/Map switching shall remain in the Offers header as defined by `OFFERS.MODE.SWITCH.001`.
 - `APP.SHELL.001-R25`: The selected presentation mode shall persist while the user visits other views, including Add Offer. The Offers footer destination shall return to the offers view using the previously selected mode, and the mode shall change only through the Offers header switch defined by `OFFERS.MODE.SWITCH.001`.
-- `APP.SHELL.001-R42`: The footer shall use a Material 3 navigation-bar surface that spans the full width of the screen, with a highlighted active destination. It shall be present on every primary full-screen view, including the immersive offers feed, the Search destination, Favorites, the account and settings views, the Add Offer steps, and the login and registration views; it shall not be rendered on modal, sheet or confirmation surfaces, nor on first-run onboarding, the Help surface, the sign-in guard, the full-screen photo viewer or the detail-status overlay. Offer creation shall not be a footer destination; it is reached through the create action of `OFFERS.NAV.ADD.001`.
+- `APP.SHELL.001-R42`: The footer shall use a Material 3 navigation-bar surface that spans the full width of the screen, with a highlighted active destination. It shall be present on every primary full-screen view, including the immersive offers feed, Favorites, the account and settings views, the Add Offer steps, and the login and registration views; it shall not be rendered on modal, sheet or confirmation surfaces — including the Search, Suggestions and Reports panels, as defined by `APP.BOTTOM_SHEET.001` — nor on first-run onboarding, the Help surface, the sign-in guard, the full-screen photo viewer or the detail-status overlay. Offer creation shall not be a footer destination; it is reached through the create action of `OFFERS.NAV.ADD.001`.
 - `APP.SHELL.001-R24`: No view shall display a back control; navigation between views shall be performed through the shared footer.
 - `APP.SHELL.001-R26`: On a mobile viewport, the shared footer shall span the full width of the screen and shall contain all five destinations — `Offers`, `Favorites`, `Search`, `Suggestions` and `My Account` — entirely within its bounds.
 - `APP.SHELL.001-R27`: The five footer destinations shall be evenly distributed across the available width and shall shrink as needed so that every destination remains inside the footer.
@@ -171,7 +171,7 @@ Scenario: All primary full-screen views share the same footer
   Given the authenticated user is on a primary full-screen view
   When the footer is rendered
   Then it shall display Offers, Favorites, Search, Suggestions and My Account in that order
-  And the footer shall be present on the immersive offers feed, the Search destination, Favorites, the account and settings views, the Add Offer steps, and the login and registration views
+  And the footer shall be present on the immersive offers feed, Favorites, the account and settings views, the Add Offer steps, and the login and registration views
   And the footer shall not be rendered on a modal, sheet or confirmation surface
   And at most one destination shall be highlighted at a time
   And no back control shall be displayed in any footer view
@@ -181,8 +181,8 @@ Scenario: Favorites and Search are footer destinations
   When the user selects Favorites in the footer
   Then the Favorites view shall be displayed with Favorites highlighted
   When the user selects Search in the footer
-  Then the Search destination shall be displayed with Search highlighted
-  And neither destination shall be presented as an overlay or with a back control
+  Then the Search panel shall open over Offers with its title and close action
+  And neither destination shall be presented with a back control
 
 Scenario: Immersive feed keeps the same footer
   Given the authenticated user is on the immersive offers feed

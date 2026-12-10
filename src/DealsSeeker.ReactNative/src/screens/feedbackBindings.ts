@@ -85,13 +85,8 @@ export interface ReportBindingsInput {
   offerDescription: string;
   offerBusiness: string;
   reason: ReportReasonKey | null;
-  message: string;
-  messageMaxLength: number;
-  canReview: boolean;
   actions: {
     selectReason: (reason: ReportReasonKey) => void;
-    cancel: () => void;
-    review: () => void;
     backToOffers: () => void;
   };
 }
@@ -101,9 +96,21 @@ export function reportBindings(input: ReportBindingsInput): Record<string, M3eFr
   const bindings: Record<string, M3eFrameBinding> = {};
 
   if (frameId === 'fb_report') {
-    // The screen's app bar stays the app's own; the sheet draws no app bar.
-    bindings['fb_report:i0_0'] = { hidden: true };
-    bindings['fb_report:i2_0'] = { label: t('reports.sheetTitle') };
+    // Designed parts the rising panel, its own field and its footer replace
+    // (REPORTS.SHEET.001-R1/R2).
+    [
+      'fb_report:i0_0', // bar: drawn by the panel, with the help and close actions
+      'fb_report:i1_0', // surface: the rising panel draws it
+      'fb_report:i2_0', // title: drawn by the panel's top app bar
+      'fb_report:i9_0', // message container: the screen's own field draws it
+      'fb_report:i10_0', // message label
+      'fb_report:i11_0', // message counter rides as supporting text
+      'fb_report:i12_0', // cancel: the panel footer, above the keyboard
+      'fb_report:i12_1', // review: the panel footer, above the keyboard
+    ].forEach((id) => {
+      bindings[id] = { hidden: true };
+    });
+
     bindings['fb_report:i3_0'] = {
       label: input.offerDescription,
       supporting: input.offerBusiness,
@@ -115,15 +122,6 @@ export function reportBindings(input: ReportBindingsInput): Record<string, M3eFr
         onPress: () => actions.selectReason(key),
       };
     });
-    // The message field and its counter are the sheet's own field.
-    bindings['fb_report:i10_0'] = { hidden: true };
-    bindings['fb_report:i11_0'] = { hidden: true };
-    bindings['fb_report:i12_0'] = { label: t('common.cancel'), onPress: actions.cancel };
-    bindings['fb_report:i12_1'] = {
-      label: t('reports.review'),
-      disabled: !input.canReview,
-      onPress: actions.review,
-    };
     return bindings;
   }
 

@@ -63,13 +63,18 @@ export const feedbackScreens = [
 
     name: 'S3 · Report offer',
 
-    note: 'Report sheet matches the comments sheet with offer preview, one fixed reason, message counter and a contextual help affordance; no raw user or offer identifier as input (REPORTS.SHEET.001, REPORTS.REASONS.001-R1/R2, REPORTS.FORM.002-R1/R2, REPORTS.SUBMIT.001-R10).',
+    note: 'Report opens over the offer as the same full-height rising panel as the comments sheet: grabber line, title, contextual help and close in its top app bar, the offer preview, one fixed reason, the multiline message with a counter, and Cancel plus Review report pinned as the panel footer so they stay usable with the keyboard open; no raw user or offer identifier as input (REPORTS.SHEET.001, REPORTS.REASONS.001-R1/R2, REPORTS.FORM.002-R1/R2, REPORTS.SUBMIT.001-R10).',
 
     parts: [
 
-      ['bar', 'Offers', null, 'help'],
+      // The panel draws this bar (title, contextual help, close) over the canvas,
+      // so the designed copy stays for the reference and is hidden on device.
+      ['bar', 'Report this offer', 'close'],
 
-      ['sheet', 560],
+      ['sheet', 812, 0, 0],
+
+      // Below the panel's own top app bar, which the app draws over the canvas.
+      ['at', 84],
 
       ['txt', 'Report this offer', 20, true],
 
@@ -91,6 +96,7 @@ export const feedbackScreens = [
 
       ['area', 'Tell us more', '', '0/120'],
 
+      // The panel pins these as its footer so they stay above the keyboard.
       ['btns', [['Cancel', '', 'text'], ['Review report', 'arrow_forward', 'filled']]],
 
     ],

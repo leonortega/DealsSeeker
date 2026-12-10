@@ -57,14 +57,15 @@ appId: com.anonymous.dealsseekerreactnative
 # An unmatched query is applied from the search destination.
 - tapOn: "Search"
 - extendedWaitUntil:
-    visible: { id: "m3e-of_search:i2_0" }
+    visible: { id: "m3e-of_search:i1_0" }
     timeout: 15000
-- tapOn: { id: "m3e-of_search:i2_0" }
+- tapOn: { id: "m3e-of_search:i1_0" }
 - inputText: "no-such-tag-xyz"
 - pressKey: Enter
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: "Offers"
+# The panel's close action returns to the Offers context (OFFERS.SEARCH.001-R26).
+- tapOn: { id: "m3e-search-panel-close" }
 - extendedWaitUntil:
     visible: { id: "m3e-of_no_results:i4_0" }
     timeout: 20000

@@ -41,16 +41,16 @@ appId: com.anonymous.dealsseekerreactnative
     timeout: 15000
 - tapOn: "Search"
 - extendedWaitUntil:
-    visible: { id: "m3e-of_search:i2_0" }
+    visible: { id: "m3e-of_search:i1_0" }
     timeout: 15000
-- tapOn: { id: "m3e-of_search:i2_0" }
+- tapOn: { id: "m3e-of_search:i1_0" }
 - inputText: "coffee"
 - pressKey: Enter
 - hideKeyboard
 - waitForAnimationToEnd
 
-# The query is applied to the Offers results.
-- tapOn: "Offers"
+# The panel's close action returns to the Offers context (OFFERS.SEARCH.001-R26).
+- tapOn: { id: "m3e-search-panel-close" }
 - extendedWaitUntil:
     visible: { id: "m3e-offers-map" }
     timeout: 20000
@@ -67,9 +67,9 @@ appId: com.anonymous.dealsseekerreactnative
     timeout: 15000
 - tapOn: "Search"
 - extendedWaitUntil:
-    visible: { id: "m3e-of_search:i2_0" }
+    visible: { id: "m3e-of_search:i1_0" }
     timeout: 15000
 - assertVisible:
-    id: "m3e-of_search:i2_0"
+    id: "m3e-of_search:i1_0"
     text: "coffee"
 - takeScreenshot: "ux-query-persistence-01.png"

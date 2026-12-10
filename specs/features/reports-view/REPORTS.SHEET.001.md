@@ -1,8 +1,8 @@
 # Spec: `REPORTS.SHEET.001`
 
 ## Metadata
-- **Title**: Report Bottom Sheet Matching Comments
-- **Version**: `v1.1`
+- **Title**: Report Panel Matching Comments
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: Reports, Offers overlays
 - **Priority**: Medium
@@ -18,34 +18,36 @@ Give report submission the same look, feel and interaction model as the offer co
 - The user selects Report on an offer.
 
 ## Requirements
-- `REPORTS.SHEET.001-R1`: The report overlay shall use the same native bottom-sheet component, snap points, drag and swipe dismissal as the comments overlay.
-- `REPORTS.SHEET.001-R2`: The report sheet shall use the same surface, corner radii, title typography, offer name treatment, multiline input, status line and primary action as the comments sheet.
+- `REPORTS.SHEET.001-R1`: The report overlay shall be presented on the same rising panel as the comments overlay (`APP.BOTTOM_SHEET.001`): it shall rise from the bottom of the window, stop just below the top with rounded top corners and a grabber line centered at its top edge, and show its title and a close action in its top app bar; the close action, a downward drag of that bar and system Back shall dismiss it the same way.
+- `REPORTS.SHEET.001-R2`: The report panel shall use the same surface, corner radii, title typography, offer name treatment, multiline input, status line and primary action placement as the comments panel, including its contextual help action in the panel's top app bar.
 - `REPORTS.SHEET.001-R3`: The report sheet shall not expose raw user or offer identifiers as user input.
-- `REPORTS.SHEET.001-R4`: A successful submission shall show confirmable feedback, then close the sheet and return to Offers as defined in `APP.SHELL.001-R7`.
+- `REPORTS.SHEET.001-R4`: A successful submission shall show confirmable feedback, then replace the panel with the report completion surface, whose explicit return control goes back to Offers as defined in `APP.SHELL.001-R7`.
 - `REPORTS.SHEET.001-R5`: Dismissing the sheet shall not change the offer or its report state.
 - `REPORTS.SHEET.001-R6`: The behavior shall be identical in both presentations, themes and supported languages.
 - `REPORTS.SHEET.001-R7`: The report surface shall offer a contextual help affordance that opens the same help surface with the reporting topic first, as defined in `APP.HELP.CONTEXTUAL.001`, without closing the report surface, submitting the draft, or leaving the Offers view.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
-Scenario: Report opens as the same sheet as comments
+Scenario: Report opens as the same panel as comments
   Given an offer is visible
   When the user selects Report
-  Then a native bottom sheet opens with the comments sheet's surface and title treatment
+  Then the same rising panel as the comments overlay opens over the offer
+  And its top app bar carries the report title, a contextual help action and a close action
   And the offer name is shown above a multiline report input
-  And no separate Close button is rendered
+  And its primary action is pinned in the panel footer
 
 Scenario: Submitting a report from the sheet
   Given the report sheet is open with a non-empty message
   When the user selects the primary action
   Then the payload includes the offer context per REPORTS.SUBMIT.001
   And confirmable feedback is shown
-  And the sheet closes and the app returns to Offers
+  And the report completion surface replaces the panel
+  And its explicit return control goes back to Offers
 
-Scenario: Dismissing the report sheet
-  Given the report sheet is open with a partially written message
-  When the user swipes the sheet down
-  Then the sheet closes without submitting
+Scenario: Dismissing the report panel
+  Given the report panel is open with a partially written message
+  When the user drags the panel's top app bar down, selects its close action or presses system Back
+  Then the panel leaves with its exit animation, without submitting
   And the offer list remains unchanged
 
 Scenario: Contextual help opens from the report sheet
@@ -58,7 +60,7 @@ Scenario: Contextual help opens from the report sheet
 
 ## Example Inputs/Outputs
 - Example input: select Report on an offer, type a reason, tap Send Report.
-- Expected output: feedback appears, the sheet closes after the dwell, Offers is displayed.
+- Expected output: feedback appears, the completion surface replaces the panel, and Offers is displayed once the explicit return control is used.
 
 ## Edge Cases
 - Empty message submission.

@@ -75,6 +75,39 @@ describe('feedback forms keyboard access', () => {
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
   });
 
+  it('presents the report form as the same rising panel', async () => {
+    const draft = {
+      offer: { offerId: 'o9', businessName: 'Draft Cafe', description: 'Draft offer' },
+      userId: 'u1',
+      reportedAtUtc: '2026-01-01T00:00:00.000Z',
+      initialMessage: '',
+    };
+    await render(<OfferReportSheet draft={draft as never} onClose={jest.fn()} visible />);
+
+    // REPORTS.SHEET.001-R1/R2: the comments panel chrome, plus the contextual
+    // help action beside the close action (R7).
+    expect(screen.getByTestId('m3e-report-surface')).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-grabber')).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-close')).toBeTruthy();
+    expect(screen.getByTestId('m3e-report-help')).toBeTruthy();
+  });
+
+  it('the report panel close action dismisses without submitting', async () => {
+    const onClose = jest.fn();
+    const draft = {
+      offer: { offerId: 'o9', businessName: 'Draft Cafe', description: 'Draft offer' },
+      userId: 'u1',
+      reportedAtUtc: '2026-01-01T00:00:00.000Z',
+      initialMessage: '',
+    };
+    await render(<OfferReportSheet draft={draft as never} onClose={onClose} visible />);
+
+    await fireEvent.press(screen.getByTestId('m3e-report-close'));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(mockApi.submitReport).not.toHaveBeenCalled();
+  });
+
   it('uses labelled Material fields with a live helper counter', async () => {
     await render(<SuggestionsScreen />);
 

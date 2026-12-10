@@ -67,8 +67,6 @@ describe('reportFrameId', () => {
 describe('reportBindings', () => {
   const actions = {
     selectReason: jest.fn(),
-    cancel: jest.fn(),
-    review: jest.fn(),
     backToOffers: jest.fn(),
   };
 
@@ -79,42 +77,32 @@ describe('reportBindings', () => {
       offerDescription: 'Taco Tuesday · 30% off',
       offerBusiness: 'Taco Place',
       reason: null,
-      message: '',
-      messageMaxLength: 120,
-      canReview: false,
-      status: null,
       actions,
       ...overrides,
     };
   }
 
-  test('the sheet offers the five designed reasons and requires a selection', () => {
+  test('the panel offers the five designed reasons and requires a selection', () => {
     const bindings = reportBindings(input({ reason: 'reports.reason.location' }));
     REPORT_REASON_KEYS.forEach((key, index) => {
       expect(bindings[`fb_report:i${4 + index}_0`]?.label).toBe(key);
     });
     expect(bindings['fb_report:i4_0']?.checked).toBe(false);
     expect(bindings['fb_report:i5_0']?.checked).toBe(true);
-    expect(bindings['fb_report:i12_1']?.label).toBe('reports.review');
-    expect(bindings['fb_report:i12_1']?.disabled).toBe(true);
 
     bindings['fb_report:i4_0']?.onPress?.();
     expect(actions.selectReason).toHaveBeenCalledWith('reports.reason.gone');
   });
 
-  test('the sheet shows the offer preview and hides the app bar it does not draw', () => {
+  test('the panel shows the offer preview and hides what it draws itself', () => {
     const bindings = reportBindings(input());
-    expect(bindings['fb_report:i0_0']?.hidden).toBe(true);
-    expect(bindings['fb_report:i2_0']?.label).toBe('reports.sheetTitle');
+    // The rising panel draws the surface, the bar (title, help, close) and the
+    // footer (REPORTS.SHEET.001-R1/R2); the screen draws its own message field.
+    ['i0_0', 'i1_0', 'i2_0', 'i9_0', 'i10_0', 'i11_0', 'i12_0', 'i12_1'].forEach((suffix) =>
+      expect(bindings[`fb_report:${suffix}`]?.hidden).toBe(true)
+    );
     expect(bindings['fb_report:i3_0']?.label).toBe('Taco Tuesday · 30% off');
     expect(bindings['fb_report:i3_0']?.supporting).toBe('Taco Place');
-  });
-
-  test('reviewing is available once a reason and a message exist', () => {
-    const bindings = reportBindings(input({ canReview: true }));
-    expect(bindings['fb_report:i12_1']?.disabled).toBe(false);
-    bindings['fb_report:i12_1']?.onPress?.();
-    expect(actions.review).toHaveBeenCalled();
   });
 
   test('the recorded frame states the demotion and waits for a return', () => {

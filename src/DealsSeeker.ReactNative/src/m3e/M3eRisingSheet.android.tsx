@@ -33,6 +33,8 @@ const DISMISS_DRAG = 120;
 const DISMISS_VELOCITY = 1000;
 /** Keeps the drag zone clear of the close action at the bar's end. */
 const DRAG_ZONE_END_INSET = 96;
+/** Two bar actions (a contextual help and the close action) widen that clearance. */
+const DRAG_ZONE_WITH_ACTIONS_INSET = 152;
 /** A translation that is guaranteed to be below any window. */
 const OFF_SCREEN = 2000;
 
@@ -48,10 +50,26 @@ export interface M3eRisingSheetProps {
   testIDPrefix: string;
   /** Runs once the exit animation has finished. */
   onClose: () => void;
+  /**
+   * Optional bar actions drawn before the close action, such as the report's
+   * contextual help (REPORTS.SHEET.001-R7). The drag zone shrinks to stay clear
+   * of them.
+   */
+  barActions?: ReactNode;
   /** Panel content; fills the space between the bar and the footer. */
   children: ReactNode;
   /** Optional bar pinned above the keyboard, such as a composer. */
   footer?: ReactNode;
+  /**
+   * Optional surface drawn above the panel chrome, such as the report's review
+   * confirmation, so it covers the bar and its drag zone while it stands.
+   */
+  overlay?: ReactNode;
+  /**
+   * Answers system Back before the panel dismisses. Provide it while a surface
+   * above the panel (its overlay) should close first; omit it to dismiss.
+   */
+  onBackRequest?: () => void;
 }
 
 export function M3eRisingSheet({
@@ -60,8 +78,11 @@ export function M3eRisingSheet({
   palette,
   testIDPrefix,
   onClose,
+  barActions,
   children,
   footer,
+  overlay,
+  onBackRequest,
 }: M3eRisingSheetProps) {
   const translateY = useSharedValue(OFF_SCREEN);
   const [measured, setMeasured] = useState(false);
@@ -109,7 +130,13 @@ export function M3eRisingSheet({
     <Modal
       animationType="none"
       navigationBarTranslucent
-      onRequestClose={requestClose}
+      onRequestClose={() => {
+        if (onBackRequest) {
+          onBackRequest();
+          return;
+        }
+        requestClose();
+      }}
       statusBarTranslucent
       transparent
       visible
@@ -144,6 +171,7 @@ export function M3eRisingSheet({
                     {title}
                   </M3eText>
                   <Box modifiers={[weight(1)]} />
+                  {barActions}
                   <M3eIconButton
                     icon="close"
                     label={closeLabel}
@@ -155,7 +183,10 @@ export function M3eRisingSheet({
               </M3eTheme>
             </View>
             <View
-              style={styles.dragLayer}
+              style={[
+                styles.dragLayer,
+                { right: barActions ? DRAG_ZONE_WITH_ACTIONS_INSET : DRAG_ZONE_END_INSET },
+              ]}
               pointerEvents="box-none"
               testID={`${testIDPrefix}-drag-zone`}
             >
@@ -164,6 +195,7 @@ export function M3eRisingSheet({
               </GestureDetector>
             </View>
           </KeyboardAvoidingView>
+          {overlay ? <View style={StyleSheet.absoluteFill}>{overlay}</View> : null}
         </Animated.View>
       </GestureHandlerRootView>
     </Modal>
@@ -202,7 +234,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    right: DRAG_ZONE_END_INSET,
     height: DRAG_ZONE_HEIGHT,
     zIndex: 3,
   },

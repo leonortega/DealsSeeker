@@ -9,11 +9,15 @@ const mockOpenAddOffer = jest.fn();
 const mockVote = jest.fn();
 let mockIsAuthenticated = true;
 let mockQuerySeed = '';
+/** The footer destination the mock shell reports as active. */
+let mockActiveTabSeed = 'offers';
 let mockRecentSearchesSeed: string[] = [];
 /** Lets a test apply a search from the Search destination (APP.SHELL.001-R39). */
 let mockApplySearch: (() => void) | null = null;
 /** Lets a test leave the Offers destination and come back (re-entry reload). */
 let mockSetActiveTab: (tab: string) => void = () => {};
+/** The shell's destination switch, checked when a panel dismisses. */
+const mockOpenTab = jest.fn();
 
 jest.mock('expo-location', () => ({
   LocationAccuracy: { Balanced: 3 },
@@ -34,7 +38,7 @@ type MockSearchState = {
 
 function mockCreateSearchState(): MockSearchState {
   return {
-    activeTab: 'offers',
+    activeTab: mockActiveTabSeed,
     query: mockQuerySeed,
     radiusMeters: 1500,
     favoritesOnly: false,
@@ -102,7 +106,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       isPending: () => false,
       openSheet: jest.fn(),
       openAddOffer: mockOpenAddOffer,
-      openTab: jest.fn(),
+      openTab: mockOpenTab,
       clearReportDraft: jest.fn(),
       closeImmersiveOffers: jest.fn(),
       openImmersiveOffers: jest.fn(),
@@ -144,9 +148,16 @@ async function chooseFallbackArea() {
   }
 }
 
+/** The Search panel owns a modal, so it only mounts while Search is active. */
+async function renderSearch() {
+  mockActiveTabSeed = 'search';
+  await render(<SearchScreen />);
+}
+
 beforeEach(() => {
   mockSearchListeners.clear();
   mockSearchStoreDirty = true;
+  mockActiveTabSeed = 'offers';
   mockGetPosition.mockReset();
   mockGetPosition.mockResolvedValue({ coords: { latitude: 40.7128, longitude: -74.006 } });
 });
@@ -209,9 +220,9 @@ describe('Offers discovery states', () => {
   });
 
   it('caps the query at 200 characters on the Search destination', async () => {
-    await render(<SearchScreen />);
+    await renderSearch();
 
-    expect(screen.getByTestId('m3e-of_search:i2_0').props.maxLength).toBe(200);
+    expect(screen.getByTestId('m3e-of_search:i1_0').props.maxLength).toBe(200);
   });
 
   it('shows authored guidance instead of a blank surface when no offers exist', async () => {
@@ -313,7 +324,7 @@ describe('Offers discovery states', () => {
 
 describe('Offers search accelerators and inline validation', () => {
   function queryField() {
-    return screen.getByTestId('m3e-of_search:i2_0');
+    return screen.getByTestId('m3e-of_search:i1_0');
   }
 
   /** The value the designed search pill is driven with (Compose keeps it natively). */
@@ -333,21 +344,21 @@ describe('Offers search accelerators and inline validation', () => {
 
   it('applies a recalled recent immediately (APP.SEARCH.INTERACTION.001-R8)', async () => {
     mockRecentSearchesSeed = ['coffee'];
-    await render(<SearchScreen />);
+    await renderSearch();
 
     await fireEvent(queryField(), 'valueChange', 'cof');
 
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i4_0'));
 
     expect(queryValue()).toBe('coffee');
   });
 
   it('keeps the applied distance while a recent is recalled', async () => {
     mockRecentSearchesSeed = ['tea', 'coffee'];
-    await render(<SearchScreen />);
+    await renderSearch();
 
     await fireEvent(queryField(), 'valueChange', 'tea');
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i5_1'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i4_1'));
 
     expect(screen.getByText('offers.withinDistance 1.5 km')).toBeTruthy();
     expect(queryValue()).toBe('coffee');
@@ -355,24 +366,25 @@ describe('Offers search accelerators and inline validation', () => {
 
   it('lets the user clear seeded recents (OFFERS.SEARCH.RECENTS.001-R5/R11)', async () => {
     mockRecentSearchesSeed = ['one', 'two', 'three', 'four', 'five'];
-    await render(<SearchScreen />);
+    await renderSearch();
 
     expect(screen.getAllByTestId(/^search-recent-/u)).toHaveLength(5);
 
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i6_0'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i5_0'));
     expect(screen.queryByTestId('search-recent-one')).toBeNull();
   });
 
-  it('saves and reapplies a radius preset from the Search destination without any coordinate (OFFERS.SEARCH.RECENTS.001-R3/R6)', async () => {
-    await render(<SearchScreen />);
+  it('saves and reapplies a radius preset from the Search panel without any coordinate (OFFERS.SEARCH.RECENTS.001-R3/R6)', async () => {
+    await renderSearch();
 
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i9_0'));
-    const preset = await screen.findByTestId('m3e-of_search:i8_0');
+    // The save action is the panel footer (OFFERS.SEARCH.001-R26).
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i8_0'));
+    const preset = await screen.findByTestId('m3e-of_search:i7_0');
     expect(preset).toBeTruthy();
     expect(screen.getByText('1.5 km')).toBeTruthy();
 
     await fireEvent.press(preset);
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i3_0'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i2_0'));
     expect(screen.getByText('search.distanceSupporting')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('search-distance-500'));
@@ -382,13 +394,21 @@ describe('Offers search accelerators and inline validation', () => {
   });
 
   it('announces an inline search validation message and clears it when corrected (APP.VALIDATION.001-R12/R14)', async () => {
-    await render(<SearchScreen />);
+    await renderSearch();
 
     await fireEvent(queryField(), 'valueChange', 'x');
     expect(screen.getByText('offers.searchMinLength')).toBeTruthy();
 
     await fireEvent(queryField(), 'valueChange', 'co');
     expect(screen.queryByText('offers.searchMinLength')).toBeNull();
+  });
+
+  it('the Search panel close action returns to the Offers context (OFFERS.SEARCH.001-R26)', async () => {
+    await renderSearch();
+
+    await fireEvent.press(screen.getByTestId('m3e-search-panel-close'));
+
+    expect(mockOpenTab).toHaveBeenCalledWith('offers');
   });
 
   it('offers a labelled batch selection mode with an explicit exit', async () => {
@@ -425,18 +445,18 @@ describe('Offers search accelerators and inline validation', () => {
   });
 
   it('uses the designed Material 3 search field and actions for discovery controls (OFFERS.SEARCH.001-R20)', async () => {
-    await render(<SearchScreen />);
+    await renderSearch();
 
     expect(screen.getByTestId('m3e-search')).toBeTruthy();
     expect(queryField()).toBeTruthy();
-    expect(screen.getByTestId('m3e-of_search:i9_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i8_0')).toBeTruthy();
   });
 
   it('draws the search chrome from the authored section labels and icon actions (APP.PLATFORM.CHROME.001-R18/R19)', async () => {
-    await render(<SearchScreen />);
+    await renderSearch();
 
     expect(screen.getByText('offers.recentSearches')).toBeTruthy();
     expect(screen.getByText('offers.savedPresets')).toBeTruthy();
-    expect(screen.getByTestId('m3e-of_search:i6_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i5_0')).toBeTruthy();
   });
 });

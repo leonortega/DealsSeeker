@@ -1,23 +1,30 @@
 /**
  * APP.M3E.001 `of_search` (O3 · Search): the search destination draws the approved
- * frame. The frame/data mapping lives in `searchBindings`; this view renders it and
- * owns the Compose-only overlays: the distance options panel, the query validation
- * hint and the scrolling bands for accelerator lists that outgrow the designed slots.
+ * frame on the shared rising panel (OFFERS.SEARCH.001-R26), the same panel the
+ * offer comments sheet uses: grabber, title and close action in its top app bar
+ * and the save-filters action in its footer. The frame/data mapping lives in
+ * `searchBindings`; this view renders it and owns the Compose-only overlays: the
+ * distance options panel, the query validation hint and the scrolling bands for
+ * accelerator lists that outgrow the designed slots.
  */
 import { useState } from 'react';
-import { View } from 'react-native';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { COVERAGE_DISTANCE_OPTIONS, formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { M3eFrame } from '../m3e/frame.android';
+import { M3eRisingSheet } from '../m3e/M3eRisingSheet.android';
 import {
+  Box,
   Column,
+  M3eButton,
   M3eChip,
   M3eListItem,
   M3eRadioRow,
+  M3eSheetFooter,
   M3eText,
   Row,
   Surface,
   fillMaxSize,
+  fillMaxWidth,
   horizontalScroll,
   padding,
   verticalScroll,
@@ -30,6 +37,7 @@ export function SearchView(props: M3eSearchViewProps) {
     onApplyPreset,
     onApplyRecent,
     onClearRecents,
+    onClose,
     onQueryChange,
     onQuerySubmit,
     onSelectDistance,
@@ -53,7 +61,6 @@ export function SearchView(props: M3eSearchViewProps) {
       onQueryChange,
       onQuerySubmit,
       onToggleDistance: () => setDistanceOpen((current) => !current),
-      onSavePreset,
     },
     presets,
     query,
@@ -69,12 +76,12 @@ export function SearchView(props: M3eSearchViewProps) {
   const presetsOverflow = presets.length > PRESET_ROW_SLOTS;
   if (recentsOverflow) {
     for (let index = 0; index < RECENT_CHIP_SLOTS; index += 1) {
-      bindings[`of_search:i5_${index}`] = { hidden: true };
+      bindings[`of_search:i4_${index}`] = { hidden: true };
     }
   }
   if (presetsOverflow) {
     for (let index = 0; index < PRESET_ROW_SLOTS; index += 1) {
-      bindings[`of_search:i8_${index}`] = { hidden: true };
+      bindings[`of_search:i7_${index}`] = { hidden: true };
     }
   }
 
@@ -86,7 +93,7 @@ export function SearchView(props: M3eSearchViewProps) {
             width: 380,
             height: 16,
             x: 16,
-            y: 154,
+            y: 138,
             render: () => (
               <M3eText color={palette.danger} size={11} testID="search-validation">
                 {validationMessage}
@@ -102,7 +109,7 @@ export function SearchView(props: M3eSearchViewProps) {
             width: 380,
             height: 288,
             x: 16,
-            y: 244,
+            y: 228,
             render: () => (
               <Surface
                 color={palette.card}
@@ -141,7 +148,7 @@ export function SearchView(props: M3eSearchViewProps) {
             width: 380,
             height: 40,
             x: 16,
-            y: 282,
+            y: 266,
             render: () => (
               <Row
                 horizontalArrangement={{ spacedBy: 8 }}
@@ -169,7 +176,7 @@ export function SearchView(props: M3eSearchViewProps) {
             width: 380,
             height: 144,
             x: 16,
-            y: 420,
+            y: 404,
             render: () => (
               <Column modifiers={[fillMaxSize(), verticalScroll()]}>
                 {presets.map((preset) => (
@@ -190,14 +197,35 @@ export function SearchView(props: M3eSearchViewProps) {
   ];
 
   return (
-    <View style={{ flex: 1 }} testID="m3e-search">
+    <M3eRisingSheet
+      title={t('nav.search')}
+      closeLabel={t('common.close')}
+      palette={palette}
+      testIDPrefix="m3e-search-panel"
+      onClose={onClose}
+      footer={
+        // The save action is the panel footer, so the keyboard leaves it flush
+        // above itself (OFFERS.SEARCH.001-R26).
+        <M3eSheetFooter palette={palette}>
+          <Box modifiers={[fillMaxWidth(), padding(16, 4, 16, 8)]}>
+            <M3eButton
+              label={t('offers.savePreset')}
+              onClick={onSavePreset}
+              testID="m3e-of_search:i8_0"
+            />
+          </Box>
+        </M3eSheetFooter>
+      }
+    >
       <M3eFrame
         bindings={bindings}
+        canvasBackground={palette.background}
         extras={extras}
-        footer="native"
+        footer="frame"
         frameId="of_search"
         palette={palette}
+        testID="m3e-search"
       />
-    </View>
+    </M3eRisingSheet>
   );
 }
