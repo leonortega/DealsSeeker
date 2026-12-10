@@ -8,14 +8,36 @@ import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
+import { Shape } from '@expo/ui/jetpack-compose';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
 import { formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
-import { immersiveInk, resolveRouteChrome, type Palette } from '../utils/theme';
+import {
+  immersiveDot,
+  immersiveInk,
+  immersivePhotoNav,
+  resolveRouteChrome,
+  type Palette,
+} from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
-import { Column, M3eButton, M3eSnackbar, M3eText, Box, fillMaxSize, verticalScroll } from './kit.android';
+import {
+  Box,
+  Column,
+  M3eButton,
+  M3eSnackbar,
+  M3eText,
+  Row,
+  Surface,
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+  semantics,
+  size,
+  testIdModifier,
+  verticalScroll,
+} from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
@@ -542,6 +564,51 @@ export function M3eOffersFeedScreen({
   };
 
   const textOverlayExtras: M3eFrameExtra[] = [
+    // One point per photo, centered 15 dp above the text overlay
+    // (OFFERS.FEED.IMMERSIVE.001-R37/R52). It is an indicator: the photo
+    // changes by swipe or arrow keys, and each point is smaller than the
+    // minimum touch target, so the row announces the position instead of
+    // offering tiny targets.
+    ...(images.length > 1
+      ? [
+          {
+            id: 'of_feed:photo-dots',
+            x: 16,
+            y: 633,
+            width: 380,
+            height: 20,
+            render: () => (
+              <Row modifiers={[fillMaxWidth()]} horizontalArrangement="center">
+                <Surface
+                  color={immersivePhotoNav}
+                  shape={Shape.RoundedCorner({
+                    cornerRadii: { topStart: 10, topEnd: 10, bottomStart: 10, bottomEnd: 10 },
+                  })}
+                  modifiers={[
+                    semantics({ contentDescription: `${photoIndex + 1}/${images.length}` }),
+                    testIdModifier('m3e-feed-photo-dots'),
+                  ]}
+                >
+                  <Row
+                    modifiers={[padding(8, 6, 8, 6)]}
+                    horizontalArrangement={{ spacedBy: 4 }}
+                    verticalAlignment="center"
+                  >
+                    {images.map((_, dot) => (
+                      <Surface
+                        key={dot}
+                        color={dot === photoIndex ? immersiveInk : immersiveDot}
+                        shape={Shape.Circle({ radius: 4 })}
+                        modifiers={[size(8, 8)]}
+                      />
+                    ))}
+                  </Row>
+                </Surface>
+              </Row>
+            ),
+          },
+        ]
+      : []),
     {
       id: 'of_feed:text',
       x: 16,
@@ -601,17 +668,11 @@ export function M3eOffersFeedScreen({
       : []),
   ];
 
-  // Photo selector chips: only as many as the offer has photos.
-  bindings['of_feed:i14_0'] = { hidden: images.length < 2 };
-  bindings['of_feed:i14_1'] = { hidden: images.length < 3 };
-  bindings['of_feed:i14_2'] = { hidden: images.length < 4 };
-  for (let chip = 0; chip < Math.min(3, Math.max(0, images.length - 1)); chip += 1) {
-    bindings[`of_feed:i14_${chip}`] = {
-      label: String(chip + 1),
-      checked: photoIndex === chip,
-      onPress: () => setPhotoIndex(chip),
-    };
-  }
+  // The photo indicator is the centered dot row (above), so the designed
+  // numbered chips stay hidden.
+  bindings['of_feed:i14_0'] = { hidden: true };
+  bindings['of_feed:i14_1'] = { hidden: true };
+  bindings['of_feed:i14_2'] = { hidden: true };
 
   return (
     <GestureDetector gesture={gesture}>

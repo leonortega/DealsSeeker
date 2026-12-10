@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.9`
+- **Version**: `v2.10`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -66,7 +66,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R34`: The left panel shall display the current coverage distance as a summary below the search input; selecting it shall open the Search destination, where the radius can be changed as defined by `OFFERS.FILTER.SIMPLIFICATION.001`.
 - `OFFERS.FEED.IMMERSIVE.001-R35`: Text in the left panel, including the application name, shall use the standard application UI text colors.
 - `OFFERS.FEED.IMMERSIVE.001-R36`: Offer images shall fill the page from 25 dp below the top edge to the bottom of the window as a full-bleed background, continuing behind the floating shared footer so its rounded top corners reveal the photo: the 25 dp band above the photo is intentional, no empty band shall be left below it, and when a platform cannot crop the image to fill, bars using the page background color shall cover any remaining space.
-- `OFFERS.FEED.IMMERSIVE.001-R37`: When an offer has more than one photo, the immersive feed shall allow changing the displayed photo using left and right keyboard arrow keys, a horizontal swipe gesture over the offer page, and a navigation control with one point per photo, displayed above the offer title and horizontally centered within the offer panel.
+- `OFFERS.FEED.IMMERSIVE.001-R37`: When an offer has more than one photo, the immersive feed shall allow changing the displayed photo using left and right keyboard arrow keys, a horizontal swipe gesture over the offer page, and a navigation control of one dot per photo, with the current photo's dot highlighted, displayed 15 dp above the text overlay and horizontally centered within the offer panel.
 - `OFFERS.FEED.IMMERSIVE.001-R48`: A horizontal swipe gesture over the offer page shall change the displayed photo, in both pointer and touch environments.
 - `OFFERS.FED.IMMERSIVE.001-R49`: A horizontal swipe gesture over the offer page shall not prevent the user from scrolling vertically between offers.
 - `OFFERS.FEED.IMMERSIVE.001-R50`: A swipe that does not exceed the swipe distance threshold shall leave the displayed photo unchanged.
