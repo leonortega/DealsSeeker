@@ -562,7 +562,7 @@ export function M3eOffersFeedScreen({
     // changes by swipe or arrow keys, and each point is smaller than the
     // minimum touch target, so the row announces the position instead of
     // offering tiny targets.
-    ...(images.length > 1
+    ...(images.length > 1 && !textExpanded
       ? [
           {
             id: 'of_feed:photo-dots',
@@ -605,26 +605,25 @@ export function M3eOffersFeedScreen({
     {
       id: 'of_feed:text',
       x: 16,
-      y: 668,
-      // Narrower than the Create action's left edge and bounded above the
-      // floating footer: the text, expanded or not, never runs under either
-      // (OFFERS.FEED.IMMERSIVE.001-R62).
-      width: 254,
-      height: 111,
-      render: () => (
-        <Column modifiers={[fillMaxSize(), ...(textExpanded ? [verticalScroll()] : [])]}>
-          <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
-            <M3eText
-              color={immersiveInk}
-              maxLines={textExpanded ? undefined : 2}
-              size={18}
-              testID="m3e-feed-description"
-            >
-              {offer.description}
-            </M3eText>
-          </Box>
-          {textExpanded ? (
-            <>
+      // Expanded, the reading area grows upward over the photo to just below
+      // the filter chips (or below the promoted mark when the offer has one);
+      // collapsed it stays the preview block above the More control. It stays
+      // left of the action rail and the Create action and above the floating
+      // footer in both states (OFFERS.FEED.IMMERSIVE.001-R10/R62).
+      ...(textExpanded
+        ? { y: offer.isPromoted ? 560 : 300, width: 254, height: offer.isPromoted ? 219 : 479 }
+        : { y: 668, width: 254, height: 111 }),
+      render: () =>
+        textExpanded ? (
+          // Anchored to the bottom: a short text stays where the preview was,
+          // and a long one grows upward and scrolls within the area.
+          <Box contentAlignment="bottomStart" modifiers={[fillMaxSize()]}>
+            <Column modifiers={[fillMaxWidth(), verticalScroll()]}>
+              <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
+                <M3eText color={immersiveInk} size={18} testID="m3e-feed-description">
+                  {offer.description}
+                </M3eText>
+              </Box>
               <M3eText color={immersiveInk} size={14} testID="m3e-feed-address">
                 {`${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`}
               </M3eText>
@@ -633,11 +632,18 @@ export function M3eOffersFeedScreen({
                   {offer.tags.map((tag) => `#${tag}`).join('  ')}
                 </M3eText>
               ) : null}
-            </>
-          ) : (
-            // The more control sits on the line under the two-line preview,
-            // because the address and tags stay hidden until it is used
-            // (OFFERS.FEED.IMMERSIVE.001-R10).
+            </Column>
+          </Box>
+        ) : (
+          <Column modifiers={[fillMaxSize()]}>
+            <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
+              <M3eText color={immersiveInk} maxLines={2} size={18} testID="m3e-feed-description">
+                {offer.description}
+              </M3eText>
+            </Box>
+            {/* The more control sits on the line under the two-line preview,
+                because the address and tags stay hidden until it is used
+                (OFFERS.FEED.IMMERSIVE.001-R10). */}
             <M3eButton
               label={t('offers.action.more')}
               onClick={() => setTextExpanded(true)}
@@ -645,9 +651,8 @@ export function M3eOffersFeedScreen({
               width="auto"
               testID="m3e-feed-more"
             />
-          )}
-        </Column>
-      ),
+          </Column>
+        ),
     },
     ...(notice
       ? [
