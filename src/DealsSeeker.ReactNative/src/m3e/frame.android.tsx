@@ -36,6 +36,7 @@ import {
   Row,
   Surface,
   fillMaxSize,
+  fillMaxWidth,
   height as heightModifier,
   m3eAndroidIconSource,
   offset as offsetModifier,
@@ -60,8 +61,12 @@ export interface M3eDesignItem {
   kind: string;
   size?: number;
   size2?: number;
+  /** Designed width in dp, when it differs from the remaining column width. */
+  width?: number;
   supporting?: string;
   bold?: boolean;
+  /** Text alignment inside the item's designed width (for example a counter). */
+  align?: 'left' | 'center' | 'right';
   checked?: boolean;
   selected?: number;
   tabs?: Array<{ icon?: M3eAndroidIconName; label: string }>;
@@ -351,7 +356,7 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
       }
 
       const designedW =
-        item.kind === 'text' ? availWidth : designedWidth(item, designFrame, availWidth);
+        item.kind === 'text' ? (item.width ?? availWidth) : designedWidth(item, designFrame, availWidth);
       const designedH = m3eDesignedHeight(item, designFrame);
       const onPress = binding?.onPress ?? (() => onItemPress?.(item, group));
 
@@ -604,11 +609,12 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       );
     }
 
-    case 'text':
-      return (
+    case 'text': {
+      const text = (
         <M3eText
           size={type(item.size ?? 14)}
           bold={item.bold}
+          align={item.align}
           color={color}
           maxLines={1}
           testID={`m3e-${item.id}`}
@@ -616,6 +622,16 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           {label}
         </M3eText>
       );
+      // A Text wraps its content, so an aligned label (a counter under its
+      // button) needs the slot to place it: center it across the full width.
+      return item.align ? (
+        <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
+          {text}
+        </Box>
+      ) : (
+        text
+      );
+    }
 
     case 'button':
       return (

@@ -107,7 +107,8 @@ function layout(s, w, h, x0) {
         (a || []).forEach(([icon, variant, count], i) => {
           const top = (b ?? 300) + i * 72;
           at(w - GUTTER - 56, top, P({ kind: 'iconButton', icon, variant: variant || 'tonal' }));
-          if (count !== undefined) at(w - GUTTER - 40, top + 56, P({ kind: 'text', label: String(count), size: 12 }));
+          // The count is centered under its button, in the button's own 48 dp slot.
+          if (count !== undefined) at(w - GUTTER - 56, top + 56, P({ kind: 'text', label: String(count), size: 12, align: 'center', width: 48 }));
         });
         break;
 
