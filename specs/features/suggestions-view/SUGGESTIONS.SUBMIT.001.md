@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Suggestions View Submission Flow
-- **Version**: `v1.5`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: Suggestions View
 - **Priority**: Medium
@@ -17,11 +17,11 @@ Allow a user to submit product suggestions with a required message and optional 
 - User opens `Suggestions` or submits the suggestion form.
 
 ## Requirements
-- `SUGGESTIONS.SUBMIT.001-R1`: The system shall provide a `Suggestions` surface with a suggestion message input, presented as the same rising panel used by the offer comments sheet: it shall rise from the bottom of the window, stop just below the top with rounded top corners and a grabber line centered at its top edge, and show its title and a close action in its top app bar.
+- `SUGGESTIONS.SUBMIT.001-R1`: The system shall provide a `Suggestions` surface with a suggestion message input, presented as the same rising panel used by the offer comments sheet: it shall rise from the bottom of the window over the current view, stop just below the top with rounded top corners and a grabber line centered at its top edge, and show its title and a close action in its top app bar.
 - `SUGGESTIONS.SUBMIT.001-R2`: The Suggestions surface shall provide an optional contact input.
 - `SUGGESTIONS.SUBMIT.001-R3`: The system shall reject suggestion submission when the message is blank.
 - `SUGGESTIONS.SUBMIT.001-R4`: The system shall submit the suggestion message and optional contact details when the form is valid.
-- `SUGGESTIONS.SUBMIT.001-R5`: After a successful suggestion submission response, the system shall present an explicit completion control that returns the user to `Offers`; it shall not navigate on a timer.
+- `SUGGESTIONS.SUBMIT.001-R5`: After a successful suggestion submission response, the system shall present an explicit completion control that returns the user to `Offers`; it shall not navigate on a timer, and system Back from the completion shall follow that same control.
 - `SUGGESTIONS.SUBMIT.001-R6`: When suggestion submission fails, the system shall keep the user in `Suggestions` and show a recoverable failure state.
 - `SUGGESTIONS.SUBMIT.001-R7`: The submit action shall remain visible and operable while the on-screen keyboard is open, staying pinned above the keyboard as the panel's footer action.
 - `SUGGESTIONS.SUBMIT.001-R8`: The suggestion message input shall display a live counter in `<current>/120` form and shall accept at most 120 characters, as specified in `APP.TEXTCOUNTER.001`.
@@ -81,10 +81,11 @@ Scenario: The suggestion form rises as the same panel as comments
   And a grabber line is centered at its top edge
   And its top app bar shows the section title and a close action
 
-Scenario: Suggestions opens over the current Offers context
+Scenario: Suggestions opens over the current context
   Given the user is on Offers
-  When the user opens Suggestions
-  Then the Suggestions panel shall be presented over the same Offers context
+  When the user opens Suggestions from the shared footer
+  Then the Suggestions panel shall be presented over the Offers view, which stays visible behind it
+  And no other surface shall be displayed in its place first
   When the user dismisses the panel with its close action, system Back or a downward drag of its top app bar
   Then the same Offers context shall remain displayed
 

@@ -3,7 +3,7 @@ import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, usePathname, useRouter } from 'expo-router';
-import { MAIN_TAB_DESTINATIONS, resolveTabFromRoute } from '../src/navigation/tabs';
+import { MAIN_TAB_DESTINATIONS, isPanelDestination, resolveTabFromRoute } from '../src/navigation/tabs';
 import { BackNavigationHandler } from '../src/components/BackNavigationHandler';
 import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { SplashScreen } from '../src/screens/SplashScreen';
@@ -46,9 +46,11 @@ function RouteSync() {
   // openTab() is the one navigation entry point screens use (APP.SHELL.001-R21/R24).
   // The navigation waits one macrotask so a tab-bar press (which changes the path and then the tab
   // state in the same commit) is adopted first; reacting immediately made the two bounce forever.
+  // A panel destination keeps the current route: its panel opens over that view instead of
+  // replacing it with a tab scene (APP.BOTTOM_SHEET.001).
   useEffect(() => {
     const segment = pathname.split('/')[1] ?? '';
-    if (!resolveTabFromRoute(segment) || segment === activeTab) {
+    if (!resolveTabFromRoute(segment) || segment === activeTab || isPanelDestination(activeTab)) {
       return undefined;
     }
     const timer = setTimeout(() => {

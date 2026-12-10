@@ -6,7 +6,8 @@ Feature: Search offers in Offers view
   Scenario: Search opens as a rising panel over offers
     Given the user is on the Offers view
     When the user selects Search in the shared footer
-    Then the Search panel rises over the Offers context
+    Then the Search panel rises over the Offers view, which stays visible behind it
+    And no other surface is displayed in its place first
     And its top app bar carries the Search title and a close action
     And its save-filters action stays in the panel footer
     When the user dismisses the panel

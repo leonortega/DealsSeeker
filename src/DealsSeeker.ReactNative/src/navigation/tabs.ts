@@ -19,3 +19,15 @@ export const MAIN_TAB_DESTINATIONS: readonly TabDestination[] = [
 export function resolveTabFromRoute(routeName: string): MainTab | null {
   return MAIN_TAB_DESTINATIONS.find((destination) => destination.name === routeName)?.name ?? null;
 }
+
+/**
+ * Footer destinations that open as rising panels over the current view instead
+ * of switching the tab scene (APP.BOTTOM_SHEET.001, OFFERS.SEARCH.001-R26,
+ * SUGGESTIONS.SUBMIT.001-R1): the view behind them stays visible, like the
+ * comments and report sheets over the offers context.
+ */
+export const PANEL_DESTINATIONS: readonly MainTab[] = ['search', 'suggestions'];
+
+export function isPanelDestination(tab: MainTab): boolean {
+  return PANEL_DESTINATIONS.includes(tab);
+}

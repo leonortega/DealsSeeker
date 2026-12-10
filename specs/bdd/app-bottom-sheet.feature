@@ -94,6 +94,14 @@ Feature: Native bottom-sheet behavior for overlays
     Then the existing discard confirmation shall be shown
     And no second sheet or full-screen modal shall be introduced
 
+  Scenario: The presenting view stays behind the panel
+    Given the user is on a view that opens a panel
+    When the panel opens
+    Then the presenting view remains visible behind it while the panel rises
+    And no blank or different surface is shown in its place
+    When the panel is dismissed
+    Then the same presenting view is displayed
+
   Scenario: Large text and a tall keyboard keep the panel usable
     Given large text scaling and a tall keyboard on a short viewport
     When the sheet is visible

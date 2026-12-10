@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { useDelayedOffersRedirect } from '../hooks/useDelayedOffersRedirect';
 import { announceStatus } from '../utils/announce';
+import { registerBackHandler } from '../utils/backHandlers';
 import { successFeedback } from '../utils/haptics';
 import type { StatusTone } from '../utils/statusNotice';
 import { M3eSuggestionsScreen } from '../m3e/M3eSuggestionsScreen.android';
@@ -18,6 +19,18 @@ export function SuggestionsScreen() {
   const [submitted, setSubmitted] = useState(false);
   const { status, statusTone, reportStatus: reportNotice } = useStatusNotice();
   const returnToOffers = useDelayedOffersRedirect(activeTab, 'suggestions', openTab);
+
+  // The completion surface covers the shell, so Back follows its explicit
+  // control back to Offers instead of leaving the app (R5).
+  useEffect(() => {
+    if (!submitted) {
+      return;
+    }
+    return registerBackHandler(() => {
+      returnToOffers();
+      return true;
+    });
+  }, [returnToOffers, submitted]);
 
   function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
     reportNotice(message, tone);

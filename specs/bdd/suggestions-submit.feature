@@ -58,10 +58,11 @@ Feature: Suggestions submission flow
     And a grabber line is centered at its top edge
     And its top app bar shows the section title and a close action
 
-  Scenario: Suggestions opens over the current Offers context
+  Scenario: Suggestions opens over the current context
     Given the user is on Offers
-    When the user opens Suggestions
-    Then the Suggestions panel is presented over the same Offers context
+    When the user opens Suggestions from the shared footer
+    Then the Suggestions panel is presented over the Offers view, which stays visible behind it
+    And no other surface is displayed in its place first
     When the user dismisses the panel with its close action, system Back or a downward drag of its top app bar
     Then the same Offers context remains displayed
 

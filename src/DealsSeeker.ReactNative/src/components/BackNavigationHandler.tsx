@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { Alert, BackHandler, Platform } from 'react-native';
 import { useApp } from '../hooks/useApp';
+import { isPanelDestination } from '../navigation/tabs';
 import { dispatchBack, registerBackHandler } from '../utils/backHandlers';
 import {
   addBackInvokedListener,
@@ -60,7 +61,10 @@ export function BackNavigationHandler() {
       return;
     }
 
-    const intercept = !overlayRoute && !reportDraft && (activeTab === 'offers' || !isAuthenticated);
+    // A panel destination keeps the Offers route behind its panel, so the shell
+    // still answers Back there (a completion surface can register its own).
+    const intercept =
+      !overlayRoute && !reportDraft && (activeTab === 'offers' || !isAuthenticated || isPanelDestination(activeTab));
     setBackInterceptionEnabled(intercept);
     if (!intercept) {
       return;

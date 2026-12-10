@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Native Bottom-Sheet Behavior for Overlays
-- **Version**: `v2.2`
+- **Version**: `v2.3`
 - **Status**: Approved
 - **Context/View**: Application Shell, Offers overlays
 - **Priority**: Low
@@ -34,6 +34,7 @@ Give the application's focused sub-tasks one shared rising-panel interaction —
 - `APP.BOTTOM_SHEET.001-R14`: This sheet system shall be the only modality used for focused sub-tasks; no sub-task shall introduce a separate full-screen modal or a second overlay pattern, as defined by `APP.MODALITY.UNIFICATION.001`.
 - `APP.BOTTOM_SHEET.001-R15`: Overlay sheets shall follow the Material 3 sheet pattern: a surface that rises from the bottom, rounded top corners, a grabber line centered at its top edge, and a top app bar holding its title and close action, keeping the one sheet modality defined by R14.
 - `APP.BOTTOM_SHEET.001-R16`: The Material 3 sheet pattern shall not change the resting position, drag or discard behavior, keyboard avoidance, chrome stacking, system Back behavior, brand styling or modality defined by R1–R14.
+- `APP.BOTTOM_SHEET.001-R17`: Opening a panel shall not replace the view that stays behind it: a destination that opens a panel shall keep its presenting view displayed underneath instead of rendering a blank or different surface while the panel rises, as the comments and report panels do over the offers context.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -128,6 +129,14 @@ Scenario: The sheet pattern keeps one modality and dismissal rules
   When the user drags the handle down
   Then the existing discard confirmation shall be shown
   And no second sheet or full-screen modal shall be introduced
+
+Scenario: The presenting view stays behind the panel
+  Given the user is on a view that opens a panel
+  When the panel opens
+  Then the presenting view remains visible behind it while the panel rises
+  And no blank or different surface is shown in its place
+  When the panel is dismissed
+  Then the same presenting view is displayed
 
 Scenario: Large text and a tall keyboard keep the handle usable
   Given large text scaling and a tall keyboard on a short viewport

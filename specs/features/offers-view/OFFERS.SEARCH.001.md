@@ -22,7 +22,7 @@ Allow users to execute offer search and keep list/map results synchronized as se
 
 ## Requirements
 - `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the search field on the Search destination, which is the single query input for the Offers results and is presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001`, over the Offers context.
-- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the Offers context: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring the Offers context without changing the query, radius, favorites filter, recent searches or presets.
+- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the current view, which stays visible behind it: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring that view without changing the query, radius, favorites filter, recent searches or presets.
 - `OFFERS.SEARCH.001-R2`: For non-empty query values, the system shall execute matching and scoring strategy defined in `OFFERS.SEARCH.SMART.001`.
 - `OFFERS.SEARCH.001-R3`: The system shall filter and rank offer list results according to search and distance constraints.
 - `OFFERS.SEARCH.001-R4`: The system shall update map markers to reflect the filtered offer set.
@@ -130,7 +130,8 @@ Scenario: Search field shows a leading magnifier icon
 Scenario: Search opens as a rising panel over offers
   Given the user is on the Offers view
   When the user selects Search in the shared footer, the Offers search action or the coverage summary
-  Then the Search panel shall rise over the Offers context
+  Then the Search panel shall rise over the Offers view, which stays visible behind it
+  And no other surface shall be displayed in its place first
   And its top app bar shall carry the Search title and a close action
   And its save-filters action shall stay in the panel footer
   When the user dismisses the panel
