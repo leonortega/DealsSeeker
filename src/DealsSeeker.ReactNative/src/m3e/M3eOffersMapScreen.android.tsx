@@ -10,6 +10,7 @@
  */
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { align, onGloballyPositioned, rotate } from '@expo/ui/jetpack-compose/modifiers';
 import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
@@ -136,6 +137,7 @@ export function M3eOffersMapScreen({
 }: M3eOffersMapScreenProps) {
   // Scroll-edge state for the offer band (OFFERS.MAP.001-R24): the Compose scroll
   // position is reported back through onGloballyPositioned.
+  const insets = useSafeAreaInsets();
   const listViewport = useRef<ListLayout | undefined>(undefined);
   const listContent = useRef<ListLayout | undefined>(undefined);
   const [listEdges, setListEdges] = useState({ above: false, below: false });
@@ -217,7 +219,10 @@ export function M3eOffersMapScreen({
         {
           id: 'of_map:list-band',
           width: 380,
-          height: 383,
+          // The band ends above the floating footer (the frame reserves only
+          // the navigation bar, the footer adds the system inset), so the last
+          // row and the scroll-edge chevron are never drawn under it.
+          height: 383 - insets.bottom,
           x: 16,
           y: 429,
           render: () => (
