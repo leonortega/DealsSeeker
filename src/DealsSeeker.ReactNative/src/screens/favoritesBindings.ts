@@ -8,7 +8,7 @@
  * - Each row's `more_vert` opens that row's overflow (Directions + Remove
  *   favorite), keeping the per-item removal of OFFERS.FAVORITES.001-R7/R8 and
  *   the canonical vocabulary of OFFERS.ACTIONS.LABELS.001-R7/R13.
- * - Tapping a row selects it (the `of_batch` checkbox language); the designed
+ * - Tapping a row selects it (checkbox language); the designed
  *   full-width "Remove favorite" button removes the selected offer, with the
  *   designed snackbar carrying the status and its single Undo (R12).
  * - The designed `arrow_back` is suppressed: Favorites is a primary footer
@@ -129,7 +129,7 @@ export function favoritesFrame(input: FavoritesFrameInput): FavoritesFrameResult
       !offer || rowsOverflow
         ? { hidden: true }
         : {
-            // The selection state uses the `of_batch` checkbox language; the
+            // The selection state uses the checkbox language; the
             // trailing `more_vert` stays the row's labelled disclosure.
             icon: selectedOfferId === offer.offerId ? 'check_box' : 'favorite',
             label: favoritesRowLabel(offer),

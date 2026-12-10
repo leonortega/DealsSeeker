@@ -77,8 +77,6 @@ export interface M3eOffersFeedScreenProps {
   onNavigate: (tab: MainTab) => void;
   onSignIn: () => void;
   onWhySignIn: () => void;
-  /** Long-press on a feed card/photo opens the batch selection mode (APP.M3E.001 `of_batch`). */
-  onLongPressOffer?: (offer: OfferItemDto) => void;
   /** Tapping the feed photo opens the image viewer (APP.M3E.001 `of_carousel_zoom`). */
   onOpenPhotoZoom?: (offer: OfferItemDto, photoIndex: number) => void;
   onRetry: () => void;
@@ -120,7 +118,6 @@ export function M3eOffersFeedScreen({
   onNavigate,
   onSignIn,
   onWhySignIn,
-  onLongPressOffer,
   onOpenPhotoZoom,
   onRetry,
   onRetryLocation,
@@ -454,7 +451,6 @@ export function M3eOffersFeedScreen({
         supporting: `${formatDistanceMeters(offer.distanceMeters)} · ${t('offers.reported.lowerInFeed')}`,
         imageUri,
         onPress: () => onOpenDetail(offer),
-        onLongPress: () => onLongPressOffer?.(offer),
       },
       'st_reported:i4_0': { label: t('offers.reported.text') },
       'st_reported:i5_0': { label: t('offers.reported.lowerNow') },
@@ -485,7 +481,6 @@ export function M3eOffersFeedScreen({
       imageUri,
       label: t('offers.offerImage'),
       onPress: () => onOpenPhotoZoom?.(offer, photoIndex),
-      onLongPress: () => onLongPressOffer?.(offer),
     },
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict

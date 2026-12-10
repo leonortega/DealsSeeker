@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: M3E Android Source-of-Truth Presentation
-- **Version**: `v1.5`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: Application Shell / all Android views
 - **Priority**: High
@@ -23,7 +23,7 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 - `APP.M3E.001-R1`: On Android, each listed frame shall preserve the `m3e-build/design.json` frame `id`, `name`, structure, part order, visible labels, supporting text, icons, selected state, progress value, action order, action variant, navigation destinations, navigation selected destination, snackbar/action, dialog/sheet content, and scenario state; no extra invented content shall replace the listed design.
 - `APP.M3E.001-R2`: Sizing and placement in `m3e-build/design.json` shall be treated as design intent for the 412×892 phone frame and adaptive tablet/landscape frames; controls shall remain usable at 48dp minimum and safe-area and keyboard safe.
 - `APP.M3E.001-R3`: Functionality shall be adapted to the app: listed labels that are user-facing shall remain exactly as supplied in the default English presentation; localized presentations shall preserve meaning and structure through localization resources; real data shall replace placeholder text/images; native maps, camera, photos, favorites, votes, comments, reports, suggestions, drafts, settings, help, and navigation shall remain operable.
-- `APP.M3E.001-R4`: Every listed loading, empty, filtered-empty, no-position, offline, error, reported, validation, undo, draft, confirmation, guest, help, batch, photo, adaptive, and completion scenario shall be implemented as a user-visible state with recovery where applicable.
+- `APP.M3E.001-R4`: Every listed loading, empty, filtered-empty, no-position, offline, error, reported, validation, undo, draft, confirmation, guest, help, photo, adaptive, and completion scenario shall be implemented as a user-visible state with recovery where applicable.
 - `APP.M3E.001-R5`: No listed Android view shall expose raw `lat`/`lng`, raw coordinates, raw user identifiers, raw offer identifiers as input, secrets, or provider identifiers; location shall use resolved user-facing descriptions; coordinate privacy in `OFFERS.FEED.IMMERSIVE.001`, `ADD.OFFER.LOCATION.001`, and `ADD.OFFER.LOCATION.003` remains in force.
 - `APP.M3E.001-R6`: System back, gesture back, sheet dismissal, dialog cancel, focus return, status announcements, TalkBack labels, roles, states, contrast, dark mode, dynamic color, Remove animations, and spring motion shall be preserved or improved; nothing in exact presentation may weaken an approved accessibility requirement.
 - `APP.M3E.001-R7`: When older approved wording conflicts with `m3e-build/design.json`, `m3e-build/design.json` wins for Android presentation; related behavioral requirements remain unless superseded by an approved spec update.
@@ -50,7 +50,6 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 | `st_error` | `O14 · Load error` | Offers / Shell |
 | `st_reported` | `O15 · Reported offer` | Offers |
 | `of_undo_status` | `O16 · Undo status` | Offers |
-| `of_batch` | `O8 · Batch selection` | Offers |
 | `of_carousel_zoom` | `O17 · Photo zoom` | Offers |
 | `of_detail_status` | `S6 · Detail status` | Offers |
 | `sh_favorites` | `H2 · Favorites` | Favorites |
@@ -114,7 +113,6 @@ Scenario Outline: Android view matches M3E source frame
     | `st_error` | `O14 · Load error` |
     | `st_reported` | `O15 · Reported offer` |
     | `of_undo_status` | `O16 · Undo status` |
-    | `of_batch` | `O8 · Batch selection` |
     | `of_carousel_zoom` | `O17 · Photo zoom` |
     | `of_detail_status` | `S6 · Detail status` |
     | `sh_favorites` | `H2 · Favorites` |
@@ -191,7 +189,7 @@ Scenario: The shared footer appears exactly once on a standard view
 - When the accelerator lists outgrow the frame's designed slots (more than three recent searches or more than two saved presets), the band scrolls inside the designed area and no entry is hidden.
 - Real data is longer than placeholder text; localize; preserve order and meaning; wrap; do not hide required actions.
 - Real data is missing; use approved empty state; never invent fake offers, users, coordinates, photos, or provider data.
-- Loading, empty, filtered-empty, no-position, offline, error, validation, reported, undo, draft, confirmation, guest, batch, photo, and completion states.
+- Loading, empty, filtered-empty, no-position, offline, error, validation, reported, undo, draft, confirmation, guest, photo, and completion states.
 - Dark mode, dynamic color, reduced motion, TalkBack, keyboard, IME, system back, sheet dismissal, focus return.
 - No network, no location permission, no camera permission, no photo, no favorite/session permission, no report permission, no app capability for a listed action; degrade per related approved spec without hiding the source design structure unnecessarily.
 - Screen shares a name at two widths; build responsively, not as separate functionality.

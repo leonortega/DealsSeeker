@@ -43,7 +43,7 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
     Given an Android user is in the Favorites destination
     And the frame lists saved offers above a full-width Remove favorite button
     When the user taps a listed offer row
-    Then that offer becomes selected using the batch selection language
+    Then that offer becomes selected using the checkbox selection language
     And the Remove favorite button becomes enabled for the selected offer
     When the user activates Remove favorite
     Then the selected offer is removed with one undo action
@@ -151,7 +151,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `st_error` | `O14 · Load error` |
       | `st_reported` | `O15 · Reported offer` |
       | `of_undo_status` | `O16 · Undo status` |
-      | `of_batch` | `O8 · Batch selection` |
       | `of_carousel_zoom` | `O17 · Photo zoom` |
       | `of_detail_status` | `S6 · Detail status` |
       | `sh_favorites` | `H2 · Favorites` |

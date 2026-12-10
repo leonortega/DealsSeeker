@@ -411,39 +411,6 @@ describe('Offers search accelerators and inline validation', () => {
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
   });
 
-  it('offers a labelled batch selection mode with an explicit exit', async () => {
-    mockSearchOffers.mockResolvedValue({
-      offers: [offer, { ...offer, offerId: 'o2' }, { ...offer, offerId: 'o3' }, { ...offer, offerId: 'o4' }],
-      businesses: [],
-    });
-    await render(<OffersScreen />);
-
-    await fireEvent(await screen.findByTestId('m3e-of_feed:i0_0'), 'longPress');
-    expect(await screen.findByTestId('m3e-offers-batch')).toBeTruthy();
-    expect(screen.getAllByTestId(/^m3e-batch-row-/u)).toHaveLength(4);
-
-    await fireEvent.press(screen.getByTestId('m3e-of_batch:i1_0-action'));
-
-    expect(screen.queryByTestId('m3e-offers-batch')).toBeNull();
-  });
-
-  it('supports a batch availability vote for selected offers (OFFERS.SEARCH.001-R18)', async () => {
-    mockVote.mockResolvedValue({ success: true });
-    mockSearchOffers.mockResolvedValue({
-      offers: [offer, { ...offer, offerId: 'o2' }, { ...offer, offerId: 'o3' }, { ...offer, offerId: 'o4' }],
-      businesses: [],
-    });
-    await render(<OffersScreen />);
-
-    await fireEvent(await screen.findByTestId('m3e-of_feed:i0_0'), 'longPress');
-    await screen.findByTestId('m3e-offers-batch');
-    // The long-press already selected the offer, so the batch action applies to it.
-    await fireEvent.press(screen.getByTestId('m3e-of_batch:i5_0'));
-
-    await waitFor(() => expect(mockVote).toHaveBeenCalledWith('o1', { vote: 1 }));
-    expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
-  });
-
   it('uses the designed Material 3 search field and actions for discovery controls (OFFERS.SEARCH.001-R20)', async () => {
     await renderSearch();
 

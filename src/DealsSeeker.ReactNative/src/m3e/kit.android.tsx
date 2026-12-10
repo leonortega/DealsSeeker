@@ -48,7 +48,6 @@ import {
 } from '@expo/ui/jetpack-compose';
 import {
   clickable,
-  combinedClickable,
   defaultMinSize,
   fillMaxSize,
   fillMaxWidth,
@@ -454,18 +453,16 @@ export interface M3eCardProps {
   icon?: M3eAndroidIconName | null;
   imageUri?: string | null;
   onClick?: () => void;
-  /** Long-press entry (OFFERS batch selection opens from a feed card). */
-  onLongPress?: () => void;
   width?: number;
   testID?: string;
 }
 
-export function M3eCard({ title, supporting, icon, imageUri, onClick, onLongPress, width: cardWidth, testID }: M3eCardProps) {
+export function M3eCard({ title, supporting, icon, imageUri, onClick, width: cardWidth, testID }: M3eCardProps) {
   return (
     <Card
       modifiers={[
         ...(cardWidth ? [width(cardWidth)] : [fillMaxWidth()]),
-        ...(onClick || onLongPress ? [combinedClickable({ onClick, onLongClick: onLongPress })] : []),
+        ...(onClick ? [clickable(onClick)] : []),
         ...(testID ? [testIdModifier(testID)] : []),
       ]}
     >

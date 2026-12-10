@@ -8,7 +8,6 @@ import { COVERAGE_DISTANCE_OPTIONS } from '../components/CoverageDistanceControl
 import { M3eOffersFeedScreen } from '../m3e/M3eOffersFeedScreen.android';
 import { M3eOffersMapScreen } from '../m3e/M3eOffersMapScreen.android';
 import { M3eOfferDetail } from '../m3e/M3eOfferDetail.android';
-import { M3eOffersBatchScreen } from '../m3e/M3eOffersBatchScreen.android';
 import { M3ePhotoZoomOverlay } from '../m3e/M3ePhotoZoomOverlay.android';
 import { M3eDetailStatusSheet } from '../m3e/M3eDetailStatusSheet.android';
 import { M3eSignInGuard } from '../m3e/M3eSignInGuard.android';
@@ -81,15 +80,11 @@ export function OffersScreen() {
   // with a query that has since been replaced (OFFERS.SEARCH.001-R3/R9).
   const lastRequestedSearch = useRef({ query, radiusMeters, favoritesOnly });
   const voteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([]);
   const activeUserId = session?.userId ?? 'guest';
 
   useEffect(() => {
     setRecentSearches([]);
     setPresets([]);
-    setSelectionMode(false);
-    setSelectedOfferIds([]);
   }, [activeUserId]);
 
   useEffect(() => {
@@ -356,106 +351,6 @@ export function OffersScreen() {
     return false;
   }
 
-  function toggleSelection(offerId: string) {
-    setSelectedOfferIds((current) =>
-      current.includes(offerId) ? current.filter((id) => id !== offerId) : [...current, offerId]
-    );
-  }
-
-  function exitSelection() {
-    setSelectionMode(false);
-    setSelectedOfferIds([]);
-  }
-
-  async function voteSelectedAvailable() {
-    const targets = combinedOffers.filter(
-      (offer) => selectedOfferIds.includes(offer.offerId) && !offer.hasCurrentUserVoted
-    );
-    if (targets.length === 0) {
-      exitSelection();
-      return;
-    }
-    reportPending(t('common.saving'));
-    const results = await Promise.all(
-      targets.map((offer) => api.voteOfferAvailability(offer.offerId, { vote: 1 }))
-    );
-    const votedIds = targets.filter((_, index) => results[index]?.success).map((offer) => offer.offerId);
-    if (votedIds.length === 0) {
-      setActionStatus(t('offers.voteFailed'), 'error');
-      return;
-    }
-    setResults((previous) => ({
-      ...previous,
-      offers: previous.offers.map((offer) =>
-        votedIds.includes(offer.offerId)
-          ? { ...offer, hasCurrentUserVoted: true, positiveAvailabilityCount: offer.positiveAvailabilityCount + 1 }
-          : offer
-      ),
-    }));
-    setActionStatus(t('offers.feedbackRegistered'), 'success');
-    successFeedback();
-    exitSelection();
-  }
-
-  async function saveSelectedFavorites() {
-    const targets = combinedOffers.filter((offer) => selectedOfferIds.includes(offer.offerId) && !offer.isFavorite);
-    if (targets.length === 0) {
-      exitSelection();
-      return;
-    }
-    reportPending(t('common.saving'));
-    const results = await Promise.all(
-      targets.map((offer) => api.setOfferFavorite(offer.offerId, { isFavorite: true }))
-    );
-    const savedIds = targets.filter((_, index) => results[index]?.success).map((offer) => offer.offerId);
-    if (savedIds.length === 0) {
-      setActionStatus(t('offers.favoriteFailed'), 'error');
-      return;
-    }
-    setResults((previous) => ({
-      ...previous,
-      offers: previous.offers.map((offer) =>
-        savedIds.includes(offer.offerId) ? { ...offer, isFavorite: true } : offer
-      ),
-    }));
-    // APP.M3E.001 `of_batch`: the batch success carries the designed count and the
-    // one undo action (OFFERS.ACTION.UNDO.001-R1: favorite changes are reversible).
-    setActionStatus(`${savedIds.length} ${t('offers.batchSaved')}`, 'success', {
-      label: t('common.undo'),
-      onPress: () => {
-        void undoBatchSave(savedIds);
-      },
-    });
-    selectionFeedback();
-    exitSelection();
-  }
-
-  async function undoBatchSave(ids: string[]) {
-    const results = await Promise.all(
-      ids.map((offerId) => api.setOfferFavorite(offerId, { isFavorite: false }))
-    );
-    const undoneIds = ids.filter((_, index) => results[index]?.success);
-    if (undoneIds.length === 0) {
-      setActionStatus(t('offers.favoriteFailed'), 'error');
-      return;
-    }
-    setResults((previous) => ({
-      ...previous,
-      offers: favoritesOnly
-        ? previous.offers.filter((offer) => !undoneIds.includes(offer.offerId))
-        : previous.offers.map((offer) =>
-            undoneIds.includes(offer.offerId) ? { ...offer, isFavorite: false } : offer
-          ),
-    }));
-    setDetailOffer((current) =>
-      current && undoneIds.includes(current.offerId) ? { ...current, isFavorite: false } : current
-    );
-    setCommentsOffer((current) =>
-      current && undoneIds.includes(current.offerId) ? { ...current, isFavorite: false } : current
-    );
-    setActionStatus(t('offers.favoriteReverted'));
-  }
-
   async function toggleFavorite(offer: OfferItemDto) {
     if (!requireSession()) {
       return;
@@ -621,104 +516,71 @@ export function OffersScreen() {
 
     return (
       <View style={[styles.immersiveWrapper, { backgroundColor: palette.backdrop }]} testID="immersive-content">
-        {selectionMode ? (
-            // APP.M3E.001 `of_batch` (O8): the long-press selection mode replaces
-            // the feed with the designed checkbox list and batch actions.
-            <M3eOffersBatchScreen
-              notice={
-                statusMessage
-                  ? {
-                      message: statusMessage,
-                      actionLabel: statusActionLabel,
-                      onAction: statusActionHandler,
-                    }
-                  : undefined
-              }
-              offers={combinedOffers}
-              onExit={exitSelection}
-              onNavigate={openTab}
-              onSaveSelected={() => {
-                void saveSelectedFavorites();
-              }}
-              onToggleSelection={toggleSelection}
-              onVoteSelected={() => {
-                void voteSelectedAvailable();
-              }}
-              palette={palette}
-              selectedOfferIds={selectedOfferIds}
-              t={t}
-            />
-          ) : (
-            <M3eOffersFeedScreen
-              favoritesOnly={favoritesOnly}
-              isGuest={!isAuthenticated}
-              loading={initialLoading && combinedOffers.length === 0}
-              locationUnavailable={locationUnavailable}
-              onComments={openOfferComments}
-              onLongPressOffer={(offer) => {
-                setSelectionMode(true);
-                setSelectedOfferIds([offer.offerId]);
-              }}
-              onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
-              onSignIn={() => showLogin()}
-              onWhySignIn={() => openContextHelp('help.contribute')}
-              stateKind={
-                state.kind === 'empty' ||
-                state.kind === 'offline' ||
-                state.kind === 'search-error' ||
-                state.kind === 'no-results-filtered'
-                  ? state.kind
-                  : 'none'
-              }
-              onClearFilters={clearFilters}
-              onRetry={() => void search()}
-              onRetryLocation={() => void retryLocation()}
-              onWidenSearch={() => {
-                const next =
-                  COVERAGE_DISTANCE_OPTIONS.find((option) => option > radiusMeters) ??
-                  COVERAGE_DISTANCE_OPTIONS[COVERAGE_DISTANCE_OPTIONS.length - 1];
-                setRadiusMeters(next);
-                void search(query, next, favoritesOnly);
-              }}
-              notice={
-                statusMessage
-                  ? {
-                      message: statusMessage,
-                      actionLabel: statusActionLabel,
-                      onAction: statusActionHandler,
-                    }
-                  : undefined
-              }
-              offers={combinedOffers}
-              palette={palette}
-              radiusMeters={radiusMeters}
-              t={t}
-              onCreate={() => {
-                if (isAuthenticated) {
-                  openAddOffer();
+        <M3eOffersFeedScreen
+          favoritesOnly={favoritesOnly}
+          isGuest={!isAuthenticated}
+          loading={initialLoading && combinedOffers.length === 0}
+          locationUnavailable={locationUnavailable}
+          onComments={openOfferComments}
+          onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
+          onSignIn={() => showLogin()}
+          onWhySignIn={() => openContextHelp('help.contribute')}
+          stateKind={
+            state.kind === 'empty' ||
+            state.kind === 'offline' ||
+            state.kind === 'search-error' ||
+            state.kind === 'no-results-filtered'
+              ? state.kind
+              : 'none'
+          }
+          onClearFilters={clearFilters}
+          onRetry={() => void search()}
+          onRetryLocation={() => void retryLocation()}
+          onWidenSearch={() => {
+            const next =
+              COVERAGE_DISTANCE_OPTIONS.find((option) => option > radiusMeters) ??
+              COVERAGE_DISTANCE_OPTIONS[COVERAGE_DISTANCE_OPTIONS.length - 1];
+            setRadiusMeters(next);
+            void search(query, next, favoritesOnly);
+          }}
+          notice={
+            statusMessage
+              ? {
+                  message: statusMessage,
+                  actionLabel: statusActionLabel,
+                  onAction: statusActionHandler,
                 }
-              }}
-              onDirections={openOfferDirections}
-              onFavorite={toggleFavorite}
-              onNavigate={openTab}
-              onOpenDetail={setDetailOffer}
-              onOpenMap={() => changePresentationMode('map')}
-              onOpenSearch={() => openTab('search')}
-              onOpenHelp={openContextHelp}
-              onReport={(offer) => {
-                if (requireSession()) {
-                  setReportDraft(offer);
-                }
-              }}
-              onToggleFavoritesOnly={() => {
-                const next = !favoritesOnly;
-                setFavoritesOnly(next);
-            
-                void search(query, radiusMeters, next);
-              }}
-              onVote={vote}
-            />
-          )}
+              : undefined
+          }
+          offers={combinedOffers}
+          palette={palette}
+          radiusMeters={radiusMeters}
+          t={t}
+          onCreate={() => {
+            if (isAuthenticated) {
+              openAddOffer();
+            }
+          }}
+          onDirections={openOfferDirections}
+          onFavorite={toggleFavorite}
+          onNavigate={openTab}
+          onOpenDetail={setDetailOffer}
+          onOpenMap={() => changePresentationMode('map')}
+          onOpenSearch={() => openTab('search')}
+          onOpenHelp={openContextHelp}
+          onReport={(offer) => {
+            if (requireSession()) {
+              setReportDraft(offer);
+            }
+          }}
+          onToggleFavoritesOnly={() => {
+            const next = !favoritesOnly;
+            setFavoritesOnly(next);
+
+            void search(query, radiusMeters, next);
+          }}
+          onVote={vote}
+        />
         {detailOffer ? (
           <View style={StyleSheet.absoluteFill} testID="m3e-offer-detail-overlay">
             <M3eOfferDetail

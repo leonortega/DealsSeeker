@@ -6,7 +6,7 @@
  * This view owns the two non-designed pieces: the per-row overflow sheet the
  * designed `more_vert` opens (OFFERS.FAVORITES.001-R7/R8,
  * OFFERS.ACTIONS.LABELS.001-R13) and the scrolling row band for lists longer
- * than the designed slots (the `of_map`/`of_batch` precedent).
+ * than the designed slots (the `of_map` precedent).
  */
 import { useState } from 'react';
 import { View } from 'react-native';

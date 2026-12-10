@@ -503,33 +503,6 @@ export const offersScreens = [
 
   {
 
-    id: 'of_batch',
-
-    name: 'O8 · Batch selection',
-
-    note: 'Selection mode with checkboxes, two batch actions and one status surface; every row label uses the canonical vocabulary (OFFERS.ACTIONS.LABELS.001, OFFERS.LIST.ACTIONS.001).',
-
-    parts: [
-      ['nav', 0],
-
-      ['bar', 'Offers', null, 'done'],
-
-      ['txt', 'Select offers', 16, true],
-
-      ['list', [['Taco Tuesday · 30% off', '1200 m', 'check_box'], ['Fresh bakery box · 40% off', '800 m', 'check_box_outline_blank'], ['Happy hour · 20% off', '900 m', 'check_box_outline_blank']]],
-
-      ['btn', 'Save selected', 'bookmark_add'],
-
-      ['btn', 'Available?', 'thumb_up', 'tonal'],
-
-            ['snack', '2 offers saved', 'Undo'],
-
-    ],
-
-  },
-
-  {
-
     id: 'of_carousel_zoom',
 
     name: 'O17 · Photo zoom',

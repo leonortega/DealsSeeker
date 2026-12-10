@@ -96,7 +96,7 @@ describe('favoritesFrame (sh_favorites)', () => {
     expect(actions.openOverflow).toHaveBeenCalledWith(second);
   });
 
-  it('marks the selected row with the of_batch checkbox language', () => {
+  it('marks the selected row with the checkbox language', () => {
     const { input } = frameInput({ selectedOfferId: 'offer-1' });
     const frame = favoritesFrame(input);
 

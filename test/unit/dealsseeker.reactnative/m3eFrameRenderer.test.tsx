@@ -71,7 +71,7 @@ describe('APP.M3E.001 frame renderer', () => {
   it('covers every approved frame with at least one designed group', () => {
     const { m3eDesign } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
 
-    expect(m3eDesign.frames).toHaveLength(51);
+    expect(m3eDesign.frames).toHaveLength(50);
     for (const frame of m3eDesign.frames) {
       const groups = m3eDesign.groups.filter((group: { id: string }) => group.id.startsWith(`${frame.id}:`));
       expect({ frame: frame.id, groups: groups.length }).toEqual({ frame: frame.id, groups: expect.any(Number) });

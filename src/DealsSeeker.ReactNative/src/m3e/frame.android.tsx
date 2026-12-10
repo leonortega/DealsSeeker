@@ -11,7 +11,7 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RNHostView, Shape } from '@expo/ui/jetpack-compose';
-import { background, clickable, combinedClickable, padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
+import { background, clickable, padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
 import {
   Box,
   Column,
@@ -134,8 +134,6 @@ export interface M3eFrameBinding {
   hidden?: boolean;
   testID?: string;
   onPress?: () => void;
-  /** Long-press on the item (batch-selection entry on feed cards). */
-  onLongPress?: () => void;
   /** Secondary action of a top app bar (its trailing icon). */
   onActionPress?: () => void;
   /** Accessible name of the top app bar's trailing action. */
@@ -663,7 +661,6 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           icon={icon}
           imageUri={binding?.imageUri}
           onClick={onPress}
-          onLongPress={binding?.onLongPress}
           width={Math.round((item.size ?? availWidth) * scale)}
           testID={`m3e-${item.id}`}
         />
@@ -738,13 +735,12 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           </Box>
         </Surface>
       );
-      // A bound press makes the photo open the image viewer (OFFERS.DETAIL.ACTIONS.001-R1);
-      // a bound long-press opens the batch selection mode (APP.M3E.001 `of_batch`).
-      return binding?.onPress || binding?.onLongPress ? (
+      // A bound press makes the photo open the image viewer (OFFERS.DETAIL.ACTIONS.001-R1).
+      return binding?.onPress ? (
         <Box
           modifiers={[
             fillMaxSize(),
-            combinedClickable({ onClick: binding.onPress, onLongClick: binding.onLongPress }),
+            clickable(binding.onPress),
             ...(binding.testID ? [testIdModifier(binding.testID)] : [testIdModifier(`m3e-${item.id}`)]),
           ]}
         >
