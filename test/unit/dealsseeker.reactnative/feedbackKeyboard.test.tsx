@@ -47,14 +47,32 @@ describe('feedback forms keyboard access', () => {
     mockApi.submitReport.mockResolvedValue({ success: true });
   });
 
-  it('keeps the designed suggestion sheet inside the frame when the keyboard opens', async () => {
+  it('keeps the suggestion panel inside the frame when the keyboard opens', async () => {
     await render(<SuggestionsScreen />);
 
-    // The Compose sheet lives in the fitted frame canvas, so a resize shrinks the
-    // canvas instead of pushing the fields under the keyboard.
+    // The Compose form lives in the fitted frame canvas inside the rising panel,
+    // so a resize shrinks the canvas instead of pushing the fields under the
+    // keyboard (SUGGESTIONS.SUBMIT.001-R7).
     expect(screen.getByTestId('m3e-fb_suggest')).toBeTruthy();
     expect(screen.getByTestId('m3e-suggestion-message')).toBeTruthy();
     expect(screen.getByTestId('m3e-suggestion-contact')).toBeTruthy();
+  });
+
+  it('presents the suggestions form as the shared rising panel', async () => {
+    await render(<SuggestionsScreen />);
+
+    // SUGGESTIONS.SUBMIT.001-R1: the same panel chrome as the comments sheet.
+    expect(screen.getByTestId('m3e-suggestions-surface')).toBeTruthy();
+    expect(screen.getByTestId('m3e-suggestions-grabber')).toBeTruthy();
+    expect(screen.getByTestId('m3e-suggestions-close')).toBeTruthy();
+  });
+
+  it('dismissing the suggestions panel returns to the Offers context', async () => {
+    await render(<SuggestionsScreen />);
+
+    await fireEvent.press(screen.getByTestId('m3e-suggestions-close'));
+
+    expect(mockOpenTab).toHaveBeenCalledWith('offers');
   });
 
   it('uses labelled Material fields with a live helper counter', async () => {

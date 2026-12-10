@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Material 3 App Bars on All Views
-- **Version**: `v3.2`
+- **Version**: `v3.3`
 - **Status**: Approved
 - **Context/View**: Application Shell (all views and presentations)
 - **Priority**: Medium
@@ -12,7 +12,7 @@ Require a titleless Material 3 app bar on every standard view; the immersive pre
 
 ## Preconditions
 - The user is authenticated.
-- A standard view is rendered: Offers, Favorites, Search, My Account, Add Offer, or the Suggestions completion surface. Suggestions and Reports entry forms open as Material 3 bottom sheets, not standard views.
+- A standard view is rendered: Offers, Favorites, Search, My Account, Add Offer, or the Suggestions completion surface. The Suggestions entry form opens on the shared rising panel used by the offer comments sheet, and the Reports entry form opens as a Material 3 bottom sheet, so neither of those entry forms is a standard view.
 - A Material 3 navigation bar, rail or drawer is present as defined by `APP.SHELL.002`.
 
 ## Trigger
@@ -89,7 +89,7 @@ Scenario: Long localized destination name stays announced
 
 ## Example Inputs/Outputs
 - Example input: Authenticated user opens Suggestions.
-- Expected output: A titleless Material 3 bottom sheet with the suggestion form is shown over Offers; no app bar, second `DealsSeeker` title bar or native header is added.
+- Expected output: The suggestion form is shown on the shared rising panel over Offers, with its title and close action in the panel's bar; no second `DealsSeeker` title bar or native header is added.
 - Example input: Authenticated user opens Favorites.
 - Expected output: A titleless Material 3 app bar is shown above the saved-offer list with the shared footer and Favorites highlighted; no back affordance and no duplicate application-title bar appears.
 - Example input: The user opens the immersive offers feed.

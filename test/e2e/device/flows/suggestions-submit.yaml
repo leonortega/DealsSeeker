@@ -34,7 +34,7 @@ appId: com.anonymous.dealsseekerreactnative
 - tapOn: { text: "Got it", optional: true }
 - waitForAnimationToEnd
 
-# The Suggestions destination is the designed sheet over the Offers context.
+# The Suggestions destination is the shared rising panel over the Offers context.
 - tapOn: "Suggestions"
 - extendedWaitUntil:
     visible: { id: "m3e-suggestion-message" }

@@ -44,17 +44,25 @@ Feature: Suggestions submission flow
     Then each shall show a persistent label and a helper or error text line
     And the message field shall keep its live counter
 
-  Scenario: The suggestion form uses the comments bottom sheet and a button
+  Scenario: The suggestion form uses the comments panel and a button
     Given the user is on Suggestions view
     When the form is rendered
-    Then it shall be presented as a Material 3 bottom sheet consistent with the comments sheet
-    And the submit action shall follow a Material 3 button pattern and stay operable with the keyboard open
+    Then it is presented as the same rising panel as the comments sheet
+    And the submit action follows a Material 3 button pattern and stays operable with the keyboard open
+
+  Scenario: The suggestion form rises as the same panel as comments
+    Given the user is on Offers
+    When the user opens Suggestions
+    Then the Suggestions surface enters from the bottom of the window with an animation
+    And it stops just below the top of the window with rounded top corners
+    And a grabber line is centered at its top edge
+    And its top app bar shows the section title and a close action
 
   Scenario: Suggestions opens over the current Offers context
     Given the user is on Offers
     When the user opens Suggestions
-    Then the Suggestions sheet is presented over the same Offers context
-    When the sheet is dismissed without submitting
+    Then the Suggestions panel is presented over the same Offers context
+    When the user dismisses the panel with its close action, system Back or a downward drag of its top app bar
     Then the same Offers context remains displayed
 
   Scenario: A long localized helper line stays inside its field

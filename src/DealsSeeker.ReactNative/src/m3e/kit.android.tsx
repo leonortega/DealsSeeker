@@ -648,6 +648,25 @@ export function M3eCommentComposer({
 /** A Host that sizes to its content instead of filling the screen. */
 const COMPOSER_HOST_STYLE = { width: '100%' } as const;
 
+/**
+ * A sheet's action footer: a Compose host that wraps its content, so a panel can
+ * pin an action above the keyboard without stretching (M3eCommentComposer and
+ * the Suggestions submit action).
+ */
+export function M3eSheetFooter({ palette, children }: { palette: M3ePalette; children: ReactNode }) {
+  return (
+    <Host
+      colorScheme={palette.mode}
+      seedColor={palette.accent}
+      colorOverrides={m3eColorOverrides(palette)}
+      matchContents={{ horizontal: false, vertical: true }}
+      style={COMPOSER_HOST_STYLE}
+    >
+      {children}
+    </Host>
+  );
+}
+
 export interface M3eTextFieldProps {
   /** Floating label above the field; omit it for a placeholder-only field. */
   label?: string;

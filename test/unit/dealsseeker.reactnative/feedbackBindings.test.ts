@@ -19,38 +19,24 @@ describe('suggestionFrameId', () => {
 describe('suggestionBindings', () => {
   const actions = { backToOffers: jest.fn() };
 
-  test('the form keeps the designed title, submit and failure snackbar', () => {
-    const bindings = suggestionBindings({
-      t,
-      frameId: 'fb_suggest',
-      message: '',
-      messageMaxLength: 120,
-      contact: '',
-      contactMaxLength: 254,
-      status: 'suggestions.sendFailed',
-      actions,
-    });
-    expect(bindings['fb_suggest:i1_0']?.label).toBe('suggestions.title');
-    expect(bindings['fb_suggest:i9_0']?.label).toBe('suggestions.submit');
-    expect(bindings['fb_suggest:i10_0']?.label).toBe('suggestions.sendFailed');
-    expect(bindings['fb_suggest:i10_0']?.hidden).toBe(false);
-    // The fields are the screen's own widgets; their designed labels stay hidden.
-    expect(bindings['fb_suggest:i3_0']?.hidden).toBe(true);
-    expect(bindings['fb_suggest:i6_0']?.hidden).toBe(true);
-  });
-
-  test('the form hides the snackbar while nothing failed', () => {
-    const bindings = suggestionBindings({
-      t,
-      frameId: 'fb_suggest',
-      message: '',
-      messageMaxLength: 120,
-      contact: '',
-      contactMaxLength: 254,
-      status: null,
-      actions,
-    });
-    expect(bindings['fb_suggest:i10_0']?.hidden).toBe(true);
+  test('the form hides every designed part the panel and its fields replace', () => {
+    const bindings = suggestionBindings({ t, frameId: 'fb_suggest', actions });
+    // The rising panel owns the surface, title, close action and footer action
+    // (SUGGESTIONS.SUBMIT.001-R1/R7), and the screen owns its two fields.
+    [
+      'fb_suggest:i0_0',
+      'fb_suggest:i1_0',
+      'fb_suggest:i2_0',
+      'fb_suggest:i3_0',
+      'fb_suggest:i4_0',
+      'fb_suggest:i5_0',
+      'fb_suggest:i6_0',
+      'fb_suggest:i7_0',
+      'fb_suggest:i8_0',
+      'fb_suggest:i9_0',
+      'fb_suggest:i10_0',
+      'fb_suggest:i11_0',
+    ].forEach((id) => expect(bindings[id]?.hidden).toBe(true));
   });
 
   test('the completion frame never redirects on its own', () => {
@@ -58,11 +44,6 @@ describe('suggestionBindings', () => {
     const bindings = suggestionBindings({
       t,
       frameId: 'fb_suggest_done',
-      message: '',
-      messageMaxLength: 120,
-      contact: '',
-      contactMaxLength: 254,
-      status: null,
       actions: { backToOffers },
     });
     expect(bindings['fb_suggest_done:i2_0']?.label).toBe('suggestions.success');

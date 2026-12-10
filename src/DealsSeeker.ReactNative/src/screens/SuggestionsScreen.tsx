@@ -55,17 +55,13 @@ export function SuggestionsScreen() {
     return null;
   }
 
-  // APP.M3E.001 S1/S2: the Suggestions destination draws the designed sheet and
-  // its explicit completion; the mapping lives in `feedbackBindings`.
+  // APP.M3E.001 S1/S2: the Suggestions destination draws the designed rising
+  // panel and its explicit completion; the mapping lives in `feedbackBindings`.
   const frameId = suggestionFrameId({ submitted });
+  const notice = statusTone === 'error' ? status : null;
   const bindings = suggestionBindings({
     t,
     frameId,
-    message,
-    messageMaxLength,
-    contact,
-    contactMaxLength,
-    status: statusTone === 'error' ? status : null,
     actions: { backToOffers: returnToOffers },
   });
 
@@ -79,8 +75,10 @@ export function SuggestionsScreen() {
       messageMaxLength={messageMaxLength}
       onContactChange={(value) => setContact(value.slice(0, contactMaxLength))}
       onMessageChange={(value) => setMessage(value.slice(0, messageMaxLength))}
+      onClose={returnToOffers}
       onSubmit={() => void submit()}
       palette={palette}
+      status={notice}
       t={t}
     />
   );

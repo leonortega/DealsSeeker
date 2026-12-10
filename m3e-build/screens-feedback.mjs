@@ -6,10 +6,13 @@ export const feedbackScreens = [
 
     name: 'S1 · Suggestion form',
 
-    note: 'Suggestions opens over the same Offers context as the comments sheet: one Material 3 bottom sheet, multi-line message field with a live 120 counter, optional contact field at 254, and a submit action usable with the keyboard open (SUGGESTIONS.SUBMIT.001-R1..R13, OFFERS.COMMENTS.001, APP.TEXTCOUNTER.001).',
+    note: 'Suggestions opens over the same Offers context as the comments sheet, as the same full-height rising panel: grabber line, title and close in its top app bar, multi-line message field with a live 120 counter, optional contact field at 254, and a submit action pinned as the panel footer so it stays usable with the keyboard open (SUGGESTIONS.SUBMIT.001-R1..R13, OFFERS.COMMENTS.001-R16/R23, APP.TEXTCOUNTER.001).',
 
     parts: [
-      ['sheet', 480],
+      ['sheet', 812, 0, 0],
+
+      // Below the panel's own top app bar, which the app draws over the canvas.
+      ['at', 84],
 
       ['txt', 'Suggestions', 20, true],
 
@@ -20,6 +23,10 @@ export const feedbackScreens = [
       ['btn', 'Send Suggestion', 'send'],
 
       ['snack', 'Could not send', 'Retry'],
+
+      // Appended last so it does not renumber the parts above; the panel draws
+      // its own bar with the same title and close action.
+      ['bar', 'Suggestions', 'close'],
 
     ],
 

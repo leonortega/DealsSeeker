@@ -26,14 +26,25 @@ export function suggestionFrameId(input: { submitted: boolean }): SuggestionFram
   return input.submitted ? 'fb_suggest_done' : 'fb_suggest';
 }
 
+/** Designed parts the suggestion panel and its own fields replace. */
+const SUGGESTION_FORM_HIDDEN_IDS = [
+  'fb_suggest:i0_0', // surface: the rising panel draws it
+  'fb_suggest:i1_0', // title: drawn by the panel's top app bar
+  'fb_suggest:i2_0', // message container: the screen's own field draws it
+  'fb_suggest:i3_0', // message label
+  'fb_suggest:i4_0', // message counter rides as supporting text
+  'fb_suggest:i5_0', // contact container
+  'fb_suggest:i6_0', // contact label
+  'fb_suggest:i7_0', // contact counter rides as supporting text
+  'fb_suggest:i8_0', // contact placeholder
+  'fb_suggest:i9_0', // submit: the panel footer, above the keyboard (R7)
+  'fb_suggest:i10_0', // failure: stated under the fields
+  'fb_suggest:i11_0', // bar: drawn by the panel
+] as const;
+
 export interface SuggestionBindingsInput {
   t: (key: string) => string;
   frameId: SuggestionFrameId;
-  message: string;
-  messageMaxLength: number;
-  contact: string;
-  contactMaxLength: number;
-  status: string | null;
   actions: {
     backToOffers: () => void;
   };
@@ -41,24 +52,14 @@ export interface SuggestionBindingsInput {
 
 export function suggestionBindings(input: SuggestionBindingsInput): Record<string, M3eFrameBinding> {
   const { t, frameId, actions } = input;
-  const bindings: Record<string, M3eFrameBinding> = {};
 
   if (frameId === 'fb_suggest') {
-    bindings['fb_suggest:i1_0'] = { label: t('suggestions.title') };
-    // The message and contact inputs are the screen's own fields (their counters
-    // ride as supporting text); the designed labels and counters stay hidden.
-    bindings['fb_suggest:i3_0'] = { hidden: true };
-    bindings['fb_suggest:i4_0'] = { hidden: true };
-    bindings['fb_suggest:i6_0'] = { hidden: true };
-    bindings['fb_suggest:i7_0'] = { hidden: true };
-    bindings['fb_suggest:i8_0'] = { hidden: true };
-    bindings['fb_suggest:i9_0'] = { label: t('suggestions.submit') };
-    bindings['fb_suggest:i10_0'] = {
-      label: input.status ?? t('suggestions.sendFailed'),
-      hidden: !input.status,
-    };
-    return bindings;
+    return Object.fromEntries(
+      SUGGESTION_FORM_HIDDEN_IDS.map((id) => [id, { hidden: true }])
+    ) as Record<string, M3eFrameBinding>;
   }
+
+  const bindings: Record<string, M3eFrameBinding> = {};
 
   // Completion: explicit control back to Offers, never a timer (SUGGESTIONS.SUBMIT.001-R5).
   // The designed close control leaves the completion the same way (no back on a
