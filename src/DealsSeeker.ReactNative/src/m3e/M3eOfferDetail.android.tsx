@@ -76,11 +76,14 @@ export function M3eOfferDetail({
     'of_detail:i11_0': {
       icon: 'thumb_up',
       label: String(offer.positiveAvailabilityCount),
+      // One vote per offer: after voting, both availability actions are spent.
+      disabled: offer.hasCurrentUserVoted,
       onPress: () => onVote(offer, 1),
     },
     'of_detail:i11_1': {
       icon: 'thumb_down',
       label: String(offer.negativeAvailabilityCount),
+      disabled: offer.hasCurrentUserVoted,
       onPress: () => onVote(offer, 2),
     },
     'of_detail:i11_2': {

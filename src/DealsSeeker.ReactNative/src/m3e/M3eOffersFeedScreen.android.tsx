@@ -553,15 +553,19 @@ export function M3eOffersFeedScreen({
     'of_feed:i8_0': {
       icon: 'thumb_up',
       label: t('offers.action.available'),
+      // One vote per offer: after voting, both availability actions are spent
+      // (OFFERS.LIST.ACTIONS.001).
+      disabled: offer.hasCurrentUserVoted,
       onPress: () => onVote(offer, 1),
     },
-    'of_feed:i9_0': { label: String(offer.positiveAvailabilityCount) },
+    'of_feed:i9_0': { color: immersiveInk, label: String(offer.positiveAvailabilityCount) },
     'of_feed:i10_0': {
       icon: 'thumb_down',
       label: t('offers.action.unavailable'),
+      disabled: offer.hasCurrentUserVoted,
       onPress: () => onVote(offer, 2),
     },
-    'of_feed:i11_0': { label: String(offer.negativeAvailabilityCount) },
+    'of_feed:i11_0': { color: immersiveInk, label: String(offer.negativeAvailabilityCount) },
     'of_feed:i12_0': {
       icon: 'report',
       label: t('offers.action.report'),

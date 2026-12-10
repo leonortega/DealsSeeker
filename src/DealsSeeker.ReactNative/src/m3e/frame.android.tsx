@@ -652,6 +652,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           icon={icon ?? 'add'}
           label={label || String(icon ?? '')}
           variant={binding?.variant === 'filled' ? 'filled' : 'tonal'}
+          disabled={binding?.disabled}
           onClick={onPress}
           testID={`m3e-${item.id}`}
         />
