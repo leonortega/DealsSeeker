@@ -617,7 +617,7 @@ export function M3eOffersFeedScreen({
             <M3eText
               color={immersiveInk}
               maxLines={textExpanded ? undefined : 2}
-              size={16}
+              size={18}
               testID="m3e-feed-description"
             >
               {offer.description}
@@ -625,11 +625,11 @@ export function M3eOffersFeedScreen({
           </Box>
           {textExpanded ? (
             <>
-              <M3eText color={immersiveInk} size={13} testID="m3e-feed-address">
+              <M3eText color={immersiveInk} size={14} testID="m3e-feed-address">
                 {`${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`}
               </M3eText>
               {offer.tags.length > 0 ? (
-                <M3eText color={immersiveInk} size={13} testID="m3e-feed-tags">
+                <M3eText color={immersiveInk} size={14} testID="m3e-feed-tags">
                   {offer.tags.map((tag) => `#${tag}`).join('  ')}
                 </M3eText>
               ) : null}
