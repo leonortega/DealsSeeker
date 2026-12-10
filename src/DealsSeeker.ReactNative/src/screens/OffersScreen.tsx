@@ -522,7 +522,6 @@ export function OffersScreen() {
           loading={initialLoading && combinedOffers.length === 0}
           locationUnavailable={locationUnavailable}
           onComments={openOfferComments}
-          onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
           onSignIn={() => showLogin()}
           onWhySignIn={() => openContextHelp('help.contribute')}
           stateKind={

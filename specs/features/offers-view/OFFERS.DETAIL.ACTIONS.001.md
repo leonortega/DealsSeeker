@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Detail Actions, Status Mirroring and Explicit Completion
-- **Version**: `v0.4`
+- **Version**: `v0.5`
 - **Status**: Approved
 - **Context/View**: Offer Detail View
 - **Priority**: Medium
@@ -18,7 +18,7 @@ Keep detail interactions consistent with the offer card while mirroring status a
 - User taps offer image or selects the directions action.
 
 ## Requirements
-- `OFFERS.DETAIL.ACTIONS.001-R1`: Tapping the offer image shall open an image viewer in the shell's single sheet system; no separate full-screen modal shall be introduced.
+- `OFFERS.DETAIL.ACTIONS.001-R1`: Tapping the offer image on the offer detail surface shall open an image viewer in the shell's single sheet system; no separate full-screen modal shall be introduced. The immersive feed page is not that surface: there a tap opens nothing and holding the photo clears the page, as defined by `OFFERS.FEED.IMMERSIVE.001-R63`.
 - `OFFERS.DETAIL.ACTIONS.001-R2`: Full-screen image viewer shall preserve host-surface zoom gestures when the active platform supports them.
 - `OFFERS.DETAIL.ACTIONS.001-R3`: Offer detail view shall include a directions button.
 - `OFFERS.DETAIL.ACTIONS.001-R4`: Directions button text shall reflect the user-selected travel mode.

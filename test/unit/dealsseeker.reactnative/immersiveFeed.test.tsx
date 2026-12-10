@@ -13,27 +13,35 @@ import { immersiveDot, immersiveInk, type Palette } from '../../../src/DealsSeek
 type PanEvent = { translationX: number; translationY: number };
 
 const panHandlers: { onEnd?: (event: PanEvent) => void } = {};
+const holdHandlers: { onStart?: () => void; onFinalize?: () => void } = {};
 
 jest.mock('react-native-gesture-handler', () => {
   const React = require('react');
   const { View } = require('react-native');
   const chain = {
     enabled: () => chain,
+    minDuration: () => chain,
     activeOffsetX: () => chain,
     activeOffsetY: () => chain,
     runOnJS: () => chain,
-    onStart: () => chain,
+    onStart: (handler: () => void) => {
+      holdHandlers.onStart = handler;
+      return chain;
+    },
     onUpdate: () => chain,
     onEnd: (handler: (event: PanEvent) => void) => {
       panHandlers.onEnd = handler;
       return chain;
     },
-    onFinalize: () => chain,
+    onFinalize: (handler: () => void) => {
+      holdHandlers.onFinalize = handler;
+      return chain;
+    },
   };
   return {
     GestureHandlerRootView: View,
     GestureDetector: ({ children }: { children: unknown }) => React.createElement(View, null, children),
-    Gesture: { Pan: () => chain },
+    Gesture: { Pan: () => chain, LongPress: () => chain, Race: () => chain },
   };
 });
 
@@ -147,5 +155,22 @@ describe('of_feed photo indicator', () => {
       panHandlers.onEnd?.({ translationX: -20, translationY: 0 });
     });
     expect(activeDot()).toBe(0);
+  });
+
+  it('clears the page to the photo while held and restores it on release', async () => {
+    await renderFeed([offer]);
+
+    expect(screen.queryByTestId('m3e-feed-clean-photo')).toBeNull();
+
+    await act(async () => {
+      holdHandlers.onStart?.();
+    });
+    // The clean photo is its own window, so the footer and every control are covered.
+    expect(screen.getByTestId('m3e-feed-clean-photo')).toBeTruthy();
+
+    await act(async () => {
+      holdHandlers.onFinalize?.();
+    });
+    expect(screen.queryByTestId('m3e-feed-clean-photo')).toBeNull();
   });
 });

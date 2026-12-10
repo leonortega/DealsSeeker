@@ -34,6 +34,7 @@ jest.mock('react-native-gesture-handler', () => {
     activeOffsetY: () => chain,
     failOffsetY: () => chain,
     runOnJS: () => chain,
+    minDuration: () => chain,
     onStart: () => chain,
     onUpdate: () => chain,
     onEnd: () => chain,
@@ -42,7 +43,7 @@ jest.mock('react-native-gesture-handler', () => {
   return {
     GestureHandlerRootView: View,
     GestureDetector: ({ children }) => React.createElement(View, null, children),
-    Gesture: { Pan: () => chain },
+    Gesture: { Pan: () => chain, LongPress: () => chain, Race: () => chain },
   };
 });
 

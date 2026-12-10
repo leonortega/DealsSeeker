@@ -5,7 +5,7 @@
  * offer data and the existing Offers actions to the designed items.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { Shape } from '@expo/ui/jetpack-compose';
@@ -77,8 +77,6 @@ export interface M3eOffersFeedScreenProps {
   onNavigate: (tab: MainTab) => void;
   onSignIn: () => void;
   onWhySignIn: () => void;
-  /** Tapping the feed photo opens the image viewer (APP.M3E.001 `of_carousel_zoom`). */
-  onOpenPhotoZoom?: (offer: OfferItemDto, photoIndex: number) => void;
   onRetry: () => void;
   onRetryLocation: () => void;
   onClearFilters: () => void;
@@ -118,7 +116,6 @@ export function M3eOffersFeedScreen({
   onNavigate,
   onSignIn,
   onWhySignIn,
-  onOpenPhotoZoom,
   onRetry,
   onRetryLocation,
   onClearFilters,
@@ -129,6 +126,8 @@ export function M3eOffersFeedScreen({
   // The lower-left text overlay: two lines until `more` reveals everything
   // (OFFERS.FEED.IMMERSIVE.001-R10/R39).
   const [textExpanded, setTextExpanded] = useState(false);
+  // Holding the photo clears the page down to the image; releasing restores it.
+  const [cleanPhoto, setCleanPhoto] = useState(false);
   // `st_reported`'s designed undo control: reports are irreversible, so the
   // control answers with a status instead of a reversal (OFFERS.ACTION.UNDO.001-R12).
   const [reportUndoUnavailable, setReportUndoUnavailable] = useState(false);
@@ -420,24 +419,33 @@ export function M3eOffersFeedScreen({
     });
   }
 
-  const gesture = Gesture.Pan()
-    .runOnJS(true)
-    // While the text is expanded the page does not change: a vertical drag
-    // scrolls the text instead (OFFERS.FEED.IMMERSIVE.001-R10).
-    .enabled(!textExpanded)
-    .onEnd((event) => {
-      if (Math.abs(event.translationX) > Math.abs(event.translationY)) {
-        if (Math.abs(event.translationX) > 48) {
-          movePhoto(event.translationX < 0 ? 1 : -1);
+  const gesture = Gesture.Race(
+    // Holding the offer clears the page to the photo alone; the release ends it
+    // (OFFERS.FEED.IMMERSIVE.001-R63).
+    Gesture.LongPress()
+      .minDuration(400)
+      .runOnJS(true)
+      .onStart(() => setCleanPhoto(true))
+      .onFinalize(() => setCleanPhoto(false)),
+    Gesture.Pan()
+      .runOnJS(true)
+      // While the text is expanded the page does not change: a vertical drag
+      // scrolls the text instead (OFFERS.FEED.IMMERSIVE.001-R10).
+      .enabled(!textExpanded)
+      .onEnd((event) => {
+        if (Math.abs(event.translationX) > Math.abs(event.translationY)) {
+          if (Math.abs(event.translationX) > 48) {
+            movePhoto(event.translationX < 0 ? 1 : -1);
+          }
+          return;
         }
-        return;
-      }
-      if (event.translationY < -48) {
-        move(1);
-      } else if (event.translationY > 48) {
-        move(-1);
-      }
-    });
+        if (event.translationY < -48) {
+          move(1);
+        } else if (event.translationY > 48) {
+          move(-1);
+        }
+      })
+  );
 
   // APP.M3E.001 `st_reported` (O15 · Reported offer): a reported offer keeps the
   // shared chrome and states the demotion in text (OFFERS.REPORTED.DEMOTION.001-R3/R4).
@@ -480,10 +488,11 @@ export function M3eOffersFeedScreen({
   }
 
   const bindings: Record<string, M3eFrameBinding> = {
+    // A tap opens nothing: holding the photo clears the page instead
+    // (OFFERS.FEED.IMMERSIVE.001-R63).
     'of_feed:i0_0': {
       imageUri,
       label: t('offers.offerImage'),
-      onPress: () => onOpenPhotoZoom?.(offer, photoIndex),
     },
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict
@@ -705,6 +714,29 @@ export function M3eOffersFeedScreen({
           frameId="of_feed"
           palette={palette}
         />
+        {cleanPhoto ? (
+          // While the photo is held, the page is the photo alone: the same
+          // frame with only its image, in its own window so the floating footer
+          // and every other control are out of the way (OFFERS.FEED.IMMERSIVE.001-R63).
+          <Modal
+            animationType="none"
+            navigationBarTranslucent
+            onRequestClose={() => setCleanPhoto(false)}
+            statusBarTranslucent
+            transparent
+            visible
+          >
+            <View style={{ flex: 1 }} testID="m3e-feed-clean-photo">
+              <M3eFrame
+                bindings={{ 'of_feed:i0_0': { imageUri, label: t('offers.offerImage') } }}
+                canvasBackground={resolveRouteChrome('immersive', palette).background}
+                footer="native"
+                frameId="of_feed"
+                palette={palette}
+              />
+            </View>
+          </Modal>
+        ) : null}
       </View>
     </GestureDetector>
   );

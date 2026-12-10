@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.11`
+- **Version**: `v2.12`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -89,6 +89,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation for the band above the photo, in both themes.
 - `OFFERS.FEED.IMMERSIVE.001-R61`: At increased text sizes, every offer action in the side rail shall remain visible and independently tappable, with no overlapping labels or clipped controls; decorative captions may be omitted when the controls carry accessible names.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The text overlay, expanded or not, shall stay clear of the Create action: the expanded content shall be bounded above it and shall scroll within that bound when it does not fit, never running under or covering the Create action.
+- `OFFERS.FEED.IMMERSIVE.001-R63`: A tap on the feed photo shall open nothing. Holding the photo shall clear the page down to the image alone - every control, label and the shared footer hidden - and releasing shall restore the page exactly as it was, without changing the offer or photo.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The immersive action rail shall use Material 3 button and icon-button components for its offer actions; no authored-view exception shall keep an action as a custom touchable control.
 - `OFFERS.FEED.IMMERSIVE.001-R63`: Each rail action shall keep the canonical label, announced name, announced role and announced state defined by `OFFERS.ACTIONS.LABELS.001`, shall remain independently tappable with a 48 by 48 dp target, and shall stay visible at 200 percent font scale as defined by `APP.ADAPTIVE.UX.002`.
 
@@ -128,6 +129,16 @@ Scenario: Description and tags use more control
   And expanded tags shall be displayed as inline text prefixed with #
   And a vertical drag over the expanded text shall scroll it instead of changing the offer page
   And the expanded text shall stay clear of the Create action
+
+Scenario: Holding the offer photo clears the page
+  Given an offer page is displayed in the immersive feed
+  When the user presses and holds the offer photo
+  Then every control and label, including the shared footer, shall disappear
+  And only the offer image shall remain
+  When the user releases
+  Then the page shall be restored exactly as it was
+  And the offer and displayed photo shall not change
+  And a short tap on the photo shall open nothing
 
 Scenario: Offer with multiple photos supports photo navigation
   Given an offer page with more than one photo

@@ -38,6 +38,16 @@ Feature: Immersive vertical full-screen main page feed
     And a vertical drag over the expanded text scrolls it instead of changing the offer page
     And the expanded text stays clear of the Create action
 
+  Scenario: Holding the offer photo clears the page
+    Given an offer page is displayed in the immersive feed
+    When the user presses and holds the offer photo
+    Then every control and label, including the shared footer, disappears
+    And only the offer image remains
+    When the user releases
+    Then the page is restored exactly as it was
+    And the offer and displayed photo do not change
+    And a short tap on the photo opens nothing
+
   Scenario: Offer with multiple photos supports photo navigation
     Given an offer page with more than one photo
     When the user presses the left or right arrow keys or swipes horizontally over the page or uses the photo navigation control
