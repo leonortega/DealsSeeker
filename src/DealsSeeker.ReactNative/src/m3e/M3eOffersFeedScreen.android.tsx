@@ -543,13 +543,11 @@ export function M3eOffersFeedScreen({
       onPress: () => onOpenDetail(offer),
     },
     // The lower-left text overlay is drawn as one bounded extra (below), so the
-    // designed text slots stay hidden.
+    // designed text slots and the more control stay hidden.
     'of_feed:i15_0': { hidden: true },
     'of_feed:i16_0': { hidden: true },
     'of_feed:i17_0': { hidden: true },
-    'of_feed:i18_0': textExpanded
-      ? { hidden: true }
-      : { label: t('offers.action.more'), color: immersiveInk, onPress: () => setTextExpanded(true) },
+    'of_feed:i18_0': { hidden: true },
     'of_feed:i19_0': {
       label: t('nav.createOffer'),
       onPress: onCreate,
@@ -619,7 +617,7 @@ export function M3eOffersFeedScreen({
             <M3eText
               color={immersiveInk}
               maxLines={textExpanded ? undefined : 2}
-              size={14}
+              size={16}
               testID="m3e-feed-description"
             >
               {offer.description}
@@ -627,16 +625,27 @@ export function M3eOffersFeedScreen({
           </Box>
           {textExpanded ? (
             <>
-              <M3eText color={immersiveInk} size={12} testID="m3e-feed-address">
+              <M3eText color={immersiveInk} size={13} testID="m3e-feed-address">
                 {`${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`}
               </M3eText>
               {offer.tags.length > 0 ? (
-                <M3eText color={immersiveInk} size={12} testID="m3e-feed-tags">
+                <M3eText color={immersiveInk} size={13} testID="m3e-feed-tags">
                   {offer.tags.map((tag) => `#${tag}`).join('  ')}
                 </M3eText>
               ) : null}
             </>
-          ) : null}
+          ) : (
+            // The more control sits on the line under the two-line preview,
+            // because the address and tags stay hidden until it is used
+            // (OFFERS.FEED.IMMERSIVE.001-R10).
+            <M3eButton
+              label={t('offers.action.more')}
+              onClick={() => setTextExpanded(true)}
+              variant="text"
+              width="auto"
+              testID="m3e-feed-more"
+            />
+          )}
         </Column>
       ),
     },
