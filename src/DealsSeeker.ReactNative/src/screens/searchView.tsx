@@ -8,6 +8,7 @@
  * accelerator lists that outgrow the designed slots.
  */
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { COVERAGE_DISTANCE_OPTIONS, formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { M3eFrame } from '../m3e/frame.android';
@@ -197,35 +198,44 @@ export function SearchView(props: M3eSearchViewProps) {
   ];
 
   return (
-    <M3eRisingSheet
-      title={t('nav.search')}
-      closeLabel={t('common.close')}
-      palette={palette}
-      testIDPrefix="m3e-search-panel"
-      onClose={onClose}
-      footer={
-        // The save action is the panel footer, so the keyboard leaves it flush
-        // above itself (OFFERS.SEARCH.001-R26).
-        <M3eSheetFooter palette={palette}>
-          <Box modifiers={[fillMaxWidth(), padding(16, 4, 16, 8)]}>
-            <M3eButton
-              label={t('offers.savePreset')}
-              onClick={onSavePreset}
-              testID="m3e-of_search:i8_0"
-            />
-          </Box>
-        </M3eSheetFooter>
-      }
-    >
-      <M3eFrame
-        bindings={bindings}
-        canvasBackground={palette.background}
-        extras={extras}
-        footer="frame"
-        frameId="of_search"
+    // The panel owns a Modal window, so the tab scene behind it is what shows
+    // through while it rises. Paint it the app surface: switching to Search must
+    // never flash a foreign page between Offers and the panel.
+    <View style={[styles.scene, { backgroundColor: palette.background }]}>
+      <M3eRisingSheet
+        title={t('nav.search')}
+        closeLabel={t('common.close')}
         palette={palette}
-        testID="m3e-search"
-      />
-    </M3eRisingSheet>
+        testIDPrefix="m3e-search-panel"
+        onClose={onClose}
+        footer={
+          // The save action is the panel footer, so the keyboard leaves it flush
+          // above itself (OFFERS.SEARCH.001-R26).
+          <M3eSheetFooter palette={palette}>
+            <Box modifiers={[fillMaxWidth(), padding(16, 4, 16, 8)]}>
+              <M3eButton
+                label={t('offers.savePreset')}
+                onClick={onSavePreset}
+                testID="m3e-of_search:i8_0"
+              />
+            </Box>
+          </M3eSheetFooter>
+        }
+      >
+        <M3eFrame
+          bindings={bindings}
+          canvasBackground={palette.background}
+          extras={extras}
+          footer="frame"
+          frameId="of_search"
+          palette={palette}
+          testID="m3e-search"
+        />
+      </M3eRisingSheet>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  scene: { flex: 1 },
+});
