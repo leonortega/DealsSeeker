@@ -236,7 +236,7 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     await fireEvent.press(favoriteAction());
     expect(await screen.findByText('offers.favoriteUpdated')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('m3e-of_feed:i20_0:action'));
+    await fireEvent.press(screen.getByTestId('m3e-feed-notice:action'));
     expect(mockSetFavorite).toHaveBeenLastCalledWith('o1', { isFavorite: true });
     jest.useRealTimers();
   });
@@ -246,6 +246,6 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     await fireEvent.press(voteAction());
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
-    expect(screen.getAllByTestId('m3e-of_feed:i20_0')).toHaveLength(1);
+    expect(screen.getAllByTestId('m3e-feed-notice')).toHaveLength(1);
   });
 });

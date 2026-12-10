@@ -4,9 +4,10 @@
  * The frame comes straight from design.json; this screen only binds the real
  * offer data and the existing Offers actions to the designed items.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
 import { formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
@@ -14,7 +15,7 @@ import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { immersiveInk, resolveRouteChrome, type Palette } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
-import { M3eButton } from './kit.android';
+import { Column, M3eButton, M3eSnackbar, M3eText, Box, fillMaxSize, verticalScroll } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
@@ -106,10 +107,19 @@ export function M3eOffersFeedScreen({
 }: M3eOffersFeedScreenProps) {
   const [index, setIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
+  // The lower-left text overlay: two lines until `more` reveals everything
+  // (OFFERS.FEED.IMMERSIVE.001-R10/R39).
+  const [textExpanded, setTextExpanded] = useState(false);
   // `st_reported`'s designed undo control: reports are irreversible, so the
   // control answers with a status instead of a reversal (OFFERS.ACTION.UNDO.001-R12).
   const [reportUndoUnavailable, setReportUndoUnavailable] = useState(false);
   const viewport = useWindowDimensions();
+
+  const currentOfferId = offers[Math.min(index, Math.max(0, offers.length - 1))]?.offerId;
+  useEffect(() => {
+    // A new feed page starts collapsed again.
+    setTextExpanded(false);
+  }, [currentOfferId]);
 
   const navBinding: M3eFrameBinding = {
     selected: 0,
@@ -515,37 +525,80 @@ export function M3eOffersFeedScreen({
       hidden: !offer.isPromoted,
       onPress: () => onOpenDetail(offer),
     },
-    'of_feed:i15_0': {
-      label: shorten(offer.description, 60),
-      color: immersiveInk,
-      onPress: () => onOpenDetail(offer),
-    },
-    'of_feed:i16_0': {
-      label: `${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`,
-      color: immersiveInk,
-    },
-    'of_feed:i17_0': {
-      label: offer.tags.slice(0, 4).join(' · '),
-      color: immersiveInk,
-      hidden: offer.tags.length === 0,
-    },
-    'of_feed:i18_0': {
-      label: t('offers.action.more'),
-      color: immersiveInk,
-      onPress: () => onOpenDetail(offer),
-    },
+    // The lower-left text overlay is drawn as one bounded extra (below), so the
+    // designed text slots stay hidden.
+    'of_feed:i15_0': { hidden: true },
+    'of_feed:i16_0': { hidden: true },
+    'of_feed:i17_0': { hidden: true },
+    'of_feed:i18_0': textExpanded
+      ? { hidden: true }
+      : { label: t('offers.action.more'), color: immersiveInk, onPress: () => setTextExpanded(true) },
     'of_feed:i19_0': {
       label: t('nav.createOffer'),
       onPress: onCreate,
     },
-    'of_feed:i20_0': notice
-      ? {
-          label: notice.message,
-          supporting: notice.actionLabel,
-          onPress: notice.onAction,
-        }
-      : { hidden: true },
+    // The notice is drawn as an extra after the text, so it keeps its place above it.
+    'of_feed:i20_0': { hidden: true },
   };
+
+  const textOverlayExtras: M3eFrameExtra[] = [
+    {
+      id: 'of_feed:text',
+      x: 16,
+      y: 668,
+      width: 380,
+      // Bounded by the Create action: expanded text scrolls here instead of
+      // running under it (OFFERS.FEED.IMMERSIVE.001-R62).
+      height: 72,
+      render: () => (
+        <Column modifiers={[fillMaxSize(), ...(textExpanded ? [verticalScroll()] : [])]}>
+          <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
+            <M3eText
+              color={immersiveInk}
+              maxLines={textExpanded ? undefined : 2}
+              size={14}
+              testID="m3e-feed-description"
+            >
+              {offer.description}
+            </M3eText>
+          </Box>
+          {textExpanded ? (
+            <>
+              <M3eText color={immersiveInk} size={12} testID="m3e-feed-address">
+                {`${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`}
+              </M3eText>
+              {offer.tags.length > 0 ? (
+                <M3eText color={immersiveInk} size={12} testID="m3e-feed-tags">
+                  {offer.tags.map((tag) => `#${tag}`).join('  ')}
+                </M3eText>
+              ) : null}
+            </>
+          ) : null}
+        </Column>
+      ),
+    },
+    ...(notice
+      ? [
+          {
+            id: 'of_feed:notice',
+            x: 34,
+            y: 682,
+            width: 344,
+            height: 48,
+            render: () => (
+              <M3eSnackbar
+                action={notice.actionLabel}
+                containerColor={palette.inverseSurface}
+                contentColor={palette.inverseOnSurface}
+                message={notice.message}
+                onAction={notice.onAction}
+                testID="m3e-feed-notice"
+              />
+            ),
+          },
+        ]
+      : []),
+  ];
 
   // Photo selector chips: only as many as the offer has photos.
   bindings['of_feed:i14_0'] = { hidden: images.length < 2 };
@@ -564,9 +617,10 @@ export function M3eOffersFeedScreen({
       <View style={{ flex: 1 }} testID="m3e-offers-feed">
         <M3eFrame
           bindings={bindings}
-          /* The 20 dp band above the photo is the immersive status-bar chrome
+          /* The 25 dp band above the photo is the immersive status-bar chrome
              (OFFERS.FEED.IMMERSIVE.001-R36/R60), never a light strip. */
           canvasBackground={resolveRouteChrome('immersive', palette).background}
+          extras={textOverlayExtras}
           footer="native"
           frameId="of_feed"
           palette={palette}

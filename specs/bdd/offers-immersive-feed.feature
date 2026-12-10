@@ -30,11 +30,12 @@ Feature: Immersive vertical full-screen main page feed
   Scenario: Description and tags use more control
     Given an offer page with a long description and tags
     When the page is displayed
-    Then the description is truncated by default
-    And a more control reveals the full description and tags
+    Then the description is truncated to two lines by default
+    And a more control reveals the full description, the address line and all tags
     And after expansion the more control disappears
     And no back control is provided
     And expanded tags are displayed as inline text prefixed with #
+    And the expanded text stays clear of the Create action, scrolling within its bound when it does not fit
 
   Scenario: Offer with multiple photos supports photo navigation
     Given an offer page with more than one photo

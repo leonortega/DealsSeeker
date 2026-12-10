@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.8`
+- **Version**: `v2.9`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -35,11 +35,11 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R6`: The system shall keep application preferences and settings options available in the Account destination as defined by `APP.SHELL.001-R8`.
 - `OFFERS.FEED.IMMERSIVE.001-R7`: The system shall keep the main navigation destinations reachable with their existing behavior, either through the standard bottom navigation or through the left panel options of the immersive feed.
 - `OFFERS.FEED.IMMERSIVE.001-R8`: Each feed page shall expose offer action controls in a vertical side rail on the right, including favorite, directions, availability voting (positive and negative), and report, preserving their existing behavior and state semantics. The open detail control shall not be exposed.
-- `OFFERS.FEED.IMMERSIVE.001-R9`: Each feed page shall display business name, distance, description, and tags as an overlay in the lower-left area, analogous to a video description area.
+- `OFFERS.FEED.IMMERSIVE.001-R9`: Each feed page shall display its description in the lower-left overlay, analogous to a video description area, and shall join the business name with the distance and the tags to that overlay when it is expanded (R10).
 - `OFFERS.FEED.IMMERSIVE.001-R46`: The offer title shall be displayed with a reduced font size, so that the offer text overlay stays compact.
 - `OFFERS.FEED.IMMERSIVE.001-R47`: The offer text overlay shall reserve space for the promoted and reported marks, so that they remain readable and are not overlapped by the photo navigation control.
-- `OFFERS.FEED.IMMERSIVE.001-R10`: The description in the overlay shall be truncated by default and provide a `more` control that reveals the full description and all associated tags. After expansion, the `more` control shall disappear and no back control shall be provided.
-- `OFFERS.FEED.IMMERSIVE.001-R39`: When expanded, associated tags shall be displayed as inline text prefixed with the `#` symbol.
+- `OFFERS.FEED.IMMERSIVE.001-R10`: The description in the overlay shall be truncated to two lines by default and provide a `more` control that reveals the full description, the address line (business name and distance) and all associated tags. After expansion, the `more` control shall disappear and no back control shall be provided.
+- `OFFERS.FEED.IMMERSIVE.001-R39`: When expanded, associated tags shall be displayed as inline text, each prefixed with the `#` symbol.
 - `OFFERS.FEED.IMMERSIVE.001-R11`: Promoted offers shall remain visually labeled on their feed page.
 - `OFFERS.FEED.IMMERSIVE.001-R12`: Reported offers shall retain their reported visual indicator and demotion behavior.
 - `OFFERS.FEED.IMMERSIVE.001-R13`: When no offers are available, the system shall keep the feed surface uncluttered and shall present the guidance state defined by `OFFERS.EMPTY.001` instead of blank feed pages.
@@ -88,6 +88,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R59`: On wide screens the presentation mode control shall keep a compact width and shall not stretch across the full screen.
 - `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation for the band above the photo, in both themes.
 - `OFFERS.FEED.IMMERSIVE.001-R61`: At increased text sizes, every offer action in the side rail shall remain visible and independently tappable, with no overlapping labels or clipped controls; decorative captions may be omitted when the controls carry accessible names.
+- `OFFERS.FEED.IMMERSIVE.001-R62`: The text overlay, expanded or not, shall stay clear of the Create action: the expanded content shall be bounded above it and shall scroll within that bound when it does not fit, never running under or covering the Create action.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The immersive action rail shall use Material 3 button and icon-button components for its offer actions; no authored-view exception shall keep an action as a custom touchable control.
 - `OFFERS.FEED.IMMERSIVE.001-R63`: Each rail action shall keep the canonical label, announced name, announced role and announced state defined by `OFFERS.ACTIONS.LABELS.001`, shall remain independently tappable with a 48 by 48 dp target, and shall stay visible at 200 percent font scale as defined by `APP.ADAPTIVE.UX.002`.
 
@@ -120,11 +121,12 @@ Scenario: Offer controls remain available in side rail
 Scenario: Description and tags use more control
   Given an offer page with a long description and tags
   When the page is displayed
-  Then the description shall be truncated by default
-  And a more control shall reveal the full description and tags
+  Then the description shall be truncated to two lines by default
+  And a more control shall reveal the full description, the address line and all tags
   And after expansion the more control shall disappear
   And no back control shall be provided
   And expanded tags shall be displayed as inline text prefixed with #
+  And the expanded text shall stay clear of the Create action, scrolling within its bound when it does not fit
 
 Scenario: Offer with multiple photos supports photo navigation
   Given an offer page with more than one photo
