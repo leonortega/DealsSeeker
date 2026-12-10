@@ -21,7 +21,7 @@ import {
   type Palette,
 } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
-import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
+import { M3eFrame, m3eDesign, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import {
   Box,
   Column,
@@ -90,6 +90,24 @@ const NAV: Array<{ icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person'; 
   { icon: 'chat', labelKey: 'nav.suggestions.short', tab: 'suggestions' },
   { icon: 'person', labelKey: 'nav.account.short', tab: 'account' },
 ];
+
+/**
+ * The held photo is the page alone (OFFERS.FEED.IMMERSIVE.001-R63): every designed
+ * part of `of_feed` is hidden except the image, so no default label, rail control
+ * or snackbar leaks in. Derived from the design so a new part is hidden too.
+ */
+function cleanPhotoBindings(imageUri: string | null, label: string): Record<string, M3eFrameBinding> {
+  const bindings: Record<string, M3eFrameBinding> = {};
+  for (const group of m3eDesign.groups) {
+    if (!group.id.startsWith('of_feed:')) {
+      continue;
+    }
+    for (const item of group.items) {
+      bindings[item.id] = item.id === 'of_feed:i0_0' ? { imageUri, label } : { hidden: true };
+    }
+  }
+  return bindings;
+}
 
 export function M3eOffersFeedScreen({
   offers,
@@ -728,7 +746,7 @@ export function M3eOffersFeedScreen({
           >
             <View style={{ flex: 1 }} testID="m3e-feed-clean-photo">
               <M3eFrame
-                bindings={{ 'of_feed:i0_0': { imageUri, label: t('offers.offerImage') } }}
+                bindings={cleanPhotoBindings(imageUri, t('offers.offerImage'))}
                 canvasBackground={resolveRouteChrome('immersive', palette).background}
                 footer="native"
                 frameId="of_feed"
