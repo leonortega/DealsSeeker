@@ -422,6 +422,9 @@ export function M3eOffersFeedScreen({
 
   const gesture = Gesture.Pan()
     .runOnJS(true)
+    // While the text is expanded the page does not change: a vertical drag
+    // scrolls the text instead (OFFERS.FEED.IMMERSIVE.001-R10).
+    .enabled(!textExpanded)
     .onEnd((event) => {
       if (Math.abs(event.translationX) > Math.abs(event.translationY)) {
         if (Math.abs(event.translationX) > 48) {
@@ -539,7 +542,8 @@ export function M3eOffersFeedScreen({
     },
     'of_feed:i13_0': {
       label: t('offers.promoted'),
-      hidden: !offer.isPromoted,
+      // The expanded reading area covers this slot, so the mark gives way to it.
+      hidden: !offer.isPromoted || textExpanded,
       onPress: () => onOpenDetail(offer),
     },
     // The lower-left text overlay is drawn as one bounded extra (below), so the
@@ -605,14 +609,10 @@ export function M3eOffersFeedScreen({
     {
       id: 'of_feed:text',
       x: 16,
-      // Expanded, the reading area grows upward over the photo to just below
-      // the filter chips (or below the promoted mark when the offer has one);
-      // collapsed it stays the preview block above the More control. It stays
-      // left of the action rail and the Create action and above the floating
-      // footer in both states (OFFERS.FEED.IMMERSIVE.001-R10/R62).
-      ...(textExpanded
-        ? { y: offer.isPromoted ? 560 : 300, width: 254, height: offer.isPromoted ? 219 : 479 }
-        : { y: 668, width: 254, height: 111 }),
+      // Expanded, the reading area grows upward over the photo from below the
+      // filter chips to just above the Create action; collapsed it stays the
+      // preview block above the More control (OFFERS.FEED.IMMERSIVE.001-R10/R62).
+      ...(textExpanded ? { y: 180, width: 316, height: 526 } : { y: 668, width: 254, height: 111 }),
       render: () =>
         textExpanded ? (
           // Anchored to the bottom: a short text stays where the preview was,
@@ -632,6 +632,15 @@ export function M3eOffersFeedScreen({
                   {offer.tags.map((tag) => `#${tag}`).join('  ')}
                 </M3eText>
               ) : null}
+              {/* Once everything is shown, the next line folds it back to the
+                  two-line preview (OFFERS.FEED.IMMERSIVE.001-R10). */}
+              <M3eButton
+                label={t('offers.action.less')}
+                onClick={() => setTextExpanded(false)}
+                variant="text"
+                width="auto"
+                testID="m3e-feed-less"
+              />
             </Column>
           </Box>
         ) : (

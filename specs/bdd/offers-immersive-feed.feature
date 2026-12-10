@@ -33,9 +33,10 @@ Feature: Immersive vertical full-screen main page feed
     Then the description is truncated to two lines by default
     And a more control reveals the full description, the address line and all tags
     And after expansion the more control disappears
-    And no back control is provided
+    And a less control folds the text back to the two-line preview
     And expanded tags are displayed as inline text prefixed with #
-    And the expanded text stays clear of the Create action, scrolling within its bound when it does not fit
+    And a vertical drag over the expanded text scrolls it instead of changing the offer page
+    And the expanded text stays clear of the Create action
 
   Scenario: Offer with multiple photos supports photo navigation
     Given an offer page with more than one photo

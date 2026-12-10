@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.10`
+- **Version**: `v2.11`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -38,7 +38,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R9`: Each feed page shall display its description in the lower-left overlay, analogous to a video description area, and shall join the business name with the distance and the tags to that overlay when it is expanded (R10).
 - `OFFERS.FEED.IMMERSIVE.001-R46`: The offer title shall be displayed with a reduced font size, so that the offer text overlay stays compact.
 - `OFFERS.FEED.IMMERSIVE.001-R47`: The offer text overlay shall reserve space for the promoted and reported marks, so that they remain readable and are not overlapped by the photo navigation control.
-- `OFFERS.FEED.IMMERSIVE.001-R10`: The description in the overlay shall be truncated to two lines by default and provide a `more` control that reveals the full description, the address line (business name and distance) and all associated tags. After expansion, the `more` control shall disappear and no back control shall be provided.
+- `OFFERS.FEED.IMMERSIVE.001-R10`: The description in the overlay shall be truncated to two lines by default and provide a `more` control that reveals the full description, the address line (business name and distance) and all associated tags. After expansion, the `more` control shall disappear and a `less` control on the line after the text shall fold it back to the two-line preview. A vertical drag over the expanded text shall scroll it, and shall only change the offer page when the text cannot scroll further.
 - `OFFERS.FEED.IMMERSIVE.001-R39`: When expanded, associated tags shall be displayed as inline text, each prefixed with the `#` symbol.
 - `OFFERS.FEED.IMMERSIVE.001-R11`: Promoted offers shall remain visually labeled on their feed page.
 - `OFFERS.FEED.IMMERSIVE.001-R12`: Reported offers shall retain their reported visual indicator and demotion behavior.
@@ -124,9 +124,10 @@ Scenario: Description and tags use more control
   Then the description shall be truncated to two lines by default
   And a more control shall reveal the full description, the address line and all tags
   And after expansion the more control shall disappear
-  And no back control shall be provided
+  And a less control shall fold the text back to the two-line preview
   And expanded tags shall be displayed as inline text prefixed with #
-  And the expanded text shall stay clear of the Create action, scrolling within its bound when it does not fit
+  And a vertical drag over the expanded text shall scroll it instead of changing the offer page
+  And the expanded text shall stay clear of the Create action
 
 Scenario: Offer with multiple photos supports photo navigation
   Given an offer page with more than one photo
