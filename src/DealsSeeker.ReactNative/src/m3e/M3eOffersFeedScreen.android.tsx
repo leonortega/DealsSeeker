@@ -591,15 +591,15 @@ export function M3eOffersFeedScreen({
                 >
                   <Row
                     modifiers={[padding(8, 6, 8, 6)]}
-                    horizontalArrangement={{ spacedBy: 4 }}
+                    horizontalArrangement={{ spacedBy: 8 }}
                     verticalAlignment="center"
                   >
                     {images.map((_, dot) => (
                       <Surface
                         key={dot}
                         color={dot === photoIndex ? immersiveInk : immersiveDot}
-                        shape={Shape.Circle({ radius: 4 })}
-                        modifiers={[size(8, 8)]}
+                        shape={Shape.Circle({ radius: 3 })}
+                        modifiers={[size(6, 6), testIdModifier(`m3e-feed-photo-dot-${dot}`)]}
                       />
                     ))}
                   </Row>
