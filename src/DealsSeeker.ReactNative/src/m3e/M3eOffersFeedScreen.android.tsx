@@ -586,7 +586,7 @@ export function M3eOffersFeedScreen({
                 >
                   <Row
                     modifiers={[padding(8, 6, 8, 6)]}
-                    horizontalArrangement={{ spacedBy: 8 }}
+                    horizontalArrangement={{ spacedBy: 12 }}
                     verticalAlignment="center"
                   >
                     {images.map((_, dot) => (
