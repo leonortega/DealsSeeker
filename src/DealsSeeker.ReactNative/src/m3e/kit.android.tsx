@@ -379,18 +379,25 @@ export interface M3eChipProps {
 export interface M3ePillProps {
   label: string;
   icon?: M3eAndroidIconName | null;
+  /** Filled glyph shown while selected, when the caller provides one. */
+  selectedIcon?: M3eAndroidIconName | null;
   selected?: boolean;
   onClick?: () => void;
   testID?: string;
 }
 
-/** A fully rounded action pill, used by filter rows that are not Material chips. */
-export function M3ePill({ label, icon, selected = false, onClick, testID }: M3ePillProps) {
+/**
+ * A fully rounded action pill, used by filter rows that are not Material chips.
+ * The selected state wears the reference mint fill so an active filter (the
+ * 5 km maximum or favorites-only) reads at a glance against the peach/cream
+ * inactive pill (OFFERS.FILTER.SIMPLIFICATION.001-R4/R5).
+ */
+export function M3ePill({ label, icon, selectedIcon, selected = false, onClick, testID }: M3ePillProps) {
   const colors = useMaterialColors();
   return (
     <Surface
-      color={selected ? colors.secondaryContainer : colors.surfaceContainerHigh}
-      contentColor={selected ? colors.onSecondaryContainer : colors.onSurface}
+      color={selected ? REFERENCE_COLORS.mintChip : colors.surfaceContainerHigh}
+      contentColor={selected ? REFERENCE_COLORS.ink : colors.onSurface}
       shape={Shape.Pill({})}
       modifiers={[
         defaultMinSize({ minWidth: 48, minHeight: 48 }),
@@ -403,7 +410,7 @@ export function M3ePill({ label, icon, selected = false, onClick, testID }: M3eP
         verticalAlignment="center"
         horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
       >
-        {icon ? <Icon source={m3eAndroidIconSource(icon)} /> : null}
+        {icon ? <Icon source={m3eAndroidIconSource(selected && selectedIcon ? selectedIcon : icon)} /> : null}
         <M3eText size={14}>{label}</M3eText>
       </Row>
     </Surface>
@@ -483,7 +490,7 @@ export interface ModeSwitchProps {
  */
 export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPrefix }: ModeSwitchProps) {
   const segments: Array<{ icon: M3eAndroidIconName; label: string; index: number }> = [
-    { icon: 'check', label: feedLabel, index: 0 },
+    { icon: 'amp_stories', label: feedLabel, index: 0 },
     { icon: 'location_on', label: mapLabel, index: 1 },
   ];
   return (

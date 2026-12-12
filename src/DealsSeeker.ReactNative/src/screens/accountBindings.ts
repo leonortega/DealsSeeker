@@ -31,6 +31,7 @@ export interface AccountFrameActions {
   selectAppearance: (appearance: 'light' | 'dark') => void;
   toggleNavigationMode: () => void;
   selectLanguage: (language: 'en' | 'es') => void;
+  selectDefaultPresentation: (mode: 'feed' | 'map') => void;
   addOffer: () => void;
   editOffer: (offerId: string) => void;
   removeOffer: (offerId: string) => void;
@@ -47,6 +48,7 @@ export interface AccountFrameInput {
   systemTheme: boolean;
   carMode: boolean;
   language: string;
+  defaultPresentation: 'feed' | 'map';
   offers: AccountFrameOffer[];
   status: string | null;
   selectedOfferId?: string;
@@ -107,7 +109,7 @@ function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBindi
 }
 
 function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
-  const { actions, appearance, carMode, language, systemTheme, t } = input;
+  const { actions, appearance, carMode, defaultPresentation, language, systemTheme, t } = input;
   const bindings: Record<string, M3eFrameBinding> = {
     'ac_settings:i0_0': accountNavBinding(t),
     'ac_settings:i1_0': backBinding(t, actions.toProfile),
@@ -135,10 +137,17 @@ function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBind
     },
   };
 
-  // The explicit appearance choice exists only while the system option is off,
-  // and it sits last so hiding it never leaves a hole in the designed layout.
-  bindings['ac_settings:i9_0'] = { label: t('settings.appearance'), hidden: systemTheme };
+  // The default offers view (OFFERS.MODE.SWITCH.001-R8) sits above the
+  // appearance choice, which exists only while the system option is off and
+  // sits last so hiding it never leaves a hole in the designed layout.
+  bindings['ac_settings:i9_0'] = { label: t('settings.defaultView') };
   bindings['ac_settings:i10_0'] = {
+    selected: defaultPresentation === 'map' ? 1 : 0,
+    tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
+    onSelect: (index: number) => actions.selectDefaultPresentation(index === 1 ? 'map' : 'feed'),
+  };
+  bindings['ac_settings:i11_0'] = { label: t('settings.appearance'), hidden: systemTheme };
+  bindings['ac_settings:i12_0'] = {
     hidden: systemTheme,
     selected: appearance === 'dark' ? 1 : 0,
     tabs: [{ label: t('settings.light') }, { label: t('settings.dark') }],

@@ -85,7 +85,7 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
 
     await press('m3e-add-help');
 
-    expect(screen.getByTestId('m3e-help-sheet')).toBeTruthy();
+    expect(screen.getByTestId('m3e-help-sheet-sheet')).toBeTruthy();
     expect(screen.getByTestId('m3e-ad_step_photo')).toBeTruthy();
   });
 

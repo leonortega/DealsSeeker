@@ -22,7 +22,7 @@ import { FavoritesScreen } from '../../src/screens/FavoritesScreen';
  * stays out of the way.
  */
 export default function TabsLayout() {
-  const { activeTab, openTab } = useApp();
+  const { activeTab, offersChromeHidden, openTab } = useApp();
   const segment = usePathname().split('/')[1] ?? '';
 
   return (
@@ -30,7 +30,22 @@ export default function TabsLayout() {
       <Tabs
         backBehavior="history"
         screenOptions={{ headerShown: false }}
-        tabBar={({ navigateToTab, state }) => (
+        tabBar={({ navigateToTab, state }) =>
+          // While the immersive photo hides the chrome on tap, the footer
+          // leaves the screen without changing the scene height.
+          offersChromeHidden ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+              style={styles.chromeHidden}
+            >
+              <AppFooter
+                selected={resolveTabFromRoute(state.routes[state.index]?.name ?? '') ?? 'offers'}
+                onSelect={() => undefined}
+              />
+            </View>
+          ) : (
           <AppFooter
             selected={resolveTabFromRoute(state.routes[state.index]?.name ?? '') ?? 'offers'}
             onSelect={(tab) => {
@@ -65,4 +80,5 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  chromeHidden: { opacity: 0 },
 });

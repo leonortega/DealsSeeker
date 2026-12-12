@@ -91,7 +91,7 @@ Feature: Search offers in Offers view
 
   Scenario: Coverage radius is shown in plain language
     Given a coverage radius is selected
-    When the radius is displayed as the Offers summary chip or on the Search destination
+    When the radius is displayed as the Offers distance pill or on the Search destination
     Then it shall be shown as a human-readable distance in the active language
     And no raw coordinate or internal identifier shall be shown
 
@@ -153,3 +153,9 @@ Feature: Search offers in Offers view
     Then each option keeps a 48 by 48 dp target
     And the label reflows without covering another option
     And no raw coordinate is announced
+  Scenario: Keyboard search action applies and closes the Search panel
+    Given the Search panel is open over the Offers view with a typed query
+    When the user presses the keyboard search action
+    Then the search is executed with the typed query and current filters
+    And the panel dismisses through its animated close
+    And the Offers view is restored showing the executed results

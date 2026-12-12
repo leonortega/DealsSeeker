@@ -253,7 +253,7 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     const helpProps = () => mockHelpSheet.mock.calls.at(-1)?.[0] as { visible?: boolean; topic?: string };
     expect(helpProps().visible).toBe(false);
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0-action'));
 
     expect(helpProps().visible).toBe(true);
     expect(helpProps().topic).toBe('help.account');

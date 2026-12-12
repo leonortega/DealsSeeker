@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Single Coverage-Distance Control
-- **Version**: `v1.3`
+- **Version**: `v1.5`
 - **Status**: Approved
 - **Context/View**: Offers View (standard map presentation and immersive top bar)
 - **Priority**: Medium
 
 ## Purpose
-Provide one glanceable coverage-distance control on the Search destination, so the Offers and immersive headers show only a summary, without changing search behavior.
+Provide one glanceable coverage-distance control on the Search destination and a max-distance toggle in the Offers headers, without changing search behavior.
 
 ## Preconditions
 - The user is on the Search destination, reachable from the shared footer.
@@ -20,8 +20,8 @@ Provide one glanceable coverage-distance control on the Search destination, so t
 ## Requirements
 - `OFFERS.FILTER.SIMPLIFICATION.001-R1`: The coverage distance shall be shown as one visible control on the Search panel displaying the current value; the complete set of supported distances shall be reachable from that control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R2`: Selecting a distance shall apply it to the search immediately and keep the chosen value visible in the control.
-- `OFFERS.FILTER.SIMPLIFICATION.001-R3`: The favorites-only control shall remain directly visible on the Offers view — as a labeled favorites-only chip beside the distance summary chip in both the standard and the immersive header, with no separate favorites/view-all tab pair — and the query input shall remain directly visible on the Search destination.
-- `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The distance-selection control shall appear only on the Search destination; the standard Offers view and the immersive header shall show the current distance as a summary chip that opens the Search destination, not as a distance-selection control.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R3`: The favorites-only control shall remain directly visible on the Offers view — as a chip beside the distance pill in both the standard and the immersive header, with no separate favorites/view-all tab pair — labeled `Favorites` while inactive and `Favorites only` while active, in the active color with the filled heart icon while active — and the query input shall remain directly visible on the Search destination.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The complete distance-selection control shall appear only on the Search destination; the standard Offers view and the immersive header shall show the current distance as a pill that toggles between the current distance and the 5 km maximum, applying immediately without opening the Search destination. While the maximum is applied the pill shall use the active color with the filled navigation icon; toggling again shall restore the distance held before the maximum was applied (the 1.5 km default when none was held). Selecting the pill shall never open another view.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R5`: The control shall use Material 3 shape and color roles, meet the touch floor, and expose its current value and selected state to assistive technology.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R6`: Search behavior, result ordering and the supported distance values shall not change.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R7`: The offers list and the immersive feed shall display the offers distance in meters as defined by `OFFERS.LIST.ITEM.001` and `OFFERS.FEED.IMMERSIVE.001`; no distance chip shall be added to the Offers filter row.
@@ -34,12 +34,26 @@ Scenario: One coverage control on the Search destination
   Then one control shows the current coverage distance
   And the five supported distances are not shown simultaneously
 
-Scenario: Offers header shows a distance summary instead of a control
-  Given the Offers view is displayed in either presentation
+Scenario: Offers header distance pill toggles the maximum inline
+  Given the Offers view is displayed in either presentation at 1500 m
   When the filter row is rendered
-  Then the current coverage distance is shown as a summary chip
-  And selecting the summary chip opens the Search destination
+  Then the current coverage distance is shown on the distance pill
   And no distance-selection control is rendered on the Offers header
+  When the user selects the distance pill
+  Then the pill shows the 5 km maximum in the active color with the filled icon
+  And offers are searched with the maximum distance
+  And the Search destination is not opened
+  When the user selects the distance pill again
+  Then the pill shows 1500 m in the inactive color
+  And offers are searched with 1500 m
+
+Scenario: Favorites chip labels its active state
+  Given the Offers view is displayed in either presentation
+  When the filter row is rendered with favorites-only off
+  Then the chip reads `Favorites` in the inactive color
+  When the user activates favorites-only
+  Then the chip reads `Favorites only` in the active color with the filled heart icon
+  And offers are searched with favorites-only applied
 
 Scenario: Changing the distance applies immediately
   Given the current coverage distance is 1500 m
@@ -64,7 +78,7 @@ Scenario: Assistive technology reads the current distance
 - Example input: default 1500 m on the Search destination.
 - Expected output: one control reading `Distance: 1500 m`; opening it shows 500, 1000, 1500, 2500 and 5000 m.
 - Example input: the Map view shows `Within 1.5 km` in its filter row.
-- Expected output: the chip is a summary; selecting it opens the Search destination, where the distance can be changed.
+- Expected output: the pill toggles inline to `Within 5 km` in the active color and the offers refresh for 5 km; selecting it again restores `Within 1.5 km`. The Search destination is never opened from the pill.
 - Example input: selecting 2500 m on the Search destination.
 - Expected output: control reads `Distance: 2500 m`; results refresh for that radius.
 

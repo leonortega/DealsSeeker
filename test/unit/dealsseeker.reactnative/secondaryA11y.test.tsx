@@ -86,8 +86,8 @@ describe('secondary surface accessibility (APP.ACCESSIBILITY.UX.002/003)', () =>
     await render(<HelpSheet onClose={mockCloseHelp} visible />);
     // The Android help surface is the designed M3E sheet; its back control is the
     // single labelled dismissal path (APP.HELP.001-R4).
-    expect(screen.getByTestId('m3e-help-sheet')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('m3e-sh_help:i0_0'));
+    expect(screen.getByTestId('m3e-help-sheet-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-help-sheet-close'));
     expect(mockCloseHelp).toHaveBeenCalledTimes(1);
   });
 

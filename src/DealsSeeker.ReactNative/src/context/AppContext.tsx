@@ -18,6 +18,7 @@ import {
   MainTab,
   OfferItemDto,
   OfferReportDraft,
+  DefaultOffersView,
   ThemeMode,
   ThemeWorld,
   UserPreferences,
@@ -97,6 +98,9 @@ interface AppContextValue {
   openImmersiveOffers: () => void;
   closeImmersiveOffers: () => void;
   closeOverlay: () => void;
+  /** True while the immersive feed photo hides the app chrome on tap. */
+  offersChromeHidden: boolean;
+  setOffersChromeHidden: (hidden: boolean) => void;
   /** Pending offer-detail request from another surface (for example Favorites' eye action). */
   detailOfferId: string | null;
   openDetail: (offerId: string) => void;
@@ -107,6 +111,7 @@ interface AppContextValue {
   setThemeWorld: (themeWorld: ThemeWorld) => Promise<void>;
   setLanguage: (language: Language) => Promise<void>;
   setNavigationMode: (mode: UserPreferences['navigationMode']) => Promise<void>;
+  setDefaultPresentation: (mode: DefaultOffersView) => Promise<void>;
   avatarId: string;
   saveAvatar: (avatarId: string) => Promise<boolean>;
   setSession: (session: AuthSessionDto) => Promise<void>;
@@ -145,6 +150,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [detailOfferId, setDetailOfferId] = useState<string | null>(null);
   // Approved default per OFFERS.MODE.SWITCH.001-R4 and OFFERS.FEED.IMMERSIVE.001-R43.
   const [immersiveOffers, setImmersiveOffers] = useState(true);
+  const [offersChromeHidden, setOffersChromeHidden] = useState(false);
   const [sheetCount, setSheetCount] = useState(0);
   const openSheet = useCallback(() => setSheetCount((count) => count + 1), []);
   const closeSheet = useCallback(() => setSheetCount((count) => Math.max(0, count - 1)), []);
@@ -371,7 +377,11 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
 
       setSessionState(outcome.storedSession ?? null);
-      setPreferences(outcome.loadedPreferences ?? { ...DEFAULT_PREFERENCES, language: deviceLanguage });
+      const nextPreferences = outcome.loadedPreferences ?? { ...DEFAULT_PREFERENCES, language: deviceLanguage };
+      setPreferences(nextPreferences);
+      // The saved default view selects the presentation on cold start
+      // (OFFERS.MODE.SWITCH.001-R4).
+      setImmersiveOffers(nextPreferences.defaultPresentation !== 'map');
       setAvatarId(DEFAULT_AVATAR_ID);
       setAuthScreen('login');
       setActiveTab('offers');
@@ -395,6 +405,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     setGuestMode(false);
     setSessionNotice(null);
     setPreferences(nextPreferences);
+    setImmersiveOffers(nextPreferences.defaultPresentation !== 'map');
     try {
       const profileApi = createDealsSeekerApi({
         baseUrl: apiConfig.baseUrl,
@@ -516,6 +527,8 @@ export function AppProvider({ children }: PropsWithChildren) {
       setActiveTab(tab);
     },
     immersiveOffers,
+    offersChromeHidden,
+    setOffersChromeHidden,
     openImmersiveOffers: () => setImmersiveOffers(true),
     closeImmersiveOffers: () => setImmersiveOffers(false),
     openAddOffer: (offerId) =>
@@ -544,6 +557,13 @@ export function AppProvider({ children }: PropsWithChildren) {
     setNavigationMode: async (navigationMode) => {
       const nextPreferences = { ...preferences, navigationMode };
       await persistPreferences(nextPreferences);
+    },
+    setDefaultPresentation: async (defaultPresentation) => {
+      const nextPreferences = { ...preferences, defaultPresentation };
+      await persistPreferences(nextPreferences);
+      // Choosing a default also switches the current presentation now
+      // (OFFERS.MODE.SWITCH.001-R8).
+      setImmersiveOffers(defaultPresentation !== 'map');
     },
     avatarId,
     saveAvatar,
@@ -576,6 +596,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     api,
     translateKey,
     immersiveOffers,
+    offersChromeHidden,
     setReportDraft,
     persistPreferences,
     avatarId,

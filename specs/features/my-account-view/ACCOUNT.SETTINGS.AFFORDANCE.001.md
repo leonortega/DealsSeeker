@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Account Settings Affordance and Profile Layout
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: My Account
 - **Priority**: Low
@@ -54,3 +54,4 @@ Scenario: Long email stays readable
 - `ACCOUNT.PROFILE.001`
 - `APP.THEME.001`
 - `APP.LOCALIZATION.001`
+- `OFFERS.MODE.SWITCH.001`

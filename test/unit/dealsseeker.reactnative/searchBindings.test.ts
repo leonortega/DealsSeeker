@@ -152,10 +152,14 @@ describe('APP.M3E.001 of_search panel (Android)', () => {
     const { actions: acts, bindings } = bindingsFor({ presets: PRESETS });
 
     expect(bindings['of_search:i9_0'].label).toContain('1.5 km');
-    expect(bindings['of_search:i9_0'].supporting).toBe('search.radiusPreset');
+    expect(bindings['of_search:i9_0'].supporting).toBe(
+      'search.presetReportedShown · search.presetUnavailableShown'
+    );
     expect(bindings['of_search:i9_0'].icon).toBe('near_me');
     expect(bindings['of_search:i9_1'].icon).toBe('favorite');
-    expect(bindings['of_search:i9_1'].supporting).toBe('search.filterPreset');
+    expect(bindings['of_search:i9_1'].supporting).toBe(
+      'offers.favoritesOnlyActive · search.presetReportedShown · search.presetUnavailableShown'
+    );
 
     bindings['of_search:i9_1'].onPress();
     expect(acts.onApplyPreset).toHaveBeenCalledWith(PRESETS[1]);
@@ -168,7 +172,9 @@ describe('APP.M3E.001 of_search panel (Android)', () => {
       ],
     });
 
-    expect(bindings['of_search:i9_0'].supporting).toBe('search.filterPreset');
+    expect(bindings['of_search:i9_0'].supporting).toBe(
+      'search.presetReportedHidden · search.presetUnavailableShown'
+    );
   });
 
   it('hides the empty preset rows', () => {

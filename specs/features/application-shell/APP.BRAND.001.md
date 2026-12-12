@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Material 3 Default Application Identity
-- **Version**: `v2.4`
+- **Version**: `v2.7`
 - **Status**: Approved
 - **Context/View**: Application Shell (all views), Login, Offers (all presentations)
 - **Priority**: Medium
@@ -27,7 +27,7 @@ Use Material 3 component library defaults as the authoritative application ident
 - `APP.BRAND.001-R7`: Identity text and artwork shall take their color and type from the active Material 3 color roles and type scale roles, not from a second brand role set, as defined by `APP.THEME.001` and `APP.TYPOGRAPHY.001`, other than the Login reference lockup of R11.
 - `APP.BRAND.001-R8`: Retired brand rules — the waypoint accent, the night footer surface, authored lockup placements and the authored glyph set — shall not be applied as overrides to any Material 3 component.
 - `APP.BRAND.001-R9`: This spec replaces the prior brand-placement requirements; it is a replacement rather than a refinement, and the behavior, copy and privacy rules it preserves shall remain unchanged.
-- `APP.BRAND.001-R10`: The startup surface shall render the authored stacked lockup, centered and contained on the themed launch background, in both the native launch splash and the in-app boot splash; the dark appearance shall render the inverse (white) stacked lockup so the mark keeps its contrast.
+- `APP.BRAND.001-R10`: The startup surface shall render the authored stacked lockup, centered and contained on the themed launch background, in both the native launch splash and the in-app boot splash; the dark appearance shall render the inverse (white) stacked lockup so the mark keeps its contrast. The lockup shall render at the same size on both startup surfaces: 320dp wide in the native launch splash and 320dp wide in the in-app boot splash, never wider than the padded content width, so the mark stays prominent without overflowing the view.
 - `APP.BRAND.001-R11`: The `Login` view shall present the authored reference lockup — the bright mark with its accent marks — on the authored reference backdrop as the approved identity of the first view, as defined by `APP.THEME.001-R21`, in both appearances. It is the canonical identity treatment the remaining views adopt through their own frames.
 
 ## Acceptance Criteria (BDD)
@@ -53,6 +53,7 @@ Scenario: Startup surfaces present one identity
   Given the application is launching
   When the startup or splash surface is rendered
   Then a single application identity is displayed as the authored stacked lockup
+  And the lockup renders centered at the same 320dp width on both startup surfaces, without overflowing the view
   And no duplicate title, subtitle or second identity mark is displayed
 
 Scenario: Startup lockup keeps contrast in the dark appearance

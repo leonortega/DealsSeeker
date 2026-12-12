@@ -29,7 +29,7 @@ import {
   padding,
   verticalScroll,
 } from '../m3e/kit.android';
-import { PRESET_ROW_SLOTS, RECENT_CHIP_SLOTS, searchFrameBindings } from './searchBindings';
+import { PRESET_ROW_SLOTS, RECENT_CHIP_SLOTS, presetSupportingText, searchFrameBindings } from './searchBindings';
 import type { M3eSearchViewProps } from './searchViewProps';
 
 export function SearchView(props: M3eSearchViewProps) {
@@ -56,6 +56,9 @@ export function SearchView(props: M3eSearchViewProps) {
   } = props;
 
   const [distanceOpen, setDistanceOpen] = useState(false);
+  // A keyboard search submit applies the search, then asks the panel to close
+  // through its exit animation (OFFERS.SEARCH.001-R26).
+  const [closeSignal, setCloseSignal] = useState(0);
 
   const bindings = searchFrameBindings({
     actions: {
@@ -63,7 +66,10 @@ export function SearchView(props: M3eSearchViewProps) {
       onClearRecents,
       onApplyPreset,
       onQueryChange,
-      onQuerySubmit,
+      onQuerySubmit: () => {
+        onQuerySubmit();
+        setCloseSignal((key) => key + 1);
+      },
       onToggleDistance: () => setDistanceOpen((current) => !current),
       onToggleShowReported,
       onToggleShowUnavailable,
@@ -191,11 +197,7 @@ export function SearchView(props: M3eSearchViewProps) {
                   <M3eListItem
                     icon={preset.favoritesOnly ? 'favorite' : 'near_me'}
                     key={preset.id}
-                    supporting={
-                      preset.favoritesOnly || !preset.showReported || !preset.showUnavailable
-                        ? t('search.filterPreset')
-                        : t('search.radiusPreset')
-                    }
+                    supporting={presetSupportingText(preset, t)}
                     title={formatCoverageDistance(preset.radiusMeters)}
                     onClick={() => onApplyPreset(preset)}
                     testID={`search-preset-${preset.id}`}
@@ -212,6 +214,7 @@ export function SearchView(props: M3eSearchViewProps) {
     <M3eRisingSheet
       title={t('nav.search')}
       closeLabel={t('common.close')}
+      closeRequestKey={closeSignal}
       palette={palette}
       testIDPrefix="m3e-search-panel"
       onClose={onClose}

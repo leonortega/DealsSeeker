@@ -73,6 +73,12 @@ export interface M3eRisingSheetProps {
    * above the panel (its overlay) should close first; omit it to dismiss.
    */
   onBackRequest?: () => void;
+  /**
+   * Incrementing signal asking the panel to close through its exit animation
+   * (for example after a keyboard search submit). `onClose` still runs only
+   * once that animation finishes.
+   */
+  closeRequestKey?: number;
 }
 
 export function M3eRisingSheet({
@@ -86,6 +92,7 @@ export function M3eRisingSheet({
   footer,
   overlay,
   onBackRequest,
+  closeRequestKey,
 }: M3eRisingSheetProps) {
   const translateY = useSharedValue(OFF_SCREEN);
   const [measured, setMeasured] = useState(false);
@@ -104,6 +111,16 @@ export function M3eRisingSheet({
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
   }));
+
+  // An external close request (keyboard submit) takes the same animated exit
+  // as the close action, drag dismiss and system Back.
+  useEffect(() => {
+    if (closeRequestKey) {
+      requestClose();
+    }
+    // requestClose is stable for the panel's lifetime via the closing ref guard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closeRequestKey]);
 
   function requestClose() {
     if (closing.current) {
@@ -167,7 +184,9 @@ export function M3eRisingSheet({
               style={[styles.grabber, { backgroundColor: palette.inkMuted }]}
               testID={`${testIDPrefix}-grabber`}
             />
-            <View pointerEvents="box-none" style={styles.header}>
+            {/* The bar carries the sheet's own background so scrolling content
+                is clipped behind the title and close action, never over them. */}
+            <View pointerEvents="box-none" style={[styles.header, { backgroundColor: palette.background }]}>
               <M3eTheme palette={palette}>
                 <Row
                   modifiers={[fillMaxSize(), paddingModifier(16, 0, 4, 0)]}

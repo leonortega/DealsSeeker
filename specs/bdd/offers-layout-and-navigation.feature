@@ -9,7 +9,7 @@ Feature: Offers layout and navigation to Add Offer
     When the Offers view is rendered
     Then no inline search field is rendered on the Offers view
     And the app bar exposes a search action that opens the Search destination
-    And the current coverage distance is shown as a summary chip in the filter row
+    And the current coverage distance is shown as a distance toggle pill in the filter row
     And the Favorites-only chip sits in the same filter row
     And no distance-selection control is shown on the Offers view
     And no plus button near the search controls is visible

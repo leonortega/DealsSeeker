@@ -134,7 +134,7 @@ Feature: Immersive feed responsive presentation
     When the application header is rendered
     Then the Feed/Map presentation switch is displayed in the same row as the search icon control
     And exactly two options are shown with Feed selected by default
-    And the coverage summary chip and the Favorites-only control are displayed together in one filter row directly below the switch
+    And the distance pill and the Favorites-only control are displayed together in one filter row directly below the switch
 
   Scenario: Favorites-only filter changes the immersive feed
     Given the user is on the immersive offers view

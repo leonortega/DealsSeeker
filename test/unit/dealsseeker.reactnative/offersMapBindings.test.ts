@@ -44,7 +44,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
   args: OffersMapFrameArgs;
   onOpenDetail: jest.Mock;
   onDirections: jest.Mock;
-  onOpenSearch: jest.Mock;
+  onToggleDistanceMax: jest.Mock;
   onToggleFavoritesOnly: jest.Mock;
   onOpenFeed: jest.Mock;
   onOpenHelp: jest.Mock;
@@ -52,7 +52,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
 } {
   const onOpenDetail = jest.fn();
   const onDirections = jest.fn();
-  const onOpenSearch = jest.fn();
+  const onToggleDistanceMax = jest.fn();
   const onToggleFavoritesOnly = jest.fn();
   const onOpenFeed = jest.fn();
   const onOpenHelp = jest.fn();
@@ -65,7 +65,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
     onOpenDetail,
     onOpenFeed,
     onOpenHelp,
-    onOpenSearch,
+    onToggleDistanceMax,
     onCreate,
     onToggleFavoritesOnly,
     onSelectMarker: jest.fn(),
@@ -75,7 +75,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
     userLocation: { lat: 48.2, lng: 16.3 },
     ...overrides,
   };
-  return { args, onOpenDetail, onDirections, onOpenSearch, onToggleFavoritesOnly, onOpenFeed, onOpenHelp, onCreate };
+  return { args, onOpenDetail, onDirections, onToggleDistanceMax, onToggleFavoritesOnly, onOpenFeed, onOpenHelp, onCreate };
 }
 
 function stateArgs(overrides: Partial<OffersMapStateArgs> = {}): OffersMapStateArgs {
@@ -97,23 +97,47 @@ function stateArgs(overrides: Partial<OffersMapStateArgs> = {}): OffersMapStateA
 
 describe('APP.M3E.001 of_map frame (Android)', () => {
   it('binds the shared chrome onto the approved frame', () => {
-    const { args, onOpenSearch, onToggleFavoritesOnly } = frameArgs();
+    const { args, onToggleDistanceMax, onToggleFavoritesOnly } = frameArgs();
     const bindings = offersMapFrameBindings(args);
 
     expect(bindings['of_map:i2_0'].selected).toBe(1);
 
     // The filter row is drawn as rounded pills that keep their actions
-    // (OFFERS.MAP.001-R26).
-    const coverage = bindings['of_map:i3_0'].render?.() as { props: { onClick?: () => void } };
+    // (OFFERS.MAP.001-R26): the distance pill toggles the 5 km maximum inline
+    // (OFFERS.FILTER.SIMPLIFICATION.001-R4) and is unselected below the max.
+    const coverage = bindings['of_map:i3_0'].render?.() as {
+      props: { label?: string; icon?: string; selectedIcon?: string; selected?: boolean; onClick?: () => void };
+    };
+    expect(coverage.props.label).toBe('offers.withinDistance 1.5 km');
+    expect(coverage.props.icon).toBe('near_me');
+    expect(coverage.props.selectedIcon).toBe('near_me_filled');
+    expect(coverage.props.selected).toBe(false);
     coverage.props.onClick?.();
-    expect(onOpenSearch).toHaveBeenCalled();
+    expect(onToggleDistanceMax).toHaveBeenCalledTimes(1);
 
     const favorites = bindings['of_map:i3_1'].render?.() as {
-      props: { selected?: boolean; onClick?: () => void };
+      props: { label?: string; icon?: string; selectedIcon?: string; selected?: boolean; onClick?: () => void };
     };
+    expect(favorites.props.icon).toBe('favorite');
+    expect(favorites.props.selectedIcon).toBe('favorite_filled');
     expect(favorites.props.selected).toBe(false);
+    expect(favorites.props.label).toBe('offers.favoritesOnly');
     favorites.props.onClick?.();
     expect(onToggleFavoritesOnly).toHaveBeenCalled();
+  });
+
+  it('lights the distance pill at the maximum and relabels active favorites (OFFERS.FILTER.SIMPLIFICATION.001-R3/R4)', () => {
+    const bindings = offersMapFrameBindings(frameArgs({ favoritesOnly: true, radiusMeters: 5000 }).args);
+
+    const coverage = bindings['of_map:i3_0'].render?.() as { props: { label?: string; selected?: boolean } };
+    expect(coverage.props.label).toBe('offers.withinDistance 5 km');
+    expect(coverage.props.selected).toBe(true);
+
+    const favorites = bindings['of_map:i3_1'].render?.() as {
+      props: { label?: string; selected?: boolean };
+    };
+    expect(favorites.props.label).toBe('offers.favoritesOnlyActive');
+    expect(favorites.props.selected).toBe(true);
   });
 
   it('keeps the feed switch on the tabs and offers the header help control', () => {

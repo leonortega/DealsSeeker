@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { spacing } from '../theme';
 import { useApp } from '../hooks/useApp';
 
@@ -7,8 +7,17 @@ import { useApp } from '../hooks/useApp';
 const brandLockup = require('../../assets/brand/logo-stacked.png');
 const brandLockupInverse = require('../../assets/brand/logo-stacked-inverse.png');
 
+/** APP.BRAND.001-R10: both startup surfaces render the lockup 320dp wide. */
+const LOCKUP_WIDTH_DP = 320;
+
 export function SplashScreen() {
   const { palette, t } = useApp();
+  const window = useWindowDimensions();
+  // Both dimensions are set explicitly in dp (capped to the padded content
+  // width): a width-only lockup can fall back to the asset's intrinsic size
+  // and overflow the view.
+  const lockupWidth = Math.min(LOCKUP_WIDTH_DP, window.width * 0.8);
+  const lockupHeight = (lockupWidth * 405) / 640;
 
   return (
     <View style={[styles.root, { backgroundColor: palette.background }]} testID="splash-surface">
@@ -17,7 +26,7 @@ export function SplashScreen() {
         accessibilityRole="image"
         resizeMode="contain"
         source={palette.mode === 'dark' ? brandLockupInverse : brandLockup}
-        style={styles.lockup}
+        style={[styles.lockup, { width: lockupWidth, height: lockupHeight }]}
         testID="brand-mark"
       />
     </View>
@@ -32,7 +41,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
   },
   lockup: {
-    aspectRatio: 640 / 405,
-    width: '30%',
+    maxWidth: '100%',
   },
 });
+
+

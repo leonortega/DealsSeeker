@@ -1,6 +1,7 @@
 /** Material Symbols XML assets used by m3e-build/design.json. */
 export type M3eAndroidIconName =
   | 'add'
+  | 'amp_stories'
   | 'arrow_back'
   | 'arrow_forward'
   | 'attach_money'
@@ -21,6 +22,7 @@ export type M3eAndroidIconName =
   | 'face'
   | 'favorite'
   | 'favorite_border'
+  | 'favorite_filled'
   | 'filter_alt_off'
   | 'fullscreen'
   | 'help'
@@ -41,6 +43,7 @@ export type M3eAndroidIconName =
   | 'more_vert'
   | 'my_location'
   | 'near_me'
+  | 'near_me_filled'
   | 'notes'
   | 'palette'
   | 'person'
@@ -57,6 +60,7 @@ export type M3eAndroidIconName =
   | 'send'
   | 'settings'
   | 'share'
+  | 'swap_horiz'
   | 'star'
   | 'thumb_down'
   | 'thumb_up'
@@ -77,6 +81,7 @@ export const M3E_ANDROID_ICON_FALLBACKS: Partial<Record<M3eAndroidIconName, stri
 
 const sources: Record<string, number> = {
   add: require('@expo/material-symbols/icons/add.xml'),
+  amp_stories: require('@expo/material-symbols/icons/amp_stories.xml'),
   arrow_back: require('@expo/material-symbols/icons/arrow_back.xml'),
   arrow_forward: require('@expo/material-symbols/icons/arrow_forward.xml'),
   attach_money: require('@expo/material-symbols/icons/attach_money.xml'),
@@ -97,6 +102,9 @@ const sources: Record<string, number> = {
   face: require('@expo/material-symbols/icons/face.xml'),
   favorite: require('@expo/material-symbols/icons/favorite.xml'),
   favorite_border: require('@expo/material-symbols/icons/favorite.xml'),
+  // Filled variants derived from the outline glyphs' outer contour (src/m3e/icons),
+  // for selected states such as the active favorites-only pill.
+  favorite_filled: require('./icons/favorite_filled.xml'),
   filter_alt_off: require('@expo/material-symbols/icons/filter_alt_off.xml'),
   fullscreen: require('@expo/material-symbols/icons/fullscreen.xml'),
   help: require('@expo/material-symbols/icons/help.xml'),
@@ -118,6 +126,7 @@ const sources: Record<string, number> = {
   more_vert: require('@expo/material-symbols/icons/more_vert.xml'),
   my_location: require('@expo/material-symbols/icons/my_location.xml'),
   near_me: require('@expo/material-symbols/icons/near_me.xml'),
+  near_me_filled: require('./icons/near_me_filled.xml'),
   notes: require('@expo/material-symbols/icons/notes.xml'),
   palette: require('@expo/material-symbols/icons/palette.xml'),
   person: require('@expo/material-symbols/icons/person.xml'),
@@ -135,6 +144,7 @@ const sources: Record<string, number> = {
   settings: require('@expo/material-symbols/icons/settings.xml'),
   share: require('@expo/material-symbols/icons/share.xml'),
   star: require('@expo/material-symbols/icons/star.xml'),
+  swap_horiz: require('@expo/material-symbols/icons/swap_horiz.xml'),
   thumb_down: require('@expo/material-symbols/icons/thumb_down.xml'),
   thumb_up: require('@expo/material-symbols/icons/thumb_up.xml'),
   translate: require('@expo/material-symbols/icons/translate.xml'),

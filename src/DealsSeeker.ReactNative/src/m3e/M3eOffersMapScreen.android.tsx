@@ -92,7 +92,7 @@ export interface M3eOffersMapScreenProps {
   onSelectMarker: (marker: BusinessMarkerDto) => void;
   onOpenDetail: (offer: OfferItemDto) => void;
   onCreate: () => void;
-  onOpenSearch: () => void;
+  onToggleDistanceMax: () => void;
   onOpenFeed: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
   onToggleFavoritesOnly: () => void;
@@ -119,7 +119,7 @@ export function M3eOffersMapScreen({
   onSelectMarker,
   onOpenDetail,
   onCreate,
-  onOpenSearch,
+  onToggleDistanceMax,
   onOpenFeed,
   onOpenHelp,
   onToggleFavoritesOnly,
@@ -198,7 +198,7 @@ export function M3eOffersMapScreen({
     onOpenDetail,
     onOpenFeed,
     onOpenHelp,
-    onOpenSearch,
+    onToggleDistanceMax,
     onCreate,
     onToggleFavoritesOnly,
     onSelectMarker,

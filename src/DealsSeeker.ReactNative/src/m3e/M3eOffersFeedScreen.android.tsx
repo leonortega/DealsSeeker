@@ -10,7 +10,10 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
-import { formatCoverageDistance } from '../components/CoverageDistanceControl';
+import {
+  MAX_COVERAGE_DISTANCE_METERS,
+  formatCoverageDistance,
+} from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import {
@@ -21,6 +24,7 @@ import {
   resolveRouteChrome,
   type Palette,
 } from '../utils/theme';
+import { announceStatus } from '../utils/announce';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, m3eDesign, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import {
@@ -80,6 +84,9 @@ export interface M3eOffersFeedScreenProps {
   onOpenDetail: (offer: OfferItemDto) => void;
   onCreate: () => void;
   onOpenSearch: () => void;
+  onToggleDistanceMax: () => void;
+  /** Reports the tap-to-hide chrome state so the shell can hide the footer. */
+  onChromeHiddenChange?: (hidden: boolean) => void;
   onOpenMap: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
   onToggleFavoritesOnly: () => void;
@@ -105,14 +112,18 @@ const NAV: Array<{ icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person'; 
  * part of `of_feed` is hidden except the image, so no default label, rail control
  * or snackbar leaks in. Derived from the design so a new part is hidden too.
  */
-function cleanPhotoBindings(imageUri: string | null, label: string): Record<string, M3eFrameBinding> {
+function cleanPhotoBindings(
+  imageUri: string | null,
+  label: string,
+  onPress?: () => void
+): Record<string, M3eFrameBinding> {
   const bindings: Record<string, M3eFrameBinding> = {};
   for (const group of m3eDesign.groups) {
     if (!group.id.startsWith('of_feed:')) {
       continue;
     }
     for (const item of group.items) {
-      bindings[item.id] = item.id === 'of_feed:i0_0' ? { imageUri, label } : { hidden: true };
+      bindings[item.id] = item.id === 'of_feed:i0_0' ? { imageUri, label, onPress } : { hidden: true };
     }
   }
   return bindings;
@@ -137,6 +148,8 @@ export function M3eOffersFeedScreen({
   onOpenDetail,
   onCreate,
   onOpenSearch,
+  onToggleDistanceMax,
+  onChromeHiddenChange,
   onOpenMap,
   onOpenHelp,
   onToggleFavoritesOnly,
@@ -155,6 +168,20 @@ export function M3eOffersFeedScreen({
   const [textExpanded, setTextExpanded] = useState(false);
   // Holding the photo clears the page down to the image; releasing restores it.
   const [cleanPhoto, setCleanPhoto] = useState(false);
+  // A short tap on the photo toggles the chrome off until tapped again
+  // (OFFERS.FEED.IMMERSIVE.001-R64).
+  const [controlsHidden, setControlsHidden] = useState(false);
+
+  useEffect(() => {
+    onChromeHiddenChange?.(controlsHidden);
+  }, [controlsHidden, onChromeHiddenChange]);
+
+  useEffect(
+    () => () => {
+      onChromeHiddenChange?.(false);
+    },
+    [onChromeHiddenChange]
+  );
   // `st_reported`'s designed undo control: reports are irreversible, so the
   // control answers with a status instead of a reversal (OFFERS.ACTION.UNDO.001-R12).
   const [reportUndoUnavailable, setReportUndoUnavailable] = useState(false);
@@ -274,7 +301,7 @@ export function M3eOffersFeedScreen({
           },
           'st_loading_immersive:i3_0': { label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}` },
           'st_loading_immersive:i3_1': { label: t('offers.favoritesOnly') },
-          'st_loading_immersive:i7_0': navBinding,
+          'st_loading_immersive:i15_0': navBinding,
         },
       };
     }
@@ -451,6 +478,7 @@ export function M3eOffersFeedScreen({
     setIndex((previous) => Math.min(offers.length - 1, Math.max(0, previous + delta)));
     setPhotoIndex(0);
     setReportUndoUnavailable(false);
+    setControlsHidden(false);
   }
 
   function movePhoto(delta: number) {
@@ -460,6 +488,15 @@ export function M3eOffersFeedScreen({
       }
       return (previous + delta + images.length) % images.length;
     });
+  }
+
+  // A short tap on the photo itself (its own press, so taps landing on the
+  // controls above it keep working) toggles the chrome off until tapped again
+  // (OFFERS.FEED.IMMERSIVE.001-R64).
+  function toggleChrome() {
+    const next = !controlsHidden;
+    setControlsHidden(next);
+    announceStatus(t(next ? 'offers.controlsHidden' : 'offers.controlsShown'));
   }
 
   const gesture = Gesture.Race(
@@ -531,11 +568,12 @@ export function M3eOffersFeedScreen({
   }
 
   const bindings: Record<string, M3eFrameBinding> = {
-    // A tap opens nothing: holding the photo clears the page instead
-    // (OFFERS.FEED.IMMERSIVE.001-R63).
+    // A short tap on the photo toggles the chrome (R64); holding it clears
+    // the page temporarily instead (R63).
     'of_feed:i0_0': {
       imageUri,
       label: t('offers.offerImage'),
+      onPress: toggleChrome,
     },
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict
@@ -572,8 +610,10 @@ export function M3eOffersFeedScreen({
       render: () => (
         <M3ePill
           icon="near_me"
+          selectedIcon="near_me_filled"
           label={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
-          onClick={onOpenSearch}
+          selected={radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
+          onClick={onToggleDistanceMax}
           testID="m3e-of_feed:i4_0"
         />
       ),
@@ -582,7 +622,8 @@ export function M3eOffersFeedScreen({
       render: () => (
         <M3ePill
           icon="favorite"
-          label={t('offers.favoritesOnly')}
+          selectedIcon="favorite_filled"
+          label={t(favoritesOnly ? 'offers.favoritesOnlyActive' : 'offers.favoritesOnly')}
           selected={favoritesOnly}
           onClick={onToggleFavoritesOnly}
           testID="m3e-of_feed:i4_1"
@@ -826,11 +867,13 @@ export function M3eOffersFeedScreen({
     <GestureDetector gesture={gesture}>
       <View style={{ flex: 1 }} testID="m3e-offers-feed">
         <M3eFrame
-          bindings={bindings}
+          bindings={
+            controlsHidden ? cleanPhotoBindings(imageUri, t('offers.offerImage'), toggleChrome) : bindings
+          }
           /* The 25 dp band above the photo is the immersive status-bar chrome
              (OFFERS.FEED.IMMERSIVE.001-R36/R60), never a light strip. */
           canvasBackground={resolveRouteChrome('immersive', palette).background}
-          extras={textOverlayExtras}
+          extras={controlsHidden ? [] : textOverlayExtras}
           footer="native"
           frameId="of_feed"
           palette={surfacePalette}

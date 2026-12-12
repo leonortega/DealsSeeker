@@ -1,26 +1,33 @@
 /**
  * The shared help topic rules (APP.HELP.001-R3/R9, APP.HELP.SEARCH.001-R2):
- * the same six topics, the contextual ordering and the matching are shared by
+ * the same sixteen topics, the contextual ordering and the matching are shared by
  * every presentation of the single help surface.
  */
 import {
   HELP_TOPICS,
-  matchesHelpTopic,
   orderedHelpTopics,
   type HelpTopic,
 } from '../../../src/DealsSeeker.ReactNative/src/utils/helpTopics';
 
-const t = (key: string) => `${key} text`;
-
 describe('help topics', () => {
-  it('keeps exactly the six essential topics in task order', () => {
+  it('keeps exactly the sixteen essential topics grouped by view', () => {
     expect(HELP_TOPICS).toEqual([
       'help.find',
       'help.mode',
-      'help.account',
-      'help.contribute',
+      'help.filters',
+      'help.feed',
+      'help.detail',
+      'help.comments',
       'help.report',
+      'help.search',
       'help.favorites',
+      'help.favoritesManage',
+      'help.contribute',
+      'help.addOffer',
+      'help.account',
+      'help.guest',
+      'help.settings',
+      'help.suggestions',
     ]);
     expect(orderedHelpTopics()).toEqual(HELP_TOPICS);
   });
@@ -29,13 +36,7 @@ describe('help topics', () => {
     const ordered: readonly HelpTopic[] = orderedHelpTopics('help.report');
 
     expect(ordered[0]).toBe('help.report');
-    expect(ordered).toHaveLength(6);
+    expect(ordered).toHaveLength(16);
     expect(new Set(ordered)).toEqual(new Set(HELP_TOPICS));
-  });
-
-  it('matches a topic by its title or its summary, ignoring case', () => {
-    expect(matchesHelpTopic(t, 'help.find', 'FIND')).toBe(true);
-    expect(matchesHelpTopic(t, 'help.find', 'text')).toBe(true);
-    expect(matchesHelpTopic(t, 'help.find', 'zzz')).toBe(false);
   });
 });

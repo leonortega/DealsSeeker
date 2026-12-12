@@ -66,7 +66,7 @@ describe('Sign-in guard contextual help (APP.HELP.CONTEXTUAL.001)', () => {
     await fireEvent(screen.getByTestId('login-password'), 'valueChange', 'correct horse');
     expect(latestHelpProps().visible).toBe(false);
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0-action'));
 
     expect(latestHelpProps().visible).toBe(true);
     expect(latestHelpProps().topic).toBe('help.account');
@@ -85,7 +85,7 @@ describe('Sign-in guard contextual help (APP.HELP.CONTEXTUAL.001)', () => {
   it('closes back to the sign-in form without signing in', async () => {
     await render(<LoginScreen />);
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0-action'));
     expect(latestHelpProps().visible).toBe(true);
 
     // The Compose sheet owns focus while it is open and restores the tapped

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Task-focused, searchable in-product help surface
-- **Version**: `v1.4`
+- **Version**: `v1.8`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations), application-shell entry points
 - **Priority**: Low
@@ -20,14 +20,15 @@ Give first-time users a short, task-focused explanation of the essential flows w
 
 ## Requirements
 - `APP.HELP.001-R1`: The Offers view shall present a labelled help control in its header in both the standard and immersive presentations, presented as a filled circular chip in the header action slot as defined by `APP.M3E.001-R11`, and the same help surface shall also be reachable contextually as defined in `APP.HELP.CONTEXTUAL.001`.
-- `APP.HELP.001-R2`: Selecting the help control or a contextual help affordance shall open one dismissible help surface without navigating away from the invoking view.
-- `APP.HELP.001-R3`: The help surface shall present only the essential topics: finding deals, switching between Feed and Map, why an account is needed, contributing an offer, reporting an offer, and favorites; when opened contextually, it shall show the relevant topic first without adding or removing topics.
+- `APP.HELP.001-R2`: Selecting the help control or a contextual help affordance shall open one dismissible help surface without navigating away from the invoking view. The surface shall present on the shared rising panel used by the other sheets (such as suggestions and search), with its topic list scrolling inside the panel so every topic stays reachable.
+- `APP.HELP.001-R3`: The help surface shall present only the essential topics, grouped by view: in Offers — finding deals, switching between Feed and Map, filtering by distance and saved offers, browsing the Feed, seeing an offer in detail, reading and writing comments, and reporting an offer; in Search — recent searches, saved filters and the visibility filters; in Favorites — saving favorites and managing the saved list (viewing detail, directions, selecting several offers to remove them); in Add Offer — contributing an offer and adding one step by step; and in Account — why an account is needed, browsing as a guest, settings, and sending a suggestion; when opened contextually, it shall show the relevant topic first without adding or removing topics.
+- `APP.HELP.001-R10`: Topics shall be grouped under per-view category headings (Offers, Search, Favorites, Add Offer, Account); a contextually opened topic shall appear first in its category, with that category shown first.
 - `APP.HELP.001-R4`: The help surface shall be dismissed by an explicit close control and by the system back action.
 - `APP.HELP.001-R5`: The help control, surface and content shall follow the active theme and localization.
 - `APP.HELP.001-R6`: The help control and close control shall expose accessible names and meet the touch-target floors of `APP.ACCESSIBILITY.UX.001`.
 - `APP.HELP.001-R7`: The help surface shall organise its topics by the user task each supports, under task-oriented headings rather than by app feature or screen name.
-- `APP.HELP.001-R8`: The help surface shall expose one search entry point, defined by `APP.HELP.SEARCH.001`, that filters the same set of topics in place without navigating away or changing the invoking context.
-- `APP.HELP.001-R9`: Searching or ordering topics by relevance shall not add, remove or rename the six essential topics; a contextually opened surface shall keep the relevant topic first until the user searches.
+- `APP.HELP.001-R8`: The help surface shall not present a search entry point or topic filtering; every topic is reached by scrolling the panel list (`APP.HELP.SEARCH.001` is deprecated).
+- `APP.HELP.001-R9`: Contextual ordering shall not add, remove or rename the sixteen essential topics; a contextually opened surface shall keep the relevant topic first.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -45,7 +46,8 @@ Scenario: Help opens without leaving Offers and lists the essential topics
   Given the user is on the Offers view
   When the user selects the help control
   Then a help surface is displayed over the current view
-  And it lists finding deals, switching presentation, why an account is needed, contributing, reporting, and favorites
+  And it lists the sixteen topics grouped by view, from finding deals to sending a suggestion
+  And the Favorites topics cover viewing detail with the eye button and selecting several offers to remove them
   And the Offers view remains mounted underneath
 
 Scenario: Help can be closed
@@ -64,7 +66,7 @@ Scenario: Contextual entry opens the same surface with a topic first
   When the help surface opens
   Then the same single dismissible surface is used
   And the relevant topic is shown first
-  And the six essential topics remain listed
+  And the sixteen essential topics remain listed
   And the user has not navigated away
 
 Scenario: Dismissed contextual help returns focus to the invoking control
@@ -79,24 +81,23 @@ Scenario: Help topics are organised by task
   Then topics are grouped by what the user wants to do
   And no heading names an app feature or screen instead of a task
 
-Scenario: Help surface hosts a search entry point
+Scenario: Help surface has no search entry point
   Given the help surface is displayed
   When the user views its top area
-  Then one labelled search entry point is available
-  And selecting it filters topics in place as defined by APP.HELP.SEARCH.001
+  Then no search entry point is available
+  And every topic is reachable by scrolling the panel list
   And the underlying view stays mounted
 
-Scenario: Search does not change the topic set or contextual ordering
+Scenario: Contextual ordering does not change the topic set
   Given contextual help was opened with a relevant topic first
-  When the user enters a search term and then clears it
-  Then the same six topics are listed
-  And the relevant topic is shown first again
+  Then the same sixteen topics are listed
+  And the relevant topic is shown first
   And no topic was added or renamed
 ```
 
 ## Example Inputs/Outputs
 - Example input: user taps the help button in the Offers header.
-- Expected output: a titled sheet with six concise topics and a close button.
+- Expected output: a titled sheet with sixteen concise topics grouped by view, in a scrolling list, and a close button.
 - Example input: user selects a contextual help affordance from the no-position state.
 - Expected output: the same sheet opens with finding deals first, and focus returns to the affordance on dismissal.
 
@@ -111,7 +112,7 @@ Scenario: Search does not change the topic set or contextual ordering
 
 ## Non-Functional Constraints
 - The help surface shall not block access to the underlying view after dismissal.
-- Reorganising topics by task shall preserve the six essential topics and their contextual ordering rule.
+- Reorganising topics by task shall preserve the sixteen essential topics and their contextual ordering rule.
 
 ## Related Specs
 - `APP.TYPOGRAPHY.001`

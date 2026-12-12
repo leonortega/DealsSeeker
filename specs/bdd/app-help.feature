@@ -20,7 +20,9 @@ Feature: Contextual in-product help
     Given the user is on the Offers view
     When the user selects the help control
     Then a help surface is displayed over the current view
-    And it lists finding deals, switching presentation, why an account is needed, contributing, reporting, and favorites
+    And it lists the sixteen topics grouped by view, from finding deals to sending a suggestion
+    And the Favorites topics cover viewing detail with the eye button and selecting several offers to remove them
+    And every topic is reachable by scrolling the panel's topic list
     And the Offers view remains mounted underneath
 
   Scenario: Help can be closed
@@ -44,7 +46,7 @@ Feature: Contextual in-product help
     When the help surface opens
     Then the same single dismissible surface is used
     And the relevant topic is shown first
-    And the six essential topics remain listed
+    And the sixteen essential topics remain listed
     And the user has not navigated away
 
   Scenario: Dismissed contextual help returns focus and preserves context
@@ -59,16 +61,15 @@ Feature: Contextual in-product help
     Then topics are grouped by what the user wants to do
     And no heading names an app feature or screen instead of a task
 
-  Scenario: Help surface hosts a search entry point
+  Scenario: Help surface has no search entry point
     Given the help surface is displayed
     When the user views its top area
-    Then one labelled search entry point is available
-    And selecting it filters topics in place as defined by APP.HELP.SEARCH.001
+    Then no search entry point is available
+    And every topic is reachable by scrolling the panel list
     And the underlying view stays mounted
 
-  Scenario: Search does not change the topic set or contextual ordering
+  Scenario: Contextual ordering does not change the topic set
     Given contextual help was opened with a relevant topic first
-    When the user enters a search term and then clears it
-    Then the same six topics are listed
-    And the relevant topic is shown first again
+    Then the same sixteen topics are listed
+    And the relevant topic is shown first
     And no topic was added or renamed

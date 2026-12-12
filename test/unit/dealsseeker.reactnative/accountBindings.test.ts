@@ -22,6 +22,7 @@ function actions(): AccountFrameActions {
     selectAppearance: jest.fn(),
     toggleNavigationMode: jest.fn(),
     selectLanguage: jest.fn(),
+    selectDefaultPresentation: jest.fn(),
     addOffer: jest.fn(),
     editOffer: jest.fn(),
     removeOffer: jest.fn(),
@@ -39,6 +40,7 @@ function frameFor(
     actions: acts,
     appearance: 'light',
     carMode: false,
+    defaultPresentation: 'feed',
     displayName: 'Tester',
     email: 'tester@example.com',
     language: 'en',
@@ -125,22 +127,39 @@ describe('APP.M3E.001 account frames (Android)', () => {
 
   it('offers the Light/Dark choice only while the system option is off', () => {
     const system = frameFor('settings', { systemTheme: true, appearance: 'system' });
-    expect(system.bindings['ac_settings:i9_0'].hidden).toBe(true);
-    expect(system.bindings['ac_settings:i10_0'].hidden).toBe(true);
+    expect(system.bindings['ac_settings:i11_0'].hidden).toBe(true);
+    expect(system.bindings['ac_settings:i12_0'].hidden).toBe(true);
 
     const explicit = frameFor('settings', { systemTheme: false, appearance: 'dark' });
-    expect(explicit.bindings['ac_settings:i9_0'].hidden).toBe(false);
-    expect(explicit.bindings['ac_settings:i10_0'].hidden).toBe(false);
-    expect(explicit.bindings['ac_settings:i10_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+    expect(explicit.bindings['ac_settings:i11_0'].hidden).toBe(false);
+    expect(explicit.bindings['ac_settings:i12_0'].hidden).toBe(false);
+    expect(explicit.bindings['ac_settings:i12_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
       'settings.light',
       'settings.dark',
     ]);
-    expect(explicit.bindings['ac_settings:i10_0'].selected).toBe(1);
+    expect(explicit.bindings['ac_settings:i12_0'].selected).toBe(1);
 
-    explicit.bindings['ac_settings:i10_0'].onSelect(0);
+    explicit.bindings['ac_settings:i12_0'].onSelect(0);
     expect(explicit.actions.selectAppearance).toHaveBeenCalledWith('light');
-    explicit.bindings['ac_settings:i10_0'].onSelect(1);
+    explicit.bindings['ac_settings:i12_0'].onSelect(1);
     expect(explicit.actions.selectAppearance).toHaveBeenCalledWith('dark');
+  });
+
+  it('offers the default offers view above the appearance choice (OFFERS.MODE.SWITCH.001-R8)', () => {
+    const feedDefault = frameFor('settings', { defaultPresentation: 'feed' });
+    expect(feedDefault.bindings['ac_settings:i9_0'].label).toBe('settings.defaultView');
+    expect(feedDefault.bindings['ac_settings:i10_0'].selected).toBe(0);
+    expect(feedDefault.bindings['ac_settings:i10_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+      'offers.mode.feed',
+      'offers.mode.map',
+    ]);
+
+    const mapDefault = frameFor('settings', { defaultPresentation: 'map' });
+    expect(mapDefault.bindings['ac_settings:i10_0'].selected).toBe(1);
+    mapDefault.bindings['ac_settings:i10_0'].onSelect(0);
+    expect(mapDefault.actions.selectDefaultPresentation).toHaveBeenCalledWith('feed');
+    mapDefault.bindings['ac_settings:i10_0'].onSelect(1);
+    expect(mapDefault.actions.selectDefaultPresentation).toHaveBeenCalledWith('map');
   });
 
   it('keeps the language and travel mode on the settings screen', () => {

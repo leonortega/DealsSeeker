@@ -24,6 +24,7 @@ Feature: Material 3 default application identity
     Given the application is launching
     When the startup or splash surface is rendered
     Then a single application identity is displayed as the authored stacked lockup
+    And the lockup renders centered at the same 320dp width on both startup surfaces, without overflowing the view
     And no duplicate title, subtitle or second identity mark is displayed
 
   Scenario: Startup lockup keeps contrast in the dark appearance

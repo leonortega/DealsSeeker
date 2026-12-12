@@ -145,9 +145,9 @@ export const accountScreens = [
   {
     id: 'ac_login',
     name: 'C1 · Login',
-    note: 'Pre-session landing destination with no footer navigation, presenting the first approved reference view of the desired M3E UI/UX and its true design (APP.THEME.001-R21, APP.BRAND.001-R11, APP.M3E.001-R11): the leading help control over the authored backdrop, the reference lockup, labelled filled fields, Forgot password above the one primary action, the or-continue-with divider, the Google entry, the create-account link and the guest entry last (ACCOUNT.AUTH.LOGIN.001-R14/R15, ACCOUNT.AUTH.GOOGLE.001, ACCOUNT.AUTH.PASSWORD.001, ACCOUNT.AUTH.INPUT.001).',
+    note: 'Pre-session landing destination with no footer navigation, presenting the first approved reference view of the desired M3E UI/UX and its true design (APP.THEME.001-R21, APP.BRAND.001-R11, APP.M3E.001-R11): the trailing help control over the authored backdrop, the reference lockup, labelled filled fields, Forgot password above the one primary action, the or-continue-with divider, the Google entry, the create-account link and the guest entry last (ACCOUNT.AUTH.LOGIN.001-R14/R15, ACCOUNT.AUTH.GOOGLE.001, ACCOUNT.AUTH.PASSWORD.001, ACCOUNT.AUTH.INPUT.001).',
     parts: [
-      ['bar', 'Sign in', 'help'],
+      ['bar', 'Sign in', null, 'help'],
       ['img', 200, 'DealsSeeker application mark'],
       ['field', 'Email', 'name@example.com', 'mail', 'filled'],
       ['field', 'Password', 'At least 8 characters', 'lock', 'filled'],
@@ -204,7 +204,7 @@ export const accountScreens = [
   {
     id: 'ac_settings',
     name: 'C6 · Settings',
-    note: 'Three theme worlds, the directions mode, the language and the system appearance with its explicit Light/Dark choice (APP.THEME.001/003/004/005/006, APP.LOCALIZATION.001, APP.NAVIGATION.MODE.001).',
+    note: 'Three theme worlds, the directions mode, the language, the default offers view and the system appearance with its explicit Light/Dark choice (APP.THEME.001/003/004/005/006, APP.LOCALIZATION.001, APP.NAVIGATION.MODE.001, OFFERS.MODE.SWITCH.001).',
     parts: [
       ['nav', 4],
       ['bar', 'Settings', 'arrow_back'],
@@ -219,6 +219,8 @@ export const accountScreens = [
       ['txt', 'Language', 16, true],
       ['tabs', 0, ['English', 'Español']],
       ['sw', 'Use system theme', true],
+      ['txt', 'Default view', 16, true],
+      ['tabs', 0, ['Feed', 'Map']],
       ['txt', 'Appearance', 16, true],
       ['tabs', 0, ['Light', 'Dark']],
     ],

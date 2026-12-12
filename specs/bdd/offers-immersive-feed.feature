@@ -15,7 +15,7 @@ Feature: Immersive vertical full-screen main page feed
     Given the main page is displayed
     When the user views the top bar
     Then the Feed/Map presentation switch and the search control are visible
-    And the coverage summary chip and the Favorites-only control are visible in one filter row below the switch
+    And the distance pill and the Favorites-only control are visible in one filter row below the switch
     And entry points for the main navigation destinations are available in the shared bottom navigation
 
   Scenario: Offer controls remain available in side rail
@@ -46,7 +46,16 @@ Feature: Immersive vertical full-screen main page feed
     When the user releases
     Then the page is restored exactly as it was
     And the offer and displayed photo do not change
-    And a short tap on the photo opens nothing
+    And a short tap on the photo toggles the chrome as defined by OFFERS.FEED.IMMERSIVE.001-R64
+
+  Scenario: Tapping the offer photo hides and restores the controls
+    Given an offer page is displayed in the immersive feed
+    When the user taps the offer photo
+    Then every control and label, including the shared footer, disappears
+    And only the offer image remains
+    When the user taps the photo again
+    Then the full page is restored exactly as it was
+    And the offer and displayed photo do not change
 
   Scenario: Offer with multiple photos supports photo navigation
     Given an offer page with more than one photo

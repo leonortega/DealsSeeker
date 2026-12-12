@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offers Search Execution and Radius Refresh
-- **Version**: `v1.15`
+- **Version**: `v1.16`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -22,7 +22,7 @@ Allow users to execute offer search and keep list/map results synchronized as se
 
 ## Requirements
 - `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the search field on the Search destination, which is the single query input for the Offers results and is presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001`, over the Offers context.
-- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the current view, which stays visible behind it: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring that view without changing the query, radius, favorites filter, reported/unavailable visibility filters, recent searches or presets.
+- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the current view, which stays visible behind it: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring that view without changing the query, radius, favorites filter, reported/unavailable visibility filters, recent searches or presets. Executing the search from the keyboard search action shall apply the search and then dismiss the panel through the same animated close, restoring the Offers view with the executed results.
 - `OFFERS.SEARCH.001-R2`: For non-empty query values, the system shall execute matching and scoring strategy defined in `OFFERS.SEARCH.SMART.001`.
 - `OFFERS.SEARCH.001-R3`: The system shall filter and rank offer list results according to search and distance constraints.
 - `OFFERS.SEARCH.001-R4`: The system shall update map markers to reflect the filtered offer set.
@@ -139,6 +139,13 @@ Scenario: Search opens as a rising panel over offers
   When the user dismisses the panel
   Then the Offers context shall be restored with no search change
   And the query, radius, favorites filter, reported/unavailable visibility filters, recent searches and presets are unchanged
+
+Scenario: Keyboard search action applies and closes the panel
+  Given the Search panel is open over the Offers view with a typed query
+  When the user presses the keyboard search action
+  Then the search is executed with the typed query and current filters
+  And the panel dismisses through its animated close
+  And the Offers view is restored showing the executed results
 
 Scenario: Coverage radius is shown in plain language
   Given a coverage radius is selected

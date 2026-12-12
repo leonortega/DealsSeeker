@@ -28,11 +28,10 @@ Feature: Expressive offer discovery layout
   Scenario: Coverage and favorites share one inline filter row
     Given the Offers view is displayed in either presentation
     When the filter row is rendered
-    Then the coverage summary chip and the favorites control appear together directly below the presentation switch
-    When the coverage summary chip is selected
-    Then the Search destination opens
-    And the one distance control there offers all five distances
-    And a selection applies immediately without opening a nested sheet
+    Then the distance pill and the favorites control appear together directly below the presentation switch
+    When the distance pill is selected
+    Then the 5 km maximum applies immediately without opening another view
+    And all five distances remain reachable from the one distance control on the Search destination
 
   Scenario: Create action collapses on scroll and hides with a sheet
     Given no sheet is open and the user is scrolling down the offer list

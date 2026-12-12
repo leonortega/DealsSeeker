@@ -148,8 +148,9 @@ export function LoginView({
   const recoverySheet = <PasswordRecoverySheet {...recovery} t={t} />;
 
   const bindings: Record<string, M3eFrameBinding> = {
-    // R11: the top app bar's leading control explains why an account is needed.
-    'ac_login:i0_0': { label: t('auth.whyAccount'), onPress: onOpenHelp },
+    // R11: the top app bar's trailing control explains why an account is needed,
+    // in the same action slot the help control holds on every other view.
+    'ac_login:i0_0': { label: '', actionLabel: t('auth.whyAccount'), onActionPress: onOpenHelp },
     'ac_login:i1_0': {
       imageUri: referenceHeroUri,
       label: t('app.title'),

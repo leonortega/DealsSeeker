@@ -48,3 +48,9 @@ Feature: Recent searches and saved radius/filter presets
     When a new successful query is added
     Then the least recently used entry shall be discarded
     And the new query shall be offered
+  Scenario: Saved preset shows its visibility values
+    Given a preset saved with show reported off and show unavailable on
+    When the saved presets are displayed
+    Then the preset entry shows its radius and its reported and unavailable values
+    When the user selects the preset
+    Then the reported and unavailable selections are restored as saved

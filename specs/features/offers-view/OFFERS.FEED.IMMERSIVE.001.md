@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.13`
+- **Version**: `v2.15`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -89,7 +89,8 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation for the band above the photo, in both themes.
 - `OFFERS.FEED.IMMERSIVE.001-R61`: At increased text sizes, every offer action in the side rail shall remain visible and independently tappable, with no overlapping labels or clipped controls; decorative captions may be omitted when the controls carry accessible names.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The text overlay, expanded or not, shall stay clear of the Create action: the expanded content shall be bounded above it and shall scroll within that bound when it does not fit, never running under or covering the Create action.
-- `OFFERS.FEED.IMMERSIVE.001-R63`: A tap on the feed photo shall open nothing. Holding the photo shall clear the page down to the image alone - every control, label and the shared footer hidden - and releasing shall restore the page exactly as it was, without changing the offer or photo.
+- `OFFERS.FEED.IMMERSIVE.001-R63`: A short tap on the feed photo shall toggle the page chrome as defined by R64. Holding the photo shall clear the page down to the image alone - every control, label and the shared footer hidden - and releasing shall restore the page exactly as it was, without changing the offer or photo.
+- `OFFERS.FEED.IMMERSIVE.001-R64`: A short tap on the feed photo shall hide every control, label and the shared footer, leaving only the offer image, without changing the offer or photo; a second short tap shall restore the full page. The hidden state shall reset when the page changes to another offer, and holding the photo (R63) shall preview the image alone and restore the tap state on release. Swiping between offers and photos shall keep working in both states.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The immersive action rail shall use Material 3 button and icon-button components for its offer actions; no authored-view exception shall keep an action as a custom touchable control.
 - `OFFERS.FEED.IMMERSIVE.001-R63`: Each rail action shall keep the canonical label, announced name, announced role and announced state defined by `OFFERS.ACTIONS.LABELS.001`, shall remain independently tappable with a 48 by 48 dp target, and shall stay visible at 200 percent font scale as defined by `APP.ADAPTIVE.UX.002`.
 
@@ -107,7 +108,7 @@ Scenario: Top controls expose the shared Offers discovery controls
   Given the main page is displayed
   When the user views the top of the screen
   Then the Feed/Map presentation switch and the search control shall be visible
-  And the coverage summary chip and the Favorites-only control shall be visible in one filter row below the switch
+  And the distance pill and the Favorites-only control shall be visible in one filter row below the switch
   And no application identity icon or name shall be displayed
 
 Scenario: Offer controls remain available in side rail
@@ -138,7 +139,16 @@ Scenario: Holding the offer photo clears the page
   When the user releases
   Then the page shall be restored exactly as it was
   And the offer and displayed photo shall not change
-  And a short tap on the photo shall open nothing
+  And a short tap on the photo shall toggle the chrome as defined by R64
+
+Scenario: Tapping the offer photo hides and restores the controls
+  Given an offer page is displayed in the immersive feed
+  When the user taps the offer photo
+  Then every control and label, including the shared footer, shall disappear
+  And only the offer image shall remain
+  When the user taps the photo again
+  Then the full page shall be restored exactly as it was
+  And the offer and displayed photo shall not change
 
 Scenario: Offer with multiple photos supports photo navigation
   Given an offer page with more than one photo

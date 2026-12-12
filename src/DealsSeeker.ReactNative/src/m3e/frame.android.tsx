@@ -829,7 +829,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           ]}
         />
       ) : (
-        <Surface color={withAlpha(palette.ink, '14')} modifiers={[fillMaxSize()]}>
+        <Surface color={withAlpha(palette.ink, '38')} modifiers={[fillMaxSize()]}>
           <Box modifiers={[fillMaxSize(), paddingModifier(24, 24, 24, 24)]}>
             <M3eText size={type(14)} color={color}>
               {label}
@@ -893,11 +893,13 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
 
     case 'box': {
       // A sheet container (rounded top, no explicit fill) is the sheet's surface;
-      // a field container uses the highest surface container of the theme.
+      // a field container uses the highest surface container of the theme; a
+      // skeleton box uses the strong gray placeholders of the loading frames.
       const fieldContainer = item.fill === 'surfaceContainerHighest';
+      const skeleton = item.fill === 'skeleton';
       return (
         <Surface
-          color={fieldContainer ? palette.panel : palette.card}
+          color={skeleton ? withAlpha(palette.ink, '73') : fieldContainer ? palette.panel : palette.card}
           shape={
             item.radiusTop || item.radiusBottom
               ? Shape.RoundedCorner({

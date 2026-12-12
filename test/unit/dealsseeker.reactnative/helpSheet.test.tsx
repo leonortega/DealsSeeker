@@ -41,15 +41,22 @@ describe('HelpSheet', () => {
     expect(screen.queryByText('help.heading')).toBeNull();
   });
 
-  it('lists the five essential topics with the designed slots first', async () => {
+  it('lists every essential topic in the scrolling panel list', async () => {
     await render(<HelpSheet onClose={jest.fn()} visible />);
 
     expect(screen.getByText('help.heading')).toBeTruthy();
     expect(screen.getByText('help.find.title')).toBeTruthy();
     expect(screen.getByText('help.mode.title')).toBeTruthy();
+    expect(screen.getByText('help.filters.title')).toBeTruthy();
     expect(screen.getByText('help.contribute.title')).toBeTruthy();
     expect(screen.getByText('help.report.title')).toBeTruthy();
     expect(screen.getByText('help.favorites.title')).toBeTruthy();
+    expect(screen.getByText('help.feed.title')).toBeTruthy();
+    expect(screen.getByText('help.detail.title')).toBeTruthy();
+    expect(screen.getByText('help.favoritesManage.title')).toBeTruthy();
+    expect(screen.getByText('help.settings.title')).toBeTruthy();
+    expect(screen.getByText('help.category.offers')).toBeTruthy();
+    expect(screen.getByText('help.category.account')).toBeTruthy();
   });
 
   it('keeps the contextual topic first when opened from a view', async () => {
@@ -66,18 +73,19 @@ describe('HelpSheet', () => {
     }
   });
 
-  it('closes through the designed back control and returns focus', async () => {
+  it('closes through the panel close control and returns focus', async () => {
     const onClose = jest.fn();
     const returnFocusRef = { current: null };
     await render(<HelpSheet onClose={onClose} returnFocusRef={returnFocusRef as never} visible />);
 
-    await fireEvent.press(screen.getByTestId('m3e-sh_help:i0_0'));
+    await fireEvent.press(screen.getByTestId('m3e-help-sheet-close'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(mockRestoreFocus).toHaveBeenCalledWith(returnFocusRef);
   });
 
-  it('offers the search entry point the sheet does not draw', async () => {
+  it('offers no search entry point (APP.HELP.001-R8)', async () => {
     await render(<HelpSheet onClose={jest.fn()} visible />);
-    expect(screen.getByTestId('m3e-help-search-entry')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-help-search-entry')).toBeNull();
+    expect(screen.queryByTestId('m3e-help-search-field')).toBeNull();
   });
 });

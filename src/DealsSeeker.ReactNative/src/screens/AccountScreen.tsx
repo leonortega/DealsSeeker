@@ -9,7 +9,7 @@ import type { StatusTone } from '../utils/statusNotice';
 import { shorten } from '../utils/format';
 
 export function AccountScreen() {
-  const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, overlayRoute, palette, preferences, saveAvatar, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
+  const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, overlayRoute, palette, preferences, saveAvatar, setDefaultPresentation, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
     useApp();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
@@ -90,6 +90,7 @@ export function AccountScreen() {
       displayName={profile?.displayName ?? t('account.title')}
       email={profile?.email ?? ''}
       language={preferences.language}
+      defaultPresentation={preferences.defaultPresentation}
       offers={offers.map((offer) => ({
         businessName: offer.businessName,
         description: shorten(offer.description, 100),
@@ -124,6 +125,7 @@ export function AccountScreen() {
       onSelectAvatar={(nextAvatarId) => void selectAvatar(nextAvatarId)}
       onSelectWorld={(world) => void setThemeWorld(world)}
       onSelectLanguage={(language) => void setLanguage(language)}
+      onSelectDefaultPresentation={(mode) => void setDefaultPresentation(mode)}
       onSelectAppearance={(appearance) => void setThemeMode(appearance)}
       onToggleNavigationMode={toggleNavigationMode}
       onToggleSystemTheme={() =>

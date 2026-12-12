@@ -355,10 +355,10 @@ export const offersScreens = [
 
     name: 'O12 · Loading (immersive)',
 
-    note: 'Skeleton loading for the immersive feed: full-bleed placeholder photo, floating header, gray action-rail and text shadows, then the result (OFFERS.FEED.IMMERSIVE.001, OFFERS.FEED.RESPONSIVE.001, APP.RESILIENCE.UX.001).',
+    note: 'Skeleton loading for the immersive feed: gray full-bleed placeholder photo covering almost the whole canvas, floating header, gray rail circles and three gray text lines where the description overlay will appear, then the result (OFFERS.FEED.IMMERSIVE.001, OFFERS.FEED.RESPONSIVE.001, APP.RESILIENCE.UX.001).',
 
     parts: [
-      ['bleed', 'Loading offers in the immersive feed…'],
+      ['bleed', 'Loading offers in the immersive feed…', 25],
 
       ['bar', 'Offers'],
 
@@ -366,15 +366,11 @@ export const offersScreens = [
 
       ['chips', [['Within 1.5 km', 'near_me'], ['Favorites only', 'favorite']]],
 
-      ['at', 446],
+      ['skelrail', [['chat'], ['favorite'], ['directions', 'filled'], ['thumb_up', null, 12], ['thumb_down', null, 3], ['report']], 260],
 
-      ['load'],
+      ['at', 668],
 
-      ['at', 520],
-
-      ['img', 180, ''],
-
-      ['img', 64, ''],
+      ['skellines'],
 
       ['nav', 0],
 
@@ -388,7 +384,7 @@ export const offersScreens = [
 
     name: 'O12b · Loading (map)',
 
-    note: 'Skeleton loading for the map presentation: gray header, chips, map placeholder and list-item shadows before results arrive (OFFERS.MAP.001, OFFERS.LAYOUT.001, APP.RESILIENCE.UX.001).',
+    note: 'Skeleton loading for the map presentation: gray header and chips, a gray rounded square where the map will appear, and smaller gray rounded squares where the offer list cards will appear, before results arrive (OFFERS.MAP.001, OFFERS.LAYOUT.001, APP.RESILIENCE.UX.001).',
 
     parts: [
       ['nav', 0],
@@ -399,13 +395,15 @@ export const offersScreens = [
 
       ['chips', [['Within 1.5 km', 'near_me'], ['Favorites only', 'favorite']]],
 
-      ['map', 150, 'Loading nearby offers on the map…'],
+      ['at', 217],
 
-      ['at', 446],
+      ['skelbox', 380, 188, 28],
 
-      ['load'],
+      ['skelbox', 380, 104, 20],
 
-      ['list', [['', '', ''], ['', '', ''], ['', '', '']]],
+      ['skelbox', 380, 104, 20],
+
+      ['skelbox', 380, 104, 20],
 
     ],
 

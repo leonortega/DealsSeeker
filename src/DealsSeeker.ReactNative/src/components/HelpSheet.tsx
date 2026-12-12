@@ -14,7 +14,7 @@ export interface HelpSheetProps {
 /**
  * The single help surface (APP.HELP.001-R2): the Android app draws the approved
  * M3E frames. The topic set, order and matching rules live in `helpTopics`
- * (APP.HELP.001-R3/R9, APP.HELP.SEARCH.001).
+ * (APP.HELP.001-R3/R9).
  */
 export function HelpSheet(props: HelpSheetProps) {
   return <M3eHelpSheet {...props} />;

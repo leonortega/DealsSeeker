@@ -30,6 +30,17 @@ Feature: Explicit Feed/Map presentation switch
     When the Offers view is first displayed
     Then the Feed presentation is selected
 
+  Scenario: Saved default view applies on cold start
+    Given the user chose Map as the default view in Settings
+    When the application restarts and the Offers view is first displayed
+    Then the Map presentation is selected
+
+  Scenario: Choosing a default view switches immediately
+    Given the user is on the Settings view
+    When the user selects Map in the Default view control
+    Then Map is saved as the default view
+    And the Offers presentation switches to Map immediately
+
   Scenario: Mode control is accessible
     Given the Offers header is displayed
     When the mode control is rendered
@@ -40,4 +51,4 @@ Feature: Explicit Feed/Map presentation switch
     When the mode control is rendered
     Then it shows a mint track narrower than the content column
     And the selected segment is filled orange
-    And Feed carries a check icon and Map carries a location pin icon beside their labels
+    And Feed carries an amp stories icon and Map carries a location pin icon beside their labels

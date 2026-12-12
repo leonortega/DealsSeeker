@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Feed Responsive Presentation
-- **Version**: `v1.6`
+- **Version**: `v1.7`
 - **Status**: Approved
 - **Context/View**: Offers View (Immersive)
 - **Priority**: High
@@ -42,7 +42,7 @@ Define how the immersive offers feed adapts its presentation to the available vi
 - `OFFERS.FEED.RESPONSIVE.001-R22`: On every viewport size, a horizontal swipe over the offer page shall change the displayed photo, and the swipe direction shall determine the adjacent photo.
 - `OFFERS.FEED.RESPONSIVE.001-R23`: On a narrow viewport, the top bar shall display the Feed/Map presentation switch in the same row as the search icon control.
 - `OFFERS.FEED.RESPONSIVE.001-R24`: The presentation switch shall show exactly two labelled options, `Feed` and `Map`.
-- `OFFERS.FEED.RESPONSIVE.001-R25`: Below the switch, the current coverage distance as a summary chip and the Favorites-only control shall be displayed together in one inline filter row; selecting the coverage summary shall open the Search destination.
+- `OFFERS.FEED.RESPONSIVE.001-R25`: Below the switch, the current coverage distance as a toggle pill and the Favorites-only control shall be displayed together in one inline filter row; selecting the distance pill shall toggle the 5 km maximum inline, as defined by `OFFERS.FILTER.SIMPLIFICATION.001`.
 - `OFFERS.FEED.RESPONSIVE.001-R26`: Enabling the Favorites-only control shall show only favorited offers in the feed, and disabling it shall show all offers; the coverage selection shall apply immediately.
 - `OFFERS.FEED.RESPONSIVE.001-R27`: The bottom footer bar shall include the Favorites destination as defined by `APP.SHELL.001`; the Favorites-only filter control remains in the top controls and is distinct from the destination.
 - `OFFERS.FEED.RESPONSIVE.001-R28`: On a wide viewport, the navigation rail or left panel shall include the Favorites destination as defined by `APP.SHELL.001`; the Favorites-only filter control remains in the top controls and is distinct from the destination.

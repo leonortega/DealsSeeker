@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Recent Searches and Saved Radius/Filter Presets
-- **Version**: `v1.1`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: Offers View (standard search bar and immersive search sheet)
 - **Priority**: Medium
@@ -20,7 +20,7 @@ Let users repeat past searches and reapply saved radius/filter combinations in o
 ## Requirements
 - `OFFERS.SEARCH.RECENTS.001-R1`: After a search completes successfully with a non-empty query, the system shall add that query to the recent searches, keeping entries deduplicated and ordered by most recent use.
 - `OFFERS.SEARCH.RECENTS.001-R2`: An empty query, a cancelled search, a failed lookup and a query that exceeds the input cap shall not be added to recent searches.
-- `OFFERS.SEARCH.RECENTS.001-R3`: The system shall let the user save the current coverage radius together with the active filter selection — favorites-only, show reported and show unavailable — as a preset, and shall let the user reapply that preset with one selection.
+- `OFFERS.SEARCH.RECENTS.001-R3`: The system shall let the user save the current coverage radius together with the active filter selection — favorites-only, show reported and show unavailable — as a preset, shall display each saved preset's show-reported and show-unavailable values on its entry, and shall let the user reapply that preset with one selection.
 - `OFFERS.SEARCH.RECENTS.001-R4`: Selecting a recent search shall populate the query control and execute the same query; selecting a preset shall apply its saved radius and all saved filters, including the show reported and show unavailable selections, and execute the search, following `OFFERS.SEARCH.001` and `OFFERS.SEARCH.VISIBILITY.001`.
 - `OFFERS.SEARCH.RECENTS.001-R5`: Recent searches and presets shall be optional accelerators: the user shall be able to ignore them, type a new query, edit a recalled value, delete a single entry and clear all entries.
 - `OFFERS.SEARCH.RECENTS.001-R6`: Recent searches and presets shall contain and display only query text and filter or radius selections; they shall not store, infer or display device-location values, raw latitudes or longitudes.

@@ -41,7 +41,7 @@ jest.mock('react-native-gesture-handler', () => {
   return {
     GestureHandlerRootView: View,
     GestureDetector: ({ children }: { children: unknown }) => React.createElement(View, null, children),
-    Gesture: { Pan: () => chain, LongPress: () => chain, Race: () => chain },
+    Gesture: { Pan: () => chain, LongPress: () => chain, Tap: () => chain, Race: () => chain },
   };
 });
 
@@ -106,6 +106,7 @@ function renderFeed(offers: OfferItemDto[]) {
       onRetry={jest.fn()}
       onRetryLocation={jest.fn()}
       onSignIn={jest.fn()}
+      onToggleDistanceMax={jest.fn()}
       onToggleFavoritesOnly={jest.fn()}
       onVote={jest.fn()}
       onWhySignIn={jest.fn()}

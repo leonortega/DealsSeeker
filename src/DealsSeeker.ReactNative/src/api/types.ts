@@ -176,11 +176,15 @@ export interface ReportOfferRequest {
   reason: string;
 }
 
+/** The Offers presentation chosen as the default view in Settings. */
+export type DefaultOffersView = 'feed' | 'map';
+
 export interface UserPreferences {
   themeMode: ThemeMode;
   themeWorld: ThemeWorld;
   language: Language;
   navigationMode: NavigationMode;
+  defaultPresentation: DefaultOffersView;
 }
 
 export interface OfferReportDraft {

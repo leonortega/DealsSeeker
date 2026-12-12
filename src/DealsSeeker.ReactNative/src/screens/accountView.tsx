@@ -44,6 +44,7 @@ export function AccountView(props: M3eAccountViewProps) {
     onSelectWorld,
     onSelectAppearance,
     onSelectLanguage,
+    onSelectDefaultPresentation,
     onToggleNavigationMode,
     onToggleSystemTheme,
   } = props;
@@ -65,6 +66,7 @@ export function AccountView(props: M3eAccountViewProps) {
     selectAppearance: onSelectAppearance,
     toggleNavigationMode: onToggleNavigationMode,
     selectLanguage: onSelectLanguage,
+    selectDefaultPresentation: onSelectDefaultPresentation,
     addOffer: onAddOffer,
     editOffer: onEditOffer,
     removeOffer: onRemoveOffer,
@@ -76,6 +78,7 @@ export function AccountView(props: M3eAccountViewProps) {
     actions,
     appearance: props.appearance,
     carMode: props.carMode,
+    defaultPresentation: props.defaultPresentation,
     displayName: props.displayName,
     email: props.email,
     language: props.language,

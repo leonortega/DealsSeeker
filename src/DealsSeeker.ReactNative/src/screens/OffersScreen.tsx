@@ -4,7 +4,11 @@ import * as Location from 'expo-location';
 import { isRequestAborted } from '../api/client';
 import { type DevicePosition, getDevicePositionAsync } from '../utils/deviceLocation';
 import { OfferAvailabilityVoteType, OfferItemDto, SearchOffersResponse } from '../api/types';
-import { COVERAGE_DISTANCE_OPTIONS } from '../components/CoverageDistanceControl';
+import {
+  COVERAGE_DISTANCE_OPTIONS,
+  DEFAULT_COVERAGE_DISTANCE_METERS,
+  MAX_COVERAGE_DISTANCE_METERS,
+} from '../components/CoverageDistanceControl';
 import { M3eOffersFeedScreen } from '../m3e/M3eOffersFeedScreen.android';
 import { M3eOffersMapScreen } from '../m3e/M3eOffersMapScreen.android';
 import { M3eOfferDetail } from '../m3e/M3eOfferDetail.android';
@@ -29,7 +33,7 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 const searchDebounceMs = 300;
 
 export function OffersScreen() {
-  const { activeTab, api, avatarId, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
+  const { activeTab, api, avatarId, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setOffersChromeHidden, setReportDraft, showLogin, t } =
     useApp();
   const {
     query,
@@ -142,6 +146,9 @@ export function OffersScreen() {
   // The revision is only consumed once the search actually runs, so applying from
   // another destination waits for the Offers tab (and a resolved location).
   const appliedSearchRevision = useRef(0);
+  // The distance held before the filter-row pill toggles to the maximum, so
+  // toggling again restores it (OFFERS.FILTER.SIMPLIFICATION.001-R4).
+  const radiusBeforeMax = useRef<number | null>(null);
   useEffect(() => {
     if (searchRevision === appliedSearchRevision.current) {
       return;
@@ -264,6 +271,22 @@ export function OffersScreen() {
       }
 
       setSearchFailed(true);
+    }
+  }
+
+  // The filter-row distance pill toggles between the current distance and the
+  // 5 km maximum inline, applying immediately without opening Search
+  // (OFFERS.FILTER.SIMPLIFICATION.001-R4).
+  function toggleDistanceMax() {
+    if (radiusMeters < MAX_COVERAGE_DISTANCE_METERS) {
+      radiusBeforeMax.current = radiusMeters;
+      setRadiusMeters(MAX_COVERAGE_DISTANCE_METERS);
+      void search(query, MAX_COVERAGE_DISTANCE_METERS, favoritesOnly);
+    } else {
+      const previous = radiusBeforeMax.current ?? DEFAULT_COVERAGE_DISTANCE_METERS;
+      radiusBeforeMax.current = null;
+      setRadiusMeters(previous);
+      void search(query, previous, favoritesOnly);
     }
   }
 
@@ -588,6 +611,8 @@ export function OffersScreen() {
           onOpenDetail={setDetailOffer}
           onOpenMap={() => changePresentationMode('map')}
           onOpenSearch={() => openTab('search')}
+          onToggleDistanceMax={toggleDistanceMax}
+          onChromeHiddenChange={setOffersChromeHidden}
           onOpenHelp={openContextHelp}
           onReport={(offer) => {
             if (requireSession()) {
@@ -680,7 +705,7 @@ export function OffersScreen() {
         onOpenDetail={setDetailOffer}
         onOpenFeed={() => changePresentationMode('feed')}
         onOpenHelp={openContextHelp}
-        onOpenSearch={() => openTab('search')}
+        onToggleDistanceMax={toggleDistanceMax}
         onRetry={() => void search()}
         onRetryLocation={() => void retryLocation()}
         onSelectMarker={(marker) => {

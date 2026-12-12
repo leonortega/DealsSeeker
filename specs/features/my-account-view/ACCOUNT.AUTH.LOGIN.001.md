@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Login View and Authentication
-- **Version**: `v1.7`
+- **Version**: `v1.8`
 - **Status**: Approved
 - **Context/View**: Login View
 - **Priority**: High
@@ -28,11 +28,11 @@ Allow an existing user to authenticate from Login view and enter the app flow.
 - `ACCOUNT.AUTH.LOGIN.001-R8`: If sign-in from that prompt is cancelled or fails, the system shall keep the guest session active and restore the preserved context.
 - `ACCOUNT.AUTH.LOGIN.001-R9`: The sign-in guard for a gated contribution shall offer a contextual help affordance that opens the same help surface with the topic for that action first, as defined in `APP.HELP.CONTEXTUAL.001`, without leaving the sign-in prompt or losing the preserved Offers context.
 - `ACCOUNT.AUTH.LOGIN.001-R10`: The `Login` view shall not present the application footer navigation; as a pre-session surface it shall expose only the sign-in form, its secondary sign-in actions, the account links, the guest entry and the help control.
-- `ACCOUNT.AUTH.LOGIN.001-R11`: The `Login` view shall present a leading help control at the top of the view that opens the single help surface defined in `APP.HELP.001` with the `why an account is needed` topic shown first, without navigating away from `Login`.
+- `ACCOUNT.AUTH.LOGIN.001-R11`: The `Login` view shall present a trailing help control in the header action slot — the same position the help control holds on every other view — that opens the single help surface defined in `APP.HELP.001` with the `why an account is needed` topic shown first, without navigating away from `Login`.
 - `ACCOUNT.AUTH.LOGIN.001-R12`: The `Login` view shall expose a `Forgot password` entry that starts the password recovery request flow defined in `ACCOUNT.AUTH.PASSWORD.001` without leaving `Login`.
 - `ACCOUNT.AUTH.LOGIN.001-R13`: `Login` shall always expose the Google sign-in action defined in `ACCOUNT.AUTH.GOOGLE.001` as a secondary sign-in action below the divider, whether or not its client identifiers are configured.
 - `ACCOUNT.AUTH.LOGIN.001-R14`: `Login` shall present its controls in one fixed order: the brand lockup, the email and password fields, `Forgot password`, the primary sign-in action, a localized `or continue with` divider, the Google action, the create-account link, and last the guest entry anchored toward the bottom of the view.
-- `ACCOUNT.AUTH.LOGIN.001-R15`: `Login` shall present the approved reference design of `APP.THEME.001-R21`, `APP.BRAND.001-R11` and `APP.M3E.001-R11` as its true appearance — authored backdrop and lockup, filled fields and authored action colors — identically in the light and dark system appearances; the leading help control of R11 remains available over that backdrop.
+- `ACCOUNT.AUTH.LOGIN.001-R15`: `Login` shall present the approved reference design of `APP.THEME.001-R21`, `APP.BRAND.001-R11` and `APP.M3E.001-R11` as its true appearance — authored backdrop and lockup, filled fields and authored action colors — identically in the light and dark system appearances; the trailing help control of R11 remains available over that backdrop.
 - `ACCOUNT.AUTH.LOGIN.001-R16`: A failed sign-in shall not replace the `Login` view or present a separate validation view: the fields shall carry the error styling in place, the failure message shall be shown on `Login` beside the password field, and correcting either field shall clear the error in place, as defined by `APP.VALIDATION.001-R12` through `R14`.
 
 ## Acceptance Criteria (BDD)
@@ -92,7 +92,7 @@ Scenario: Login is a pre-session surface without the footer navigation
 
 Scenario: Login explains why an account is needed
   Given the user is on Login view
-  When the user selects the leading help control
+  When the user selects the trailing help control
   Then the same help surface opens with the "why an account is needed" topic shown first
   And the user remains on Login with the entered credentials preserved
 
@@ -114,7 +114,7 @@ Scenario: Login presents the reference composition in one order
   When the view is rendered in either system appearance
   Then the approved reference design is presented identically in both
   And the controls appear in the order lockup, email, password, Forgot password, Sign in, divider, Google, Create an account, guest entry
-  And the leading help control remains available
+  And the trailing help control remains available
 ```
 
 ## Example Inputs/Outputs
@@ -122,7 +122,7 @@ Scenario: Login presents the reference composition in one order
 - Expected output: authenticated session state and navigation to `Offers`.
 - Example input: an unauthenticated user selects `Browse nearby without an account` on Login.
 - Expected output: read-only Offers view with no authenticated session.
-- Example input: an unauthenticated user selects the leading help control or `Forgot password` on Login.
+- Example input: an unauthenticated user selects the trailing help control or `Forgot password` on Login.
 - Expected output: the help surface opens on why an account is needed, or the recovery request opens with the entered email; Login stays mounted.
 - Example input: a guest prompted from an offer with query `coffee` signs in successfully.
 - Expected output: the prior Offers view, query, radius, presentation and open offer are restored.
@@ -133,7 +133,7 @@ Scenario: Login presents the reference composition in one order
 - A guest sign-in prompt dismissed with the back gesture shall leave the guest context unchanged.
 - Sign-in entered directly from Login (not from a guest prompt) shall still navigate to `Offers`.
 - Contextual help opened from the sign-in guard leaves the preserved Offers context unchanged on dismissal.
-- The leading help control keeps its 48dp target and stays reachable at 200 percent text scaling and when the keyboard is open.
+- The trailing help control keeps its 48dp target and stays reachable at 200 percent text scaling and when the keyboard is open.
 - Password recovery opened from Login keeps the typed email and password when it is dismissed.
 - The approved reference design keeps every control and its text legible at 200 percent scaling; the guest entry remains reachable and is not clipped by the bottom inset.
 

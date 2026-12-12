@@ -9,12 +9,26 @@ Feature: Single coverage-distance control
     Then one control shows the current coverage distance
     And the five supported distances are not shown simultaneously
 
-  Scenario: Offers header shows a distance summary instead of a control
-    Given the Offers view is displayed in either presentation
+  Scenario: Offers header distance pill toggles the maximum inline
+    Given the Offers view is displayed in either presentation at 1500 m
     When the filter row is rendered
-    Then the current coverage distance is shown as a summary chip
-    And selecting the summary chip opens the Search destination
+    Then the current coverage distance is shown on the distance pill
     And no distance-selection control is rendered on the Offers header
+    When the user selects the distance pill
+    Then the pill shows the 5 km maximum in the active color with the filled icon
+    And offers are searched with the maximum distance
+    And the Search destination is not opened
+    When the user selects the distance pill again
+    Then the pill shows 1500 m in the inactive color
+    And offers are searched with 1500 m
+
+  Scenario: Favorites chip labels its active state
+    Given the Offers view is displayed in either presentation
+    When the filter row is rendered with favorites-only off
+    Then the chip reads `Favorites` in the inactive color
+    When the user activates favorites-only
+    Then the chip reads `Favorites only` in the active color with the filled heart icon
+    And offers are searched with favorites-only applied
 
   Scenario: Changing the distance applies immediately
     Given the current coverage distance is 1500 m
@@ -37,5 +51,5 @@ Feature: Single coverage-distance control
   Scenario: The immersive header carries both filter chips
     Given the immersive offers presentation is displayed
     When the Offers header is rendered
-    Then the distance summary chip and the Favorites-only chip are shown in one row
+    Then the distance pill and the Favorites-only chip are shown in one row
     And no separate favorites and view-all tab pair is rendered

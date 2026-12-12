@@ -112,6 +112,37 @@ function layout(s, w, h, x0) {
         });
         break;
 
+      // Skeleton preview of the immersive text overlay: three gray bars where
+      // the title, subtitle and description lines will appear.
+      case 'skellines': {
+        const bars = [[280, 18], [236, 14], [196, 14]];
+        bars.forEach(([bw, bh], i) => {
+          at(bodyX, y + (i === 0 ? 0 : 24 + (i - 1) * 22), P({ kind: 'box', size: bw, size2: bh, radiusTop: bh / 2, radiusBottom: bh / 2, fill: 'skeleton' }));
+        });
+        break;
+      }
+
+      // Skeleton preview of the vertical action rail: a gray circle per rail
+      // action (plus a small bar for the availability counts), at the rail's
+      // own positions.
+      case 'skelrail':
+        (a || []).forEach((entry, i) => {
+          const top = (b ?? 300) + i * 72;
+          const x = w - GUTTER - 56;
+          at(x, top, P({ kind: 'box', size: 48, size2: 48, radiusTop: 24, radiusBottom: 24, fill: 'skeleton' }));
+          if (entry[2] !== undefined) at(x + 14, top + 54, P({ kind: 'box', size: 20, size2: 8, radiusTop: 4, radiusBottom: 4, fill: 'skeleton' }));
+        });
+        break;
+
+      // Skeleton placeholder box (loading frames): a gray rounded rectangle of
+      // the given size at the content margin, advancing the flow cursor past it.
+      case 'skelbox': {
+        const [bw, bh, br] = [a, b, c];
+        at(bodyX, y, P({ kind: 'box', size: bw, size2: bh, radiusTop: br, radiusBottom: br, fill: 'skeleton' }));
+        y += bh + 16;
+        break;
+      }
+
       // Park the flow cursor for overlaid content.
       case 'at': y = a; break;
 

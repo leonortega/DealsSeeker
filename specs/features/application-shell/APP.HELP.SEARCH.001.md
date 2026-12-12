@@ -2,13 +2,15 @@
 
 ## Metadata
 - **Title**: Searchable help topics
-- **Version**: `v1.0`
-- **Status**: Approved
+- **Version**: `v1.3`
+- **Status**: Deprecated
 - **Context/View**: Application shell help surface (Offers standard and immersive presentations, contextual entry points)
 - **Priority**: Medium
 
 ## Purpose
 Let a user find the help topic they need by describing the task, without leaving the view or the help surface they are in.
+
+> **Deprecated (v1.3)**: the help surface no longer offers topic search; every topic is reached by scrolling the panel list (see `APP.HELP.001` v1.8 R8). This spec is retained for history and imposes no requirements.
 
 ## Preconditions
 - The help surface defined by `APP.HELP.001` is open in the active language.
@@ -20,12 +22,12 @@ Let a user find the help topic they need by describing the task, without leaving
 ## Requirements
 - `APP.HELP.SEARCH.001-R1`: The help surface shall present one labelled search entry point that accepts a user term and filters the existing topics of `APP.HELP.001-R3` in place.
 - `APP.HELP.SEARCH.001-R2`: Matching shall consider each topic's title and its plain-language summary in the active language.
-- `APP.HELP.SEARCH.001-R3`: The surface shall display every topic whose title or summary matches the term, keeping the task-oriented organisation of `APP.HELP.001-R7`, without navigating away from the help surface.
+- `APP.HELP.SEARCH.001-R3`: The surface shall display every topic whose title or summary matches the term in the panel's scrolling list, keeping the task-oriented organisation of `APP.HELP.001-R7`, without navigating away from the help surface.
 - `APP.HELP.SEARCH.001-R4`: When no topic matches, the surface shall state in plain language that no topic was found and shall offer a clear action to clear the term and show all topics.
 - `APP.HELP.SEARCH.001-R5`: Clearing the term shall restore the full set of topics and, when help was opened contextually, shall show the relevant topic first as defined by `APP.HELP.CONTEXTUAL.001-R3`.
 - `APP.HELP.SEARCH.001-R6`: Searching shall not navigate away, submit an action, or change the invoking context, including any draft offer, report draft, query, filter or sign-in prompt.
 - `APP.HELP.SEARCH.001-R7`: The search entry point, results and no-match state shall be localized, follow the active theme, be announced by assistive technology, and remain readable at 200 percent text scaling.
-- `APP.HELP.SEARCH.001-R8`: Searching shall not add or remove topics; the six essential topics of `APP.HELP.001-R3` shall remain the only topics.
+- `APP.HELP.SEARCH.001-R8`: Searching shall not add or remove topics; the sixteen essential topics of `APP.HELP.001-R3` shall remain the only topics.
 - `APP.HELP.SEARCH.001-R9`: No raw coordinate value shall appear in the search entry point, results or no-match state.
 
 ## Acceptance Criteria (BDD)

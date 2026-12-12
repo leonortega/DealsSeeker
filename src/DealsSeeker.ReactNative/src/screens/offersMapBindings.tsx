@@ -7,7 +7,10 @@ import { Shape } from '@expo/ui/jetpack-compose';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { View } from 'react-native';
 import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
-import { formatCoverageDistance } from '../components/CoverageDistanceControl';
+import {
+  MAX_COVERAGE_DISTANCE_METERS,
+  formatCoverageDistance,
+} from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import type { M3eFrameBinding } from '../m3e/frame.android';
@@ -247,7 +250,7 @@ export interface OffersMapFrameArgs {
   favoritesOnly: boolean;
   t: (key: string) => string;
   notice?: { message: string; actionLabel?: string; onAction?: () => void };
-  onOpenSearch: () => void;
+  onToggleDistanceMax: () => void;
   onToggleFavoritesOnly: () => void;
   onOpenFeed: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
@@ -296,8 +299,10 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
       render: () => (
         <M3ePill
           icon="near_me"
+          selectedIcon="near_me_filled"
           label={`${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`}
-          onClick={args.onOpenSearch}
+          selected={args.radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
+          onClick={args.onToggleDistanceMax}
           testID="m3e-of_map:i3_0"
         />
       ),
@@ -306,7 +311,8 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
       render: () => (
         <M3ePill
           icon="favorite"
-          label={args.t('offers.favoritesOnly')}
+          selectedIcon="favorite_filled"
+          label={args.t(args.favoritesOnly ? 'offers.favoritesOnlyActive' : 'offers.favoritesOnly')}
           selected={args.favoritesOnly}
           onClick={args.onToggleFavoritesOnly}
           testID="m3e-of_map:i3_1"

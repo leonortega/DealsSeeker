@@ -36,6 +36,21 @@ export interface SearchFrameInput {
   actions: SearchFrameActions;
 }
 
+/**
+ * The saved values a preset entry shows under its radius: the favorites-only
+ * selection when on, and always the show-reported / show-unavailable values
+ * (OFFERS.SEARCH.RECENTS.001-R3).
+ */
+export function presetSupportingText(preset: SearchPreset, t: (key: string) => string): string {
+  const parts: string[] = [];
+  if (preset.favoritesOnly) {
+    parts.push(t('offers.favoritesOnlyActive'));
+  }
+  parts.push(t(preset.showReported ? 'search.presetReportedShown' : 'search.presetReportedHidden'));
+  parts.push(t(preset.showUnavailable ? 'search.presetUnavailableShown' : 'search.presetUnavailableHidden'));
+  return parts.join(' · ');
+}
+
 export function searchFrameBindings(input: SearchFrameInput): Record<string, M3eFrameBinding> {
   const {
     actions,
@@ -108,12 +123,10 @@ export function searchFrameBindings(input: SearchFrameInput): Record<string, M3e
   // Saved presets fill the designed rows, each reapplying with one selection
   // (OFFERS.SEARCH.RECENTS.001-R3/R4).
   presets.slice(0, PRESET_ROW_SLOTS).forEach((preset, index) => {
-    const hasFilterSelection =
-      preset.favoritesOnly || !preset.showReported || !preset.showUnavailable;
     bindings[`of_search:i9_${index}`] = {
       icon: preset.favoritesOnly ? 'favorite' : 'near_me',
       label: formatCoverageDistance(preset.radiusMeters),
-      supporting: hasFilterSelection ? t('search.filterPreset') : t('search.radiusPreset'),
+      supporting: presetSupportingText(preset, t),
       onPress: () => actions.onApplyPreset(preset),
     };
   });

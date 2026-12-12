@@ -56,18 +56,20 @@ describe('session and preference storage on native', () => {
     store.set('dealseeker.theme.usr-1', 'dark');
     store.set('dealseeker.language.usr-1', 'es-AR');
     store.set('dealseeker.navigation.usr-1', 'car');
+    store.set('dealseeker.presentation.usr-1', 'map');
 
     expect(await storage.loadPreferences('en', 'usr-1')).toEqual({
       themeMode: 'dark',
       themeWorld: 'tangerine',
       language: 'es',
       navigationMode: 'car',
+      defaultPresentation: 'map',
     });
   });
 
   it('saves preferences under a per-user key', async () => {
     await storage.savePreferences(
-      { themeMode: 'light', themeWorld: 'market', language: 'es', navigationMode: 'car' },
+      { themeMode: 'light', themeWorld: 'market', language: 'es', navigationMode: 'car', defaultPresentation: 'map' },
       ' usr-1 '
     );
 
@@ -75,6 +77,7 @@ describe('session and preference storage on native', () => {
     expect(store.get('dealseeker.world.usr-1')).toBe('market');
     expect(store.get('dealseeker.language.usr-1')).toBe('es');
     expect(store.get('dealseeker.navigation.usr-1')).toBe('car');
+    expect(store.get('dealseeker.presentation.usr-1')).toBe('map');
   });
 
   it('round-trips an Add Offer draft snapshot and stores it as JSON', async () => {

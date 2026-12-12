@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Map Display and Configured Navigation Launch
-- **Version**: `v2.5`
+- **Version**: `v2.6`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -105,7 +105,7 @@ Scenario: The filter row uses rounded pill controls
   Given the Offers map presentation is displayed
   When the filter row is rendered
   Then the coverage and Favorites-only controls are rounded pills
-  And selecting coverage opens the Search destination
+  And selecting coverage toggles the 5 km maximum inline without opening another view
   And selecting Favorites-only toggles the favorite filter
 
 Scenario: No alternate renderer or provider switch is shown

@@ -31,7 +31,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/brand/logo-stacked.png",
-          "imageWidth": 80,
+          "imageWidth": 320,
           "resizeMode": "contain",
           "backgroundColor": "#faf8f5",
           "dark": {

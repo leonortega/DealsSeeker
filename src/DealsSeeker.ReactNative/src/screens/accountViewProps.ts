@@ -19,6 +19,7 @@ export interface M3eAccountViewProps {
   systemTheme: boolean;
   carMode: boolean;
   language: string;
+  defaultPresentation: 'feed' | 'map';
   offers: M3eAccountOffer[];
   status: string | null;
   pendingRemoval: M3eAccountOffer | null;
@@ -28,6 +29,7 @@ export interface M3eAccountViewProps {
   onSelectAppearance: (appearance: 'light' | 'dark') => void;
   onToggleNavigationMode: () => void;
   onSelectLanguage: (language: 'en' | 'es') => void;
+  onSelectDefaultPresentation: (mode: 'feed' | 'map') => void;
   onAddOffer: () => void;
   onEditOffer: (offerId: string) => void;
   onRemoveOffer: (offerId: string) => void;

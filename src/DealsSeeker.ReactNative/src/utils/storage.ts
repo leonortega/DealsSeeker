@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import {
+  DefaultOffersView,
   GeoPoint,
   Language,
   NavigationMode,
@@ -28,9 +29,10 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   themeWorld: 'tangerine',
   language: 'en',
   navigationMode: 'pedestrian',
+  defaultPresentation: 'feed',
 };
 
-function preferenceKey(kind: 'theme' | 'world' | 'language' | 'navigation', userId?: string | null) {
+function preferenceKey(kind: 'theme' | 'world' | 'language' | 'navigation' | 'presentation', userId?: string | null) {
   const suffix = userId?.trim() ? userId.trim() : 'global';
   return `dealseeker.${kind}.${suffix}`;
 }
@@ -93,15 +95,20 @@ function normalizeNavigationMode(value?: string | null): NavigationMode {
   return value?.trim().toLowerCase() === 'car' ? 'car' : 'pedestrian';
 }
 
+function normalizeDefaultPresentation(value?: string | null): DefaultOffersView {
+  return value?.trim().toLowerCase() === 'map' ? 'map' : 'feed';
+}
+
 export async function loadPreferences(
   fallbackLanguage: Language,
   userId?: string | null
 ): Promise<UserPreferences> {
-  const [themeMode, themeWorld, language, navigationMode] = await Promise.all([
+  const [themeMode, themeWorld, language, navigationMode, defaultPresentation] = await Promise.all([
     readValue(preferenceKey('theme', userId)),
     readValue(preferenceKey('world', userId)),
     readValue(preferenceKey('language', userId)),
     readValue(preferenceKey('navigation', userId)),
+    readValue(preferenceKey('presentation', userId)),
   ]);
 
   return {
@@ -109,6 +116,7 @@ export async function loadPreferences(
     themeWorld: normalizeThemeWorld(themeWorld),
     language: normalizeLanguage(language ?? fallbackLanguage),
     navigationMode: normalizeNavigationMode(navigationMode),
+    defaultPresentation: normalizeDefaultPresentation(defaultPresentation),
   };
 }
 
@@ -118,6 +126,7 @@ export async function savePreferences(preferences: UserPreferences, userId?: str
     writeValue(preferenceKey('world', userId), preferences.themeWorld),
     writeValue(preferenceKey('language', userId), preferences.language),
     writeValue(preferenceKey('navigation', userId), preferences.navigationMode),
+    writeValue(preferenceKey('presentation', userId), preferences.defaultPresentation),
   ]);
 }
 

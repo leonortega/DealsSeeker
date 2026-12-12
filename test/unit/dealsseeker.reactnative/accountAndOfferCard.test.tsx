@@ -9,7 +9,7 @@ function renderAccount() {
 
 let mockActiveTab = 'account';
 let mockIsAuthenticated = true;
-let mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
+let mockPreferences = { defaultPresentation: 'feed', language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
 const mockGetMyProfile = jest.fn();
 const mockGetMyOffers = jest.fn();
 const mockDeleteOffer = jest.fn();
@@ -20,6 +20,7 @@ const mockSetLanguage = jest.fn();
 const mockSetNavigationMode = jest.fn();
 const mockSetThemeMode = jest.fn();
 const mockSetThemeWorld = jest.fn();
+const mockSetDefaultPresentation = jest.fn();
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
@@ -57,6 +58,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     setNavigationMode: mockSetNavigationMode,
     setThemeMode: mockSetThemeMode,
     setThemeWorld: mockSetThemeWorld,
+    setDefaultPresentation: mockSetDefaultPresentation,
     t: (key: string) => key,
   }),
 }));
@@ -215,8 +217,8 @@ describe('AccountScreen', () => {
     await renderAccount();
     await openSettings();
 
-    expect(screen.getByTestId('m3e-ac_settings:i10_0')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i10_0:1'));
+    expect(screen.getByTestId('m3e-ac_settings:i12_0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i12_0:1'));
     expect(mockSetThemeMode).toHaveBeenCalledWith('dark');
   });
 
@@ -225,8 +227,17 @@ describe('AccountScreen', () => {
     await renderAccount();
     await openSettings();
 
-    expect(screen.queryByTestId('m3e-ac_settings:i10_0')).toBeNull();
-    expect(screen.queryByTestId('m3e-ac_settings:i9_0')).toBeNull();
+    expect(screen.queryByTestId('m3e-ac_settings:i12_0')).toBeNull();
+    expect(screen.queryByTestId('m3e-ac_settings:i11_0')).toBeNull();
+  });
+
+  it('selects the default offers view (OFFERS.MODE.SWITCH.001-R8)', async () => {
+    await renderAccount();
+    await openSettings();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i10_0:1'));
+
+    expect(mockSetDefaultPresentation).toHaveBeenCalledWith('map');
   });
 
   it('selects a language and a navigation mode on the same settings frame', async () => {
