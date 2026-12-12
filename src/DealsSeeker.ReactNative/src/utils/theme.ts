@@ -200,6 +200,8 @@ const palettes: Record<ThemeWorld, { light: Palette; dark: Palette }> = {
 export const immersiveInk = '#f7f1e8';
 export const immersiveInkMuted = '#c6d0c9';
 export const immersiveScrim = 'rgba(0, 0, 0, 0.28)';
+/** Translucent surface behind the immersive text overlay: light ink stays readable on bright photos (OFFERS.FEED.IMMERSIVE.001-R57). */
+export const immersiveTextSurface = 'rgba(0, 0, 0, 0.6)';
 export const immersiveTagSurface = 'rgba(255, 255, 255, 0.2)';
 export const immersivePhotoNav = 'rgba(0, 0, 0, 0.45)';
 export const immersiveDot = 'rgba(255, 255, 255, 0.45)';

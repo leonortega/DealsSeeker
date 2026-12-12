@@ -95,7 +95,7 @@ describe('reportBindings', () => {
   });
 
   test('the panel shows the offer preview and hides what it draws itself', () => {
-    const bindings = reportBindings(input());
+    const bindings = reportBindings(input({ offerImageUri: 'file:///offer.jpg' }));
     // The rising panel draws the surface, the bar (title, help, close) and the
     // footer (REPORTS.SHEET.001-R1/R2); the screen draws its own message field.
     ['i0_0', 'i1_0', 'i2_0', 'i9_0', 'i10_0', 'i11_0', 'i12_0', 'i12_1'].forEach((suffix) =>
@@ -103,6 +103,8 @@ describe('reportBindings', () => {
     );
     expect(bindings['fb_report:i3_0']?.label).toBe('Taco Tuesday · 30% off');
     expect(bindings['fb_report:i3_0']?.supporting).toBe('Taco Place');
+    // The preview leads with the offer photo, not an icon.
+    expect(bindings['fb_report:i3_0']?.leadingImageUri).toBe('file:///offer.jpg');
   });
 
   test('the recorded frame states the demotion and waits for a return', () => {

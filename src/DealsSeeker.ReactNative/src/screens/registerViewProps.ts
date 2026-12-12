@@ -1,5 +1,4 @@
 import type { Palette } from '../utils/theme';
-import type { MainTab } from '../api/types';
 
 /** Props for the approved Create User frame (APP.M3E.001 `ac_register`). */
 export interface RegisterViewProps {
@@ -16,5 +15,4 @@ export interface RegisterViewProps {
   onTogglePassword: () => void;
   onSubmit: () => void;
   onShowLogin: () => void;
-  onNavigate: (tab: MainTab) => void;
 }

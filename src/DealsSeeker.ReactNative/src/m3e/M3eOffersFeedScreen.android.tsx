@@ -4,7 +4,7 @@
  * The frame comes straight from design.json; this screen only binds the real
  * offer data and the existing Offers actions to the designed items.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
@@ -17,6 +17,7 @@ import {
   immersiveDot,
   immersiveInk,
   immersivePhotoNav,
+  immersiveTextSurface,
   resolveRouteChrome,
   type Palette,
 } from '../utils/theme';
@@ -25,13 +26,20 @@ import { M3eFrame, m3eDesign, type M3eFrameBinding, type M3eFrameExtra } from '.
 import {
   Box,
   Column,
+  CreateAction,
+  Image,
   M3eButton,
+  M3ePill,
+  ModeSwitch,
   M3eSnackbar,
   M3eText,
+  M3E_SHAPE,
+  M3E_SPACE,
   Row,
   Surface,
   fillMaxSize,
   fillMaxWidth,
+  offset,
   padding,
   semantics,
   size,
@@ -39,6 +47,7 @@ import {
   verticalScroll,
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
+import { referencePalette } from './referenceDesign';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
 
@@ -240,12 +249,28 @@ export function M3eOffersFeedScreen({
           'st_loading_immersive:i0_0': { label: t('offers.loading') },
           'st_loading_immersive:i2_0': {
             selected: 0,
-            tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
+            tabs: [
+              { icon: 'check', label: t('offers.mode.feed') },
+              { icon: 'location_on', label: t('offers.mode.map') },
+            ],
             onSelect: (tabIndex) => {
               if (tabIndex === 1) {
                 onOpenMap();
               }
             },
+            render: () => (
+              <ModeSwitch
+                selected={0}
+                testIDPrefix="m3e-st_loading_immersive:i2_0"
+                feedLabel={t('offers.mode.feed')}
+                mapLabel={t('offers.mode.map')}
+                onSelect={(tabIndex) => {
+                  if (tabIndex === 1) {
+                    onOpenMap();
+                  }
+                }}
+              />
+            ),
           },
           'st_loading_immersive:i3_0': { label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}` },
           'st_loading_immersive:i3_1': { label: t('offers.favoritesOnly') },
@@ -518,21 +543,51 @@ export function M3eOffersFeedScreen({
     'of_feed:i2_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
     'of_feed:i3_0': {
       selected: 0,
-      tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
+      tabs: [
+        { icon: 'check', label: t('offers.mode.feed') },
+        { icon: 'location_on', label: t('offers.mode.map') },
+      ],
       onSelect: (tabIndex) => {
         if (tabIndex === 1) {
           onOpenMap();
         }
       },
+      render: () => (
+        <ModeSwitch
+          selected={0}
+          testIDPrefix="m3e-of_feed:i3_0"
+          feedLabel={t('offers.mode.feed')}
+          mapLabel={t('offers.mode.map')}
+          onSelect={(tabIndex) => {
+            if (tabIndex === 1) {
+              onOpenMap();
+            }
+          }}
+        />
+      ),
     },
+    // The filter row under the Feed/Map switch draws rounded pills that keep
+    // their actions (OFFERS.MAP.001-R26 pattern).
     'of_feed:i4_0': {
-      label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`,
-      onPress: onOpenSearch,
+      render: () => (
+        <M3ePill
+          icon="near_me"
+          label={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
+          onClick={onOpenSearch}
+          testID="m3e-of_feed:i4_0"
+        />
+      ),
     },
     'of_feed:i4_1': {
-      label: t('offers.favoritesOnly'),
-      checked: favoritesOnly,
-      onPress: onToggleFavoritesOnly,
+      render: () => (
+        <M3ePill
+          icon="favorite"
+          label={t('offers.favoritesOnly')}
+          selected={favoritesOnly}
+          onClick={onToggleFavoritesOnly}
+          testID="m3e-of_feed:i4_1"
+        />
+      ),
     },
     'of_feed:i5_0': {
       icon: 'chat',
@@ -586,10 +641,42 @@ export function M3eOffersFeedScreen({
     'of_feed:i19_0': {
       label: t('nav.createOffer'),
       onPress: onCreate,
+      render: () => (
+        <CreateAction label={t('nav.createOffer')} onCreate={onCreate} testID="m3e-of_feed:i19_0" />
+      ),
     },
     // The notice is drawn as an extra after the text, so it keeps its place above it.
     'of_feed:i20_0': { hidden: true },
   };
+
+  // One translucent surface behind the overlay text so light ink stays readable
+  // on bright photos (OFFERS.FEED.IMMERSIVE.001-R57). The photo stays visible
+  // through it; it is not an opaque box. The expanded reading area scrolls
+  // inside the surface.
+  const textSurface = (children: ReactNode, scrollable = false) => (
+    <Surface
+      color={immersiveTextSurface}
+      shape={Shape.RoundedCorner({
+        cornerRadii: {
+          topStart: M3E_SHAPE.card,
+          topEnd: M3E_SHAPE.card,
+          bottomStart: M3E_SHAPE.card,
+          bottomEnd: M3E_SHAPE.card,
+        },
+      })}
+      modifiers={[fillMaxWidth(), testIdModifier('m3e-feed-text-surface')]}
+    >
+      <Column
+        modifiers={[
+          fillMaxWidth(),
+          ...(scrollable ? [verticalScroll()] : []),
+          padding(M3E_SPACE.md, M3E_SPACE.xs, M3E_SPACE.md, M3E_SPACE.xs),
+        ]}
+      >
+        {children}
+      </Column>
+    </Surface>
+  );
 
   const textOverlayExtras: M3eFrameExtra[] = [
     // One point per photo, centered 15 dp above the text overlay
@@ -649,48 +736,55 @@ export function M3eOffersFeedScreen({
           // Anchored to the bottom: a short text stays where the preview was,
           // and a long one grows upward and scrolls within the area.
           <Box contentAlignment="bottomStart" modifiers={[fillMaxSize()]}>
-            <Column modifiers={[fillMaxWidth(), verticalScroll()]}>
-              <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
-                <M3eText color={immersiveInk} size={18} testID="m3e-feed-description">
-                  {offer.description}
+            {textSurface(
+              <>
+                <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
+                  <M3eText color={immersiveInk} size={18} testID="m3e-feed-description">
+                    {offer.description}
+                  </M3eText>
+                </Box>
+                <M3eText color={immersiveInk} size={14} testID="m3e-feed-address">
+                  {`${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`}
                 </M3eText>
-              </Box>
-              <M3eText color={immersiveInk} size={14} testID="m3e-feed-address">
-                {`${offer.businessName} · ${formatDistanceMeters(offer.distanceMeters)}`}
-              </M3eText>
-              {offer.tags.length > 0 ? (
-                <M3eText color={immersiveInk} size={14} testID="m3e-feed-tags">
-                  {offer.tags.map((tag) => `#${tag}`).join('  ')}
-                </M3eText>
-              ) : null}
-              {/* Once everything is shown, the next line folds it back to the
-                  two-line preview (OFFERS.FEED.IMMERSIVE.001-R10). */}
-              <M3eButton
-                label={t('offers.action.less')}
-                onClick={() => setTextExpanded(false)}
-                variant="text"
-                width="auto"
-                testID="m3e-feed-less"
-              />
-            </Column>
+                {offer.tags.length > 0 ? (
+                  <M3eText color={immersiveInk} size={14} testID="m3e-feed-tags">
+                    {offer.tags.map((tag) => `#${tag}`).join('  ')}
+                  </M3eText>
+                ) : null}
+                {/* Once everything is shown, the next line folds it back to the
+                    two-line preview (OFFERS.FEED.IMMERSIVE.001-R10). */}
+                <M3eButton
+                  label={t('offers.action.less')}
+                  onClick={() => setTextExpanded(false)}
+                  variant="text"
+                  width="auto"
+                  testID="m3e-feed-less"
+                />
+              </>,
+              true
+            )}
           </Box>
         ) : (
           <Column modifiers={[fillMaxSize()]}>
-            <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
-              <M3eText color={immersiveInk} maxLines={2} size={18} testID="m3e-feed-description">
-                {offer.description}
-              </M3eText>
-            </Box>
-            {/* The more control sits on the line under the two-line preview,
-                because the address and tags stay hidden until it is used
-                (OFFERS.FEED.IMMERSIVE.001-R10). */}
-            <M3eButton
-              label={t('offers.action.more')}
-              onClick={() => setTextExpanded(true)}
-              variant="text"
-              width="auto"
-              testID="m3e-feed-more"
-            />
+            {textSurface(
+              <>
+                <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
+                  <M3eText color={immersiveInk} maxLines={2} size={18} testID="m3e-feed-description">
+                    {offer.description}
+                  </M3eText>
+                </Box>
+                {/* The more control sits on the line under the two-line preview,
+                    because the address and tags stay hidden until it is used
+                    (OFFERS.FEED.IMMERSIVE.001-R10). */}
+                <M3eButton
+                  label={t('offers.action.more')}
+                  onClick={() => setTextExpanded(true)}
+                  variant="text"
+                  width="auto"
+                  testID="m3e-feed-more"
+                />
+              </>
+            )}
           </Column>
         ),
     },
@@ -723,6 +817,11 @@ export function M3eOffersFeedScreen({
   bindings['of_feed:i14_1'] = { hidden: true };
   bindings['of_feed:i14_2'] = { hidden: true };
 
+  // The immersive presentation presents the same reference controls as Map
+  // (APP.M3E.001-R11): cream filter pills and pale rail buttons from the
+  // reference palette over the full-bleed photo.
+  const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: '#fdf6ec' };
+
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ flex: 1 }} testID="m3e-offers-feed">
@@ -734,7 +833,7 @@ export function M3eOffersFeedScreen({
           extras={textOverlayExtras}
           footer="native"
           frameId="of_feed"
-          palette={palette}
+          palette={surfacePalette}
         />
         {cleanPhoto ? (
           // While the photo is held, the page is the photo alone: the same

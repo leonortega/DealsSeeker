@@ -12,7 +12,7 @@ Feature: Search offers in Offers view
     And its save-filters action stays in the panel footer
     When the user dismisses the panel
     Then the Offers context is restored with no search change
-    And the query, radius, favorites filter, recent searches and presets are unchanged
+    And the query, radius, favorites filter, reported/unavailable visibility filters, recent searches and presets are unchanged
 
   Scenario: Search query filters list and map markers
     Given active offers exist with searchable terms including "coffee"

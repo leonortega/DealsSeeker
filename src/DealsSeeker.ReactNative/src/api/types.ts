@@ -43,6 +43,8 @@ export interface SearchOffersRequest {
   radiusMeters?: number;
   locale?: string | null;
   favoritesOnly?: boolean;
+  includeReported?: boolean;
+  includeUnavailable?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -69,6 +71,16 @@ export interface RegisterUserRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+/** ACCOUNT.AUTH.PASSWORD.001: recovery request body; the reply never reveals account existence. */
+export interface PasswordResetRequest {
+  email: string;
+}
+
+/** ACCOUNT.AUTH.GOOGLE.001: identity token exchanged for a session. */
+export interface GoogleSignInRequest {
+  idToken: string;
 }
 
 export interface AuthSessionDto {

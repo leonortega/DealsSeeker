@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: M3E Android Source-of-Truth Presentation
-- **Version**: `v1.6`
+- **Version**: `v1.17`
 - **Status**: Approved
 - **Context/View**: Application Shell / all Android views
 - **Priority**: High
@@ -27,11 +27,12 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 - `APP.M3E.001-R5`: No listed Android view shall expose raw `lat`/`lng`, raw coordinates, raw user identifiers, raw offer identifiers as input, secrets, or provider identifiers; location shall use resolved user-facing descriptions; coordinate privacy in `OFFERS.FEED.IMMERSIVE.001`, `ADD.OFFER.LOCATION.001`, and `ADD.OFFER.LOCATION.003` remains in force.
 - `APP.M3E.001-R6`: System back, gesture back, sheet dismissal, dialog cancel, focus return, status announcements, TalkBack labels, roles, states, contrast, dark mode, dynamic color, Remove animations, and spring motion shall be preserved or improved; nothing in exact presentation may weaken an approved accessibility requirement.
 - `APP.M3E.001-R7`: When older approved wording conflicts with `m3e-build/design.json`, `m3e-build/design.json` wins for Android presentation; related behavioral requirements remain unless superseded by an approved spec update.
-- `APP.M3E.001-R8`: The 51 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
+- `APP.M3E.001-R8`: The 48 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
 - `APP.M3E.001-R9`: Functionality that an approved behavioral requirement demands but the frame does not depict shall remain available on that frame's view; it shall be placed after the listed parts it belongs to, using the same Material 3 structure, and shall not insert, reorder, remove or rename a listed part. When the affordance's own approved requirement fixes its position, that position shall govern and no listed part shall be moved to accommodate it.
 - `APP.M3E.001-R10`: The shared bottom navigation shall remain the app's own chrome: where a view already presents the app's shared footer, the matching frame's designed bottom navigation part shall not be drawn, and no view shall show two footers.
+- `APP.M3E.001-R11`: The `ac_login` frame is the first approved reference view of the desired M3E UI/UX and its true design: its authored backdrop, reference lockup, filled fields, action order and fixed colors in `design.json` shall be preserved exactly on Login, as defined by `APP.THEME.001-R21` and `APP.BRAND.001-R11`; there is no separate login validation frame — a failed sign-in is presented in place on `ac_login` (`ACCOUNT.AUTH.LOGIN.001-R16`). The `of_map` frame adopts the same reference design for the standard Offers presentation (authored backdrop, filled filter pills, tinted offer cards with the existing position indicator and no favorite heart on the card, and the orange create action), with check/location-pin icons on the Feed/Map segments, no settings icon in the filter row, and the header help control in a filled circular chip. The immersive `of_feed` frame adopts the same reference controls over its full-bleed photo: the segmented switch, the pale-blue help chip, cream filter pills, the pale rail buttons and the orange create action. The `sh_fav_empty` frame adopts the same reference design over the Favorites panel: authored backdrop, heart and bag illustrations with sparkle marks, centered title/hint and encouragement texts, the keep-exploring divider and the orange browse action. The `sh_favorites` list adopts the same standard Offers card design with its scroll-edge indicator pills. The offer detail adopts the same reference design over its panel: authored backdrop colors, peach description and comments cards, mint availability card, peach favorite pill and the orange directions action. The shared components first presented in these views are the final design app-wide: wherever the floating pill bottom menu (`APP.SHELL.001-R44`), the circular help chip, or the Feed/Map segmented switch appears, it shall use that same design. The circular buttons at the top of every window use the same alternating chip fills: the help control in pale blue and the back and close controls in rose. Every other view presents the same authored backdrop behind its canvas — the account, add-offer, search, comments, help-search, suggestions, reports and shared state views included — except the immersive feed frames (`of_feed`, `st_loading_immersive`), whose full-bleed offer photo is the background, and the scrim-overlay frames (`sh_help`, `sh_onboarding`, `of_sign_in_guard`, `ac_avatar_picker`), the status surfaces (`of_detail_status`, `of_undo_status`) and the views that already draw the authored backdrop themselves (`ac_login`, `ac_register`, `of_map`, `sh_favorites`, `sh_fav_empty`), which keep showing the view beneath or their own authored backdrop.
 
-## Android M3E frames (52)
+## Android M3E frames (48)
 | Frame `id` | `name` | View |
 |---|---|---|
 | `of_feed` | `O1 · Feed (immersive)` | Offers |
@@ -50,7 +51,6 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 | `st_error` | `O14 · Load error` | Offers / Shell |
 | `st_reported` | `O15 · Reported offer` | Offers |
 | `of_undo_status` | `O16 · Undo status` | Offers |
-| `of_carousel_zoom` | `O17 · Photo zoom` | Offers |
 | `of_detail_status` | `S6 · Detail status` | Offers |
 | `sh_favorites` | `H2 · Favorites` | Favorites |
 | `sh_fav_empty` | `H3 · Favorites empty` | Favorites |
@@ -68,7 +68,6 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 | `ad_edit` | `A10 · Edit Offer` | Add Offer |
 | `ad_created` | `A11 · Offer published` | Add Offer |
 | `ac_login` | `C1 · Login` | My Account |
-| `ac_auth_validation` | `C3 · Login validation` | My Account |
 | `ac_register` | `C2 · Register` | My Account |
 | `ac_profile` | `C4 · Profile` | My Account |
 | `ac_avatar_picker` | `C5 · Avatar picker` | My Account |
@@ -113,7 +112,6 @@ Scenario Outline: Android view matches M3E source frame
     | `st_error` | `O14 · Load error` |
     | `st_reported` | `O15 · Reported offer` |
     | `of_undo_status` | `O16 · Undo status` |
-    | `of_carousel_zoom` | `O17 · Photo zoom` |
     | `of_detail_status` | `S6 · Detail status` |
     | `sh_favorites` | `H2 · Favorites` |
     | `sh_fav_empty` | `H3 · Favorites empty` |
@@ -131,7 +129,6 @@ Scenario Outline: Android view matches M3E source frame
     | `ad_edit` | `A10 · Edit Offer` |
     | `ad_created` | `A11 · Offer published` |
     | `ac_login` | `C1 · Login` |
-    | `ac_auth_validation` | `C3 · Login validation` |
     | `ac_register` | `C2 · Register` |
     | `ac_profile` | `C4 · Profile` |
     | `ac_avatar_picker` | `C5 · Avatar picker` |
@@ -179,6 +176,7 @@ Scenario: The shared footer appears exactly once on a standard view
 - Expected output: same functionality and source structure, responsive layout, safe-area and keyboard safe.
 
 ## Edge Cases
+- The Login reference design of R11 does not follow the dark appearance or dynamic color (`APP.THEME.001-R21`) while the other frames do; switching appearance on Login changes nothing there and restores the themed scheme on leaving.
 - An undepicted affordance whose own approved requirement fixes its placement follows that placement without moving, displacing or colliding with any listed part; the "after the listed parts" default of `APP.M3E.001-R9` governs only when no specific placement is approved.
 - The designed `map` and `camera` items are drawn on Android by hosting the app's real native view at the designed slot geometry (the Offers map stays the native Google Maps view of `OFFERS.MAP.STACK.001`/`OFFERS.MAP.001-R4/R5`); no alternate renderer is introduced and the slot keeps its designed size and position.
 - A designed transient snackbar item is bound from the view's status notice and is hidden while no notice stands; the design's snackbar text is an example of transient status, not a permanent frame part.

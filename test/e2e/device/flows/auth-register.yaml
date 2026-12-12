@@ -32,7 +32,7 @@ appId: com.anonymous.dealsseekerreactnative
 - hideKeyboard
 - waitForAnimationToEnd
 - takeScreenshot: "auth-register-01-form.png"
-- tapOn: { id: "m3e-ac_register:i5_0" }
+- tapOn: { id: "m3e-ac_register:i4_0" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 25000

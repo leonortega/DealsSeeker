@@ -5,10 +5,10 @@
  * mock, so the test proves the whole wiring - gesture end, photo index, dot
  * highlight - without a device (OFFERS.FEED.IMMERSIVE.001-R37/R38/R52).
  */
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { OfferItemDto } from '../../../src/DealsSeeker.ReactNative/src/api/types';
 import { M3eOffersFeedScreen } from '../../../src/DealsSeeker.ReactNative/src/m3e/M3eOffersFeedScreen.android';
-import { immersiveDot, immersiveInk, type Palette } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+import { immersiveDot, immersiveInk, immersiveTextSurface, type Palette } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 type PanEvent = { translationX: number; translationY: number };
 
@@ -155,6 +155,21 @@ describe('of_feed photo indicator', () => {
       panHandlers.onEnd?.({ translationX: -20, translationY: 0 });
     });
     expect(activeDot()).toBe(0);
+  });
+
+  it('backs the overlay text with the translucent immersive surface', async () => {
+    await renderFeed([offer]);
+
+    // The preview and the expanded reading area both keep the translucent
+    // surface, so the light ink stays readable on bright photos
+    // (OFFERS.FEED.IMMERSIVE.001-R57).
+    expect(screen.getByTestId('m3e-feed-text-surface').props.color).toBe(immersiveTextSurface);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('m3e-feed-more'));
+    });
+    expect(screen.getByTestId('m3e-feed-text-surface').props.color).toBe(immersiveTextSurface);
+    expect(screen.getByText('Cafe · 100 m')).toBeTruthy();
   });
 
   it('clears the page to the photo while held and restores it on release', async () => {

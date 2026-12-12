@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: System-Aware Material 3 Theme with Verified Appearances
-- **Version**: `v1.0`
+- **Version**: `v1.8`
 - **Status**: Approved
 - **Context/View**: Application Shell (all screens)
 - **Priority**: High
 
 ## Purpose
-Make Material 3 color roles the app's only colors, with light and dark appearances treated as first-class for all three seed variants, no raw hex and device-verified route-aware system bars.
+Make Material 3 color roles the app's colors, with light and dark appearances treated as first-class for all three seed variants, no raw hex in themed chrome, device-verified route-aware system bars, and the approved Login reference design (R21) as the canonical appearance of the first view.
 
 ## Preconditions
 - Application shell is available on Android.
@@ -25,7 +25,7 @@ Make Material 3 color roles the app's only colors, with light and dark appearanc
 - `APP.THEME.001-R5`: The user shall be able to reset theme behavior back to the system default.
 - `APP.THEME.001-R6`: The My Account view shall include a theme-change control.
 - `APP.THEME.001-R7`: When the user changes theme from the My Account control, the selected appearance shall apply instantly in the current view without requiring app restart.
-- `APP.THEME.001-R8`: All app surfaces, including the immersive presentation, navigation and the Offers views, shall use the active Material 3 scheme's color roles and the shared Material 3 component styles; no authored surface shall sit outside the scheme.
+- `APP.THEME.001-R8`: All app surfaces, including the immersive presentation, navigation and the Offers views, shall use the active Material 3 scheme's color roles and the shared Material 3 component styles; subject to R21 on the Login view, no authored surface shall sit outside the scheme.
 - `APP.THEME.001-R9`: Immersive overlay text and controls shall use the active scheme's on-surface roles so they remain legible in both appearances, without a fixed authored backdrop or a separate foreground token.
 - `APP.THEME.001-R10`: Every visible chrome color — including navigation icons, immersive text, badges and action counters — shall come from the active Material 3 color roles; no raw hex value or fixed-backdrop token shall be used for chrome, as defined by `APP.PLATFORM.CHROME.001`.
 - `APP.THEME.001-R11`: The status bar shall follow the active theme and presentation so its content stays legible in light, dark and immersive surfaces; the resulting style shall be verified on device per route, as defined by `APP.PLATFORM.CHROME.001`.
@@ -37,7 +37,8 @@ Make Material 3 color roles the app's only colors, with light and dark appearanc
 - `APP.THEME.001-R17`: Foreground text and essential control glyphs shall meet measured contrast thresholds in both appearances, with the evidence recorded as part of the audit, as defined by `APP.ACCESSIBILITY.UX.001`.
 - `APP.THEME.001-R18`: Each of the three seed variants — Golden Hour/Lantern, Sunshine Market/Night Market and Tangerine & Mint/Cozy Dark — shall map, in both light and dark appearances, to the same complete Material 3 color role set, derived from that variant's seed: primary and its on/container roles, secondary and tertiary with their on/container roles, surface and on-surface with the surface-container levels and outline roles, error and its on/container roles, and the inverse and scrim roles.
 - `APP.THEME.001-R19`: Every generated role set for all three seeds in both appearances — six sets in total — shall have text and essential control-glyph contrast verified against its surface roles, with the measurements recorded as part of the audit evidence of R16 and R17.
-- `APP.THEME.001-R20`: Material 3 roles are the app colors and constitute the single accent language; no second accent, no authored night-footer surface, no fixed immersive backdrop and no other brand override shall replace a generated role. This is a replacement of the prior brand palette authority, not a refinement; behavior, copy and coordinate privacy remain unchanged, as defined by `APP.BRAND.001`.
+- `APP.THEME.001-R20`: Material 3 roles are the app colors and constitute the single accent language; no second accent, no authored night-footer surface, no fixed immersive backdrop and no other brand override shall replace a generated role, other than the approved Login reference design of R21. This is a replacement of the prior brand palette authority, not a refinement; behavior, copy and coordinate privacy remain unchanged, as defined by `APP.BRAND.001`.
+- `APP.THEME.001-R21`: The `Login` view, the first view of the flow, the account surfaces opened from it (Create User and the password recovery surface), the standard (map) `Offers` presentation, the offer detail, and the Favorites views shall present the approved reference design as their true appearance: the authored backdrop with its soft color shapes, the authored brand lockup on Login, filled fields and filter pills, tinted offer cards and authored action colors, identical in the light and dark system appearances and independent of seed and dynamic color. The same authored backdrop shall be the background of every other view as well — the account, add-offer, search, comments, help, suggestions, reports and shared state views included — except the immersive (feed) `Offers` presentation, whose full-bleed offer photo remains its background, and the scrim overlays that keep showing the view beneath them. This design is the canonical first implementation of the desired M3E UI/UX, and its backdrop now spans every view but the immersive feed; the active scheme's remaining roles are unchanged on every surface.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -153,6 +154,14 @@ Scenario: No second accent language is introduced
   Then they carry only their Material 3 assigned meanings
   And no additional brand accent color is introduced
 
+Scenario: Login presents the approved reference design
+  Given any seed variant or dynamic color is active
+  And the device appearance is switched between light and dark
+  When the Login view is rendered in each appearance
+  Then Login presents the same approved reference design in both
+  And every other surface continues to use the active Material 3 roles
+  And no other surface adopts the Login design until its own frame does
+
 Scenario: Replacement preserves behavior and privacy
   Given the prior brand palette authority is retired
   When theme behavior is exercised across all views
@@ -170,7 +179,8 @@ Scenario: Replacement preserves behavior and privacy
 - Expected output: six role sets with recorded contrast measurements.
 
 ## Edge Cases
-- A brand surface rule would replace a generated surface role; the generated role wins.
+- A brand surface rule would replace a generated surface role; the generated role wins, except where the approved Login reference design of R21 governs its own surface.
+- The device appearance switches while Login is on screen; the Login reference design does not change, and other surfaces follow the new appearance.
 - Theme preference is missing on first launch; the system default is used.
 - Theme change at runtime updates the active view without full app restart.
 - Dynamic color is available on one device and unavailable on another.

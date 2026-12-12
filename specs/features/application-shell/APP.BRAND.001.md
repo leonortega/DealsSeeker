@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Material 3 Default Application Identity
-- **Version**: `v2.1`
+- **Version**: `v2.4`
 - **Status**: Approved
 - **Context/View**: Application Shell (all views), Login, Offers (all presentations)
 - **Priority**: Medium
 
 ## Purpose
-Use Material 3 component library defaults as the authoritative application identity and retire the authored brand-specific placements and glyph set.
+Use Material 3 component library defaults as the authoritative application identity and retire the authored brand-specific placements and glyph set, with the Login view presenting the approved reference lockup (R11) as the canonical identity of the first view.
 
 ## Preconditions
 - The platform Material 3 component library is the single source of visual defaults.
@@ -18,15 +18,17 @@ Use Material 3 component library defaults as the authoritative application ident
 - A startup, splash, login, navigation, top-bar or action surface is rendered.
 
 ## Requirements
-- `APP.BRAND.001-R1`: The system shall use the Material 3 component library defaults as the authoritative identity on every surface; no authored brand overlay shall restyle those defaults.
-- `APP.BRAND.001-R2`: The application name shall remain shown as localized, theme-aware text wherever the name is displayed.
+- `APP.BRAND.001-R1`: The system shall use the Material 3 component library defaults as the authoritative identity on every surface, subject to the approved Login reference lockup of R11; no other authored brand overlay shall restyle those defaults.
+- `APP.BRAND.001-R2`: The application name shall remain shown as localized, theme-aware text on login, navigation and account surfaces; a startup lockup or the Login reference lockup (R11) that renders the name as artwork satisfies identity without repeating the name as text on that surface.
 - `APP.BRAND.001-R3`: The system shall not display placeholder identity imagery or a placeholder letter glyph as application identity.
-- `APP.BRAND.001-R4`: Startup, splash and launcher surfaces shall present a single application identity without an authored lockup placement rule, and shall not duplicate the application title, subtitle or a second identity mark.
+- `APP.BRAND.001-R4`: Startup, splash and launcher surfaces shall present a single application identity as the authored stacked lockup, and shall not duplicate the application title, subtitle or a second identity mark.
 - `APP.BRAND.001-R5`: Action glyphs shall use the verified Material Symbols vocabulary from the Material 3 icon set; emoji, legacy icon sets and an authored action glyph set shall not be used as control symbols.
 - `APP.BRAND.001-R6`: Top bars and navigation controls shall use Material 3 component patterns with their default structure; both Offers presentations shall expose the same Feed/Map switch, search control and coverage and favorites filters; no authored symbol-mark placement beside a presentation switch and no authored rounded mark tile shall apply.
-- `APP.BRAND.001-R7`: Identity text and artwork shall take their color and type from the active Material 3 color roles and type scale roles, not from a second brand role set, as defined by `APP.THEME.001` and `APP.TYPOGRAPHY.001`.
+- `APP.BRAND.001-R7`: Identity text and artwork shall take their color and type from the active Material 3 color roles and type scale roles, not from a second brand role set, as defined by `APP.THEME.001` and `APP.TYPOGRAPHY.001`, other than the Login reference lockup of R11.
 - `APP.BRAND.001-R8`: Retired brand rules — the waypoint accent, the night footer surface, authored lockup placements and the authored glyph set — shall not be applied as overrides to any Material 3 component.
 - `APP.BRAND.001-R9`: This spec replaces the prior brand-placement requirements; it is a replacement rather than a refinement, and the behavior, copy and privacy rules it preserves shall remain unchanged.
+- `APP.BRAND.001-R10`: The startup surface shall render the authored stacked lockup, centered and contained on the themed launch background, in both the native launch splash and the in-app boot splash; the dark appearance shall render the inverse (white) stacked lockup so the mark keeps its contrast.
+- `APP.BRAND.001-R11`: The `Login` view shall present the authored reference lockup — the bright mark with its accent marks — on the authored reference backdrop as the approved identity of the first view, as defined by `APP.THEME.001-R21`, in both appearances. It is the canonical identity treatment the remaining views adopt through their own frames.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -38,7 +40,7 @@ Scenario: Material 3 defaults define identity on every surface
 
 Scenario: Application name stays localized theme-aware text
   Given the user has not reached the authenticated shell
-  When the splash or login view is rendered
+  When the login or navigation surface renders the application name
   Then the localized application name is shown as text
   And the text follows the active Material 3 color and type roles
 
@@ -50,8 +52,21 @@ Scenario: No placeholder identity is shown
 Scenario: Startup surfaces present one identity
   Given the application is launching
   When the startup or splash surface is rendered
-  Then a single application identity is displayed
+  Then a single application identity is displayed as the authored stacked lockup
   And no duplicate title, subtitle or second identity mark is displayed
+
+Scenario: Startup lockup keeps contrast in the dark appearance
+  Given the dark appearance is active
+  When the startup or in-app boot splash is rendered
+  Then the inverse white stacked lockup is displayed
+  And the mark keeps its contrast against the launch background
+
+Scenario: Login presents the reference lockup
+  Given the user is on the Login view in either appearance
+  When the view is rendered
+  Then the authored reference lockup is displayed on the reference backdrop
+  And no localized application-name text is repeated beside it
+  And the remaining surfaces keep their themed identity until their frames adopt the approved design
 
 Scenario: Action glyphs use Material Symbols
   Given an offer card or action rail is displayed
@@ -86,12 +101,15 @@ Scenario: Retired brand rules do not return as overrides
 
 ## Example Inputs/Outputs
 - Example input: Login view rendered in Spanish in the dark appearance of a seed variant.
-- Expected output: The localized application name appears as text in the active Material 3 roles; no placeholder glyph and no second accent.
+- Expected output: The fixed reference lockup is displayed on the reference backdrop; no placeholder glyph and no repeated name text. Every other surface keeps identity in the active Material 3 roles.
+- Example input: Cold start in the light appearance, then the same device in the dark appearance.
+- Expected output: The stacked lockup on the cream launch background, then the inverse white stacked lockup on the dark launch background; no duplicate title text in either appearance.
 - Example input: Immersive presentation rendered on a narrow viewport.
 - Expected output: One identity, a Material 3 app bar with default controls, and no clipped control.
 
 ## Edge Cases
 - A former brand placement rule would insert a symbol mark into a top bar; the Material 3 app bar structure wins.
+- The launch background switches between light and dark appearance while the app is installed; each appearance renders its matching lockup so the mark stays legible.
 - A device font does not include a verified symbol name; a visually equivalent Material Symbol is used without changing the control's meaning.
 - The dark appearance of any seed keeps identity text legible through M3 roles rather than a fixed brand color.
 - A launcher surface has no room for a secondary lockup; the single identity remains.

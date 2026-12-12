@@ -71,6 +71,16 @@ public sealed class DapperOfferService(
                 continue;
             }
 
+            if (!request.IncludeReported && row.ReportCount > 0)
+            {
+                continue;
+            }
+
+            if (!request.IncludeUnavailable && row.NegativeAvailabilityCount > row.PositiveAvailabilityCount)
+            {
+                continue;
+            }
+
             candidates.Add(new OfferCandidate(
                 row,
                 document.Tags,

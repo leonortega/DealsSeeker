@@ -102,6 +102,14 @@ Feature: Offer list item content and actions
     And the next line shows every tag prefixed with #
     And an offer without tags shows no tag line
 
+  Scenario: Map list rows are offer cards
+    Given the Offers map presentation lists offers
+    When the list below the map is rendered
+    Then each offer is a rounded card with its photo as a rounded square and position badge
+    And the card shows the description, the business name after a location icon and the tags as pills
+    And the card shows the distance and availability status
+    And the card offers a directions action
+
   Scenario: The map list uses the space down to the footer
     Given the Offers map presentation has more offers than fit
     When the list is shown

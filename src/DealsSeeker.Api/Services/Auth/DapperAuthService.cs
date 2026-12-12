@@ -16,12 +16,19 @@ namespace DealsSeeker.Api.Services.Auth;
 public sealed class DapperAuthService(
     IDbConnectionFactory connectionFactory,
     IOptions<AuthOptions> authOptions,
+    IGoogleTokenVerifier googleTokenVerifier,
     ILogger<DapperAuthService> logger) : IAuthService
 {
     private const int PasswordIterations = 210_000;
     private const int PasswordSaltBytes = 16;
     private const int PasswordHashBytes = 32;
     private const string PasswordScheme = "pbkdf2-sha256";
+
+    /// <summary>
+    /// Stored instead of a password hash for an account created through Google, so no password can
+    /// ever match it (ACCOUNT.AUTH.GOOGLE.001-R9).
+    /// </summary>
+    private const string NoLocalPasswordHash = "$google-only$";
 
     private readonly AuthOptions _authOptions = authOptions.Value;
 
@@ -119,24 +126,85 @@ public sealed class DapperAuthService(
                 new { PasswordHash = HashPassword(password), UserId = user.UserId });
         }
 
-        var accessToken = $"tok-{Guid.NewGuid():N}";
-        var createdAt = DateTimeOffset.UtcNow;
-        var expiresAt = createdAt.AddHours(Math.Clamp(_authOptions.SessionTtlHours, 1, 24 * 365));
+        return await StartSessionAsync(connection, user.UserId, user.DisplayName, user.Email);
+    }
 
-        await connection.ExecuteAsync(
+    public async Task<CommandResult> RequestPasswordResetAsync(PasswordResetRequest request, CancellationToken cancellationToken)
+    {
+        var email = NormalizeEmail(request.Email);
+        if (!IsValidEmail(email))
+        {
+            return new CommandResult(false, "A valid email is required.");
+        }
+
+        await using var lease = await connectionFactory.RentAsync(cancellationToken);
+        // The request is recorded whether or not the address has an account, and the reply is the
+        // same either way, so account existence is not observable (ACCOUNT.AUTH.PASSWORD.001-R5).
+        await lease.Connection.ExecuteAsync(
             """
-            INSERT INTO auth_sessions (access_token, user_id, created_at_utc, expires_at_utc, revoked_at_utc)
-            VALUES (@AccessToken, @UserId, @CreatedAtUtc, @ExpiresAtUtc, NULL);
+            INSERT INTO password_reset_requests (email, requested_at_utc, consumed_at_utc)
+            VALUES (@Email, @RequestedAtUtc, NULL);
             """,
-            new
-            {
-                AccessToken = accessToken,
-                UserId = user.UserId,
-                CreatedAtUtc = createdAt.ToString("O"),
-                ExpiresAtUtc = expiresAt.ToString("O")
-            });
+            new { Email = email, RequestedAtUtc = Timestamp.NowUtc() });
 
-        return new AuthSessionDto(user.UserId, user.DisplayName, user.Email, accessToken);
+        return new CommandResult(true, "If an account exists, recovery instructions were sent.");
+    }
+
+    public async Task<AuthSessionDto?> LoginWithGoogleAsync(GoogleSignInRequest request, CancellationToken cancellationToken)
+    {
+        var identity = await googleTokenVerifier.VerifyAsync(request.IdToken, cancellationToken);
+        if (identity is null)
+        {
+            return null;
+        }
+
+        var email = NormalizeEmail(identity.Email);
+        if (!IsValidEmail(email))
+        {
+            return null;
+        }
+
+        await using var lease = await connectionFactory.RentAsync(cancellationToken);
+        var connection = lease.Connection;
+
+        var user = await FindGoogleUserAsync(connection, identity.Subject, email);
+        if (user is null)
+        {
+            var userId = $"usr-{Guid.NewGuid():N}"[..12];
+            var displayName = string.IsNullOrWhiteSpace(identity.DisplayName) ? email : identity.DisplayName.Trim();
+            await connection.ExecuteAsync(
+                """
+                INSERT INTO users (user_id, display_name, email, password_hash, is_disabled, created_at_utc, google_subject)
+                VALUES (@UserId, @DisplayName, @Email, @PasswordHash, 0, @CreatedAtUtc, @GoogleSubject);
+                """,
+                new
+                {
+                    UserId = userId,
+                    DisplayName = displayName,
+                    Email = email,
+                    PasswordHash = NoLocalPasswordHash,
+                    CreatedAtUtc = Timestamp.NowUtc(),
+                    GoogleSubject = identity.Subject
+                });
+
+            return await StartSessionAsync(connection, userId, displayName, email);
+        }
+
+        if (user.IsDisabled != 0)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(user.GoogleSubject))
+        {
+            // An account that already exists for this verified email is linked to the provider on
+            // its first Google sign-in (ACCOUNT.AUTH.GOOGLE.001-R4).
+            await connection.ExecuteAsync(
+                "UPDATE users SET google_subject = @GoogleSubject WHERE user_id = @UserId;",
+                new { GoogleSubject = identity.Subject, UserId = user.UserId });
+        }
+
+        return await StartSessionAsync(connection, user.UserId, user.DisplayName, user.Email);
     }
 
     public async Task<UserProfileDto?> GetProfileByTokenAsync(string accessToken, CancellationToken cancellationToken)
@@ -232,6 +300,67 @@ public sealed class DapperAuthService(
         return affectedRows > 0
             ? new CommandResult(true, "Session ended.")
             : new CommandResult(false, "Session not found.");
+    }
+
+    private async Task<AuthSessionDto> StartSessionAsync(
+        SqliteConnection connection,
+        string userId,
+        string displayName,
+        string email)
+    {
+        var accessToken = $"tok-{Guid.NewGuid():N}";
+        var createdAt = DateTimeOffset.UtcNow;
+        var expiresAt = createdAt.AddHours(Math.Clamp(_authOptions.SessionTtlHours, 1, 24 * 365));
+
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO auth_sessions (access_token, user_id, created_at_utc, expires_at_utc, revoked_at_utc)
+            VALUES (@AccessToken, @UserId, @CreatedAtUtc, @ExpiresAtUtc, NULL);
+            """,
+            new
+            {
+                AccessToken = accessToken,
+                UserId = userId,
+                CreatedAtUtc = createdAt.ToString("O"),
+                ExpiresAtUtc = expiresAt.ToString("O")
+            });
+
+        return new AuthSessionDto(userId, displayName, email, accessToken);
+    }
+
+    /// <summary>
+    /// Resolves a verified Google identity by provider subject first, then by verified email
+    /// (ACCOUNT.AUTH.GOOGLE.001-R4).
+    /// </summary>
+    private static async Task<GoogleUserRow?> FindGoogleUserAsync(
+        SqliteConnection connection,
+        string subject,
+        string email)
+    {
+        var bySubject = await connection.QuerySingleOrDefaultAsync<GoogleUserRow>(
+            """
+            SELECT user_id AS UserId, display_name AS DisplayName, email AS Email,
+                   google_subject AS GoogleSubject, is_disabled AS IsDisabled
+            FROM users
+            WHERE google_subject = @Subject
+            LIMIT 1;
+            """,
+            new { Subject = subject });
+
+        if (bySubject is not null)
+        {
+            return bySubject;
+        }
+
+        return await connection.QuerySingleOrDefaultAsync<GoogleUserRow>(
+            """
+            SELECT user_id AS UserId, display_name AS DisplayName, email AS Email,
+                   google_subject AS GoogleSubject, is_disabled AS IsDisabled
+            FROM users
+            WHERE email = @Email
+            LIMIT 1;
+            """,
+            new { Email = email });
     }
 
     private static bool IsStrongPassword(string password) =>
@@ -354,6 +483,13 @@ public sealed class DapperAuthService(
         string DisplayName,
         string Email,
         string PasswordHash,
+        long IsDisabled);
+
+    private sealed record GoogleUserRow(
+        string UserId,
+        string DisplayName,
+        string Email,
+        string? GoogleSubject,
         long IsDisabled);
 
     private sealed record ProfileRow(

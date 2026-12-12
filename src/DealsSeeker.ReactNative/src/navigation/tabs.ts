@@ -26,7 +26,7 @@ export function resolveTabFromRoute(routeName: string): MainTab | null {
  * SUGGESTIONS.SUBMIT.001-R1): the view behind them stays visible, like the
  * comments and report sheets over the offers context.
  */
-export const PANEL_DESTINATIONS: readonly MainTab[] = ['search', 'suggestions'];
+export const PANEL_DESTINATIONS: readonly MainTab[] = ['favorites', 'search', 'suggestions'];
 
 export function isPanelDestination(tab: MainTab): boolean {
   return PANEL_DESTINATIONS.includes(tab);

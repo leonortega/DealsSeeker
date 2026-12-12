@@ -7,6 +7,8 @@ const mockShowRegister = jest.fn();
 const mockShowLogin = jest.fn();
 const mockEnterGuestMode = jest.fn();
 const mockHelpSheet = jest.fn();
+const mockRequestPasswordReset = jest.fn();
+const mockLoginWithGoogle = jest.fn();
 const mockKeyboardAvoidanceBehavior = jest.fn((os: string) => (os === 'ios' ? 'padding' : 'height'));
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/utils/layout', () => ({
@@ -23,7 +25,12 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/components/HelpSheet', () =>
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
-    api: { login: mockLogin, registerUser: mockRegisterUser },
+    api: {
+      login: mockLogin,
+      loginWithGoogle: mockLoginWithGoogle,
+      registerUser: mockRegisterUser,
+      requestPasswordReset: mockRequestPasswordReset,
+    },
     enterGuestMode: mockEnterGuestMode,
     openTab: jest.fn(),
     palette: {
@@ -240,16 +247,16 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     expect(screen.getByText('auth.passwordSupporting')).toBeTruthy();
   });
 
-  it('keeps the Why affordance on the shared help surface with the contribution topic first', async () => {
+  it('keeps the Why affordance on the shared help surface with the account topic first', async () => {
     await render(<LoginScreenUnderTest />);
 
     const helpProps = () => mockHelpSheet.mock.calls.at(-1)?.[0] as { visible?: boolean; topic?: string };
     expect(helpProps().visible).toBe(false);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'common.why' }));
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i0_0'));
 
     expect(helpProps().visible).toBe(true);
-    expect(helpProps().topic).toBe('help.contribute');
+    expect(helpProps().topic).toBe('help.account');
   });
 
   it('reveals and masks the password', async () => {
@@ -301,40 +308,44 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     expect(await screen.findByText('auth.loginFailed')).toBeTruthy();
   });
 
-  it('draws the C3 validation frame after a rejected sign-in (APP.VALIDATION.001)', async () => {
+  it('shows the failure in place on Login without replacing the view (ACCOUNT.AUTH.LOGIN.001-R16)', async () => {
     mockLogin.mockResolvedValue(null);
     await render(<LoginScreenUnderTest />);
+    await fireEvent.changeText(screen.getByTestId('login-email'), 'user@example.com');
     await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
 
-    expect(await screen.findByTestId('m3e-screen-ac_auth_validation')).toBeTruthy();
-    expect(screen.queryByTestId('m3e-screen-ac_login')).toBeNull();
-    expect(screen.getByText('auth.invalidCredentials')).toBeTruthy();
+    expect(await screen.findByText('auth.invalidCredentials')).toBeTruthy();
+    // The same Login view stays mounted; there is no separate validation view.
+    expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-screen-ac_auth_validation')).toBeNull();
 
-    // The same controls stay reachable on the validation frame.
+    // The same controls stay reachable in place.
     expect(screen.getByTestId('login-email')).toBeTruthy();
     expect(screen.getByTestId('login-password')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'auth.browseGuest' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'auth.createAccountLink' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'nav.account.short' }).props.accessibilityState).toMatchObject({
-      selected: true,
-    });
+    expect(screen.queryByRole('button', { name: 'nav.offers' })).toBeNull();
 
-    // Correcting a field returns to the C1 frame.
+    // Correcting a field clears the error in place, on the same view.
     await fireEvent(screen.getByTestId('login-email'), 'valueChange', 'user@example.com');
     expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
-    expect(screen.queryByTestId('m3e-screen-ac_auth_validation')).toBeNull();
+    expect(screen.queryByText('auth.invalidCredentials')).toBeNull();
   });
 
-  it('leaves the validation frame through its designed back control', async () => {
+  it('keeps the entered credentials in place after a failed sign-in (ACCOUNT.AUTH.LOGIN.001-R16)', async () => {
     mockLogin.mockResolvedValue(null);
     await render(<LoginScreenUnderTest />);
+    await fireEvent.changeText(screen.getByTestId('login-email'), 'user@example.com');
+    await fireEvent.changeText(screen.getByTestId('login-password'), 'password1');
     await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
-    await screen.findByTestId('m3e-screen-ac_auth_validation');
+    await screen.findByText('auth.invalidCredentials');
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_auth_validation:i1_0'));
-
+    // Resubmitting sends the same entries untouched.
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenLastCalledWith({ email: 'user@example.com', password: 'password1' })
+    );
     expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
-    expect(screen.queryByText('auth.invalidCredentials')).toBeNull();
   });
 
   it('links to registration and offers read-only guest browsing', async () => {
@@ -348,25 +359,99 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('keeps every shared navigation destination with Account selected', async () => {
+  it('draws no footer navigation on the pre-session surface (ACCOUNT.AUTH.LOGIN.001-R10)', async () => {
     await render(<LoginScreenUnderTest />);
 
-    expect(screen.getByRole('button', { name: 'nav.offers' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'nav.favorites.short' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'nav.search' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'nav.suggestions.short' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'nav.account.short' }).props.accessibilityState).toMatchObject({
-      selected: true,
-    });
-    expect(screen.getByRole('button', { name: 'nav.offers' }).props.accessibilityState).toMatchObject({
-      selected: false,
-    });
+    expect(screen.queryByRole('button', { name: 'nav.offers' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'nav.search' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'nav.account.short' })).toBeNull();
+    // The leading help control explains why an account is needed (R11).
+    expect(screen.getByLabelText('auth.whyAccount')).toBeTruthy();
   });
 
   it('delegates keyboard avoidance to the platform strategy', async () => {
     await render(<LoginScreenUnderTest />);
 
     expect(mockKeyboardAvoidanceBehavior).toHaveBeenCalled();
+  });
+
+  it('opens password recovery prefilled and rejects a malformed address in place (ACCOUNT.AUTH.PASSWORD.001-R2/R4)', async () => {
+    mockRequestPasswordReset.mockResolvedValue({ success: true, message: 'neutral' });
+    await render(<LoginScreenUnderTest />);
+
+    await fireEvent.changeText(screen.getByTestId('login-email'), 'user@example.com');
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i4_0'));
+
+    expect(screen.getByText('auth.forgotPasswordTitle')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('password-recovery-email'), 'not-an-email');
+    await fireEvent.press(screen.getByTestId('password-recovery-submit'));
+
+    expect(screen.getByText('auth.recoveryEmailRequired')).toBeTruthy();
+    expect(mockRequestPasswordReset).not.toHaveBeenCalled();
+    // The surface stays open on the recovery frame (R4).
+    expect(screen.getByText('auth.forgotPasswordTitle')).toBeTruthy();
+
+    // R2: reopening with a valid typed address prefills the request target.
+    await fireEvent.changeText(screen.getByTestId('password-recovery-email'), 'user@example.com');
+    await fireEvent.press(screen.getByTestId('password-recovery-submit'));
+    await waitFor(() =>
+      expect(mockRequestPasswordReset).toHaveBeenCalledWith({ email: 'user@example.com' })
+    );
+  });
+
+  it('sends one neutral recovery request and keeps the typed credentials (ACCOUNT.AUTH.PASSWORD.001-R3/R5/R6)', async () => {
+    mockRequestPasswordReset.mockResolvedValue({ success: true, message: 'neutral' });
+    await render(<LoginScreenUnderTest />);
+
+    await fireEvent.changeText(screen.getByTestId('login-email'), 'user@example.com');
+    await fireEvent.changeText(screen.getByTestId('login-password'), 'password1');
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i4_0'));
+    await fireEvent.press(screen.getByTestId('password-recovery-submit'));
+
+    expect(await screen.findByText('auth.forgotPasswordSent')).toBeTruthy();
+    expect(mockRequestPasswordReset).toHaveBeenCalledTimes(1);
+    expect(mockRequestPasswordReset).toHaveBeenCalledWith({ email: 'user@example.com' });
+    expect(mockLogin).not.toHaveBeenCalled();
+    expect(mockSetSession).not.toHaveBeenCalled();
+
+    // Dismissal returns to the sign-in form with both entries unchanged.
+    await fireEvent.press(screen.getByTestId('password-recovery-close'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i5_0'));
+
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenCalledWith({ email: 'user@example.com', password: 'password1' })
+    );
+  });
+
+  it('keeps the email and shows a retryable error when recovery fails (ACCOUNT.AUTH.PASSWORD.001-R7)', async () => {
+    mockRequestPasswordReset.mockResolvedValue({ success: false, message: 'offline' });
+    await render(<LoginScreenUnderTest />);
+
+    await fireEvent.changeText(screen.getByTestId('login-email'), 'user@example.com');
+    await fireEvent.press(screen.getByTestId('m3e-ac_login:i4_0'));
+    await fireEvent.press(screen.getByTestId('password-recovery-submit'));
+
+    expect(await screen.findByText('auth.forgotPasswordFailed')).toBeTruthy();
+    expect(screen.queryByTestId('password-recovery-sent')).toBeNull();
+
+    // The entered email is kept, so the same request can be retried.
+    await fireEvent.press(screen.getByTestId('password-recovery-submit'));
+    await waitFor(() => expect(mockRequestPasswordReset).toHaveBeenCalledTimes(2));
+    expect(mockRequestPasswordReset).toHaveBeenLastCalledWith({ email: 'user@example.com' });
+  });
+
+  it('always draws the Google action below the divider; unconfigured it reports the failure (ACCOUNT.AUTH.GOOGLE.001-R1)', async () => {
+    await render(<LoginScreenUnderTest />);
+
+    expect(screen.getByText('auth.orContinueWith')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'auth.googleButton' })).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('login-google'));
+
+    expect(await screen.findByText('auth.googleFailed')).toBeTruthy();
+    expect(mockLoginWithGoogle).not.toHaveBeenCalled();
+    expect(mockSetSession).not.toHaveBeenCalled();
   });
 });
 
@@ -411,12 +496,11 @@ describe('APP.M3E.001 C2 · Register wired into RegisterScreen', () => {
     expect(screen.getByLabelText('auth.password').props.secureTextEntry).toBe(true);
   });
 
-  it('keeps every shared navigation destination with Account selected', async () => {
+  it('draws no footer navigation on the pre-session register view (ACCOUNT.AUTH.REGISTER.001-R7)', async () => {
     await render(<RegisterScreenUnderTest />);
 
-    expect(screen.getByRole('button', { name: 'nav.offers' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'nav.account.short' }).props.accessibilityState).toMatchObject({
-      selected: true,
-    });
+    expect(screen.queryByRole('button', { name: 'nav.offers' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'nav.account.short' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'nav.search' })).toBeNull();
   });
 });

@@ -4,13 +4,13 @@ Feature: Searchable help topics
   So that I find the right guidance without leaving where I am
 
   Scenario: A topic is found by task wording
-    Given the help surface is open with all five topics
+    Given the help surface is open with all six topics
     When the user enters a term describing a task they want to do
     Then the matching topic is displayed in place
     And the user remains on the same help surface
 
   Scenario: A partial or differently cased term still matches
-    Given the help surface is open with all five topics
+    Given the help surface is open with all six topics
     When the user enters only part of a topic title or summary in a different letter case
     Then the matching topic is still displayed
 
@@ -24,7 +24,7 @@ Feature: Searchable help topics
     Given help was opened contextually with a relevant topic first
     And the user entered a term that reordered the topics
     When the user clears the term
-    Then all five topics are shown again
+    Then all six topics are shown again
     And the relevant topic is first again
     And no topic was added or removed
 

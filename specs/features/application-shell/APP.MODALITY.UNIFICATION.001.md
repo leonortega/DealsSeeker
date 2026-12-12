@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: One Sheet System and One Native-Route System
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Application Shell (all views)
 - **Priority**: High
@@ -76,11 +76,11 @@ Scenario: Back preview survives the single dispatch
   Then the platform preview is still shown
   And the sheet dismissal or route pop resolves after the preview
 
-Scenario: Guidance and image viewing use the common sheet system
-  Given first-run guidance and an offer image viewer are available
-  When each is opened
-  Then each uses the common sheet system
-  And neither introduces a separate full-screen modal
+Scenario: Guidance uses the common sheet system
+  Given first-run guidance is available
+  When it is opened
+  Then it uses the common sheet system
+  And it does not introduce a separate full-screen modal
 
 Scenario: Two stacked sheets dismiss one at a time
   Given two sheets are stacked

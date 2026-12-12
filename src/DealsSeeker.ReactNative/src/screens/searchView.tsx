@@ -42,11 +42,15 @@ export function SearchView(props: M3eSearchViewProps) {
     onQuerySubmit,
     onSelectDistance,
     onSavePreset,
+    onToggleShowReported,
+    onToggleShowUnavailable,
     palette,
     presets,
     query,
     radiusMeters,
     recentSearches,
+    showReported,
+    showUnavailable,
     t,
     validationMessage,
   } = props;
@@ -61,11 +65,15 @@ export function SearchView(props: M3eSearchViewProps) {
       onQueryChange,
       onQuerySubmit,
       onToggleDistance: () => setDistanceOpen((current) => !current),
+      onToggleShowReported,
+      onToggleShowUnavailable,
     },
     presets,
     query,
     radiusMeters,
     recentSearches,
+    showReported,
+    showUnavailable,
     t,
     validationMessage,
   });
@@ -76,12 +84,12 @@ export function SearchView(props: M3eSearchViewProps) {
   const presetsOverflow = presets.length > PRESET_ROW_SLOTS;
   if (recentsOverflow) {
     for (let index = 0; index < RECENT_CHIP_SLOTS; index += 1) {
-      bindings[`of_search:i4_${index}`] = { hidden: true };
+      bindings[`of_search:i6_${index}`] = { hidden: true };
     }
   }
   if (presetsOverflow) {
     for (let index = 0; index < PRESET_ROW_SLOTS; index += 1) {
-      bindings[`of_search:i7_${index}`] = { hidden: true };
+      bindings[`of_search:i9_${index}`] = { hidden: true };
     }
   }
 
@@ -148,7 +156,7 @@ export function SearchView(props: M3eSearchViewProps) {
             width: 380,
             height: 40,
             x: 16,
-            y: 266,
+            y: 386,
             render: () => (
               <Row
                 horizontalArrangement={{ spacedBy: 8 }}
@@ -176,14 +184,18 @@ export function SearchView(props: M3eSearchViewProps) {
             width: 380,
             height: 144,
             x: 16,
-            y: 404,
+            y: 524,
             render: () => (
               <Column modifiers={[fillMaxSize(), verticalScroll()]}>
                 {presets.map((preset) => (
                   <M3eListItem
                     icon={preset.favoritesOnly ? 'favorite' : 'near_me'}
                     key={preset.id}
-                    supporting={preset.favoritesOnly ? t('search.filterPreset') : t('search.radiusPreset')}
+                    supporting={
+                      preset.favoritesOnly || !preset.showReported || !preset.showUnavailable
+                        ? t('search.filterPreset')
+                        : t('search.radiusPreset')
+                    }
                     title={formatCoverageDistance(preset.radiusMeters)}
                     onClick={() => onApplyPreset(preset)}
                     testID={`search-preset-${preset.id}`}
@@ -211,7 +223,7 @@ export function SearchView(props: M3eSearchViewProps) {
             <M3eButton
               label={t('offers.savePreset')}
               onClick={onSavePreset}
-              testID="m3e-of_search:i8_0"
+              testID="m3e-of_search:i10_0"
             />
           </Box>
         </M3eSheetFooter>

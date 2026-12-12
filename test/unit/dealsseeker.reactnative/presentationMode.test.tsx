@@ -23,19 +23,33 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       const [query, setQuery] = useState('');
       const [radiusMeters, setRadiusMeters] = useState(1500);
       const [favoritesOnly, setFavoritesOnly] = useState(false);
+      const [showReported, setShowReported] = useState(true);
+      const [showUnavailable, setShowUnavailable] = useState(true);
       const [recentSearches, setRecentSearches] = useState<string[]>([]);
-      const [presets, setPresets] = useState<Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>>([]);
+      const [presets, setPresets] = useState<
+        Array<{
+          id: string;
+          radiusMeters: number;
+          favoritesOnly: boolean;
+          showReported: boolean;
+          showUnavailable: boolean;
+        }>
+      >([]);
       const [revision, setRevision] = useState(0);
       return {
         query,
         radiusMeters,
         favoritesOnly,
+        showReported,
+        showUnavailable,
         recentSearches,
         presets,
         revision,
         setQuery,
         setRadiusMeters,
         setFavoritesOnly,
+        setShowReported,
+        setShowUnavailable,
         setRecentSearches,
         setPresets,
         apply: () => setRevision((current) => current + 1),

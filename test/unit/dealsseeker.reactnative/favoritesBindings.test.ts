@@ -75,32 +75,20 @@ describe('favoritesFrame (sh_favorites)', () => {
     expect(frame.bindings['sh_favorites:i1_0']?.icon).toBeNull();
   });
 
-  it('binds the designed rows with the offer data and the selection language', () => {
+  it('hides the designed rows; the screen draws standard offer cards instead', () => {
     const second = offer({ offerId: 'offer-2', description: 'Fresh bakery box — 40% off' });
-    const { actions, input } = frameInput({ offers: [offer(), second] });
+    const { input } = frameInput({ offers: [offer(), second] });
     const frame = favoritesFrame(input);
 
-    expect(frame.bindings['sh_favorites:i2_0']).toMatchObject({
-      icon: 'favorite',
-      label: 'Taco Tuesday — 30% off',
-      supporting: '1200 m · favorites.saved',
-    });
-    expect(frame.bindings['sh_favorites:i2_1']).toMatchObject({
-      icon: 'favorite',
-      label: 'Fresh bakery box — 40% off',
-    });
-
-    frame.bindings['sh_favorites:i2_0']?.onPress?.();
-    expect(actions.toggleSelection).toHaveBeenCalledWith('offer-1');
-    frame.bindings['sh_favorites:i2_1']?.onTrailingPress?.();
-    expect(actions.openOverflow).toHaveBeenCalledWith(second);
+    expect(frame.bindings['sh_favorites:i2_0']?.hidden).toBe(true);
+    expect(frame.bindings['sh_favorites:i2_1']?.hidden).toBe(true);
   });
 
-  it('marks the selected row with the checkbox language', () => {
+  it('keeps the designed slots hidden for a selected row too', () => {
     const { input } = frameInput({ selectedOfferId: 'offer-1' });
     const frame = favoritesFrame(input);
 
-    expect(frame.bindings['sh_favorites:i2_0']?.icon).toBe('check_box');
+    expect(frame.bindings['sh_favorites:i2_0']?.hidden).toBe(true);
   });
 
   it('keeps the remove button disabled until an offer is selected', () => {

@@ -22,11 +22,13 @@ Feature: Offer favorites and My Favorites section
     Then the offer is removed from the saved set
     And the offer no longer appears in My Favorites
 
-  Scenario: User opens directions from My Favorites
+  Scenario: User opens directions and detail from My Favorites
     Given an authenticated user is on My Favorites
     And a saved offer has a valid location
-    When the user taps directions for that offer
-    Then directions open for that location using the configured travel mode
+    When the user taps directions on that offer's card
+    Then directions shall open for the offer location using the configured travel mode
+    When the user taps the view-detail button under directions
+    Then the offer detail shall be displayed
 
   Scenario: Unauthenticated user opens My Favorites
     Given the user is not authenticated
@@ -56,7 +58,7 @@ Feature: Offer favorites and My Favorites section
   Scenario: My Favorites actions expose canonical labels and states
     Given a saved offer is listed in My Favorites
     When assistive technology traverses that item
-    Then the removal and directions actions shall announce the canonical names, roles and states
+    Then the removal action shall announce the canonical names, roles and states
     And no surface-specific announced value shall be used
 
   Scenario: Favorite state is announced consistently after undo
@@ -81,3 +83,16 @@ Feature: Offer favorites and My Favorites section
     When the card and the favorites row are rendered
     Then the actions shall stay within their Material 3 patterns and remain tappable
     And no raw coordinate value shall be shown
+  Scenario: Empty favorites presents the reference design
+    Given the saved set is empty and the Favorites panel is open
+    When the empty state is rendered in either system appearance
+    Then the authored backdrop and heart illustration are presented with the empty title and hint
+    And the orange browse action and the keep-exploring divider follow below
+    And the bag illustration with its encouragement text closes the state
+    And the panel keeps its title and close action
+  Scenario: Saved list uses the standard card design with scroll indicators
+    Given the saved set has more offers than the visible band shows
+    When the Favorites list is rendered
+    Then each saved offer is presented as a photo card with position indicator, address, distance, tags and availability
+    And the authored backdrop colors show around the cards without the empty-state illustrations`n    And a scroll-edge indicator pill shows at the band edge toward the hidden offers
+    And selecting a row keeps its checked indicator until another row is selected

@@ -28,7 +28,7 @@ appId: com.anonymous.dealsseekerreactnative
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: { id: "m3e-ac_login:i5_0" }
+- tapOn: { id: "m3e-ac_login:i4_0" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 25000

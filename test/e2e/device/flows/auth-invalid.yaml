@@ -25,18 +25,16 @@ appId: com.anonymous.dealsseekerreactnative
 - hideKeyboard
 - waitForAnimationToEnd
 - tapOn: { id: "m3e-ac_login:i5_0" }
-# A rejected sign-in draws the C3 validation frame with one status surface.
+# A rejected sign-in is shown in place on the same Login view (no separate validation view).
 - extendedWaitUntil:
-    visible: { id: "m3e-screen-ac_auth_validation" }
+    visible: "Login failed."
     timeout: 15000
-- assertVisible: "Login failed."
+- assertVisible: { id: "m3e-screen-ac_login" }
 - assertVisible: { id: "login-email" }
 - assertVisible: { id: "login-password" }
-- assertNotVisible: { id: "m3e-screen-ac_login" }
-- takeScreenshot: "auth-invalid-01-c3.png"
-# The validation frame back control returns to the C1 frame.
-- tapOn: { id: "m3e-ac_auth_validation:i1_0" }
-- extendedWaitUntil:
-    visible: { id: "m3e-screen-ac_login" }
-    timeout: 10000
-- assertNotVisible: { id: "m3e-screen-ac_auth_validation" }
+- takeScreenshot: "auth-invalid-01-in-place.png"
+# Correcting a field clears the error in place on the same view.
+- tapOn: { id: "login-email" }
+- inputText: "x"
+- assertNotVisible: "Login failed."
+- assertVisible: { id: "m3e-screen-ac_login" }

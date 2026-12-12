@@ -105,6 +105,13 @@ builder.Services.AddSingleton<IDatabaseMigrationRunner, SqliteMigrationRunner>()
 builder.Services.AddHostedService<DatabaseJanitor>();
 
 builder.Services.AddScoped<IAuthService, DapperAuthService>();
+builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection(GoogleAuthOptions.SectionName));
+builder.Services.AddHttpClient<IGoogleTokenVerifier, GoogleTokenVerifier>(client =>
+{
+    // Token verification must fail closed and fast: a slow identity provider must not hold a
+    // sign-in request open (ACCOUNT.AUTH.GOOGLE.001-R7).
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddScoped<IOfferService, DapperOfferService>();
 builder.Services.AddScoped<IFeedbackService, DapperFeedbackService>();
 builder.Services.AddScoped<ICommentService, DapperCommentService>();

@@ -126,7 +126,7 @@ public class AuthenticationIntegrationTests(ApiFactory factory) : IntegrationTes
         var update = await client.SendAsync(Json(
             HttpMethod.Put,
             "/api/account/me/avatar",
-            new SetAvatarRequest("cat"),
+            new SetAvatarRequest("🐱"),
             session.AccessToken), TestContext.Current.CancellationToken);
 
         using var scope = Factory.Services.CreateScope();
@@ -137,6 +137,6 @@ public class AuthenticationIntegrationTests(ApiFactory factory) : IntegrationTes
             new { session.UserId });
 
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-        Assert.Equal("cat", storedAvatar);
+        Assert.Equal("🐱", storedAvatar);
     }
 }

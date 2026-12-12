@@ -27,7 +27,7 @@ appId: com.anonymous.dealsseekerreactnative
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: { id: "m3e-ac_login:i5_0" }
+- tapOn: { id: "m3e-ac_login:i4_0" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 25000
@@ -39,7 +39,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-offer-detail" }
     timeout: 15000
-- tapOn: { id: "m3e-of_detail:i11_2" }
+- tapOn: { id: "m3e-detail-report" }
 - extendedWaitUntil:
     visible: { id: "m3e-fb_report" }
     timeout: 15000

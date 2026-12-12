@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dealseeker.local/schemas/offer-search-request.schema.json",
   "title": "OfferSearchRequest",
-  "description": "Contract for smart search input. Mirrors DealsSeeker.Shared.Contracts.Offers.SearchOffersRequest. Spec IDs: OFFERS.SEARCH.001, OFFERS.SEARCH.SMART.001, OFFERS.SEARCH.PAGINATION.001, APP.LOCALIZATION.001",
+  "description": "Contract for smart search input. Mirrors DealsSeeker.Shared.Contracts.Offers.SearchOffersRequest. Spec IDs: OFFERS.SEARCH.001, OFFERS.SEARCH.SMART.001, OFFERS.SEARCH.PAGINATION.001, OFFERS.SEARCH.VISIBILITY.001, APP.LOCALIZATION.001",
   "type": "object",
   "required": [
     "query",
@@ -31,6 +31,16 @@
       "type": "boolean",
       "default": false,
       "description": "Optional filter that limits the result set to offers saved by the current authenticated user."
+    },
+    "includeReported": {
+      "type": "boolean",
+      "default": true,
+      "description": "When false, offers with at least one registered report are excluded from the results and map markers (OFFERS.SEARCH.VISIBILITY.001)."
+    },
+    "includeUnavailable": {
+      "type": "boolean",
+      "default": true,
+      "description": "When false, offers whose negative availability feedback outnumbers positive feedback are excluded from the results and map markers (OFFERS.SEARCH.VISIBILITY.001)."
     },
     "page": {
       "type": "integer",

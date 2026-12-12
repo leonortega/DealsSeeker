@@ -25,19 +25,19 @@ Let a user find the help topic they need by describing the task, without leaving
 - `APP.HELP.SEARCH.001-R5`: Clearing the term shall restore the full set of topics and, when help was opened contextually, shall show the relevant topic first as defined by `APP.HELP.CONTEXTUAL.001-R3`.
 - `APP.HELP.SEARCH.001-R6`: Searching shall not navigate away, submit an action, or change the invoking context, including any draft offer, report draft, query, filter or sign-in prompt.
 - `APP.HELP.SEARCH.001-R7`: The search entry point, results and no-match state shall be localized, follow the active theme, be announced by assistive technology, and remain readable at 200 percent text scaling.
-- `APP.HELP.SEARCH.001-R8`: Searching shall not add or remove topics; the five essential topics of `APP.HELP.001-R3` shall remain the only topics.
+- `APP.HELP.SEARCH.001-R8`: Searching shall not add or remove topics; the six essential topics of `APP.HELP.001-R3` shall remain the only topics.
 - `APP.HELP.SEARCH.001-R9`: No raw coordinate value shall appear in the search entry point, results or no-match state.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
 Scenario: A topic is found by task wording
-  Given the help surface is open with all five topics
+  Given the help surface is open with all six topics
   When the user enters a term describing a task they want to do
   Then the matching topic is displayed in place
   And the user remains on the same help surface
 
 Scenario: A partial or differently cased term still matches
-  Given the help surface is open with all five topics
+  Given the help surface is open with all six topics
   When the user enters only part of a topic title or summary in a different letter case
   Then the matching topic is still displayed
 
@@ -51,7 +51,7 @@ Scenario: Clearing restores all topics and contextual ordering
   Given help was opened contextually with a relevant topic first
   And the user entered a term that reordered the topics
   When the user clears the term
-  Then all five topics are shown again
+  Then all six topics are shown again
   And the relevant topic is first again
   And no topic was added or removed
 
@@ -71,9 +71,9 @@ Scenario: Search is announced, localized and privacy-safe
 
 ## Example Inputs/Outputs
 - Example input: the user types "report" in the help search entry point.
-- Expected output: the reporting-an-offer topic is shown in place; the other four topics remain reachable after clearing the term.
+- Expected output: the reporting-an-offer topic is shown in place; the other five topics remain reachable after clearing the term.
 - Example input: the user types a term with no match.
-- Expected output: "No help topic found for that text." with a `Clear search` action that restores all five topics.
+- Expected output: "No help topic found for that text." with a `Clear search` action that restores all six topics.
 
 ## Edge Cases
 - An empty term — all topics remain visible.

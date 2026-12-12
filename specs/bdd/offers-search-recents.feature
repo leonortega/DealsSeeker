@@ -13,6 +13,7 @@ Feature: Recent searches and saved radius/filter presets
     Given the user saved a preset with a 2500 m coverage radius and the current filter selection
     When the user selects that preset
     Then the radius and filter controls shall show the saved values
+    And the show reported and show unavailable selections shall show the saved values
     And offers shall be searched with those values
 
   Scenario: Failed, empty and over-limit queries are not recalled

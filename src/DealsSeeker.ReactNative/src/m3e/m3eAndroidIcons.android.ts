@@ -9,8 +9,10 @@ export type M3eAndroidIconName =
   | 'check'
   | 'check_box'
   | 'check_box_outline_blank'
+  | 'check_circle'
   | 'close'
   | 'delete'
+  | 'description'
   | 'directions'
   | 'done'
   | 'edit'
@@ -23,11 +25,13 @@ export type M3eAndroidIconName =
   | 'fullscreen'
   | 'help'
   | 'history'
+  | 'info'
   | 'label'
   | 'lightbulb'
   | 'light_mode'
   | 'list'
   | 'local_bar'
+  | 'location_on'
   | 'lock'
   | 'login'
   | 'logout'
@@ -52,6 +56,7 @@ export type M3eAndroidIconName =
   | 'search'
   | 'send'
   | 'settings'
+  | 'share'
   | 'star'
   | 'thumb_down'
   | 'thumb_up'
@@ -80,8 +85,10 @@ const sources: Record<string, number> = {
   check: require('@expo/material-symbols/icons/check.xml'),
   check_box: require('@expo/material-symbols/icons/check_box.xml'),
   check_box_outline_blank: require('@expo/material-symbols/icons/check_box_outline_blank.xml'),
+  check_circle: require('@expo/material-symbols/icons/check_circle.xml'),
   close: require('@expo/material-symbols/icons/close.xml'),
   delete: require('@expo/material-symbols/icons/delete.xml'),
+  description: require('@expo/material-symbols/icons/description.xml'),
   directions: require('@expo/material-symbols/icons/directions.xml'),
   done: require('@expo/material-symbols/icons/check.xml'),
   edit: require('@expo/material-symbols/icons/edit.xml'),
@@ -94,12 +101,14 @@ const sources: Record<string, number> = {
   fullscreen: require('@expo/material-symbols/icons/fullscreen.xml'),
   help: require('@expo/material-symbols/icons/help.xml'),
   history: require('@expo/material-symbols/icons/history.xml'),
+  info: require('@expo/material-symbols/icons/info.xml'),
   keyboard_arrow_down: require('@expo/material-symbols/icons/keyboard_arrow_down.xml'),
   label: require('@expo/material-symbols/icons/label.xml'),
   lightbulb: require('@expo/material-symbols/icons/lightbulb.xml'),
   light_mode: require('@expo/material-symbols/icons/light_mode.xml'),
   list: require('@expo/material-symbols/icons/list.xml'),
   local_bar: require('@expo/material-symbols/icons/local_bar.xml'),
+  location_on: require('@expo/material-symbols/icons/location_on.xml'),
   lock: require('@expo/material-symbols/icons/lock.xml'),
   login: require('@expo/material-symbols/icons/login.xml'),
   logout: require('@expo/material-symbols/icons/logout.xml'),
@@ -124,6 +133,7 @@ const sources: Record<string, number> = {
   search: require('@expo/material-symbols/icons/search.xml'),
   send: require('@expo/material-symbols/icons/send.xml'),
   settings: require('@expo/material-symbols/icons/settings.xml'),
+  share: require('@expo/material-symbols/icons/share.xml'),
   star: require('@expo/material-symbols/icons/star.xml'),
   thumb_down: require('@expo/material-symbols/icons/thumb_down.xml'),
   thumb_up: require('@expo/material-symbols/icons/thumb_up.xml'),

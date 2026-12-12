@@ -9,10 +9,14 @@ using DealsSeeker.Shared.Contracts.Common;
 
 namespace DealsSeeker.Api.Services.Auth;
 
-public sealed class InMemoryAuthService : IAuthService
+public sealed class InMemoryAuthService(IGoogleTokenVerifier? googleTokenVerifier = null) : IAuthService
 {
+    /// <summary>Stored instead of a password hash for a Google-created account (ACCOUNT.AUTH.GOOGLE.001-R9).</summary>
+    private const string NoLocalPasswordHash = "$google-only$";
+
     private readonly ConcurrentDictionary<string, UserRecord> _usersByEmail = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, string> _tokensToUserId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> _passwordResetRequests = [];
     private readonly object _sync = new();
 
     public Task<CommandResult> RegisterAsync(RegisterUserRequest request, CancellationToken cancellationToken)
@@ -83,6 +87,78 @@ public sealed class InMemoryAuthService : IAuthService
             user.DisplayName,
             user.Email,
             accessToken));
+    }
+
+    public Task<CommandResult> RequestPasswordResetAsync(PasswordResetRequest request, CancellationToken cancellationToken)
+    {
+        var email = NormalizeEmail(request.Email);
+        if (!IsValidEmail(email))
+        {
+            return Task.FromResult(new CommandResult(false, "A valid email is required."));
+        }
+
+        lock (_sync)
+        {
+            _passwordResetRequests.Add(email);
+        }
+
+        return Task.FromResult(new CommandResult(true, "If an account exists, recovery instructions were sent."));
+    }
+
+    public async Task<AuthSessionDto?> LoginWithGoogleAsync(GoogleSignInRequest request, CancellationToken cancellationToken)
+    {
+        if (googleTokenVerifier is null)
+        {
+            return null;
+        }
+
+        var identity = await googleTokenVerifier.VerifyAsync(request.IdToken, cancellationToken);
+        if (identity is null)
+        {
+            return null;
+        }
+
+        var email = NormalizeEmail(identity.Email);
+        if (!IsValidEmail(email))
+        {
+            return null;
+        }
+
+        lock (_sync)
+        {
+            var user = _usersByEmail.Values.FirstOrDefault(
+                           candidate => string.Equals(candidate.GoogleSubject, identity.Subject, StringComparison.Ordinal))
+                       ?? _usersByEmail.Values.FirstOrDefault(
+                           candidate => string.Equals(candidate.Email, email, StringComparison.OrdinalIgnoreCase));
+
+            if (user is null)
+            {
+                var displayName = string.IsNullOrWhiteSpace(identity.DisplayName)
+                    ? email
+                    : identity.DisplayName.Trim();
+                user = new UserRecord(
+                    $"usr-{Guid.NewGuid():N}"[..12],
+                    displayName,
+                    email,
+                    NoLocalPasswordHash,
+                    false,
+                    GoogleSubject: identity.Subject);
+                _usersByEmail[email] = user;
+            }
+            else if (user.IsDisabled)
+            {
+                return null;
+            }
+            else if (string.IsNullOrWhiteSpace(user.GoogleSubject))
+            {
+                user = user with { GoogleSubject = identity.Subject };
+                _usersByEmail[user.Email] = user;
+            }
+
+            var accessToken = $"tok-{Guid.NewGuid():N}";
+            _tokensToUserId[accessToken] = user.UserId;
+            return new AuthSessionDto(user.UserId, user.DisplayName, user.Email, accessToken);
+        }
     }
 
     public Task<UserProfileDto?> GetProfileByTokenAsync(string accessToken, CancellationToken cancellationToken)
@@ -176,5 +252,6 @@ public sealed class InMemoryAuthService : IAuthService
         string Email,
         string PasswordHash,
         bool IsDisabled,
-        string AvatarId = AvatarCatalog.DefaultAvatarId);
+        string AvatarId = AvatarCatalog.DefaultAvatarId,
+        string? GoogleSubject = null);
 }

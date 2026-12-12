@@ -50,6 +50,8 @@ public sealed class InMemoryOfferService : IOfferService
             })
             .Where(x => x.Distance <= request.RadiusMeters)
             .Where(x => x.Matches)
+            .Where(x => request.IncludeReported || x.Offer.ReportCount == 0)
+            .Where(x => request.IncludeUnavailable || x.Offer.NegativeAvailabilityCount <= x.Offer.PositiveAvailabilityCount)
             .Where(x => !request.FavoritesOnly || x.IsFavorite)
             .OrderBy(x => x.Offer.ReportCount > 0 ? 1 : 0)
             .ThenByDescending(x => isPreSearch && x.Offer.IsPromoted)

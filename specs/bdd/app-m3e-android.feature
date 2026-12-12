@@ -50,11 +50,11 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
     And each listed row keeps its own overflow with the directions and remove favorite actions
     And removing from the row overflow does not require a prior selection
 
-  Scenario: Help lists the five essential topics with the designed slots first
+  Scenario: Help lists the six essential topics with the designed slots first
     Given an Android user opens the help surface
     When the frame lists its designed topic rows
     Then the first four ordered topics shall fill the designed slots with their designed icons
-    And the remaining essential topic shall be offered after the listed rows
+    And the remaining essential topics shall be offered after the listed rows
     And no topic shall be added, removed or renamed
 
   Scenario: Help keeps a search entry point without changing the listed parts
@@ -151,7 +151,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `st_error` | `O14 · Load error` |
       | `st_reported` | `O15 · Reported offer` |
       | `of_undo_status` | `O16 · Undo status` |
-      | `of_carousel_zoom` | `O17 · Photo zoom` |
       | `of_detail_status` | `S6 · Detail status` |
       | `sh_favorites` | `H2 · Favorites` |
       | `sh_fav_empty` | `H3 · Favorites empty` |
@@ -169,7 +168,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `ad_edit` | `A10 · Edit Offer` |
       | `ad_created` | `A11 · Offer published` |
       | `ac_login` | `C1 · Login` |
-      | `ac_auth_validation` | `C3 · Login validation` |
       | `ac_register` | `C2 · Register` |
       | `ac_profile` | `C4 · Profile` |
       | `ac_avatar_picker` | `C5 · Avatar picker` |
@@ -185,3 +183,22 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `adp_landscape` | `D1 · Offers landscape` |
       | `adp_tablet` | `D2 · Offers tablet` |
       | `adp_add_tablet` | `D3 · Add Offer tablet` |
+  Scenario: Login is the first reference view of the desired design
+    Given the user is on the Login view in either system appearance
+    When the ac_login frame is rendered
+    Then its authored backdrop, reference lockup, filled fields and fixed colors are presented as designed
+    And a failed sign-in is shown in place on ac_login with no separate validation frame
+    And the remaining views keep their listed frames until their own frames adopt the design
+  Scenario: Map view presents the reference design
+    Given the user is on the standard Offers presentation in either system appearance
+    When the of_map frame is rendered
+    Then the authored backdrop, filled filter pills and tinted offer cards are presented as designed
+    And the Feed and Map segments carry check and location pin icons with no settings icon in the filter row
+    And each offer card keeps its position indicator icon and shows no favorite heart
+    And the orange create action remains available
+  Scenario: Top circular buttons wear alternating chip fills
+    Given any window is displayed in either system appearance
+    When its header is rendered
+    Then the help control sits in a pale blue filled circle
+    And the back and close controls sit in rose filled circles
+    And every other top button keeps the same circular chip treatment

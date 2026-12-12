@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Multi-Photo Upload and Offer Detail Carousel
-- **Version**: `v0.1`
+- **Version**: `v0.3`
 - **Status**: Approved
-- **Context/View**: Add Offer + Offer Detail View
+- **Context/View**: Add Offer + Offers View
 - **Priority**: High
 
 ## Purpose
-Support multiple offer photos from upload through detail-view browsing.
+Support multiple offer photos from upload through their display across the offer surfaces.
 
 ## Preconditions
 - User is in Add Offer view or Offer Detail view.
@@ -21,7 +21,7 @@ Support multiple offer photos from upload through detail-view browsing.
 - `OFFERS.PHOTOS.CAROUSEL.001-R2`: Add Offer upload UI shall support multi-file selection.
 - `OFFERS.PHOTOS.CAROUSEL.001-R3`: Add Offer upload UI shall allow reordering uploaded photos.
 - `OFFERS.PHOTOS.CAROUSEL.001-R4`: Maximum photo count per offer shall be configurable, with default value `8`.
-- `OFFERS.PHOTOS.CAROUSEL.001-R5`: Offer detail view shall render uploaded photos as a swipeable carousel.
+- `OFFERS.PHOTOS.CAROUSEL.001-R5`: Offer detail view shall present the offer's photos as an inline gallery with a position counter, one dot per photo and a next-photo control; changing the photo shall stay on the detail surface and shall not open a separate image viewer.
 - `OFFERS.PHOTOS.CAROUSEL.001-R6`: Grid and summary contexts shall use the first ordered photo as primary preview unless explicitly configured otherwise.
 
 ## Acceptance Criteria (BDD)
@@ -32,11 +32,13 @@ Scenario: User uploads and reorders multiple photos
   And reorders the selected photos
   Then all selected photos shall be attached to the offer draft in user-defined order
 
-Scenario: Offer detail shows swipeable carousel
+Scenario: Offer detail shows the inline photo gallery
   Given an offer has multiple photos
   When the user opens offer detail view
-  Then photos shall be shown as a swipeable carousel
-  And the first carousel image shall match the configured primary preview
+  Then the photos shall be presented as an inline gallery
+  And a position counter and one dot per photo shall be shown
+  And changing the photo shall stay on the detail surface
+  And no separate image viewer shall open
 ```
 
 ## Example Inputs/Outputs

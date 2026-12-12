@@ -12,7 +12,7 @@ const emailMaxLength = 254;
 const passwordMaxLength = 200;
 
 export function RegisterScreen() {
-  const { api, openTab, palette, setSession, showLogin, t } = useApp();
+  const { api, palette, setSession, showLogin, t } = useApp();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -82,7 +82,6 @@ export function RegisterScreen() {
         onChangeDisplayName={(value) => setDisplayName(value.slice(0, displayNameMaxLength))}
         onChangeEmail={(value) => setEmail(value.slice(0, emailMaxLength))}
         onChangePassword={(value) => setPassword(value.slice(0, passwordMaxLength))}
-        onNavigate={openTab}
         onSubmit={() => void submit()}
         onShowLogin={showLogin}
         onTogglePassword={() => setShowPassword((shown) => !shown)}

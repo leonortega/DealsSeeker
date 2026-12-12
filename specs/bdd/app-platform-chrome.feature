@@ -185,8 +185,8 @@ Feature: Full Material 3 platform shell chrome and conformance
   Scenario: The footer keeps its rounded, elevated surface
     Given the authenticated shell is displayed on Android
     When the shared footer is rendered
-    Then the footer surface has rounded top corners
-    And a shadow separates it from the content above
+    Then the footer surface is a floating pill with fully rounded corners and a transparent surround
+    And a shadow surrounds it, separating it from the content around it
     And the navigation bar keeps its five destinations and active indicator
 
   Scenario: Replacement preserves behavior and privacy

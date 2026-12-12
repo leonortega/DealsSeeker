@@ -5,6 +5,7 @@ module.exports = ({ config }) => ({
     ['expo-font', { fonts: ['./assets/fonts/RobotoFlex.ttf'] }],
     'expo-image',
     'expo-router',
+    'expo-web-browser',
   ],
   android: {
     ...config.android,

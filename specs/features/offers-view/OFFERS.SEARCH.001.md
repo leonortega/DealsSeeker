@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offers Search Execution and Radius Refresh
-- **Version**: `v1.14`
+- **Version**: `v1.15`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -22,7 +22,7 @@ Allow users to execute offer search and keep list/map results synchronized as se
 
 ## Requirements
 - `OFFERS.SEARCH.001-R1`: The system shall allow the user to enter search text in the search field on the Search destination, which is the single query input for the Offers results and is presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001`, over the Offers context.
-- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the current view, which stays visible behind it: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring that view without changing the query, radius, favorites filter, recent searches or presets.
+- `OFFERS.SEARCH.001-R26`: The Search panel shall be presented on the shared rising panel defined by `APP.BOTTOM_SHEET.001` over the current view, which stays visible behind it: its top app bar shall carry its title and one close action, its save-filters action shall be pinned in the panel footer so it stays usable above the keyboard, and its close action, a top app bar drag or system Back shall dismiss it, restoring that view without changing the query, radius, favorites filter, reported/unavailable visibility filters, recent searches or presets.
 - `OFFERS.SEARCH.001-R2`: For non-empty query values, the system shall execute matching and scoring strategy defined in `OFFERS.SEARCH.SMART.001`.
 - `OFFERS.SEARCH.001-R3`: The system shall filter and rank offer list results according to search and distance constraints.
 - `OFFERS.SEARCH.001-R4`: The system shall update map markers to reflect the filtered offer set.
@@ -47,6 +47,7 @@ Allow users to execute offer search and keep list/map results synchronized as se
 - `OFFERS.SEARCH.001-R23`: Each coverage option shall expose a selected state that matches its visual selection, announce a canonical name and role through assistive technology, and keep a touch target of at least 48 by 48 dp with the separation defined by `APP.ACCESSIBILITY.UX.001`.
 - `OFFERS.SEARCH.001-R24`: The Material 3 selection controls shall keep the plain-language distance display of R16 and R21; no raw coordinate or internal identifier shall be exposed by the selection pattern.
 - `OFFERS.SEARCH.001-R25`: The search field on the Search destination shall display a leading search (magnifier) icon inside the field beside the existing trailing input action, and that icon shall not replace the field label.
+- `OFFERS.SEARCH.001-R27`: The Search destination shall expose the reported and unavailable offer visibility filters defined by `OFFERS.SEARCH.VISIBILITY.001`; the query, coverage distance and favorites-only selection shall keep their current behavior when either filter changes.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -71,6 +72,7 @@ Scenario: Coverage radius change with active query re-runs search
   And the offer list shall refresh using the new radius
   And map markers shall refresh using the new radius
   And map zoom shall adjust to show the selected coverage radius
+  And the reported/unavailable visibility filters shall keep their current selection
 
 Scenario: Coverage radius change without query re-runs distance-only search
   Given the search textbox is empty
@@ -136,6 +138,7 @@ Scenario: Search opens as a rising panel over offers
   And its save-filters action shall stay in the panel footer
   When the user dismisses the panel
   Then the Offers context shall be restored with no search change
+  And the query, radius, favorites filter, reported/unavailable visibility filters, recent searches and presets are unchanged
 
 Scenario: Coverage radius is shown in plain language
   Given a coverage radius is selected
@@ -238,6 +241,7 @@ Scenario: Coverage controls keep the touch floor at 200 percent font scale
 - `APP.HELP.CONTEXTUAL.001`
 - `OFFERS.EMPTY.001`
 - `OFFERS.FILTER.SIMPLIFICATION.001`
+- `OFFERS.SEARCH.VISIBILITY.001`
 - `OFFERS.SEARCH.SMART.001`
 - `OFFERS.SEARCH.PAGINATION.001`
 - `OFFERS.MAP.001`

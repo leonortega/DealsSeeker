@@ -112,6 +112,7 @@ Implementation-level rules for `DealsSeeker.ReactNative`. They define *how the U
 
 ### Design rules
 - Follow Material 3 Expressive (expressive shapes, spring motion, dynamic color, clear hierarchy). Reference: m3.material.io.
+- The Login view is the first approved reference view of the desired M3E UI/UX: its authored reference design (backdrop, lockup, filled fields, fixed colors — `APP.THEME.001-R21`, `APP.M3E.001-R11`) is the true design for that view in both appearances. Treat it as the canonical exemplar; the remaining views adopt the same design language frame by frame through their approved frames, not by ad-hoc restyling.
 - A single theme module is the source of truth for color roles, type scale, shape scale (corner radii), spacing, elevation and motion durations. Never hardcode colors, spacing, radii, durations or font sizes in screens.
 - One custom font through `expo-font`, mapped onto the M3 type scale.
 - Minimum touch target 48dp; spacing on a 4dp baseline.

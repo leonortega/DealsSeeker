@@ -127,6 +127,38 @@ public static class RequestValidators
         return errors;
     }
 
+    public static Dictionary<string, string[]> Validate(PasswordResetRequest request)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(request.Email))
+        {
+            errors["email"] = ["Email is required."];
+        }
+        else if (request.Email.Length > RequestLimits.MaxEmailLength)
+        {
+            errors["email"] = [$"Email must be at most {RequestLimits.MaxEmailLength} characters."];
+        }
+
+        return errors;
+    }
+
+    public static Dictionary<string, string[]> Validate(GoogleSignInRequest request)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(request.IdToken))
+        {
+            errors["idToken"] = ["Identity token is required."];
+        }
+        else if (request.IdToken.Length > RequestLimits.MaxIdentityTokenLength)
+        {
+            errors["idToken"] = [$"Identity token must be at most {RequestLimits.MaxIdentityTokenLength} characters."];
+        }
+
+        return errors;
+    }
+
     public static Dictionary<string, string[]> Validate(RegisterUserRequest request)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);

@@ -93,16 +93,128 @@ public class InMemoryAuthServiceTests
         var session = (await service.LoginAsync(new LoginRequest("ada@example.com", "password1"), TestContext.Current.CancellationToken))!;
 
         var unknown = await service.UpdateAvatarAsync(session.UserId, new SetAvatarRequest("nope"), TestContext.Current.CancellationToken);
-        var noUser = await service.UpdateAvatarAsync("usr-nobody", new SetAvatarRequest("cat"), TestContext.Current.CancellationToken);
-        var noCaller = await service.UpdateAvatarAsync(" ", new SetAvatarRequest("cat"), TestContext.Current.CancellationToken);
-        var updated = await service.UpdateAvatarAsync(session.UserId, new SetAvatarRequest(" CAT "), TestContext.Current.CancellationToken);
+        var noUser = await service.UpdateAvatarAsync("usr-nobody", new SetAvatarRequest("🐱"), TestContext.Current.CancellationToken);
+        var noCaller = await service.UpdateAvatarAsync(" ", new SetAvatarRequest("🐱"), TestContext.Current.CancellationToken);
+        var updated = await service.UpdateAvatarAsync(session.UserId, new SetAvatarRequest(" 🐱 "), TestContext.Current.CancellationToken);
 
         Assert.False(unknown.Success);
         Assert.Equal("Unknown avatar.", unknown.Message);
         Assert.False(noUser.Success);
         Assert.False(noCaller.Success);
         Assert.True(updated.Success);
-        Assert.Equal("CAT", (await service.GetProfileByTokenAsync(session.AccessToken, TestContext.Current.CancellationToken))!.AvatarId);
+        Assert.Equal("🐱", (await service.GetProfileByTokenAsync(session.AccessToken, TestContext.Current.CancellationToken))!.AvatarId);
+    }
+
+    [Fact]
+    public async Task RequestPasswordResetAsync_IsNeutralForKnownAndUnknownAddresses()
+    {
+        var service = new InMemoryAuthService();
+        await service.RegisterAsync(ValidRegistration(), TestContext.Current.CancellationToken);
+
+        var known = await service.RequestPasswordResetAsync(
+            new PasswordResetRequest("ada@example.com"), TestContext.Current.CancellationToken);
+        var unknown = await service.RequestPasswordResetAsync(
+            new PasswordResetRequest("nobody@example.com"), TestContext.Current.CancellationToken);
+
+        Assert.True(known.Success);
+        Assert.True(unknown.Success);
+        Assert.Equal(known.Message, unknown.Message);
+    }
+
+    [Fact]
+    public async Task RequestPasswordResetAsync_RejectsMalformedAddress()
+    {
+        var service = new InMemoryAuthService();
+
+        var result = await service.RequestPasswordResetAsync(
+            new PasswordResetRequest("not-an-email"), TestContext.Current.CancellationToken);
+
+        Assert.False(result.Success);
+        Assert.Equal("A valid email is required.", result.Message);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_WithoutVerifier_ReturnsNull()
+    {
+        var service = new InMemoryAuthService();
+
+        var session = await service.LoginWithGoogleAsync(
+            new GoogleSignInRequest("token"), TestContext.Current.CancellationToken);
+
+        Assert.Null(session);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_CreatesAccount_ThenReusesItBySubject()
+    {
+        var verifier = new StubGoogleTokenVerifier
+        {
+            Identity = new GoogleIdentity("google-1", "ada@example.com", "Ada")
+        };
+        var service = new InMemoryAuthService(verifier);
+
+        var created = await service.LoginWithGoogleAsync(
+            new GoogleSignInRequest("token"), TestContext.Current.CancellationToken);
+        var again = await service.LoginWithGoogleAsync(
+            new GoogleSignInRequest("token"), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(created);
+        Assert.NotNull(again);
+        Assert.Equal(created.UserId, again.UserId);
+        Assert.Equal("ada@example.com", created.Email);
+        Assert.NotEqual(created.AccessToken, again.AccessToken);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_LinksAnExistingAccountByVerifiedEmail()
+    {
+        var service = new InMemoryAuthService(new StubGoogleTokenVerifier
+        {
+            Identity = new GoogleIdentity("google-1", "ada@example.com", "Ada")
+        });
+        await service.RegisterAsync(ValidRegistration(), TestContext.Current.CancellationToken);
+        var passwordSession = (await service.LoginAsync(
+            new LoginRequest("ada@example.com", "password1"), TestContext.Current.CancellationToken))!;
+
+        var googleSession = await service.LoginWithGoogleAsync(
+            new GoogleSignInRequest("token"), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(googleSession);
+        Assert.Equal(passwordSession.UserId, googleSession.UserId);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_RejectedToken_ReturnsNull()
+    {
+        var service = new InMemoryAuthService(new StubGoogleTokenVerifier { Identity = null });
+
+        var session = await service.LoginWithGoogleAsync(
+            new GoogleSignInRequest("token"), TestContext.Current.CancellationToken);
+
+        Assert.Null(session);
+    }
+
+    [Fact]
+    public async Task LoginAsync_RejectsAccountCreatedThroughGoogle()
+    {
+        var service = new InMemoryAuthService(new StubGoogleTokenVerifier
+        {
+            Identity = new GoogleIdentity("google-1", "ada@example.com", "Ada")
+        });
+        await service.LoginWithGoogleAsync(new GoogleSignInRequest("token"), TestContext.Current.CancellationToken);
+
+        var session = await service.LoginAsync(
+            new LoginRequest("ada@example.com", "password1"), TestContext.Current.CancellationToken);
+
+        Assert.Null(session);
+    }
+
+    private sealed class StubGoogleTokenVerifier : IGoogleTokenVerifier
+    {
+        public GoogleIdentity? Identity { get; init; }
+
+        public Task<GoogleIdentity?> VerifyAsync(string idToken, CancellationToken cancellationToken) =>
+            Task.FromResult(Identity);
     }
 
     [Fact]

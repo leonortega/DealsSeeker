@@ -137,3 +137,40 @@ Feature: Account management for user lifecycle
     When account details are rendered
     Then the logout action shall remain on its own left-aligned line
     And the row shall not hide the account actions
+  Scenario: Login is a pre-session surface without the footer navigation
+    Given the user is not authenticated and is on Login view
+    When the view is rendered
+    Then no footer navigation is displayed
+    And the sign-in form, its secondary sign-in actions, the account links, the guest entry and the help control remain available
+
+  Scenario: Login explains why an account is needed
+    Given the user is on Login view
+    When the user selects the leading help control
+    Then the same help surface opens with the "why an account is needed" topic shown first
+    And the user remains on Login with the entered credentials preserved
+
+  Scenario: Login offers password recovery
+    Given the user is on Login view
+    And the user has entered an email address
+    When the user selects "Forgot password"
+    Then the recovery request flow opens with that email prefilled
+    And no session is created or changed
+
+  Scenario: Google entry is always presented
+    Given the Google sign-in entry point is not configured
+    When Login is rendered
+    Then the Google sign-in action is displayed below the divider
+    And selecting it reports the localized failure without starting a session
+
+  Scenario: Login presents the reference composition in one order
+    Given the user is not authenticated and is on Login view
+    When the view is rendered in either system appearance
+    Then the approved reference design is presented identically in both
+    And the controls appear in the order lockup, email, password, Forgot password, Sign in, divider, Google, Create an account, guest entry
+    And the leading help control remains available
+  Scenario: Create User presents the reference design without the footer
+    Given the user is not authenticated and is on Create User view
+    When the view is rendered in either system appearance
+    Then the same approved reference design as Login is presented identically in both
+    And no footer navigation is displayed
+    And the back control to Login and the field-level errors remain available

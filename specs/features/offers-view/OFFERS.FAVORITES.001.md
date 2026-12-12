@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Favorites and My Favorites View
-- **Version**: `v0.10`
+- **Version**: `v0.16`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -24,8 +24,8 @@ Allow users to save offers and manage them from a dedicated favorites section, w
 - `OFFERS.FAVORITES.001-R4`: The system shall provide a `My Favorites` section listing all saved offers for the user.
 - `OFFERS.FAVORITES.001-R5`: Favorites shall sync across user sessions and devices.
 - `OFFERS.FAVORITES.001-R6`: Favorite suggestion chips or optional UI elements shall not block standard browsing/search flows.
-- `OFFERS.FAVORITES.001-R7`: Each item in `My Favorites` shall provide an action to remove that offer from saved favorites.
-- `OFFERS.FAVORITES.001-R8`: Each item in `My Favorites` shall provide a directions action that opens navigation for the offer location using the configured travel mode.
+- `OFFERS.FAVORITES.001-R7`: Each item in `My Favorites` shall be removable: selecting the item and invoking the Remove favorite action shall remove that offer from saved favorites.
+- `OFFERS.FAVORITES.001-R8`: Each item in `My Favorites` shall provide a directions action in the trailing stack of its card, opening navigation for the offer location using the configured travel mode, and under it a view-detail action (eye glyph) that opens the offer detail defined by `OFFERS.DETAIL.ACTIONS.001`; no other per-item trailing action shall be presented.
 - `OFFERS.FAVORITES.001-R9`: Unauthenticated access to `My Favorites` shall redirect to `Login`.
 - `OFFERS.FAVORITES.001-R10`: The My Favorites view shall use the same panel, card, and button styling as the other views (panel wrapper, rounded cards, and consistent button styling).
 - `OFFERS.FAVORITES.001-R11`: My Favorites shall never run a search with a fabricated or substitute coordinate; when no usable position is available, it shall show no results and present the no-position state defined in `APP.LOCATION.UNAVAILABLE.001`, leaving the saved set unchanged.
@@ -35,8 +35,10 @@ Allow users to save offers and manage them from a dedicated favorites section, w
 - `OFFERS.FAVORITES.001-R15`: Offer cards and My Favorites list rows shall follow Material 3 card and list-row patterns with a consistent image, content and action structure, keeping the same actions, states and announced names, roles and states on every surface.
 - `OFFERS.FAVORITES.001-R16`: Favorite suggestion chips, where present, shall follow a Material 3 chip pattern and shall not block browsing or search, as defined by R6.
 - `OFFERS.FAVORITES.001-R17`: The Material 3 card, list-row and chip patterns shall not change favorite persistence and sync, authentication redirect, directions, removal with undo, no-fabricated-position behavior, coordinate privacy or announced labels defined by R1–R14.
-- `OFFERS.FAVORITES.001-R18`: `My Favorites` shall be a primary full-screen destination reached from the shared footer, presented with the shared footer and `Favorites` highlighted, without a back control or an overlay presentation, as defined by `APP.SHELL.001`.
+- `OFFERS.FAVORITES.001-R18`: `My Favorites` shall open from the shared footer on the shared full-height rising panel defined by `APP.BOTTOM_SHEET.001`, over the Offers context, with its title and one close action in the panel's top app bar; closing the panel shall return to Offers, and the shared footer shall not render above the panel.
 - `OFFERS.FAVORITES.001-R19`: The `Favorites` destination shall display an empty state with a useful next action when the saved set is empty.
+- `OFFERS.FAVORITES.001-R20`: The empty state shall present the approved reference design of `APP.THEME.001-R21` and `APP.M3E.001-R11`: the authored backdrop, the heart illustration above the empty title and hint, the orange browse action, the localized keep-exploring divider, and the bag illustration with its encouragement text below, identically in both appearances; the removal status with its single undo (R12) remains available in place.
+- `OFFERS.FAVORITES.001-R21`: When the saved set is not empty, the list shall present the same card design as the standard Offers list of `APP.M3E.001-R11` - photo with position indicator, title, address and distance, tags, availability, the directions trailing button and under it the view-detail trailing button - over the same authored backdrop colors as the empty state (without its illustrations), with scroll-edge indicator pills whenever the list continues beyond the visible band; selecting a row shall keep its checked language on the indicator, and removal with undo of R12 is unchanged.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -51,8 +53,10 @@ Scenario: My Favorites lists saved offers
   When the user opens My Favorites from the shared footer
   Then all saved offers shall be listed
   And unsaved offers shall not appear
-  And Favorites shall be highlighted in the shared footer
-  And no back control shall be shown
+  And the panel shall show its title and one close action
+  And the shared footer shall not appear above the panel
+  When the user closes the panel
+  Then Offers shall be displayed again
 
 Scenario: Reopening My Favorites reflects the current saved set
   Given an authenticated user saved or removed an offer after My Favorites was last shown
@@ -67,11 +71,13 @@ Scenario: User removes an offer from My Favorites
   Then the offer shall be removed from the saved favorites set
   And the offer shall no longer appear in My Favorites
 
-Scenario: User opens directions from My Favorites
+Scenario: User opens directions and detail from My Favorites
   Given an authenticated user is on My Favorites
   And a saved offer has a valid location
-  When the user selects directions for that offer
+  When the user taps directions on that offer's card
   Then directions shall open for the offer location using the configured travel mode
+  When the user taps the view-detail button under directions
+  Then the offer detail shall be displayed
 
 Scenario: Unauthenticated user opens My Favorites
   Given the user is not authenticated
@@ -103,7 +109,7 @@ Scenario: Removal without undo stands after the dwell
 Scenario: My Favorites actions expose canonical labels and states
   Given a saved offer is listed in My Favorites
   When assistive technology traverses that item
-  Then the removal and directions actions shall announce the canonical names, roles and states
+  Then the removal action shall announce the canonical names, roles and states
   And no surface-specific announced value shall be used
 
 Scenario: Favorite state is announced consistently after undo

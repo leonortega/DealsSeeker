@@ -84,6 +84,8 @@ export interface ReportBindingsInput {
   frameId: ReportFrameId;
   offerDescription: string;
   offerBusiness: string;
+  /** The offer photo shown as the preview row's leading visual. */
+  offerImageUri?: string | null;
   reason: ReportReasonKey | null;
   actions: {
     selectReason: (reason: ReportReasonKey) => void;
@@ -114,6 +116,7 @@ export function reportBindings(input: ReportBindingsInput): Record<string, M3eFr
     bindings['fb_report:i3_0'] = {
       label: input.offerDescription,
       supporting: input.offerBusiness,
+      leadingImageUri: input.offerImageUri,
     };
     REPORT_REASON_KEYS.forEach((key, index) => {
       bindings[`fb_report:i${4 + index}_0`] = {

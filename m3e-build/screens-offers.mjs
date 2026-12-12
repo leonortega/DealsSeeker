@@ -59,7 +59,7 @@ export const offersScreens = [
 
     name: 'O2 · Map (standard)',
 
-    note: 'Standard presentation: mode switch, one inline filter row, map, then the offer list below the map with description, tags and distance in meters; search lives in the footer (OFFERS.LAYOUT.001-R1..R5, OFFERS.LIST.ITEM.001-R2..R6, OFFERS.MODE.SWITCH.001-R1).',
+    note: 'Standard presentation adopting the approved reference design (APP.M3E.001-R11): mode switch with list/explore segment icons and no settings icon, one inline filter row with rounded pill controls, the map as a rounded card, then the offer list as tinted cards below the map with photo, position indicator, address, tags and distance; search lives in the footer (OFFERS.LAYOUT.001-R1..R5, OFFERS.LIST.ITEM.001-R2..R6, OFFERS.MAP.001-R21/R22/R25/R26, OFFERS.MODE.SWITCH.001-R1).',
 
     parts: [
       ['nav', 0],
@@ -103,7 +103,7 @@ export const offersScreens = [
 
     name: 'O3 · Search',
 
-    note: 'The Search panel is the same full-height rising panel as the comments sheet, opened over the Offers context: a grabber line and a top app bar with the Search title and close action, the single coverage-distance control with one Save-these-filters action pinned in the panel footer, then recent searches and saved presets as directly applicable text-labelled entries; entries hold query text and filter or radius only, never coordinates. Selecting a distance applies immediately and keeps the value visible, and all five distances are reachable from the one control instead of a chip row (OFFERS.FILTER.SIMPLIFICATION.001-R1/R2, OFFERS.SEARCH.001-R16/R21/R22/R26, OFFERS.UX.003-R5/R8, OFFERS.SEARCH.RECENTS.001-R3..R6).',
+    note: 'The Search panel is the same full-height rising panel as the comments sheet, opened over the Offers context: a grabber line and a top app bar with the Search title and close action, the single coverage-distance control followed by the Show reported and Show unavailable visibility switches, both on by default, with one Save-these-filters action pinned in the panel footer, then recent searches and saved presets as directly applicable text-labelled entries; entries hold query text and filter or radius only, never coordinates. Selecting a distance or a visibility switch applies immediately and keeps the value visible, and all five distances are reachable from the one control instead of a chip row (OFFERS.FILTER.SIMPLIFICATION.001-R1/R2, OFFERS.SEARCH.001-R16/R21/R22/R26, OFFERS.SEARCH.VISIBILITY.001-R1/R2/R5/R6, OFFERS.UX.003-R5/R8, OFFERS.SEARCH.RECENTS.001-R3..R6).',
 
     parts: [
       ['sheet', 812, 0, 0],
@@ -114,6 +114,10 @@ export const offersScreens = [
       ['search', 'Search offers or tags', 'mic'],
 
       ['sel', 'Distance', ['500 m', '1000 m', '1500 m', '2500 m', '5000 m'], 2, 'Applies immediately'],
+
+      ['sw', 'Show reported', true],
+
+      ['sw', 'Show unavailable', true],
 
       ['txt', 'Recent searches', 16, true],
 
@@ -141,32 +145,39 @@ export const offersScreens = [
 
     name: 'O4 · Detail',
 
-    note: 'Detail surface: image, resolved distance and opening time, tags as text, promoted and reported in text, one full-width Directions action, Favorite and Comments in one row, then an Available? section whose two votes are separate controls carrying their counts (12 available, 3 not available) beside Report in one row, so every canonical action stays visible in 380 dp (OFFERS.UX.003-R7/R11, OFFERS.ACTIONS.LABELS.001-R7, OFFERS.LIST.ACTIONS.001-R1..R3, OFFERS.FEED.RESPONSIVE.001-R12, OFFERS.DETAIL.ACTIONS.001).',
+    note: 'Detail page: header actions over the photo gallery with its counter and dots, offer title and location, tag pills, description and availability cards, favorite, a comments preview and a pinned Directions action (OFFERS.DETAIL.ACTIONS.001, OFFERS.PHOTOS.CAROUSEL.001, OFFERS.COMMENTS.001, OFFERS.ACTIONS.LABELS.001).',
 
     parts: [
       ['nav', 0],
 
       ['bar', 'Offer', 'arrow_back'],
 
-      ['img', 288],
+      ['img', 200],
 
-      ['chips', [['Promoted', 'star', 'tonal'], ['Reported', 'report', 'tonal']]],
+      ['points', 5, 0],
 
-      ['txt', 'Taco Tuesday · 30% off', 22, true],
+      ['txt', 'Cordoba', 28, true],
 
-      ['txt', '1200 m · Open until 22:00', 14],
+      ['txt', '0 m · Córdoba, Argentina', 14],
 
-      ['txt', '#tacos #happy-hour', 14],
+      ['chips', [['#turismo', '', 'tonal'], ['#cultura', '', 'tonal'], ['#historia', '', 'tonal']]],
 
-      ['txt', 'Two tacos, chips and a drink for $12.', 14],
+      ['txt', 'Descripción', 16, true],
+
+      ['txt', 'Córdoba es una ciudad llena de historia, cultura y encanto.', 14],
+
+      ['txt', '¿Está disponible?', 16, true],
+
+      ['btns', [['24', 'thumb_up', 'tonal', 116], ['3', 'thumb_down', 'tonal', 116], ['Report', 'report', 'tonal', 116]], 3],
+
+      ['btn', 'Add to favorites', 'favorite', 'tonal'],
+
+      ['list', [['Comments (12)', 'María G. · 2 days ago · Hermoso lugar, muy recomendable!', 'chat']]],
+
+      // The primary action is pinned above the shared footer.
+      ['at', 744],
 
       ['btn', 'Directions', 'directions', 'filled'],
-
-      ['btns', [['Favorite', 'favorite', 'tonal'], ['Comments', 'chat', 'tonal']]],
-
-      ['txt', 'Available?', 16, true],
-
-      ['btns', [['12', 'thumb_up', 'tonal', 116], ['3', 'thumb_down', 'tonal', 116], ['Report', 'report', 'tonal', 137]], 3],
 
     ],
 
@@ -506,28 +517,6 @@ export const offersScreens = [
 
   {
 
-    id: 'of_carousel_zoom',
-
-    name: 'O17 · Photo zoom',
-
-    note: 'Swipeable photos with a dot control and a full-screen viewer (OFFERS.PHOTOS.CAROUSEL.001, OFFERS.DETAIL.ACTIONS.001).',
-
-    parts: [
-
-      ['bar', 'Offer', 'arrow_back'],
-
-      ['img', 320, 'Photo 1 of 3; swipe or use the dots.'],
-
-      ['chips', [['1', '', 'filled', true], ['2', '', 'tonal'], ['3', '', 'tonal']]],
-
-            ['btn', 'Open full screen', 'fullscreen', 'tonal'],
-
-    ],
-
-  },
-
-  {
-
     id: 'of_detail_status',
 
     name: 'S6 · Detail status',
@@ -555,7 +544,7 @@ export const offersScreens = [
 
     name: 'H2 · Favorites',
 
-    note: 'Saved offers with the canonical Remove favorite action that stays distinct from the favorite toggle (OFFERS.FAVORITES.001, OFFERS.ACTIONS.LABELS.001-R13).',
+    note: 'Saved offers as standard offer cards with scroll-edge indicator pills, and the canonical Remove favorite action that stays distinct from the favorite toggle (OFFERS.FAVORITES.001-R21, OFFERS.ACTIONS.LABELS.001-R13).',
 
     parts: [
       ['nav', 1],
@@ -564,6 +553,7 @@ export const offersScreens = [
 
       ['list', [['Taco Tuesday · 30% off', '1200 m · saved', 'favorite', 'more_vert'], ['Fresh bakery box · 40% off', '800 m · saved', 'favorite', 'more_vert']]],
 
+      ['at', 668],
       ['btn', 'Remove favorite', 'favorite_border', 'text'],
 
       ['snack', 'Removed from favorites'],
@@ -578,7 +568,7 @@ export const offersScreens = [
 
     name: 'H3 · Favorites empty',
 
-    note: 'Empty state with a useful next action (OFFERS.FAVORITES.001, APP.LOCATION.UNAVAILABLE.001).',
+    note: 'Empty state presenting the approved reference design (APP.M3E.001-R11): heart illustration over the authored backdrop above the empty title and hint, the browse action, then the keep-exploring divider, bag illustration and encouragement text below (OFFERS.FAVORITES.001-R19/R20).',
 
     parts: [
       ['nav', 1],
@@ -589,6 +579,7 @@ export const offersScreens = [
 
       ['txt', 'Save an offer from the feed to find it here.', 14],
 
+      ['at', 440],
       ['btn', 'Browse offers', 'explore'],
 
     ],
@@ -631,7 +622,7 @@ export const offersScreens = [
     parts: [
       ['bar', 'Help', 'arrow_back'],
 
-      ['sheet', 460],
+      ['sheet', 532],
 
       ['txt', 'Help', 20, true],
 

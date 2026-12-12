@@ -18,9 +18,9 @@ appId: com.anonymous.dealsseekerreactnative
 # Detail, then the comments sheet over the same Offers context.
 - tapOn: { id: "m3e-of_feed:i18_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_detail:i9_1" }
+    visible: { id: "m3e-detail-comments-all" }
     timeout: 15000
-- tapOn: { id: "m3e-of_detail:i9_1" }
+- tapOn: { id: "m3e-detail-comments-all" }
 - extendedWaitUntil:
     visible: "Comments"
     timeout: 15000

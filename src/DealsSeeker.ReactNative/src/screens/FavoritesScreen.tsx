@@ -10,12 +10,14 @@ import { openDirections } from '../utils/maps';
 import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 import { HelpSheet, type HelpTopic } from '../components/HelpSheet';
 import { M3eFavoritesScreen } from '../m3e/M3eFavoritesScreen.android';
+import { M3eRisingSheet } from '../m3e/M3eRisingSheet.android';
+import { referencePalette } from '../m3e/referenceDesign';
 
 type Tone = 'neutral' | 'error' | 'success';
 type StatusAction = { label: string; onPress: () => void };
 
 export function FavoritesScreen() {
-  const { api, openTab, palette, preferences, t } = useApp();
+  const { activeTab, api, openDetail, openTab, palette, preferences, t } = useApp();
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
@@ -158,31 +160,52 @@ export function FavoritesScreen() {
       ? { message: status, actionLabel: statusAction?.label, onAction: statusAction?.onPress }
       : undefined;
 
+  // The Favorites view is a modal panel: while another destination is active it
+  // stays unmounted, so it enters cleanly on every visit instead of keeping a
+  // stale open window mounted (the Search/Suggestions pattern).
+  if (activeTab !== 'favorites') {
+    return null;
+  }
+
   return (
     <>
-      <M3eFavoritesScreen
-        locationUnavailable={locationUnavailable}
-        notice={notice}
-        offers={offers}
-        palette={palette}
-        selectedOfferId={selectedOfferId}
-        t={t}
-        onBrowseOffers={() => openTab('offers')}
-        onDirections={(offer) => void openDirections(offer.location, preferences.navigationMode)}
-        onOpenHelp={(topic) => {
-          setHelpTopic(topic);
-          setHelpVisible(true);
-        }}
-        onRemoveFavorite={(offer) => void removeFavorite(offer)}
-        onRemoveSelected={() => {
-          const offer = offers.find((item) => item.offerId === selectedOfferId);
-          if (offer) {
-            void removeFavorite(offer);
-          }
-        }}
-        onRetryLocation={() => void load(true)}
-        onToggleSelection={toggleSelection}
-      />
+      {/* Favorites is one of the shared panels: the same rising container as
+          Search, Suggestions, Report and Offer detail, closing back to Offers.
+          The destination presents the reference palette (APP.THEME.001-R21). */}
+      <M3eRisingSheet
+        title={t('nav.favorites.short')}
+        closeLabel={t('common.close')}
+        palette={referencePalette(palette)}
+        testIDPrefix="m3e-favorites-panel"
+        onClose={() => openTab('offers')}
+      >
+        <M3eFavoritesScreen
+          locationUnavailable={locationUnavailable}
+          notice={notice}
+          offers={offers}
+          palette={referencePalette(palette)}
+          selectedOfferId={selectedOfferId}
+          t={t}
+          onBrowseOffers={() => openTab('offers')}
+          onDirections={(offer) => void openDirections(offer.location, preferences.navigationMode)}
+          onOpenDetail={(offer) => {
+            openDetail(offer.offerId);
+            openTab('offers');
+          }}
+          onOpenHelp={(topic) => {
+            setHelpTopic(topic);
+            setHelpVisible(true);
+          }}
+          onRemoveSelected={() => {
+            const offer = offers.find((item) => item.offerId === selectedOfferId);
+            if (offer) {
+              void removeFavorite(offer);
+            }
+          }}
+          onRetryLocation={() => void load(true)}
+          onToggleSelection={toggleSelection}
+        />
+      </M3eRisingSheet>
       <HelpSheet onClose={() => setHelpVisible(false)} topic={helpTopic} visible={helpVisible} />
     </>
   );

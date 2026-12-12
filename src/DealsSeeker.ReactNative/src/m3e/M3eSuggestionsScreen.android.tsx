@@ -21,9 +21,11 @@ import type { SuggestionFrameId } from '../screens/feedbackBindings';
 const CANVAS_HEIGHT = 892;
 /** The designed fields under the panel bar: message area then contact field. */
 const MESSAGE_FIELD = { x: 16, y: 116, width: 380, height: 112 };
-const CONTACT_FIELD = { x: 16, y: 240, width: 380, height: 56 };
+// The designed contact container is 112 high: a 56 dp field plus the room its
+// supporting counter needs, so the counter is never cut in the middle.
+const CONTACT_FIELD = { x: 16, y: 240, width: 380, height: 112 };
 /** Recoverable failure stated between the contact field and the footer (R6). */
-const STATUS_BAND = { x: 34, y: 304, width: 344, height: 48 };
+const STATUS_BAND = { x: 34, y: 360, width: 344, height: 48 };
 
 export interface M3eSuggestionsScreenProps {
   palette: Palette;

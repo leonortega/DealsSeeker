@@ -15,8 +15,10 @@ public class InMemoryOfferServiceTests
         string query = "",
         GeoPoint? location = null,
         int radius = 1000,
-        bool favoritesOnly = false) =>
-        new(query, location ?? NearCafe, radius, "en", favoritesOnly);
+        bool favoritesOnly = false,
+        bool includeReported = true,
+        bool includeUnavailable = true) =>
+        new(query, location ?? NearCafe, radius, "en", favoritesOnly, IncludeReported: includeReported, IncludeUnavailable: includeUnavailable);
 
     private static AddOfferRequest NewOffer(string description = "Cheap coffee", string[]? tags = null) =>
         new(
@@ -92,6 +94,74 @@ public class InMemoryOfferServiceTests
         Assert.False(response.Offers[0].IsReported);
         Assert.Equal("off-100", response.Offers[^1].OfferId);
         Assert.True(response.Offers[^1].IsReported);
+    }
+
+    [Fact]
+    public async Task SearchAsync_IncludesReportedAndUnavailableOffersByDefault()
+    {
+        var service = new InMemoryOfferService();
+        await service.ReportAsync("off-100", new ReportOfferRequest("spam"), TestContext.Current.CancellationToken);
+        await service.VoteAvailabilityAsync(
+            "off-101",
+            "usr-2",
+            new OfferAvailabilityVoteRequest(OfferAvailabilityVoteType.ThumbsDown),
+            TestContext.Current.CancellationToken);
+
+        var response = await service.SearchAsync(Search(), "usr-1", TestContext.Current.CancellationToken);
+        var ids = response.Offers.Select(offer => offer.OfferId).ToArray();
+
+        Assert.Contains("off-100", ids);
+        Assert.Contains("off-101", ids);
+    }
+
+    [Fact]
+    public async Task SearchAsync_ExcludesReportedOffersWhenHidden()
+    {
+        var service = new InMemoryOfferService();
+        await service.ReportAsync("off-100", new ReportOfferRequest("spam"), TestContext.Current.CancellationToken);
+
+        var response = await service.SearchAsync(Search(includeReported: false), "usr-1", TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(response.Offers, offer => offer.OfferId == "off-100");
+        Assert.DoesNotContain(response.Businesses, business => business.BusinessId == "biz-100");
+        Assert.Contains(response.Offers, offer => offer.OfferId == "off-101");
+    }
+
+    [Fact]
+    public async Task SearchAsync_ExcludesUnavailableOffersWhenHidden()
+    {
+        var service = new InMemoryOfferService();
+        await service.VoteAvailabilityAsync(
+            "off-101",
+            "usr-2",
+            new OfferAvailabilityVoteRequest(OfferAvailabilityVoteType.ThumbsDown),
+            TestContext.Current.CancellationToken);
+
+        var response = await service.SearchAsync(Search(includeUnavailable: false), "usr-1", TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(response.Offers, offer => offer.OfferId == "off-101");
+        Assert.DoesNotContain(response.Businesses, business => business.BusinessId == "biz-101");
+        Assert.Contains(response.Offers, offer => offer.OfferId == "off-100");
+    }
+
+    [Fact]
+    public async Task SearchAsync_KeepsOffersWithEqualPositiveAndNegativeFeedback()
+    {
+        var service = new InMemoryOfferService();
+        await service.VoteAvailabilityAsync(
+            "off-100",
+            "usr-1",
+            new OfferAvailabilityVoteRequest(OfferAvailabilityVoteType.ThumbsUp),
+            TestContext.Current.CancellationToken);
+        await service.VoteAvailabilityAsync(
+            "off-100",
+            "usr-2",
+            new OfferAvailabilityVoteRequest(OfferAvailabilityVoteType.ThumbsDown),
+            TestContext.Current.CancellationToken);
+
+        var response = await service.SearchAsync(Search(includeUnavailable: false), "usr-3", TestContext.Current.CancellationToken);
+
+        Assert.Contains(response.Offers, offer => offer.OfferId == "off-100");
     }
 
     [Fact]

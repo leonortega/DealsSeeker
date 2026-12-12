@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Map Display and Configured Navigation Launch
-- **Version**: `v2.3`
+- **Version**: `v2.5`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -42,6 +42,8 @@ Show user and business locations and support navigation to selected business usi
 - `OFFERS.MAP.001-R22`: Each offer row in the Offers map list shall show the distance and the business name on its first supporting line and every tag of the offer, each prefixed with `#`, on the following line; an offer without tags shall show no tag line.
 - `OFFERS.MAP.001-R23`: The Offers map list shall extend to the shared footer, with the create action and the status surface floating above it, and shall keep enough trailing space that the last offer can scroll clear of them.
 - `OFFERS.MAP.001-R24`: The Offers map list shall show a downward indicator while offers remain below the visible area and hide it once the last offer is reached; likewise it shall show an upward indicator while offers remain above and hide it at the first offer.
+- `OFFERS.MAP.001-R25`: The Offers map list shall present each offer as a rounded card carrying its photo as a rounded square with its position badge, the offer description, the business name after a location icon, its tags as pills, a line with the distance and the availability status, and a directions action; the list shall scroll independently of the map and keep the map visible.
+- `OFFERS.MAP.001-R26`: The Offers map filter row shall present the coverage and Favorites-only controls as rounded pill controls that keep their existing actions.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -89,6 +91,22 @@ Scenario: Marker selection is delivered directly by the native map
   Then the selection shall be delivered directly to the Offers view
   And directions shall open for that marker
   And the Offers view shall continue operating without a runtime error
+
+Scenario: Offers are listed as cards below the map
+  Given the Offers map presentation has offers in the current search context
+  When the list below the map is rendered
+  Then each offer is a rounded card with its photo as a rounded square and its position badge
+  And the card shows the description, the business name after a location icon and the tags as pills
+  And the card shows the distance and availability status
+  And the card offers a directions action
+  And the list scrolls without hiding the map
+
+Scenario: The filter row uses rounded pill controls
+  Given the Offers map presentation is displayed
+  When the filter row is rendered
+  Then the coverage and Favorites-only controls are rounded pills
+  And selecting coverage opens the Search destination
+  And selecting Favorites-only toggles the favorite filter
 
 Scenario: No alternate renderer or provider switch is shown
   Given the Offers map presentation is selected

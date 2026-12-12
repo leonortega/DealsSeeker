@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: User Avatar Configuration
-- **Version**: `v1.1`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: My Account View / Settings
 - **Priority**: Medium
@@ -25,6 +25,7 @@ Allow authenticated users to choose a preset avatar that identifies them in comm
 - `ACCOUNT.PROFILE.AVATAR.001-R6`: The account profile hero shall show the selected avatar of the authenticated user.
 - `ACCOUNT.PROFILE.AVATAR.001-R7`: The system shall show a recoverable error state when the avatar choice cannot be saved, keeping the previously saved avatar.
 - `ACCOUNT.PROFILE.AVATAR.001-R8`: After a successful avatar change, the account profile hero shall show the new avatar immediately without requiring a reload or sign-in.
+- `ACCOUNT.PROFILE.AVATAR.001-R9`: The preset avatar set shall be a catalog of face emojis covering human faces and animal faces, and the settings section shall present it as a wrapped emoji selection where the chosen emoji is marked as active.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -63,14 +64,15 @@ Scenario: Avatar selection fails
 ```
 
 ## Example Inputs/Outputs
-- Example input: select the `fox` avatar in the settings section.
-- Expected output: the user profile exposes `avatarId` = `fox` and the avatar is shown in the account profile hero and in that user's comments.
+- Example input: select the `🐼` avatar in the settings section.
+- Expected output: the user profile exposes that avatar and it is shown in the account profile hero and in that user's comments.
 - Example input: submit an avatar id outside the preset set.
 - Expected output: the request is rejected and the previous avatar remains selected.
 
 ## Edge Cases
 - The user has never chosen an avatar: a default avatar is used until one is selected.
 - The stored avatar is no longer part of the preset set: a default avatar is displayed.
+- An avatar saved by an earlier build maps to the face it showed, and the selection marks that face active.
 
 ## Non-Functional Constraints
 - The avatar configuration shall not expose sensitive account fields.

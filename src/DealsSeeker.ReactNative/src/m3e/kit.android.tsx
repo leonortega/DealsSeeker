@@ -1,4 +1,4 @@
-ï»¿/**
+/**
  * Android M3E Compose kit.
  *
  * Every component here is a real Jetpack Compose primitive from `@expo/ui`,
@@ -48,6 +48,8 @@ import {
 } from '@expo/ui/jetpack-compose';
 import {
   clickable,
+  clip,
+  background,
   defaultMinSize,
   fillMaxSize,
   fillMaxWidth,
@@ -63,10 +65,12 @@ import {
   weight,
   width,
 } from '@expo/ui/jetpack-compose/modifiers';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import type { ModifierConfig } from '@expo/ui/jetpack-compose/modifiers';
 import type { ColorSchemeName } from 'react-native';
 import type { M3eAndroidIconName } from './m3eAndroidIcons.android';
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
+import { REFERENCE_COLORS } from './referenceDesign';
 
 export type M3eVariant = 'filled' | 'tonal' | 'text' | 'outlined';
 
@@ -108,6 +112,24 @@ export const M3E_SHAPE = {
   sheet: 28,
   full: 9999,
 } as const;
+
+/** A rounded container shape for a Surface or any Compose component with a `shape` prop. */
+export function m3eShape(radius: number) {
+  return Shape.RoundedCorner({
+    cornerRadii: { topStart: radius, topEnd: radius, bottomStart: radius, bottomEnd: radius },
+  });
+}
+
+/** The same rounded corners for the `clip` modifier (it takes a builtin shape, not a JSX one). */
+export function m3eClipShape(radius: number) {
+  return {
+    type: 'roundedCorner' as const,
+    topStart: radius,
+    topEnd: radius,
+    bottomStart: radius,
+    bottomEnd: radius,
+  };
+}
 
 export interface M3eScreenProps {
   palette: M3ePalette;
@@ -203,11 +225,16 @@ export interface M3eButtonProps {
   disabled?: boolean;
   /** A fixed width in dp, or `auto` to wrap the label (for inline text actions). */
   width?: number | 'auto';
+  /** Extra space between the icon and the label, in dp, on top of the M3 spacing. */
+  iconGap?: number;
+  /** Extra layout modifiers, such as `weight` inside a row. */
+  modifiers?: ModifierConfig[];
   testID?: string;
 }
 
-export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, width: controlWidth, testID }: M3eButtonProps) {
+export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, width: controlWidth, iconGap, modifiers: extraModifiers, testID }: M3eButtonProps) {
   const modifiers = [
+    ...(extraModifiers ?? []),
     ...(controlWidth === 'auto'
       ? [height(48)]
       : controlWidth
@@ -218,6 +245,7 @@ export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, 
   const content = (
     <>
       {icon ? <Icon source={m3eAndroidIconSource(icon)} /> : null}
+      {icon && iconGap ? <Box modifiers={[width(iconGap)]} /> : null}
       <Text>{label}</Text>
     </>
   );
@@ -316,9 +344,7 @@ export interface M3eChipProps {
   selected?: boolean;
   onClick?: () => void;
   testID?: string;
-}
-
-export function M3eChip({ label, icon, variant = 'filled', selected, onClick, testID }: M3eChipProps) {
+}export function M3eChip({ label, icon, variant = 'filled', selected, onClick, testID }: M3eChipProps) {
   // Chips keep their compact visual but never fall below the 48dp touch-target
   // floor (AGENTS.md minimum touch target; APP.M3E.001-R2).
   const modifiers = [defaultMinSize({ minWidth: 48, minHeight: 48 }), ...(testID ? [testIdModifier(testID)] : [])];
@@ -350,16 +376,72 @@ export function M3eChip({ label, icon, variant = 'filled', selected, onClick, te
   );
 }
 
+export interface M3ePillProps {
+  label: string;
+  icon?: M3eAndroidIconName | null;
+  selected?: boolean;
+  onClick?: () => void;
+  testID?: string;
+}
+
+/** A fully rounded action pill, used by filter rows that are not Material chips. */
+export function M3ePill({ label, icon, selected = false, onClick, testID }: M3ePillProps) {
+  const colors = useMaterialColors();
+  return (
+    <Surface
+      color={selected ? colors.secondaryContainer : colors.surfaceContainerHigh}
+      contentColor={selected ? colors.onSecondaryContainer : colors.onSurface}
+      shape={Shape.Pill({})}
+      modifiers={[
+        defaultMinSize({ minWidth: 48, minHeight: 48 }),
+        ...(onClick ? [clickable(onClick)] : []),
+        ...(testID ? [testIdModifier(testID)] : []),
+      ]}
+    >
+      <Row
+        modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
+        verticalAlignment="center"
+        horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+      >
+        {icon ? <Icon source={m3eAndroidIconSource(icon)} /> : null}
+        <M3eText size={14}>{label}</M3eText>
+      </Row>
+    </Surface>
+  );
+}
+
+export interface M3eTagProps {
+  label: string;
+  palette: M3ePalette;
+}
+
+/** A compact, non-interactive tag pill tinted by the active theme. */
+export function M3eTag({ label, palette }: M3eTagProps) {
+  return (
+    <Surface color={palette.accentMuted} shape={Shape.Pill({})}>
+      <Box modifiers={[padding(M3E_SPACE.sm, M3E_SPACE.xs, M3E_SPACE.sm, M3E_SPACE.xs)]}>
+        <M3eText color={palette.accentText} size={12}>
+          {label}
+        </M3eText>
+      </Box>
+    </Surface>
+  );
+}
+
 export interface M3eTabsProps {
   labels: string[];
+  /** Optional leading icon per segment (for example list/explore on the Feed/Map switch). */
+  icons?: Array<M3eAndroidIconName | null>;
+  /** Optional track color drawn behind the row (the reference segmented pill). */
+  trackColor?: string;
   selected: number;
   onSelect?: (index: number) => void;
   testID?: string;
 }
 
 /** Feed/Map switch: exactly the labelled options with the active one selected. */
-export function M3eTabs({ labels, selected, onSelect, testID }: M3eTabsProps) {
-  return (
+export function M3eTabs({ labels, icons, trackColor, selected, onSelect, testID }: M3eTabsProps) {
+  const row = (
     <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth(), ...(testID ? [testIdModifier(testID)] : [])]}>
       {labels.map((label, index) => (
         <SegmentedButton
@@ -369,11 +451,103 @@ export function M3eTabs({ labels, selected, onSelect, testID }: M3eTabsProps) {
           modifiers={testID ? [testIdModifier(`${testID}:${index}`)] : undefined}
         >
           <SegmentedButton.Label>
+            {icons?.[index] ? <Icon source={m3eAndroidIconSource(icons[index] as M3eAndroidIconName)} /> : null}
             <Text>{label}</Text>
           </SegmentedButton.Label>
         </SegmentedButton>
       ))}
     </SingleChoiceSegmentedButtonRow>
+  );
+  return trackColor ? (
+    <Surface color={trackColor} shape={Shape.Pill({})} modifiers={[fillMaxWidth()]}>
+      {row}
+    </Surface>
+  ) : (
+    row
+  );
+}
+
+export interface ModeSwitchProps {
+  selected: number;
+  feedLabel: string;
+  mapLabel: string;
+  onSelect: (index: number) => void;
+  /** Segment testIDs are `${testIDPrefix}:${index}`. */
+  testIDPrefix?: string;
+}
+
+/**
+ * The Feed/Map switch in the reference design (APP.M3E.001-R11): one mint pill track narrower
+ * than the content column, the selected segment filled orange, each segment carrying its icon
+ * beside its label — check for Feed, location pin for Map.
+ */
+export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPrefix }: ModeSwitchProps) {
+  const segments: Array<{ icon: M3eAndroidIconName; label: string; index: number }> = [
+    { icon: 'check', label: feedLabel, index: 0 },
+    { icon: 'location_on', label: mapLabel, index: 1 },
+  ];
+  return (
+    <Surface color={REFERENCE_COLORS.mintSoft} shape={Shape.Pill({})} modifiers={[width(300)]}>
+      <Row modifiers={[fillMaxWidth(), height(48)]} verticalAlignment="center">
+        {segments.map((segment) => {
+          const isSelected = segment.index === selected;
+          return (
+            <Box key={segment.index} modifiers={[weight(1), fillMaxSize()]}>
+              <Surface
+                color={isSelected ? REFERENCE_COLORS.accent : 'transparent'}
+                contentColor={isSelected ? '#ffffff' : REFERENCE_COLORS.ink}
+                shape={Shape.Pill({})}
+                modifiers={[
+                  fillMaxSize(),
+                  clickable(() => onSelect(segment.index)),
+                  ...(testIDPrefix ? [testIdModifier(`${testIDPrefix}:${segment.index}`)] : []),
+                ]}
+              >
+                <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                  <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+                    <Icon source={m3eAndroidIconSource(segment.icon)} modifiers={[size(20, 20)]} />
+                    <M3eText size={15} bold={isSelected} color={isSelected ? '#ffffff' : REFERENCE_COLORS.ink}>
+                      {segment.label}
+                    </M3eText>
+                  </Row>
+                </Box>
+              </Surface>
+            </Box>
+          );
+        })}
+      </Row>
+    </Surface>
+  );
+}
+
+/** The floating create action in the reference design: an orange pill with the add glyph. */
+export function CreateAction({
+  label,
+  onCreate,
+  testID,
+}: {
+  label: string;
+  onCreate: () => void;
+  testID?: string;
+}) {
+  return (
+    <Surface
+      color={REFERENCE_COLORS.accent}
+      contentColor="#ffffff"
+      shape={Shape.Pill({})}
+      modifiers={[clickable(onCreate), ...(testID ? [testIdModifier(testID)] : [])]}
+    >
+      <Row
+        modifiers={[padding(20, 14, 24, 14)]}
+        verticalAlignment="center"
+        horizontalArrangement={{ spacedBy: 8 }}
+      >
+        <Icon source={m3eAndroidIconSource('add')} />
+        <M3eText size={15} bold color="#ffffff">
+          {label}
+        </M3eText>
+      </Row>
+    </Surface>
   );
 }
 
@@ -423,15 +597,20 @@ export interface M3eBottomNavProps {
   onSelect?: (index: number) => void;
   /** Lets a rounded footer surface show through instead of the bar's own fill. */
   containerColor?: string;
+  /** Compact bar height in dp (the floating pill footer); defaults to the platform bar. */
+  height?: number;
   testID?: string;
 }
 
 /** Shared footer navigation (Offers, Favorites, Search, Suggestions, Account). */
-export function M3eBottomNav({ items, selected, onSelect, containerColor, testID }: M3eBottomNavProps) {
+export function M3eBottomNav({ items, selected, onSelect, containerColor, height: navHeight, testID }: M3eBottomNavProps) {
   return (
     <NavigationBar
       containerColor={containerColor}
-      modifiers={testID ? [testIdModifier(testID)] : undefined}
+      modifiers={[
+        ...(navHeight ? [height(navHeight)] : []),
+        ...(testID ? [testIdModifier(testID)] : []),
+      ]}
     >
       {items.map((item, index) => (
         <NavigationBarItem key={`${item.icon}-${item.label}`} selected={index === selected} onClick={() => onSelect?.(index)}>
@@ -492,6 +671,12 @@ export interface M3eListItemProps {
   leadingNumber?: number;
   trailingIcon?: M3eAndroidIconName | null;
   trailingLabel?: string;
+  /**
+   * Rounds the outer corners of a grouped list and tints the row from the
+   * theme: the first row rounds up, the last rounds down, the middle stays
+   * square, so adjacent rows read as one container.
+   */
+  groupPosition?: 'first' | 'middle' | 'last' | 'single';
   onClick?: () => void;
   /** Separate handler for the trailing action; defaults to `onClick`. */
   onTrailingClick?: () => void;
@@ -515,11 +700,38 @@ export function M3eAvatar({ avatar, diameter = 40 }: { avatar: string; diameter?
   );
 }
 
-export function M3eListItem({ title, supporting, icon, leading, leadingNumber, trailingIcon, trailingLabel, onClick, onTrailingClick, testID }: M3eListItemProps) {
+/** Outer corners of one row in a grouped list; interior corners stay square. */
+function groupRowShape(position: NonNullable<M3eListItemProps['groupPosition']>) {
+  const radius = M3E_SHAPE.card;
+  const top = position === 'first' || position === 'single' ? radius : 0;
+  const bottom = position === 'last' || position === 'single' ? radius : 0;
+  return { type: 'roundedCorner' as const, topStart: top, topEnd: top, bottomStart: bottom, bottomEnd: bottom };
+}
+
+export function M3eListItem({ title, supporting, icon, leading, leadingNumber, trailingIcon, trailingLabel, groupPosition, onClick, onTrailingClick, testID }: M3eListItemProps) {
   const colors = useMaterialColors();
-  return (
+  const grouped = groupPosition !== undefined;
+  // A grouped list keeps one container: only the row below another row carries
+  // the thin separator, so the group never starts or ends with a stray line.
+  const separated = grouped && groupPosition !== 'first' && groupPosition !== 'single';
+  const row = (
     <ListItem
-      modifiers={[...(onClick ? [clickable(onClick)] : []), ...(testID ? [testIdModifier(testID)] : [])]}
+      colors={
+        grouped
+          ? {
+              containerColor: colors.primaryContainer,
+              contentColor: colors.onPrimaryContainer,
+              leadingContentColor: colors.onPrimaryContainer,
+              trailingContentColor: colors.onPrimaryContainer,
+              supportingContentColor: colors.onPrimaryContainer,
+            }
+          : undefined
+      }
+      modifiers={[
+        ...(grouped ? [fillMaxSize()] : []),
+        ...(onClick ? [clickable(onClick)] : []),
+        ...(testID ? [testIdModifier(testID)] : []),
+      ]}
     >
       {leading ? (
         <ListItem.LeadingContent>{leading}</ListItem.LeadingContent>
@@ -565,6 +777,26 @@ export function M3eListItem({ title, supporting, icon, leading, leadingNumber, t
         </ListItem.TrailingContent>
       ) : null}
     </ListItem>
+  );
+
+  if (!grouped) {
+    return row;
+  }
+
+  return (
+    <Column modifiers={[fillMaxSize(), clip(groupRowShape(groupPosition))]}>
+      {separated ? (
+        <Box
+          modifiers={[
+            fillMaxWidth(),
+            height(1),
+            background(colors.surface),
+            ...(testID ? [testIdModifier(`${testID}:separator`)] : []),
+          ]}
+        />
+      ) : null}
+      {row}
+    </Column>
   );
 }
 
@@ -677,6 +909,10 @@ export interface M3eTextFieldProps {
   value?: string;
   onValueChange?: (value: string) => void;
   icon?: M3eAndroidIconName | null;
+  /** Draws the leading icon inside a filled circle chip (the reference Login surface). */
+  leadingChip?: { container: string; content: string };
+  /** Material field colors override (for example hiding the filled indicator). */
+  colors?: ComponentProps<typeof TextField>['colors'];
   secure?: boolean;
   isError?: boolean;
   keyboardType?: 'text' | 'email' | 'phone' | 'number' | 'password' | 'uri';
@@ -707,6 +943,8 @@ export function M3eTextField({
   value,
   onValueChange,
   icon,
+  leadingChip,
+  colors,
   secure,
   isError,
   keyboardType = 'text',
@@ -757,6 +995,7 @@ export function M3eTextField({
       value={nativeValue}
       onValueChange={handleValueChange}
       isError={isError}
+      colors={colors}
       shape={shape}
       visualTransformation={secure ? 'password' : 'none'}
       keyboardOptions={{ keyboardType, capitalization: 'none', autoCorrectEnabled: false, imeAction }}
@@ -785,7 +1024,20 @@ export function M3eTextField({
       ) : null}
       {icon ? (
         <Field.LeadingIcon>
-          <Icon source={m3eAndroidIconSource(icon)} />
+          {leadingChip ? (
+            <Surface
+              color={leadingChip.container}
+              contentColor={leadingChip.content}
+              shape={Shape.Circle({ radius: 1 })}
+              modifiers={[size(44, 44)]}
+            >
+              <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                <Icon source={m3eAndroidIconSource(icon)} />
+              </Box>
+            </Surface>
+          ) : (
+            <Icon source={m3eAndroidIconSource(icon)} />
+          )}
         </Field.LeadingIcon>
       ) : null}
       {trailingIcon ? (
@@ -1035,7 +1287,12 @@ export function M3eSwitchRow({ label, checked, onChange, testID }: M3eSwitchRowP
       <Switch
         value={checked}
         onCheckedChange={onChange}
-        modifiers={testID ? [testIdModifier(testID)] : undefined}
+        modifiers={[
+          // The label is a sibling, so the switch names itself for TalkBack while
+          // Compose reports the on/off state (OFFERS.SEARCH.VISIBILITY.001-R5).
+          semantics({ contentDescription: label }),
+          ...(testID ? [testIdModifier(testID)] : []),
+        ]}
       />
     </Row>
   );
@@ -1049,6 +1306,7 @@ export {
   Surface,
   Icon,
   Image,
+  background,
   fillMaxSize,
   fillMaxWidth,
   height,
@@ -1059,6 +1317,7 @@ export {
   testIdModifier,
   semantics,
   verticalScroll,
+  weight,
   width,
 };
 

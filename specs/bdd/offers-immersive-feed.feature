@@ -130,14 +130,14 @@ Feature: Immersive vertical full-screen main page feed
     When the view is rendered
     Then its text uses the same font family, sizes and weights as the standard application UI
     And its top bar, footer, controls, status banners and search sheet use the same colors and surfaces as the standard application UI
-    And the offer text overlay has no surrounding box or opaque background and stays readable over the image
+    And the offer text overlay sits on a translucent gray surface with rounded corners rather than an opaque box, and stays readable over bright and dark images
 
   Scenario: Offer image fills the feed page
     Given the user is on the immersive offers view
     When an offer image finishes loading
     Then the image fills the page from 25 dp below the top edge to the bottom of the window as a full-bleed background
     And the band above the photo shows the immersive chrome, not a light strip
-    And the photo continues behind the shared footer, whose rounded top corners reveal it
+    And the photo continues behind the shared footer, whose transparent surround reveals it
     And no empty band appears below the photo
 
   Scenario: Immersive view follows the active theme

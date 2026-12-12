@@ -44,6 +44,8 @@ export interface SearchPreset {
   id: string;
   radiusMeters: number;
   favoritesOnly: boolean;
+  showReported: boolean;
+  showUnavailable: boolean;
 }
 
 /** Search inputs shared by the Offers view and the Search footer destination (APP.SHELL.001-R39). */
@@ -51,12 +53,16 @@ export interface SearchSlice {
   query: string;
   radiusMeters: number;
   favoritesOnly: boolean;
+  showReported: boolean;
+  showUnavailable: boolean;
   recentSearches: string[];
   presets: SearchPreset[];
   revision: number;
   setQuery: Dispatch<SetStateAction<string>>;
   setRadiusMeters: Dispatch<SetStateAction<number>>;
   setFavoritesOnly: Dispatch<SetStateAction<boolean>>;
+  setShowReported: Dispatch<SetStateAction<boolean>>;
+  setShowUnavailable: Dispatch<SetStateAction<boolean>>;
   setRecentSearches: Dispatch<SetStateAction<string[]>>;
   setPresets: Dispatch<SetStateAction<SearchPreset[]>>;
   /** Applies the search; `queryOverride` records a query the state has not committed yet. */
@@ -91,6 +97,10 @@ interface AppContextValue {
   openImmersiveOffers: () => void;
   closeImmersiveOffers: () => void;
   closeOverlay: () => void;
+  /** Pending offer-detail request from another surface (for example Favorites' eye action). */
+  detailOfferId: string | null;
+  openDetail: (offerId: string) => void;
+  clearDetailRequest: () => void;
   setReportDraft: (offer: OfferItemDto | null) => void;
   clearReportDraft: () => void;
   setThemeMode: (themeMode: ThemeMode) => Promise<void>;
@@ -132,6 +142,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [guestMode, setGuestMode] = useState(false);
   const [activeTab, setActiveTab] = useState<MainTab>('offers');
   const [overlayRoute, setOverlayRoute] = useState<OverlayRoute>(null);
+  const [detailOfferId, setDetailOfferId] = useState<string | null>(null);
   // Approved default per OFFERS.MODE.SWITCH.001-R4 and OFFERS.FEED.IMMERSIVE.001-R43.
   const [immersiveOffers, setImmersiveOffers] = useState(true);
   const [sheetCount, setSheetCount] = useState(0);
@@ -145,6 +156,9 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchRadiusMeters, setSearchRadiusMeters] = useState(1500);
   const [searchFavoritesOnly, setSearchFavoritesOnly] = useState(false);
+  // Both visibility filters start on (OFFERS.SEARCH.VISIBILITY.001-R1).
+  const [searchShowReported, setSearchShowReported] = useState(true);
+  const [searchShowUnavailable, setSearchShowUnavailable] = useState(true);
   const [searchRecentSearches, setSearchRecentSearches] = useState<string[]>([]);
   const [searchPresets, setSearchPresets] = useState<SearchPreset[]>([]);
   const [searchRevision, setSearchRevision] = useState(0);
@@ -269,6 +283,10 @@ export function AppProvider({ children }: PropsWithChildren) {
         runOperation(null, () => apiBase.registerUser(requestBody, requestOptions)),
       login: (requestBody, requestOptions) =>
         runOperation(null, () => apiBase.login(requestBody, requestOptions)),
+      loginWithGoogle: (requestBody, requestOptions) =>
+        runOperation(null, () => apiBase.loginWithGoogle(requestBody, requestOptions)),
+      requestPasswordReset: (requestBody, requestOptions) =>
+        runOperation(null, () => apiBase.requestPasswordReset(requestBody, requestOptions)),
       logout: (requestOptions) => runOperation(null, () => apiBase.logout(requestOptions)),
       getMyProfile: (requestOptions) =>
         runOperation(null, async () => {
@@ -457,12 +475,16 @@ export function AppProvider({ children }: PropsWithChildren) {
       query: searchQuery,
       radiusMeters: searchRadiusMeters,
       favoritesOnly: searchFavoritesOnly,
+      showReported: searchShowReported,
+      showUnavailable: searchShowUnavailable,
       recentSearches: searchRecentSearches,
       presets: searchPresets,
       revision: searchRevision,
       setQuery: setSearchQuery,
       setRadiusMeters: setSearchRadiusMeters,
       setFavoritesOnly: setSearchFavoritesOnly,
+      setShowReported: setSearchShowReported,
+      setShowUnavailable: setSearchShowUnavailable,
       setRecentSearches: setSearchRecentSearches,
       setPresets: setSearchPresets,
       apply: applySearch,
@@ -502,6 +524,9 @@ export function AppProvider({ children }: PropsWithChildren) {
         offerId: typeof offerId === 'string' ? offerId : undefined,
       }),
     closeOverlay: () => setOverlayRoute(null),
+    detailOfferId,
+    openDetail: (offerId) => setDetailOfferId(offerId),
+    clearDetailRequest: () => setDetailOfferId(null),
     setReportDraft,
     clearReportDraft: () => setReportDraftState(null),
     setThemeMode: async (themeMode) => {
@@ -527,6 +552,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   }), [
     authScreen,
     overlayRoute,
+    detailOfferId,
     activeTab,
     bootstrapped,
     session,
@@ -536,6 +562,8 @@ export function AppProvider({ children }: PropsWithChildren) {
     searchQuery,
     searchRadiusMeters,
     searchFavoritesOnly,
+    searchShowReported,
+    searchShowUnavailable,
     searchRecentSearches,
     searchPresets,
     searchRevision,

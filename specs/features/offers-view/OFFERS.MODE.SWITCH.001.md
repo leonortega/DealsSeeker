@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Explicit Feed/Map presentation switch
-- **Version**: `v1.0`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations)
 - **Priority**: High
@@ -20,7 +20,7 @@ Let the user choose the offers presentation explicitly from the Offers header, i
 ## Requirements
 - `OFFERS.MODE.SWITCH.001-R1`: The Offers header shall present a mode control with exactly two options, `Feed` and `Map`.
 - `OFFERS.MODE.SWITCH.001-R2`: Selecting `Feed` shall display the immersive full-screen offer feed; selecting `Map` shall display the standard offers view with the map for the current context.
-- `OFFERS.MODE.SWITCH.001-R3`: The mode control shall use Material 3 selection component defaults with the active M3 color roles; no waypoint accent or pill-only shape rule applies.
+- `OFFERS.MODE.SWITCH.001-R3`: In both presentations, their loading states and the Offers state frames, the mode control shall present the reference segmented design of `APP.M3E.001-R11`: a mint track narrower than the content column, the selected segment filled orange, a check icon for `Feed` and a location pin icon for `Map` beside their labels.
 - `OFFERS.MODE.SWITCH.001-R4`: The selected mode shall persist for the current session and shall default to `Feed` on a cold start.
 - `OFFERS.MODE.SWITCH.001-R5`: Switching mode shall preserve the active query, coverage radius, and favorites filter.
 - `OFFERS.MODE.SWITCH.001-R6`: The mode control shall expose its role and the selected option to assistive technology.

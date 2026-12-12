@@ -1,4 +1,4 @@
-﻿/**
+/**
  * APP.M3E.001 frame renderer.
  *
  * `design.json` is the single source of truth for the finished design: the
@@ -8,10 +8,10 @@
  * visual structure stays an exact copy of the frame.
  */
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Image as RNImage, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RNHostView, Shape } from '@expo/ui/jetpack-compose';
-import { background, clickable, padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
+import { background, clickable, clip, padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
 import {
   Box,
   Column,
@@ -33,20 +33,24 @@ import {
   M3eTabs,
   M3eText,
   M3eTheme,
+  M3E_SHAPE,
   Row,
   Surface,
   fillMaxSize,
   fillMaxWidth,
   height as heightModifier,
   m3eAndroidIconSource,
+  m3eClipShape,
   offset as offsetModifier,
   semantics,
+  size,
   testIdModifier,
   verticalScroll,
   width as widthModifier,
   type M3eAndroidIconName,
 } from './kit.android';
 import { zIndex as zIndexModifier } from '@expo/ui/jetpack-compose/modifiers';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS, ROSE_CHIP_COLOR, mapBackdropUri } from './referenceDesign';
 import designDocument from './design.json';
 import { withAlpha } from '../utils/theme';
 
@@ -102,6 +106,32 @@ interface DesignDocument {
 
 const design = designDocument as unknown as DesignDocument;
 
+/**
+ * Frames that do not take the shared authored backdrop (APP.THEME.001-R21): the
+ * immersive feed frames, whose full-bleed offer photo is the background; the
+ * views whose host already draws the authored backdrop itself; and the scrim
+ * overlays and status surfaces, which keep showing the view beneath them.
+ */
+const BACKDROP_SKIP_FRAMES = new Set([
+  'ac_avatar_picker',
+  'ac_login',
+  'ac_register',
+  'of_detail_status',
+  'of_feed',
+  'of_map',
+  'of_sign_in_guard',
+  'of_undo_status',
+  'sh_fav_empty',
+  'sh_favorites',
+  'sh_help',
+  'sh_onboarding',
+  'st_loading_immersive',
+]);
+
+const backdropStyles = StyleSheet.create({
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+});
+
 /** Real data and behaviour for one designed item. */
 export interface M3eFrameBinding {
   label?: string;
@@ -123,8 +153,12 @@ export interface M3eFrameBinding {
   checked?: boolean;
   /** Position badge drawn in place of a list row's leading icon. */
   leadingNumber?: number;
+  /** Offer photo drawn as the list row's leading visual instead of an icon. */
+  leadingImageUri?: string | null;
   /** Localized labels/icons for tabs, bottom navigation and nav rail items. */
   tabs?: Array<{ icon?: M3eAndroidIconName; label: string }>;
+  /** Track color drawn behind a segmented tabs row (the reference segmented pill). */
+  trackColor?: string;
   /** Progress 0-100 for linear progress items. */
   value?: number;
   /** Editable text state for search bars and text fields. */
@@ -146,6 +180,8 @@ export interface M3eFrameBinding {
   onCheckedChange?: (checked: boolean) => void;
   /** Index callback for tabs, bottom navigation and segmented controls. */
   onSelect?: (index: number) => void;
+  /** Outer-corner treatment of a row inside a grouped list. */
+  groupPosition?: 'first' | 'middle' | 'last' | 'single';
   /** Full replacement; used for map, camera and other React Native views. */
   render?: () => ReactNode;
 }
@@ -322,6 +358,11 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
   // Hoisted helpers below cannot see the narrowing above; capture the frame.
   const designFrame = frame;
 
+  // Every view but the immersive feed presents the authored backdrop behind its
+  // canvas (APP.THEME.001-R21); the canvas goes transparent so it shows through.
+  const showBackdrop = !BACKDROP_SKIP_FRAMES.has(frameId);
+  const effectiveCanvasBackground = showBackdrop ? 'transparent' : (canvasBackground ?? palette.background);
+
   const canvasWidth = width ?? measured?.width ?? window.width;
   const groups = design.groups.filter((group) => group.id.startsWith(`${frameId}:`));
   // The designed footer is a bottom navigation bar at the canvas' last 80dp.
@@ -438,16 +479,26 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
 
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
+      {showBackdrop ? (
+        <RNImage
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          source={{ uri: mapBackdropUri }}
+          resizeMode="stretch"
+          style={backdropStyles.backdrop}
+          testID={`${frameId}-backdrop`}
+        />
+      ) : null}
       <M3eTheme palette={palette} testID={testID}>
         {scroll ? (
           <Column modifiers={[fillMaxSize(), verticalScroll()]}>
-            <Box modifiers={[widthModifier(canvasWidth), heightModifier(Math.max(canvasHeight, window.height)), background(canvasBackground ?? palette.background)]}>
+            <Box modifiers={[widthModifier(canvasWidth), heightModifier(Math.max(canvasHeight, window.height)), background(effectiveCanvasBackground)]}>
               {content}
               {extraContent}
             </Box>
           </Column>
         ) : (
-          <Box modifiers={[fillMaxSize(), background(canvasBackground ?? palette.background)]}>
+          <Box modifiers={[fillMaxSize(), background(effectiveCanvasBackground)]}>
             {content}
             {extraContent}
           </Box>
@@ -494,7 +545,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
   const supporting = binding?.supporting ?? item.supporting;
   const icon = binding?.icon !== undefined ? binding.icon : item.icon;
   const color = binding?.color;
-  // design.json dp → Compose `sp` (the kit maps Text sizes to sp), so the system
+  // design.json dp ? Compose `sp` (the kit maps Text sizes to sp), so the system
   // font scale already grows every label; `scale` only adapts the 412dp canvas.
   const type = (designSize = 14) => Math.max(11, Math.round(designSize * scale));
 
@@ -502,7 +553,21 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
     case 'topAppBar': {
       // The frame may carry no trailing action of its own; the screen can offer
       // one the approved behavior requires (APP.M3E.001-R9, APP.HELP.001-R1).
+      // Help controls wear the pale-blue filled circular chip and back/close
+      // controls the rose one (APP.M3E.001-R11), in both slots.
       const actionIcon = binding?.icon2 !== undefined ? binding.icon2 : item.icon2;
+      const withTopChip = (button: ReactNode, iconName: M3eAndroidIconName): ReactNode => (
+        <Surface
+          color={iconName === 'help' ? HELP_CHIP_COLOR : ROSE_CHIP_COLOR}
+          contentColor={REFERENCE_COLORS.ink}
+          shape={Shape.Circle({ radius: 1 })}
+          modifiers={[size(iconName === 'help' ? 48 : 40, iconName === 'help' ? 48 : 40), offsetModifier(0, 6)]}
+        >
+          <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+            {button}
+          </Box>
+        </Surface>
+      );
       return (
         <Row
           modifiers={[fillMaxSize(), paddingModifier(4, 8, 4, 8)]}
@@ -510,27 +575,33 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           horizontalArrangement="spaceBetween"
         >
           {icon ? (
-            <M3eIconButton
-              icon={icon}
-              label={label || 'Back'}
-              variant="standard"
-              onClick={onPress}
-              testID={`m3e-${item.id}`}
-            />
+            withTopChip(
+              <M3eIconButton
+                icon={icon}
+                label={label || 'Back'}
+                variant="standard"
+                onClick={onPress}
+                testID={`m3e-${item.id}`}
+              />,
+              icon
+            )
           ) : (
             <M3eText size={type(14)} color={color}>
               {label}
             </M3eText>
           )}
-          {actionIcon ? (
-            <M3eIconButton
-              icon={actionIcon}
-              label={binding?.actionLabel ?? label ?? String(actionIcon)}
-              variant="standard"
-              onClick={binding?.onActionPress ?? onPress}
-              testID={`m3e-${item.id}-action`}
-            />
-          ) : null}
+          {actionIcon
+            ? withTopChip(
+                <M3eIconButton
+                  icon={actionIcon}
+                  label={binding?.actionLabel ?? label ?? String(actionIcon)}
+                  variant="standard"
+                  onClick={binding?.onActionPress ?? onPress}
+                  testID={`m3e-${item.id}-action`}
+                />,
+                actionIcon
+              )
+            : null}
         </Row>
       );
     }
@@ -568,6 +639,8 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       return (
         <M3eTabs
           labels={(binding?.tabs ?? item.tabs ?? []).map((tab) => tab.label)}
+          icons={(binding?.tabs ?? item.tabs ?? []).map((tab) => tab.icon ?? null)}
+          trackColor={binding?.trackColor}
           selected={binding?.selected ?? item.selected ?? 0}
           onSelect={(index) => (binding?.onSelect ? binding.onSelect(index) : onPress())}
           testID={`m3e-${item.id}`}
@@ -689,9 +762,21 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           title={label}
           supporting={supporting}
           icon={icon}
+          leading={
+            binding?.leadingImageUri ? (
+              <Image
+                source={{ uri: binding.leadingImageUri }}
+                contentScale="crop"
+                // Cancel the list row's own content inset so the photo lines up
+                // with the choice circles drawn at the frame's content edge.
+                modifiers={[size(56, 56), offsetModifier(-16, 0), clip(m3eClipShape(M3E_SHAPE.card))]}
+              />
+            ) : undefined
+          }
           leadingNumber={binding?.leadingNumber ?? item.leadingNumber}
           trailingIcon={binding?.trailingIcon !== undefined ? binding.trailingIcon : item.icon2 ?? null}
           trailingLabel={binding?.actionLabel ?? label}
+          groupPosition={binding?.groupPosition}
           onClick={onPress}
           onTrailingClick={binding?.onTrailingPress}
           testID={`m3e-${item.id}`}
@@ -752,7 +837,8 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
           </Box>
         </Surface>
       );
-      // A bound press makes the photo open the image viewer (OFFERS.DETAIL.ACTIONS.001-R1).
+      // A bound press makes the photo pressable; the detail image is a static
+      // visual and binds no press (OFFERS.DETAIL.ACTIONS.001-R1).
       return binding?.onPress ? (
         <Box
           modifiers={[

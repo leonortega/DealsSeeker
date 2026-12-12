@@ -53,7 +53,7 @@ describe('accessible control semantics (APP.ACCESSIBILITY.UX.002)', () => {
 
     expect(screen.getByTestId('m3e-ac_login:i5_0')).toBeTruthy();
     expect(screen.getByText('auth.loginButton')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ac_login:i6_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ac_login:i8_0')).toBeTruthy();
     expect(screen.getByText('auth.createAccountLink')).toBeTruthy();
   });
 });

@@ -60,6 +60,16 @@ describe('APP.M3E.001 frame renderer', () => {
     expect(screen.queryByText('Promoted')).toBeNull();
   });
 
+  it('draws the authored backdrop behind every view but the immersive feed (APP.THEME.001-R21)', async () => {
+    const { M3eFrame } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
+
+    await render(<M3eFrame frameId="ac_settings" palette={palette} />);
+    expect(screen.getByTestId('ac_settings-backdrop', { includeHiddenElements: true })).toBeTruthy();
+
+    await render(<M3eFrame frameId="of_feed" palette={palette} />);
+    expect(screen.queryByTestId('of_feed-backdrop', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('rejects a frame id that is not part of the approved design', async () => {
     const { M3eFrame } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
 
@@ -71,7 +81,7 @@ describe('APP.M3E.001 frame renderer', () => {
   it('covers every approved frame with at least one designed group', () => {
     const { m3eDesign } = require('../../../src/DealsSeeker.ReactNative/src/m3e/frame.android');
 
-    expect(m3eDesign.frames).toHaveLength(50);
+    expect(m3eDesign.frames).toHaveLength(48);
     for (const frame of m3eDesign.frames) {
       const groups = m3eDesign.groups.filter((group: { id: string }) => group.id.startsWith(`${frame.id}:`));
       expect({ frame: frame.id, groups: groups.length }).toEqual({ frame: frame.id, groups: expect.any(Number) });

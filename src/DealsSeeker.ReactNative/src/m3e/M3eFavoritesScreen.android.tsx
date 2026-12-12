@@ -3,29 +3,62 @@
  *
  * The saved-offers destination draws the designed frames; the frame/data
  * mapping lives in `favoritesBindings` (testable without Compose or a device).
- * This view owns the two non-designed pieces: the per-row overflow sheet the
- * designed `more_vert` opens (OFFERS.FAVORITES.001-R7/R8,
- * OFFERS.ACTIONS.LABELS.001-R13) and the scrolling row band for lists longer
- * than the designed slots (the `of_map` precedent).
+ * This view owns the non-designed pieces: the scrolling standard-card band
+ * with its scroll-edge pills (OFFERS.FAVORITES.001-R21, the `of_map`
+ * precedent) and, on the empty state, the reference illustrations and texts
+ * (OFFERS.FAVORITES.001-R20). Saved offers are removed by selecting a card
+ * and invoking the frame's Remove favorite action (R7); directions come from
+ * the offer detail in the Offers views (R8).
  */
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Image as RNImage, View } from 'react-native';
+import { onGloballyPositioned } from '@expo/ui/jetpack-compose/modifiers';
 import { OfferItemDto } from '../api/types';
 import type { Palette } from '../utils/theme';
 import type { HelpTopic } from '../utils/helpTopics';
 import { M3eFrame, type M3eFrameExtra } from './frame.android';
-import { Column, M3eListItem, M3eSheet, M3eSnackbar, M3eText, verticalScroll } from './kit.android';
 import {
-  FAVORITES_ROW_SLOTS,
+  Box,
+  Column,
+  Image,
+  M3eSnackbar,
+  M3eText,
+  M3E_SPACE,
+  Row,
+  background,
+  fillMaxSize,
+  fillMaxWidth,
+  height,
+  padding,
+  verticalScroll,
+  weight,
+} from './kit.android';
+import { ListEdgeIndicator, OfferMapCard } from './OfferMapCard.android';
+import {
+  REFERENCE_COLORS,
+  favBagUri,
+  favHeartUri,
+  mapBackdropUri,
+  referenceBackdropStyle,
+  referencePalette,
+} from './referenceDesign';
+import {
   favoritesFrame,
   favoritesNoPositionFrame,
-  favoritesRowLabel,
-  favoritesRowSupporting,
   type FavoritesStatusNotice,
 } from '../screens/favoritesBindings';
 
-/** The designed rows occupy y=100..244; the Remove favorite button starts at y=258. */
-const ROW_BAND = { x: 16, y: 100, width: 380, height: FAVORITES_ROW_SLOTS * 72 };
+/** The saved-list band: standard offer cards below the panel header, above the remove action. */
+const LIST_BAND = { x: 16, y: 100, width: 380, height: 560 };
+/** Trailing scroll space so the last card clears the remove action and status surface. */
+const LIST_BOTTOM_PADDING = 110;
+
+interface ListLayout {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface M3eFavoritesScreenProps {
   offers: OfferItemDto[];
@@ -36,8 +69,8 @@ export interface M3eFavoritesScreenProps {
   locationUnavailable?: boolean;
   onBrowseOffers: () => void;
   onDirections: (offer: OfferItemDto) => void;
+  onOpenDetail: (offer: OfferItemDto) => void;
   onOpenHelp: (topic?: HelpTopic) => void;
-  onRemoveFavorite: (offer: OfferItemDto) => void;
   onRetryLocation: () => void;
   onToggleSelection: (offerId: string) => void;
   onRemoveSelected: () => void;
@@ -52,21 +85,18 @@ export function M3eFavoritesScreen({
   locationUnavailable = false,
   onBrowseOffers,
   onDirections,
+  onOpenDetail,
   onOpenHelp,
-  onRemoveFavorite,
   onRetryLocation,
   onToggleSelection,
   onRemoveSelected,
 }: M3eFavoritesScreenProps) {
-  const [overflowOffer, setOverflowOffer] = useState<OfferItemDto | null>(null);
 
   const frame = locationUnavailable
     ? favoritesNoPositionFrame({
         actions: {
           browseOffers: onBrowseOffers,
           openHelp: onOpenHelp,
-          openOverflow: setOverflowOffer,
-          removeFavorite: onRemoveFavorite,
           removeSelected: onRemoveSelected,
           retryLocation: onRetryLocation,
           toggleSelection: onToggleSelection,
@@ -80,8 +110,6 @@ export function M3eFavoritesScreen({
         actions: {
           browseOffers: onBrowseOffers,
           openHelp: onOpenHelp,
-          openOverflow: setOverflowOffer,
-          removeFavorite: onRemoveFavorite,
           removeSelected: onRemoveSelected,
           retryLocation: onRetryLocation,
           toggleSelection: onToggleSelection,
@@ -92,30 +120,159 @@ export function M3eFavoritesScreen({
         t,
       });
 
-  // A list longer than the designed rows scrolls inside the same area, so no
-  // saved offer is hidden (APP.M3E.001 edge cases).
-  const rowsOverflow = offers.length > FAVORITES_ROW_SLOTS;
+  // The saved list scrolls inside its band as standard offer cards, with
+  // scroll-edge indicator pills whenever offers continue past the band
+  // (OFFERS.FAVORITES.001-R21, the map-list precedent).
+  const listViewport = useRef<ListLayout | undefined>(undefined);
+  const listContent = useRef<ListLayout | undefined>(undefined);
+  const [listEdges, setListEdges] = useState({ above: false, below: false });
+
+  function syncListEdges() {
+    const viewport = listViewport.current;
+    const content = listContent.current;
+    const above = !!viewport && !!content && content.y < viewport.y - 1;
+    const below =
+      !!viewport &&
+      !!content &&
+      content.y + content.height - LIST_BOTTOM_PADDING > viewport.y + viewport.height + 1;
+    setListEdges((previous) =>
+      previous.above === above && previous.below === below ? previous : { above, below }
+    );
+  }
+  const isEmpty = frame.frameId === 'sh_fav_empty';
+  // The list state shares the empty state's authored backdrop colors, without
+  // its illustrations (OFFERS.FAVORITES.001-R21).
+  const showBackdrop = isEmpty || frame.frameId === 'sh_favorites';
+  // The empty state presents the approved reference design (APP.M3E.001-R11):
+  // authored backdrop and illustrations over the reference palette.
+  const surfacePalette: Palette = isEmpty ? referencePalette(palette) : palette;
   const extras: M3eFrameExtra[] = [];
-  if (rowsOverflow && frame.frameId === 'sh_favorites') {
+  if (isEmpty) {
+    extras.push(
+      {
+        id: 'sh_fav_empty:hero-heart',
+        x: 86,
+        y: 104,
+        width: 240,
+        height: 140,
+        render: () => (
+          <Image source={{ uri: favHeartUri }} contentScale="fit" modifiers={[fillMaxSize()]} />
+        ),
+      },
+      {
+        id: 'sh_fav_empty:heading',
+        x: 16,
+        y: 252,
+        width: 380,
+        height: 76,
+        render: () => (
+          <Column verticalArrangement={{ spacedBy: 8 }}>
+            <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
+              <M3eText size={24} bold color={REFERENCE_COLORS.ink}>
+                {t('favorites.emptyTitle')}
+              </M3eText>
+            </Box>
+            <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
+              <M3eText size={14} color={REFERENCE_COLORS.inkMuted} align="center">
+                {t('favorites.emptyHint')}
+              </M3eText>
+            </Box>
+          </Column>
+        ),
+      },
+      {
+        id: 'sh_fav_empty:divider',
+        x: 16,
+        y: 512,
+        width: 380,
+        height: 24,
+        render: () => (
+          <Row
+            modifiers={[fillMaxWidth(), height(24)]}
+            verticalAlignment="center"
+            horizontalArrangement={{ spacedBy: 12 }}
+          >
+            <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
+            <M3eText size={13} color={REFERENCE_COLORS.inkMuted}>
+              {t('favorites.keepExploring')}
+            </M3eText>
+            <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
+          </Row>
+        ),
+      },
+      {
+        id: 'sh_fav_empty:hero-bag',
+        x: 96,
+        y: 548,
+        width: 220,
+        height: 128,
+        render: () => (
+          <Image source={{ uri: favBagUri }} contentScale="fit" modifiers={[fillMaxSize()]} />
+        ),
+      },
+      {
+        id: 'sh_fav_empty:discover',
+        x: 46,
+        y: 688,
+        width: 320,
+        height: 48,
+        render: () => (
+          <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
+            <M3eText size={15} color={REFERENCE_COLORS.inkMuted} align="center">
+              {t('favorites.discoverHint')}
+            </M3eText>
+          </Box>
+        ),
+      }
+    );
+  }
+  if (frame.frameId === 'sh_favorites') {
     extras.push({
-      id: 'sh_favorites:rows-band',
-      ...ROW_BAND,
+      id: 'sh_favorites:list-band',
+      ...LIST_BAND,
       render: () => (
-        <Column modifiers={[verticalScroll()]}>
-          {offers.map((offer, index) => (
-            <M3eListItem
-              key={offer.offerId}
-              icon={selectedOfferId === offer.offerId ? 'check_box' : 'favorite'}
-              supporting={favoritesRowSupporting(t, offer)}
-              title={favoritesRowLabel(offer)}
-              trailingIcon="more_vert"
-              trailingLabel={t('offers.action.more')}
-              onClick={() => onToggleSelection(offer.offerId)}
-              onTrailingClick={() => setOverflowOffer(offer)}
-              testID={`m3e-favorites-row-${index}`}
-            />
-          ))}
-        </Column>
+        <Box
+          modifiers={[
+            fillMaxSize(),
+            onGloballyPositioned((layout) => {
+              listViewport.current = layout;
+              syncListEdges();
+            }),
+          ]}
+        >
+          <Column
+            modifiers={[
+              verticalScroll(),
+              padding(0, 0, 0, LIST_BOTTOM_PADDING),
+              onGloballyPositioned((layout) => {
+                listContent.current = layout;
+                syncListEdges();
+              }),
+            ]}
+          >
+            {offers.map((offer, index) => (
+              <Box key={offer.offerId} modifiers={[padding(0, 0, 0, M3E_SPACE.sm)]}>
+                <OfferMapCard
+                  offer={offer}
+                  index={index}
+                  palette={palette}
+                  t={t}
+                  selected={selectedOfferId === offer.offerId}
+                  testIDPrefix="m3e-favorites-row"
+                  onPress={() => onToggleSelection(offer.offerId)}
+                  trailingIcon="directions"
+                  trailingLabel={t('offers.action.directions')}
+                  onTrailing={() => onDirections(offer)}
+                  secondaryTrailingIcon="visibility"
+                  secondaryTrailingLabel={t('offers.action.viewDetail')}
+                  onSecondaryTrailing={() => onOpenDetail(offer)}
+                />
+              </Box>
+            ))}
+          </Column>
+          {listEdges.above ? <ListEdgeIndicator direction="up" palette={palette} testIDPrefix="sh_favorites" /> : null}
+          {listEdges.below ? <ListEdgeIndicator direction="down" palette={palette} testIDPrefix="sh_favorites" /> : null}
+        </Box>
       ),
     });
   }
@@ -126,7 +283,7 @@ export function M3eFavoritesScreen({
     extras.push({
       id: 'sh_fav_empty:notice',
       x: 34,
-      y: 732,
+      y: 758,
       width: 344,
       height: 48,
       render: () => (
@@ -144,44 +301,24 @@ export function M3eFavoritesScreen({
 
   return (
     <View style={{ flex: 1 }} testID="m3e-favorites">
+      {showBackdrop ? (
+        <RNImage
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          source={{ uri: mapBackdropUri }}
+          resizeMode="stretch"
+          style={referenceBackdropStyle}
+        />
+      ) : null}
       <M3eFrame
         bindings={frame.bindings}
+        canvasBackground={showBackdrop ? 'transparent' : undefined}
         extras={extras}
         footer="native"
         frameId={frame.frameId}
-        palette={palette}
+        palette={surfacePalette}
         testID={`m3e-screen-${frame.frameId}`}
-      >
-        <M3eSheet visible={overflowOffer !== null} onDismiss={() => setOverflowOffer(null)}>
-          {overflowOffer ? (
-            <>
-              <M3eText size={20} bold>
-                {favoritesRowLabel(overflowOffer)}
-              </M3eText>
-              <M3eListItem
-                icon="directions"
-                title={t('offers.action.directions')}
-                onClick={() => {
-                  const offer = overflowOffer;
-                  setOverflowOffer(null);
-                  onDirections(offer);
-                }}
-                testID="m3e-fav-overflow-directions"
-              />
-              <M3eListItem
-                icon="favorite_border"
-                title={t('offers.favoriteRemove')}
-                onClick={() => {
-                  const offer = overflowOffer;
-                  setOverflowOffer(null);
-                  onRemoveFavorite(offer);
-                }}
-                testID="m3e-fav-overflow-remove"
-              />
-            </>
-          ) : null}
-        </M3eSheet>
-      </M3eFrame>
+      />
     </View>
   );
 }

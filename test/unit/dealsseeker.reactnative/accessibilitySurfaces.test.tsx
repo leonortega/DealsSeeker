@@ -79,7 +79,7 @@ describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)',
     expect(within(screen.getByTestId('register-password')).getByText('auth.password')).toBeTruthy();
     expect(screen.getByTestId('register-login')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i4_0'));
     await waitFor(() =>
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('auth.nameRequired')
     );

@@ -119,3 +119,26 @@ Feature: Theme behavior with Material 3 roles and verified appearances
     Given the prior brand palette authority is retired
     When theme behavior is exercised across all views
     Then copy, behavior and coordinate privacy remain unchanged
+  Scenario: Login presents the approved reference design
+    Given any seed variant or dynamic color is active
+    And the device appearance is switched between light and dark
+    When the Login view is rendered in each appearance
+    Then Login presents the same approved reference design in both
+    And every other surface continues to use the active Material 3 roles
+    And no other surface adopts the Login design until its own frame does
+  Scenario: Standard Offers presentation presents the reference design
+    Given any seed variant or dynamic color is active
+    When the standard Offers presentation is rendered in each appearance
+    Then it presents the same approved reference design in both
+    And the remaining themed views are unchanged
+  Scenario: Offer detail presents the reference design
+    Given any seed variant or dynamic color is active
+    When the offer detail is rendered in each appearance
+    Then it presents the same approved reference design in both
+    And the remaining themed views are unchanged
+  Scenario: Every view but the immersive feed shows the authored backdrop
+    Given any view is displayed in either system appearance
+    When the view is rendered
+    Then the authored backdrop colors show behind its content
+    And the immersive feed presentation keeps its full-bleed offer photo as its background
+    And scrim overlays keep showing the view beneath them

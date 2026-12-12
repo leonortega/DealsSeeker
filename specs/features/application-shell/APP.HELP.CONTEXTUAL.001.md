@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Contextual help entry points and inline field guidance
-- **Version**: `v1.1`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: Application shell; no-position state, Offers empty/filter-clearing state, Add Offer, report, sign-in guard
 - **Priority**: Medium
@@ -18,9 +18,9 @@ Let users open the existing searchable help surface at the point of confusion, w
 - The user selects a contextual help affordance in one of those contexts.
 
 ## Requirements
-- `APP.HELP.CONTEXTUAL.001-R1`: The system shall offer a contextual help affordance at each of these entry points: the no-position state of `APP.LOCATION.UNAVAILABLE.001`, the empty-results or clear-filters state, the Add Offer view, the report surface, and the sign-in guard for a contribution action.
+- `APP.HELP.CONTEXTUAL.001-R1`: The system shall offer a contextual help affordance at each of these entry points: the no-position state of `APP.LOCATION.UNAVAILABLE.001`, the empty-results or clear-filters state, the Add Offer view, the report surface, and the sign-in guard for a contribution action, and the `Login` view help control.
 - `APP.HELP.CONTEXTUAL.001-R2`: Selecting any contextual help affordance shall open the same single dismissible help surface defined in `APP.HELP.001`, without creating a second help surface.
-- `APP.HELP.CONTEXTUAL.001-R3`: The surface shall open with the topic relevant to the invoking context shown first, drawn from the five topics of `APP.HELP.001-R3`; the no-position and empty/filter-clearing states shall open on finding deals, Add Offer on contributing an offer, the report surface on reporting an offer, and the sign-in guard on the topic matching the gated action.
+- `APP.HELP.CONTEXTUAL.001-R3`: The surface shall open with the topic relevant to the invoking context shown first, drawn from the six topics of `APP.HELP.001-R3`; the no-position and empty/filter-clearing states shall open on finding deals, Add Offer on contributing an offer, the report surface on reporting an offer, the sign-in guard on the topic matching the gated action, and `Login` on why an account is needed.
 - `APP.HELP.CONTEXTUAL.001-R4`: Opening contextual help shall not navigate away from the invoking context or change its query, filters, draft offer, report draft, or sign-in prompt.
 - `APP.HELP.CONTEXTUAL.001-R5`: Dismissing contextual help shall return focus to the invoking control and leave the underlying context unchanged.
 - `APP.HELP.CONTEXTUAL.001-R6`: The affordance, topic selection, and help content shall be localized and shall follow the active theme.
@@ -65,6 +65,12 @@ Scenario: Sign-in guard offers contextual help
   Then the same help surface opens with the topic for that action shown first
   And the sign-in prompt and preserved Offers context remain unchanged
 
+Scenario: Login offers contextual help
+  Given the user is on the Login view
+  When the user selects its leading help control
+  Then the same help surface opens with why an account is needed shown first
+  And the user remains on Login with the entered credentials preserved
+
 Scenario: Dismissing contextual help returns focus and preserves context
   Given contextual help was opened from any entry point
   When the user dismisses the help surface
@@ -72,10 +78,10 @@ Scenario: Dismissing contextual help returns focus and preserves context
   And the underlying context is unchanged
   And only one help surface was used
 
-Scenario: Contextual help keeps the five essential topics
+Scenario: Contextual help keeps the six essential topics
   Given contextual help was opened with a relevant topic first
   When the user reviews the help surface
-  Then the same five topics of APP.HELP.001 are listed
+  Then the same six topics of APP.HELP.001 are listed
   And no extra topic is added
 
 Scenario: Contextual help is announced and holds under localization and text scaling
@@ -136,7 +142,7 @@ Scenario: Inline guidance collapses and stays attached
 ## Non-Functional Constraints
 - The existing searchable help surface shall be reused; no new overlay or route shall be introduced.
 - Help content and inline guidance shall not expose raw coordinates in any context.
-- Inline guidance shall add no new topic to the five essential topics.
+- Inline guidance shall add no new topic to the six essential topics.
 
 ## Related Specs
 - `APP.TYPOGRAPHY.001`

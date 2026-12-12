@@ -36,6 +36,29 @@ public static class AuthEndpoints
             .WithName("LoginUser")
             .WithSummary("ACCOUNT.AUTH.LOGIN.001: Authenticate user and start session.");
 
+        group.MapPost("/google", async (GoogleSignInRequest request, IAuthService auth, CancellationToken cancellationToken) =>
+            {
+                var session = await auth.LoginWithGoogleAsync(request, cancellationToken);
+                return session is null ? Results.Unauthorized() : Results.Ok(session);
+            })
+            .WithValidation<GoogleSignInRequest>()
+            .WithName("LoginWithGoogle")
+            .WithSummary("ACCOUNT.AUTH.GOOGLE.001: Verify a Google identity token and start the session.");
+
+        group.MapPost("/password/forgot", async (
+                PasswordResetRequest request,
+                IAuthService auth,
+                CancellationToken cancellationToken) =>
+            {
+                var result = await auth.RequestPasswordResetAsync(request, cancellationToken);
+                // The same accepted reply is returned whether or not the address has an account
+                // (ACCOUNT.AUTH.PASSWORD.001-R3/R5).
+                return result.Success ? Results.Accepted(value: result) : Results.BadRequest(result);
+            })
+            .WithValidation<PasswordResetRequest>()
+            .WithName("RequestPasswordReset")
+            .WithSummary("ACCOUNT.AUTH.PASSWORD.001: Request password recovery without revealing account existence.");
+
         group.MapPost("/logout", async (
                 ICurrentUser currentUser,
                 IAuthService auth,

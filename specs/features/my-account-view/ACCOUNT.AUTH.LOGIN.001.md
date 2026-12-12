@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Login View and Authentication
-- **Version**: `v1.3`
+- **Version**: `v1.7`
 - **Status**: Approved
 - **Context/View**: Login View
 - **Priority**: High
@@ -22,11 +22,18 @@ Allow an existing user to authenticate from Login view and enter the app flow.
 - `ACCOUNT.AUTH.LOGIN.001-R2`: The `Login` view shall provide a link to the `Create User` view.
 - `ACCOUNT.AUTH.LOGIN.001-R3`: The system shall authenticate valid credentials and start a user session.
 - `ACCOUNT.AUTH.LOGIN.001-R4`: After successful login, the system shall navigate to `Offers`, or shall return to the prior Offers context when R7 applies.
-- `ACCOUNT.AUTH.LOGIN.001-R5`: The system shall reject invalid credentials with a clear error state and keep the user on `Login`.
+- `ACCOUNT.AUTH.LOGIN.001-R5`: The system shall reject invalid credentials with a clear error shown in place on the same `Login` view and keep the user on `Login` with the entered credentials preserved, as defined in R16.
 - `ACCOUNT.AUTH.LOGIN.001-R6`: The `Login` view shall provide an explicit `Browse nearby without an account` entry point that starts the read-only guest session defined in `OFFERS.GUEST.001` without creating an authenticated session.
 - `ACCOUNT.AUTH.LOGIN.001-R7`: When sign-in was entered from a guest contribution prompt, successful login shall return the user to the prior Offers context, restoring the search query, coverage radius, presentation mode and any open offer as defined in `OFFERS.GUEST.001`.
 - `ACCOUNT.AUTH.LOGIN.001-R8`: If sign-in from that prompt is cancelled or fails, the system shall keep the guest session active and restore the preserved context.
 - `ACCOUNT.AUTH.LOGIN.001-R9`: The sign-in guard for a gated contribution shall offer a contextual help affordance that opens the same help surface with the topic for that action first, as defined in `APP.HELP.CONTEXTUAL.001`, without leaving the sign-in prompt or losing the preserved Offers context.
+- `ACCOUNT.AUTH.LOGIN.001-R10`: The `Login` view shall not present the application footer navigation; as a pre-session surface it shall expose only the sign-in form, its secondary sign-in actions, the account links, the guest entry and the help control.
+- `ACCOUNT.AUTH.LOGIN.001-R11`: The `Login` view shall present a leading help control at the top of the view that opens the single help surface defined in `APP.HELP.001` with the `why an account is needed` topic shown first, without navigating away from `Login`.
+- `ACCOUNT.AUTH.LOGIN.001-R12`: The `Login` view shall expose a `Forgot password` entry that starts the password recovery request flow defined in `ACCOUNT.AUTH.PASSWORD.001` without leaving `Login`.
+- `ACCOUNT.AUTH.LOGIN.001-R13`: `Login` shall always expose the Google sign-in action defined in `ACCOUNT.AUTH.GOOGLE.001` as a secondary sign-in action below the divider, whether or not its client identifiers are configured.
+- `ACCOUNT.AUTH.LOGIN.001-R14`: `Login` shall present its controls in one fixed order: the brand lockup, the email and password fields, `Forgot password`, the primary sign-in action, a localized `or continue with` divider, the Google action, the create-account link, and last the guest entry anchored toward the bottom of the view.
+- `ACCOUNT.AUTH.LOGIN.001-R15`: `Login` shall present the approved reference design of `APP.THEME.001-R21`, `APP.BRAND.001-R11` and `APP.M3E.001-R11` as its true appearance — authored backdrop and lockup, filled fields and authored action colors — identically in the light and dark system appearances; the leading help control of R11 remains available over that backdrop.
+- `ACCOUNT.AUTH.LOGIN.001-R16`: A failed sign-in shall not replace the `Login` view or present a separate validation view: the fields shall carry the error styling in place, the failure message shall be shown on `Login` beside the password field, and correcting either field shall clear the error in place, as defined by `APP.VALIDATION.001-R12` through `R14`.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -43,8 +50,9 @@ Scenario: Invalid login
   And the user is on Login view
   When the user submits invalid credentials
   Then authentication shall fail
-  And an error message shall be shown
-  And Login view shall remain displayed
+  And an error message shall be shown on the same Login view
+  And Login view shall remain displayed with the entered credentials preserved
+  And correcting a field shall clear the error in place
 
 Scenario: Login view links to Create User
   Given the user is on Login view
@@ -75,6 +83,38 @@ Scenario: Sign-in guard offers contextual help
   Then the same help surface opens with the topic for that action shown first
   And the sign-in prompt and preserved Offers context remain unchanged
   And dismissing help returns focus to the affordance
+
+Scenario: Login is a pre-session surface without the footer navigation
+  Given the user is not authenticated and is on Login view
+  When the view is rendered
+  Then no footer navigation is displayed
+  And the sign-in form, its secondary sign-in actions, the account links, the guest entry and the help control remain available
+
+Scenario: Login explains why an account is needed
+  Given the user is on Login view
+  When the user selects the leading help control
+  Then the same help surface opens with the "why an account is needed" topic shown first
+  And the user remains on Login with the entered credentials preserved
+
+Scenario: Login offers password recovery
+  Given the user is on Login view
+  And the user has entered an email address
+  When the user selects "Forgot password"
+  Then the recovery request flow opens with that email prefilled
+  And no session is created or changed
+
+Scenario: Google entry is always presented
+  Given the Google sign-in entry point is not configured
+  When Login is rendered
+  Then the Google sign-in action is displayed below the divider
+  And selecting it reports the localized failure without starting a session
+
+Scenario: Login presents the reference composition in one order
+  Given the user is not authenticated and is on Login view
+  When the view is rendered in either system appearance
+  Then the approved reference design is presented identically in both
+  And the controls appear in the order lockup, email, password, Forgot password, Sign in, divider, Google, Create an account, guest entry
+  And the leading help control remains available
 ```
 
 ## Example Inputs/Outputs
@@ -82,6 +122,8 @@ Scenario: Sign-in guard offers contextual help
 - Expected output: authenticated session state and navigation to `Offers`.
 - Example input: an unauthenticated user selects `Browse nearby without an account` on Login.
 - Expected output: read-only Offers view with no authenticated session.
+- Example input: an unauthenticated user selects the leading help control or `Forgot password` on Login.
+- Expected output: the help surface opens on why an account is needed, or the recovery request opens with the entered email; Login stays mounted.
 - Example input: a guest prompted from an offer with query `coffee` signs in successfully.
 - Expected output: the prior Offers view, query, radius, presentation and open offer are restored.
 
@@ -91,6 +133,9 @@ Scenario: Sign-in guard offers contextual help
 - A guest sign-in prompt dismissed with the back gesture shall leave the guest context unchanged.
 - Sign-in entered directly from Login (not from a guest prompt) shall still navigate to `Offers`.
 - Contextual help opened from the sign-in guard leaves the preserved Offers context unchanged on dismissal.
+- The leading help control keeps its 48dp target and stays reachable at 200 percent text scaling and when the keyboard is open.
+- Password recovery opened from Login keeps the typed email and password when it is dismissed.
+- The approved reference design keeps every control and its text legible at 200 percent scaling; the guest entry remains reachable and is not clipped by the bottom inset.
 
 ## Non-Functional Constraints
 - Login outcome should be returned promptly and not block the UI.
@@ -107,3 +152,5 @@ Scenario: Sign-in guard offers contextual help
 - `OFFERS.EMPTY.001`
 - `APP.HELP.CONTEXTUAL.001`
 - `APP.HELP.001`
+- `ACCOUNT.AUTH.PASSWORD.001`
+- `ACCOUNT.AUTH.GOOGLE.001`

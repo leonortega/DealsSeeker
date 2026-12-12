@@ -116,7 +116,7 @@ describe('RegisterScreen', () => {
 
   it('rejects an empty display name', async () => {
     await render(<RegisterScreen />);
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i4_0'));
     expect(screen.getByText('auth.nameRequired')).toBeTruthy();
   });
 
@@ -124,7 +124,7 @@ describe('RegisterScreen', () => {
     await render(<RegisterScreen />);
     await fireEvent(screen.getByTestId('register-name'), 'valueChange', 'New User');
     await fireEvent(screen.getByTestId('register-email'), 'valueChange', 'not-an-email');
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i4_0'));
     expect(screen.getByText('auth.emailRequired')).toBeTruthy();
   });
 
@@ -133,7 +133,7 @@ describe('RegisterScreen', () => {
     await fireEvent(screen.getByTestId('register-name'), 'valueChange', 'New User');
     await fireEvent(screen.getByTestId('register-email'), 'valueChange', 'user@example.com');
     await fireEvent(screen.getByTestId('register-password'), 'valueChange', 'short');
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i4_0'));
     expect(screen.getByText('auth.passwordRequired')).toBeTruthy();
   });
 
@@ -141,7 +141,7 @@ describe('RegisterScreen', () => {
     await render(<RegisterScreen />);
     await fillValidForm();
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i4_0'));
 
     await waitFor(() =>
       expect(mockRegisterUser).toHaveBeenCalledWith({
@@ -158,7 +158,7 @@ describe('RegisterScreen', () => {
     await render(<RegisterScreen />);
     await fillValidForm();
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i4_0'));
 
     expect(await screen.findByText('auth.registerFailed')).toBeTruthy();
     expect(mockLogin).not.toHaveBeenCalled();
@@ -167,7 +167,7 @@ describe('RegisterScreen', () => {
   it('returns to login through the designed back action and the login link', async () => {
     await render(<RegisterScreen />);
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_register:i1_0'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_register:i0_0'));
     expect(mockShowLogin).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByTestId('register-login'));

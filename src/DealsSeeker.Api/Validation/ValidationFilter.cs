@@ -33,6 +33,8 @@ public sealed class ValidationFilter<TRequest> : IEndpointFilter
         AddOfferRequest offer => RequestValidators.Validate(offer),
         CreateCommentRequest comment => RequestValidators.Validate(comment),
         LoginRequest login => RequestValidators.Validate(login),
+        PasswordResetRequest passwordReset => RequestValidators.Validate(passwordReset),
+        GoogleSignInRequest googleSignIn => RequestValidators.Validate(googleSignIn),
         RegisterUserRequest register => RequestValidators.Validate(register),
         SuggestionRequest suggestion => RequestValidators.Validate(suggestion),
         ReportRequest report => RequestValidators.Validate(report),

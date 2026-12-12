@@ -17,6 +17,7 @@ import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.andr
 import { Shape } from '@expo/ui/jetpack-compose';
 import { padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
 import {
+  Box,
   Column,
   M3eButton,
   M3eChip,
@@ -32,7 +33,9 @@ import {
   Surface,
   fillMaxSize,
   horizontalScroll,
+  size,
 } from './kit.android';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS } from './referenceDesign';
 
 /** The design canvas of every `ad_*` frame: full height, no designed footer drawn. */
 const CANVAS_HEIGHT = 892;
@@ -118,7 +121,12 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
     width: 48,
     height: 48,
     render: () => (
-      <M3eIconButton icon="help" label={t('help.heading')} onClick={onOpenHelp} variant="standard" testID="m3e-add-help" />
+      // The help control wears the pale-blue filled circular chip (APP.M3E.001-R11).
+      <Surface color={HELP_CHIP_COLOR} contentColor={REFERENCE_COLORS.ink} shape={Shape.Circle({ radius: 1 })} modifiers={[size(48, 48)]}>
+        <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+          <M3eIconButton icon="help" label={t('help.heading')} onClick={onOpenHelp} variant="standard" testID="m3e-add-help" />
+        </Box>
+      </Surface>
     ),
   });
 

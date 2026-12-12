@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, type View } from 'react-native';
+import { isGoogleSignInConfigured, requestGoogleIdToken } from '../auth/googleSignIn';
 import { HelpSheet } from '../components/HelpSheet';
+import type { PasswordRecoveryView } from '../components/PasswordRecoverySheet';
 import { useApp } from '../hooks/useApp';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
@@ -10,14 +12,24 @@ import { LoginView } from './loginView';
 
 const emailMaxLength = 254;
 const passwordMaxLength = 200;
+const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+function looksLikeEmail(value: string): boolean {
+  return emailPattern.test(value.trim());
+}
 
 export function LoginScreen() {
-  const { api, enterGuestMode, openTab, palette, sessionNotice, setSession, showRegister, t } = useApp();
+  const { api, enterGuestMode, palette, sessionNotice, setSession, showRegister, t } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rejected, setRejected] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoveryVisible, setRecoveryVisible] = useState(false);
+  const [recoverySending, setRecoverySending] = useState(false);
+  const [recoverySent, setRecoverySent] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const helpRef = useRef<View | null>(null);
   const { status, reportStatus: setStatus } = useStatusNotice();
   const sessionMessage = sessionNotice ? t(sessionNotice) : null;
@@ -59,25 +71,112 @@ export function LoginScreen() {
     }
   }
 
+  /** ACCOUNT.AUTH.GOOGLE.001-R6: a cancelled flow stays silent; a failure is announced once. */
+  async function signInWithGoogle() {
+    setStatus(null);
+    setRejected(false);
+
+    // R1: the action is always presented; while its client identifiers are absent, selecting it
+    // reports the same failure without running a provider flow.
+    if (!isGoogleSignInConfigured()) {
+      reportFailure(t('auth.googleFailed'));
+      return;
+    }
+
+    const outcome = await requestGoogleIdToken();
+    if (outcome.kind === 'cancelled') {
+      return;
+    }
+
+    if (outcome.kind === 'failed') {
+      reportFailure(t('auth.googleFailed'));
+      return;
+    }
+
+    try {
+      const session = await api.loginWithGoogle({ idToken: outcome.idToken });
+      if (!session) {
+        reportFailure(t('auth.googleFailed'));
+        return;
+      }
+
+      await setSession(session);
+    } catch {
+      reportFailure(t('auth.googleFailed'));
+    }
+  }
+
+  /** R2: the recovery request opens with the typed address when it is a valid email. */
+  function openRecovery() {
+    if (looksLikeEmail(email)) {
+      setRecoveryEmail(email.trim());
+    }
+    setRecoverySent(false);
+    setRecoveryError(null);
+    setRecoveryVisible(true);
+  }
+
+  function closeRecovery() {
+    setRecoveryVisible(false);
+    setRecoverySending(false);
+    setRecoverySent(false);
+    setRecoveryError(null);
+  }
+
+  /** ACCOUNT.AUTH.PASSWORD.001-R3/R4/R7: validate in place, then one neutral outcome. */
+  async function submitRecovery() {
+    const target = recoveryEmail.trim();
+    if (!looksLikeEmail(target)) {
+      setRecoveryError(t('auth.recoveryEmailRequired'));
+      return;
+    }
+
+    setRecoverySending(true);
+    setRecoveryError(null);
+
+    const result = await api.requestPasswordReset({ email: target });
+    setRecoverySending(false);
+
+    if (!result.success) {
+      setRecoveryError(t('auth.forgotPasswordFailed'));
+      announceStatus(t('auth.forgotPasswordFailed'));
+      return;
+    }
+
+    setRecoverySent(true);
+    announceStatus(t('auth.forgotPasswordSent'));
+  }
+
+  const recovery: PasswordRecoveryView = {
+    visible: recoveryVisible,
+    email: recoveryEmail,
+    sending: recoverySending,
+    sent: recoverySent,
+    error: recoveryError,
+    onChangeEmail: (value: string) => {
+      setRecoveryError(null);
+      setRecoveryEmail(value.slice(0, emailMaxLength));
+    },
+    onSubmit: () => void submitRecovery(),
+    onClose: closeRecovery,
+  };
+
   return (
     <KeyboardAvoidingView behavior={keyboardAvoidanceBehavior(Platform.OS)} style={styles.root}>
       <LoginView
         email={email}
-        helpRef={helpRef}
         onChangeEmail={changeEmail}
         onChangePassword={changePassword}
-        onDismissRejection={() => {
-          setRejected(false);
-          setStatus(null);
-        }}
+        onGoogle={() => void signInWithGoogle()}
         onGuest={enterGuestMode}
-        onNavigate={openTab}
         onOpenHelp={() => setHelpVisible(true)}
+        onOpenRecovery={openRecovery}
         onSubmit={() => void submit()}
         onShowRegister={showRegister}
         onTogglePassword={() => setShowPassword((shown) => !shown)}
         palette={palette}
         password={password}
+        recovery={recovery}
         rejected={rejected}
         sessionMessage={sessionMessage}
         showPassword={showPassword}
@@ -87,7 +186,7 @@ export function LoginScreen() {
       <HelpSheet
         onClose={() => setHelpVisible(false)}
         returnFocusRef={helpRef}
-        topic="help.contribute"
+        topic="help.account"
         visible={helpVisible}
       />
     </KeyboardAvoidingView>

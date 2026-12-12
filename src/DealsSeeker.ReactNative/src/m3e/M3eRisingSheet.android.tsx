@@ -10,8 +10,10 @@
  * (OFFERS.COMMENTS.001-R16/R23).
  */
 import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
+import { Shape } from '@expo/ui/jetpack-compose';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
@@ -21,7 +23,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { M3eFramePalette } from './frame.android';
-import { Box, M3eIconButton, M3eText, M3eTheme, Row, fillMaxSize } from './kit.android';
+import { REFERENCE_COLORS, ROSE_CHIP_COLOR } from './referenceDesign';
+import { Box, M3eIconButton, M3eText, M3eTheme, Row, Surface, fillMaxSize, size } from './kit.android';
 
 /** The surface stops this far below the top of the window (R16). */
 const SHEET_GAP = 12;
@@ -87,6 +90,9 @@ export function M3eRisingSheet({
   const translateY = useSharedValue(OFF_SCREEN);
   const [measured, setMeasured] = useState(false);
   const closing = useRef(false);
+  // The panel is status-bar translucent, so its top must clear the system
+  // status area instead of drawing the handle over the Android icons.
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!measured) {
@@ -144,7 +150,7 @@ export function M3eRisingSheet({
       <GestureHandlerRootView style={styles.modal}>
         <Animated.View
           onLayout={() => setMeasured(true)}
-          style={[styles.overlay, sheetStyle]}
+          style={[styles.overlay, { paddingTop: SHEET_GAP - 5 + insets.top }, sheetStyle]}
           testID={`${testIDPrefix}-surface`}
         >
           {/* The footer is the last laid-out child, so the keyboard shrinks this
@@ -172,13 +178,23 @@ export function M3eRisingSheet({
                   </M3eText>
                   <Box modifiers={[weight(1)]} />
                   {barActions}
-                  <M3eIconButton
-                    icon="close"
-                    label={closeLabel}
-                    onClick={requestClose}
-                    testID={`${testIDPrefix}-close`}
-                    variant="standard"
-                  />
+                  {/* The close action wears a tinted circular chip (APP.M3E.001-R11). */}
+                  <Surface
+                    color={ROSE_CHIP_COLOR}
+                    contentColor={REFERENCE_COLORS.ink}
+                    shape={Shape.Circle({ radius: 1 })}
+                    modifiers={[size(40, 40)]}
+                  >
+                    <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                      <M3eIconButton
+                        icon="close"
+                        label={closeLabel}
+                        onClick={requestClose}
+                        testID={`${testIDPrefix}-close`}
+                        variant="standard"
+                      />
+                    </Box>
+                  </Surface>
                 </Row>
               </M3eTheme>
             </View>
@@ -204,7 +220,7 @@ export function M3eRisingSheet({
 
 const styles = StyleSheet.create({
   modal: { flex: 1 },
-  overlay: { flex: 1, paddingTop: SHEET_GAP },
+  overlay: { flex: 1 },
   sheet: {
     flex: 1,
     borderTopLeftRadius: 28,

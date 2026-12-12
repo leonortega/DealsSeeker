@@ -20,7 +20,7 @@ Feature: Contextual in-product help
     Given the user is on the Offers view
     When the user selects the help control
     Then a help surface is displayed over the current view
-    And it lists finding deals, switching presentation, contributing, reporting, and favorites
+    And it lists finding deals, switching presentation, why an account is needed, contributing, reporting, and favorites
     And the Offers view remains mounted underneath
 
   Scenario: Help can be closed
@@ -44,7 +44,7 @@ Feature: Contextual in-product help
     When the help surface opens
     Then the same single dismissible surface is used
     And the relevant topic is shown first
-    And the five essential topics remain listed
+    And the six essential topics remain listed
     And the user has not navigated away
 
   Scenario: Dismissed contextual help returns focus and preserves context
@@ -69,6 +69,6 @@ Feature: Contextual in-product help
   Scenario: Search does not change the topic set or contextual ordering
     Given contextual help was opened with a relevant topic first
     When the user enters a search term and then clears it
-    Then the same five topics are listed
+    Then the same six topics are listed
     And the relevant topic is shown first again
     And no topic was added or renamed

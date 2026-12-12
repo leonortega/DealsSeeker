@@ -33,6 +33,12 @@ Feature: Contextual help entry points
     Then the same help surface opens with the topic for that action shown first
     And the sign-in prompt and preserved Offers context remain unchanged
 
+  Scenario: Login offers contextual help
+    Given the user is on the Login view
+    When the user selects its leading help control
+    Then the same help surface opens with why an account is needed shown first
+    And the user remains on Login with the entered credentials preserved
+
   Scenario: Dismissing contextual help returns focus and preserves context
     Given contextual help was opened from any entry point
     When the user dismisses the help surface
@@ -40,10 +46,10 @@ Feature: Contextual help entry points
     And the underlying context is unchanged
     And only one help surface was used
 
-  Scenario: Contextual help keeps the five essential topics
+  Scenario: Contextual help keeps the six essential topics
     Given contextual help was opened with a relevant topic first
     When the user reviews the help surface
-    Then the same five topics of APP.HELP.001 are listed
+    Then the same six topics of APP.HELP.001 are listed
     And no extra topic is added
 
   Scenario: Contextual help is announced and holds under localization and text scaling

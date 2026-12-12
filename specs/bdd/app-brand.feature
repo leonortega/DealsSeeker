@@ -11,7 +11,7 @@ Feature: Material 3 default application identity
 
   Scenario: Application name stays localized theme-aware text
     Given the user has not reached the authenticated shell
-    When the splash or login view is rendered
+    When the login or navigation surface renders the application name
     Then the localized application name is shown as text
     And the text follows the active Material 3 color and type roles
 
@@ -23,8 +23,14 @@ Feature: Material 3 default application identity
   Scenario: Startup surfaces present one identity
     Given the application is launching
     When the startup or splash surface is rendered
-    Then a single application identity is displayed
+    Then a single application identity is displayed as the authored stacked lockup
     And no duplicate title, subtitle or second identity mark is displayed
+
+  Scenario: Startup lockup keeps contrast in the dark appearance
+    Given the dark appearance is active
+    When the startup or in-app boot splash is rendered
+    Then the inverse white stacked lockup is displayed
+    And the mark keeps its contrast against the launch background
 
   Scenario: Action glyphs use Material Symbols
     Given an offer card or action rail is displayed
@@ -55,3 +61,9 @@ Feature: Material 3 default application identity
     When a former brand rule would change that default
     Then the Material 3 default governs
     And the waypoint accent, night footer and authored glyph set are not reapplied
+  Scenario: Login presents the reference lockup
+    Given the user is on the Login view in either appearance
+    When the view is rendered
+    Then the authored reference lockup is displayed on the reference backdrop
+    And no localized application-name text is repeated beside it
+    And the remaining surfaces keep their themed identity until their frames adopt the approved design

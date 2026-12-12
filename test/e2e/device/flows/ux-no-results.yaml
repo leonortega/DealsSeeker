@@ -26,7 +26,7 @@ appId: com.anonymous.dealsseekerreactnative
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: { id: "m3e-ac_login:i5_0" }
+- tapOn: { id: "m3e-ac_login:i4_0" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 25000
@@ -61,14 +61,6 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-offers-map" }
     timeout: 20000
-- runFlow:
-    when:
-      notVisible: { id: "m3e-of_map:i6_0" }
-    commands:
-      - assertVisible: { id: "m3e-offers-map-row-0" }
-- runFlow:
-    when:
-      visible: { id: "m3e-of_map:i6_0" }
-    commands:
-      - assertVisible: { id: "m3e-of_map:i6_0" }
+# The list band draws every offer as a card.
+- assertVisible: { id: "m3e-offers-map-row-0" }
 - takeScreenshot: "ux-no-results-02-restored.png"

@@ -9,32 +9,49 @@
  * OFFERS.MAP.001, OFFERS.FEED.PROMOTED.001, OFFERS.LIST.ITEM.001).
  */
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Image as RNImage, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Shape } from '@expo/ui/jetpack-compose';
-import { align, onGloballyPositioned, rotate } from '@expo/ui/jetpack-compose/modifiers';
+import { align, clickable, clip, onGloballyPositioned, rotate, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
 import { type HelpTopic } from '../components/HelpSheet';
+import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import type { Palette } from '../utils/theme';
-import { shorten } from '../utils/format';
+import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, type M3eFrameExtra } from './frame.android';
 import {
   Box,
   Column,
+  FlowRow,
   Icon,
-  M3eListItem,
+  Image,
+  M3eIconButton,
+  M3eTag,
+  M3eText,
+  M3E_SHAPE,
+  M3E_SPACE,
+  Row,
   Surface,
   fillMaxSize,
+  fillMaxWidth,
+  offset,
   padding,
   size,
   testIdModifier,
   verticalScroll,
+  m3eClipShape,
+  m3eShape,
 } from './kit.android';
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
+import { ListEdgeIndicator, OfferMapCard } from './OfferMapCard.android';
+import {
+  REFERENCE_COLORS,
+  mapBackdropUri,
+  referenceBackdropStyle,
+  referencePalette,
+} from './referenceDesign';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import {
-  LIST_ROW_SLOTS,
-  offerSupporting,
   offersMapFrameBindings,
   offersMapStateFrame,
   type OffersMapStateKind,
@@ -55,29 +72,6 @@ interface ListLayout {
 
 /** Trailing scroll space so the last offer clears the floating create action and status surface. */
 const LIST_BOTTOM_PADDING = 110;
-
-/** A small bar at the list edge that says more offers continue in that direction (OFFERS.MAP.001-R24). */
-function ListEdgeIndicator({ direction, palette }: { direction: 'up' | 'down'; palette: Palette }) {
-  return (
-    <Surface
-      color={palette.card}
-      contentColor={palette.ink}
-      shape={Shape.Pill({})}
-      modifiers={[
-        align(direction === 'up' ? 'topCenter' : 'bottomCenter'),
-        size(56, 22),
-        testIdModifier(`of_map:list-${direction}`),
-      ]}
-    >
-      <Box
-        contentAlignment="center"
-        modifiers={[fillMaxSize(), ...(direction === 'up' ? [rotate(180)] : [])]}
-      >
-        <Icon source={m3eAndroidIconSource('expand_more')} />
-      </Box>
-    </Surface>
-  );
-}
 
 /** The Offers view states that have their own approved frame (APP.M3E.001). */
 export type M3eOffersMapStateKind = OffersMapStateKind;
@@ -155,6 +149,10 @@ export function M3eOffersMapScreen({
     );
   }
 
+  // The standard presentation presents the approved reference design (APP.THEME.001-R21):
+  // fixed authored colors with peach filter pills over the authored backdrop.
+  const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: REFERENCE_COLORS.accentSoft };
+
   const state = offersMapStateFrame({
     locationUnavailable,
     notice,
@@ -210,66 +208,78 @@ export function M3eOffersMapScreen({
     userLocation,
   });
 
-  // A list longer than the designed rows scrolls down to the shared footer, so
-  // no offer is hidden and the floating layers stay reachable above it
-  // (APP.M3E.001 edge cases, OFFERS.MAP.001-R23/R24).
-  const listOverflows = offers.length > LIST_ROW_SLOTS;
-  const extras: M3eFrameExtra[] = listOverflows
-    ? [
-        {
-          id: 'of_map:list-band',
-          width: 380,
-          // The band ends above the floating footer (the frame reserves only
-          // the navigation bar, the footer adds the system inset), so the last
-          // row and the scroll-edge chevron are never drawn under it.
-          height: 383 - insets.bottom,
-          x: 16,
-          y: 429,
-          render: () => (
-            <Box
-              modifiers={[
-                fillMaxSize(),
-                onGloballyPositioned((layout) => {
-                  listViewport.current = layout;
-                  syncListEdges();
-                }),
-              ]}
-            >
-              <Column
-                modifiers={[
-                  verticalScroll(),
-                  padding(0, 0, 0, LIST_BOTTOM_PADDING),
-                  onGloballyPositioned((layout) => {
-                    listContent.current = layout;
-                    syncListEdges();
-                  }),
-                ]}
-              >
-                {offers.map((offer, index) => (
-                  <M3eListItem
-                    key={offer.offerId}
-                    title={shorten(offer.description, 60)}
-                    supporting={offerSupporting(offer)}
-                    leadingNumber={index + 1}
-                    trailingIcon="directions"
-                    trailingLabel={t('offers.action.directions')}
-                    onClick={() => onOpenDetail(offer)}
-                    onTrailingClick={() => onDirections(offer)}
-                    testID={`m3e-offers-map-row-${index}`}
-                  />
-                ))}
-              </Column>
-              {listEdges.above ? <ListEdgeIndicator direction="up" palette={palette} /> : null}
-              {listEdges.below ? <ListEdgeIndicator direction="down" palette={palette} /> : null}
-            </Box>
-          ),
-        },
-      ]
-    : [];
+  // The offer list is app-drawn as cards in a band that scrolls down to the
+  // shared footer, so no offer is hidden and the floating layers stay reachable
+  // above it (APP.M3E.001 edge cases, OFFERS.MAP.001-R23/R24).
+  const extras: M3eFrameExtra[] = [
+    {
+      id: 'of_map:list-band',
+      width: 380,
+      // The band ends above the floating footer (the frame reserves only
+      // the navigation bar, the footer adds the system inset), so the last
+      // row and the scroll-edge chevron are never drawn under it.
+      height: 383 - insets.bottom,
+      x: 16,
+      y: 429,
+      render: () => (
+        <Box
+          modifiers={[
+            fillMaxSize(),
+            onGloballyPositioned((layout) => {
+              listViewport.current = layout;
+              syncListEdges();
+            }),
+          ]}
+        >
+          <Column
+            modifiers={[
+              verticalScroll(),
+              padding(0, 0, 0, LIST_BOTTOM_PADDING),
+              onGloballyPositioned((layout) => {
+                listContent.current = layout;
+                syncListEdges();
+              }),
+            ]}
+          >
+            {offers.map((offer, index) => (
+              <Box key={offer.offerId} modifiers={[padding(0, 0, 0, M3E_SPACE.sm)]}>
+                <OfferMapCard
+                  offer={offer}
+                  index={index}
+                  palette={surfacePalette}
+                  t={t}
+                  onPress={() => onOpenDetail(offer)}
+                  trailingIcon="directions"
+                  trailingLabel={t('offers.action.directions')}
+                  onTrailing={() => onDirections(offer)}
+                />
+              </Box>
+            ))}
+          </Column>
+          {listEdges.above ? <ListEdgeIndicator direction="up" palette={surfacePalette} /> : null}
+          {listEdges.below ? <ListEdgeIndicator direction="down" palette={surfacePalette} /> : null}
+        </Box>
+      ),
+    },
+  ];
 
   return (
     <View style={{ flex: 1 }} testID="m3e-offers-map">
-      <M3eFrame bindings={bindings} extras={extras} frameId="of_map" palette={palette} footer="native" />
+      <RNImage
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        source={{ uri: mapBackdropUri }}
+        resizeMode="stretch"
+        style={referenceBackdropStyle}
+      />
+      <M3eFrame
+        bindings={bindings}
+        canvasBackground="transparent"
+        extras={extras}
+        frameId="of_map"
+        palette={surfacePalette}
+        footer="native"
+      />
     </View>
   );
 }

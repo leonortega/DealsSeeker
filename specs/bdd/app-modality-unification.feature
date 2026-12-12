@@ -49,11 +49,11 @@ Feature: One sheet system and one native-route system
     Then the platform preview is still shown
     And the sheet dismissal or route pop resolves after the preview
 
-  Scenario: Guidance and image viewing use the common sheet system
-    Given first-run guidance and an offer image viewer are available
-    When each is opened
-    Then each uses the common sheet system
-    And neither introduces a separate full-screen modal
+  Scenario: Guidance uses the common sheet system
+    Given first-run guidance is available
+    When it is opened
+    Then it uses the common sheet system
+    And it does not introduce a separate full-screen modal
 
   Scenario: Two stacked sheets dismiss one at a time
     Given two sheets are stacked

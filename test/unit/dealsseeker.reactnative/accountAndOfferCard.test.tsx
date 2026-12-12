@@ -169,7 +169,7 @@ describe('AccountScreen', () => {
 
     await screen.findByText('Tester');
     await fireEvent.press(screen.getByTestId('account-avatar'));
-    await fireEvent.press(await screen.findByText('settings.avatar cat'));
+    await fireEvent.press(await screen.findByTestId('m3e-avatar-option-🐱'));
 
     expect(await screen.findByText('account.avatarSaveFailed')).toBeTruthy();
   });
@@ -178,7 +178,7 @@ describe('AccountScreen', () => {
     mockGetMyProfile.mockResolvedValue({
       displayName: 'Tester',
       email: 'tester@example.com',
-      avatarId: 'smile',
+      avatarId: '🙂',
     });
     mockSaveAvatar.mockResolvedValue({ success: true });
 
@@ -187,10 +187,10 @@ describe('AccountScreen', () => {
     expect(screen.getAllByText('🙂')).toHaveLength(1);
 
     await fireEvent.press(screen.getByTestId('account-avatar'));
-    await fireEvent.press(await screen.findByText('settings.avatar cat'));
+    await fireEvent.press(await screen.findByTestId('m3e-avatar-option-🐱'));
 
     await waitFor(() => expect(screen.getAllByText('🐱')).toHaveLength(2));
-    expect(mockSaveAvatar).toHaveBeenCalledWith('cat');
+    expect(mockSaveAvatar).toHaveBeenCalledWith('🐱');
   });
 
   it('selects a palette world', async () => {

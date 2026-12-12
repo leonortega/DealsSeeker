@@ -3,16 +3,33 @@
  * Offers data. Pure, so the frame wiring can be checked without Compose or a
  * device (the `searchBindings`/`accountBindings` pattern).
  */
+import { Shape } from '@expo/ui/jetpack-compose';
+import { clickable } from '@expo/ui/jetpack-compose/modifiers';
+import { View } from 'react-native';
 import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
 import { formatCoverageDistance } from '../components/CoverageDistanceControl';
 import { type HelpTopic } from '../components/HelpSheet';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import type { M3eFrameBinding } from '../m3e/frame.android';
-import { formatDistanceMeters, shorten } from '../utils/format';
+import {
+  Box,
+  CreateAction,
+  Icon,
+  M3ePill,
+  ModeSwitch,
+  M3eText,
+  Row,
+  Surface,
+  fillMaxSize,
+  padding,
+  testIdModifier,
+} from '../m3e/kit.android';
+import { m3eAndroidIconSource } from '../m3e/m3eAndroidIcons.android';
+import { REFERENCE_COLORS } from '../m3e/referenceDesign';
+import { formatDistanceMeters } from '../utils/format';
 
-/** The designed list rows; a longer list scrolls inside the same area. */
+/** The designed list rows; the app draws the offer cards in its own scrolling band. */
 export const LIST_ROW_SLOTS = 3;
-
 
 export const OFFERS_MAP_NAV: Array<{
   icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person';
@@ -156,14 +173,27 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         'st_loading_map:i2_0': {
           selected: 1,
           tabs: [
-            { label: args.t('offers.mode.feed') },
-            { label: args.t('offers.mode.map') },
+            { icon: 'check', label: args.t('offers.mode.feed') },
+            { icon: 'location_on', label: args.t('offers.mode.map') },
           ],
           onSelect: (tabIndex) => {
             if (tabIndex === 0) {
               args.onOpenFeed();
             }
           },
+          render: () => (
+            <ModeSwitch
+              selected={1}
+              testIDPrefix="m3e-st_loading_map:i2_0"
+              feedLabel={args.t('offers.mode.feed')}
+              mapLabel={args.t('offers.mode.map')}
+              onSelect={(tabIndex) => {
+                if (tabIndex === 0) {
+                  args.onOpenFeed();
+                }
+              }}
+            />
+          ),
         },
         'st_loading_map:i3_0': {
           label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
@@ -238,34 +268,66 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
     },
     'of_map:i2_0': {
       selected: 1,
-      tabs: [{ label: args.t('offers.mode.feed') }, { label: args.t('offers.mode.map') }],
+      trackColor: REFERENCE_COLORS.mintSoft,
+      tabs: [
+        { icon: 'check', label: args.t('offers.mode.feed') },
+        { icon: 'location_on', label: args.t('offers.mode.map') },
+      ],
       onSelect: (tabIndex) => {
         if (tabIndex === 0) {
           args.onOpenFeed();
         }
       },
+      render: () => (
+        <ModeSwitch
+          selected={1}
+          testIDPrefix="m3e-of_map:i2_0"
+          feedLabel={args.t('offers.mode.feed')}
+          mapLabel={args.t('offers.mode.map')}
+          onSelect={(tabIndex) => {
+            if (tabIndex === 0) {
+              args.onOpenFeed();
+            }
+          }}
+        />
+      ),
     },
     'of_map:i3_0': {
-      label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
-      onPress: args.onOpenSearch,
+      render: () => (
+        <M3ePill
+          icon="near_me"
+          label={`${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`}
+          onClick={args.onOpenSearch}
+          testID="m3e-of_map:i3_0"
+        />
+      ),
     },
     'of_map:i3_1': {
-      label: args.t('offers.favoritesOnly'),
-      checked: args.favoritesOnly,
-      onPress: args.onToggleFavoritesOnly,
+      render: () => (
+        <M3ePill
+          icon="favorite"
+          label={args.t('offers.favoritesOnly')}
+          selected={args.favoritesOnly}
+          onClick={args.onToggleFavoritesOnly}
+          testID="m3e-of_map:i3_1"
+        />
+      ),
     },
-    // The native map renderer of OFFERS.MAP.001-R4 lives at the designed slot.
+    // The native map renderer of OFFERS.MAP.001-R4 lives at the designed slot,
+    // clipped to the rounded map card.
     'of_map:i4_0': args.userLocation
       ? {
           render: () => (
-            <NativeMapPreview
-              businesses={args.businesses}
-              center={args.userLocation as GeoPoint}
-              onSelectMarker={args.onSelectMarker}
-              radiusMeters={args.radiusMeters}
-              showCoverage
-              showUserMarker
-            />
+            <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden' }}>
+              <NativeMapPreview
+                businesses={args.businesses}
+                center={args.userLocation as GeoPoint}
+                onSelectMarker={args.onSelectMarker}
+                radiusMeters={args.radiusMeters}
+                showCoverage
+                showUserMarker
+              />
+            </View>
           ),
         }
       : { hidden: true },
@@ -275,7 +337,13 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
       label: args.t('offers.promoted'),
       hidden: !args.offers.some((offer) => offer.isPromoted),
     },
-    'of_map:i7_0': { label: args.t('nav.createOffer'), onPress: args.onCreate },
+    'of_map:i7_0': {
+      label: args.t('nav.createOffer'),
+      onPress: args.onCreate,
+      render: () => (
+        <CreateAction label={args.t('nav.createOffer')} onCreate={args.onCreate} testID="m3e-of_map:i7_0" />
+      ),
+    },
     'of_map:i8_0': args.notice
       ? {
           label: args.notice.message,
@@ -285,19 +353,10 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
       : { hidden: true },
   };
 
-  const rowBindings = (offer: OfferItemDto, position: number): M3eFrameBinding => ({
-    label: shorten(offer.description, 60),
-    supporting: offerSupporting(offer),
-    leadingNumber: position,
-    actionLabel: args.t('offers.action.directions'),
-    onPress: () => args.onOpenDetail(offer),
-    onTrailingPress: () => args.onDirections(offer),
-  });
-
-  const listOverflows = args.offers.length > LIST_ROW_SLOTS;
+  // The app draws the offer list as cards in its own scrolling band, so the
+  // designed rows stay hidden.
   for (let slot = 0; slot < LIST_ROW_SLOTS; slot += 1) {
-    const offer = args.offers[slot];
-    bindings[`of_map:i6_${slot}`] = offer && !listOverflows ? rowBindings(offer, slot + 1) : { hidden: true };
+    bindings[`of_map:i6_${slot}`] = { hidden: true };
   }
 
   return bindings;

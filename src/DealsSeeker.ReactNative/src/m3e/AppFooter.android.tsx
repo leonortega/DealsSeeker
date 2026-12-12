@@ -1,27 +1,36 @@
 /**
  * APP.SHELL.001-R44 / APP.PLATFORM.CHROME.001-R21: the app's shared footer.
- * A real Material 3 NavigationBar from the platform component library, on a
- * surface with rounded top corners and a shadow, used as the tab bar of the JS
- * tabs so the footer's top edge can carry the app's shape. The bar floats over
- * the tab scene (the layout gives it no column space) and its corners stay
- * transparent, so the view behind - the immersive offer photo included - shows
- * through them.
+ * A compact floating pill row of the five destinations, inset from the
+ * screen edges, used as the tab bar of the JS tabs. The pill floats over the
+ * tab scene (the layout gives it no column space) and the surround outside it
+ * is transparent, so the view behind - the immersive offer photo and the
+ * reference backdrops included - shows through around the pill. The row is
+ * drawn directly at pill height instead of the platform bar's fixed height
+ * plus window insets, which left dead space above and below the icons.
  */
 import { Host, Shape } from '@expo/ui/jetpack-compose';
+import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MainTab } from '../api/types';
 import { useApp } from '../hooks/useApp';
 import {
+  Box,
   Column,
-  M3E_SHAPE,
-  M3eBottomNav,
+  Icon,
+  M3eText,
+  Row,
   Surface,
+  fillMaxSize,
   fillMaxWidth,
+  height,
   m3eColorOverrides,
   padding,
-  type M3eNavItem,
+  size,
+  testIdModifier,
+  weight,
 } from './kit.android';
-import type { M3eAndroidIconName } from './m3eAndroidIcons.android';
+import { m3eAndroidIconSource, type M3eAndroidIconName } from './m3eAndroidIcons.android';
 
 /** The five destinations in the spec order (APP.SHELL.001-R1), labelled as the frames draw them. */
 const FOOTER_ITEMS: Array<{ name: MainTab; icon: M3eAndroidIconName; labelKey: string }> = [
@@ -34,8 +43,10 @@ const FOOTER_ITEMS: Array<{ name: MainTab; icon: M3eAndroidIconName; labelKey: s
 
 /** Same elevation as the Material 3 extended FAB ("+ Create"). */
 const FOOTER_ELEVATION = 6;
-/** Space above the bar where the elevation shadow is drawn, instead of clipped. */
+/** Space above the pill where the elevation shadow is drawn, instead of clipped. */
 const SHADOW_ROOM = 12;
+/** Pill height: icon slot, label and breathing room, with no dead inset space. */
+const FOOTER_HEIGHT = 84;
 
 export interface AppFooterProps {
   selected: MainTab;
@@ -44,11 +55,7 @@ export interface AppFooterProps {
 
 export function AppFooter({ selected, onSelect }: AppFooterProps) {
   const { palette, t } = useApp();
-  const items: M3eNavItem[] = FOOTER_ITEMS.map((item) => ({ icon: item.icon, label: t(item.labelKey) }));
-  const index = Math.max(
-    0,
-    FOOTER_ITEMS.findIndex((item) => item.name === selected)
-  );
+  const insets = useSafeAreaInsets();
 
   return (
     <Host
@@ -58,30 +65,59 @@ export function AppFooter({ selected, onSelect }: AppFooterProps) {
       seedColor={palette.accent}
       style={styles.host}
     >
-      {/* Transparent outside the rounded bar, so the corners reveal the view
-          behind instead of painting a second background over it. */}
+      {/* Transparent outside the floating pill, so the scene behind shows
+          through the surround instead of painting a second background. */}
       <Surface color="#00000000" modifiers={[fillMaxWidth()]}>
-        <Column modifiers={[fillMaxWidth(), padding(0, SHADOW_ROOM, 0, 0)]}>
+        <Column modifiers={[fillMaxWidth(), padding(8, SHADOW_ROOM, 8, 10 + insets.bottom)]}>
           <Surface
             color={palette.background}
-            modifiers={[fillMaxWidth()]}
+            modifiers={[fillMaxWidth(), height(FOOTER_HEIGHT), testIdModifier('app-footer')]}
             shadowElevation={FOOTER_ELEVATION}
-            shape={Shape.RoundedCorner({
-              cornerRadii: {
-                topStart: M3E_SHAPE.card,
-                topEnd: M3E_SHAPE.card,
-                bottomStart: 0,
-                bottomEnd: 0,
-              },
-            })}
+            shape={Shape.Pill({})}
           >
-            <M3eBottomNav
-              containerColor="#00000000"
-              items={items}
-              selected={index}
-              onSelect={(next) => onSelect(FOOTER_ITEMS[next].name)}
-              testID="app-footer"
-            />
+            <Row modifiers={[fillMaxWidth(), fillMaxSize()]} verticalAlignment="center">
+              {FOOTER_ITEMS.map((item) => {
+                const isSelected = item.name === selected;
+                return (
+                  <Box
+                    key={item.name}
+                    modifiers={[
+                      weight(1),
+                      fillMaxSize(),
+                      clickable(() => onSelect(item.name)),
+                      testIdModifier(`app-footer:${item.name}`),
+                    ]}
+                  >
+                    <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                      <Column verticalArrangement={{ spacedBy: 4 }}>
+                        {/* Fixed icon slot: the indicator pill and the glyph keep the
+                            same geometry on every item, selected or not, so the
+                            icons and labels stay on one baseline row. */}
+                        <Box contentAlignment="center" modifiers={[size(64, 32)]}>
+                          <Surface
+                            color={isSelected ? palette.panelAlt : '#00000000'}
+                            contentColor={isSelected ? palette.accentText : palette.inkMuted}
+                            shape={Shape.Pill({})}
+                            modifiers={[size(56, 32)]}
+                          >
+                            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                              <Icon source={m3eAndroidIconSource(item.icon)} />
+                            </Box>
+                          </Surface>
+                        </Box>
+                        {/* Fixed label slot: the text centers under the icon slot
+                            instead of hugging the column's start edge. */}
+                        <Box contentAlignment="center" modifiers={[size(64, 18)]}>
+                          <M3eText size={12} maxLines={1} color={isSelected ? palette.accentText : palette.inkMuted}>
+                            {t(item.labelKey)}
+                          </M3eText>
+                        </Box>
+                      </Column>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Row>
           </Surface>
         </Column>
       </Surface>

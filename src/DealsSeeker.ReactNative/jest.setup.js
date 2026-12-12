@@ -174,6 +174,8 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     useMaterialColors: () => ({
       secondaryContainer: '#e8def8FF',
       onSecondaryContainer: '#1d192bFF',
+      primaryContainer: '#fbe3b6FF',
+      onPrimaryContainer: '#261a00FF',
     }),
     TopAppBar: withSlots('TopAppBar', ['Title', 'NavigationIcon', 'Actions']),
     NavigationBarItem: withSlots('NavigationBarItem', ['Icon', 'Label', 'SelectedIcon']),

@@ -2,10 +2,10 @@
  * APP.M3E.001 `sh_help` / `sh_help_search` (H4/H5 · Help) for Android.
  *
  * The single dismissible help surface (APP.HELP.001-R2): the sheet frame lists
- * the contextual topics first and the search frame filters the same five topics
- * in place (APP.HELP.SEARCH.001). The five essential topics (APP.HELP.001-R3)
- * replace the four designed mock rows; the topic that does not fit a designed
- * slot is appended after the listed rows (APP.M3E.001-R9).
+ * the contextual topics first and the search frame filters the same six topics
+ * in place (APP.HELP.SEARCH.001). The six essential topics (APP.HELP.001-R3)
+ * replace the four designed mock rows; topics that do not fit a designed slot
+ * are appended after the listed rows (APP.M3E.001-R9).
  */
 import { useEffect, useState, type RefObject } from 'react';
 import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
@@ -14,13 +14,24 @@ import { announceStatus } from '../utils/announce';
 import { restoreFocus } from '../utils/focusReturn';
 import { matchesHelpTopic, orderedHelpTopics, type HelpTopic } from '../utils/helpTopics';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
-import { Column, M3eIconButton, M3eListItem, type M3eAndroidIconName } from './kit.android';
+import { Shape } from '@expo/ui/jetpack-compose';
+import {
+  Box,
+  Column,
+  M3eIconButton,
+  M3eListItem,
+  Surface,
+  fillMaxSize,
+  size,
+  type M3eAndroidIconName,
+} from './kit.android';
+import { REFERENCE_COLORS, ROSE_CHIP_COLOR } from './referenceDesign';
 
-/** The designed sheet box starts at y=432 of the 892dp canvas. */
-const SHEET_TOP = 432;
+/** The designed sheet box starts at y=360 of the 892dp canvas. */
+const SHEET_TOP = 360;
 const CANVAS_HEIGHT = 892;
-/** The designed help rows start at y=480, 72dp tall, four slots. */
-const HELP_ROW_TOP = 480;
+/** The designed help rows start at y=408, 72dp tall, four slots. */
+const HELP_ROW_TOP = 408;
 const HELP_ROW_HEIGHT = 72;
 const HELP_ROW_SLOTS = 4;
 /** The search frame's rows start at y=168 with three designed slots. */
@@ -146,33 +157,44 @@ export function M3eHelpSheet({ visible, onClose, returnFocusRef, topic }: M3eHel
       width: 48,
       height: 48,
       render: () => (
-        <M3eIconButton
-          icon="search"
-          label={t('help.searchHint')}
-          variant="standard"
-          onClick={() => setSearchMode(true)}
-          testID="m3e-help-search-entry"
-        />
+        // Top-bar controls wear the filled circular chip (APP.M3E.001-R11): rose
+        // here, like the sheet's back control; help wears pale blue.
+        <Surface color={ROSE_CHIP_COLOR} contentColor={REFERENCE_COLORS.ink} shape={Shape.Circle({ radius: 1 })} modifiers={[size(40, 40)]}>
+          <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+            <M3eIconButton
+              icon="search"
+              label={t('help.searchHint')}
+              variant="standard"
+              onClick={() => setSearchMode(true)}
+              testID="m3e-help-search-entry"
+            />
+          </Box>
+        </Surface>
       ),
     });
   }
   if (!searching && orderedTopics.length > HELP_ROW_SLOTS) {
-    // APP.HELP.001-R3 / APP.M3E.001-R9: the fifth essential topic follows the
-    // listed rows. The surface scales the whole 892dp canvas (it draws no footer),
-    // so the row fits below the four designed slots instead of being cut off.
-    const appended = orderedTopics[HELP_ROW_SLOTS];
+    // APP.HELP.001-R3 / APP.M3E.001-R9: the topics that do not fit the four
+    // listed rows follow them. The surface scales the whole 892dp canvas (it
+    // draws no footer), so every row fits below the designed slots.
+    const overflow = orderedTopics.slice(HELP_ROW_SLOTS);
     extras.push({
-      id: 'sh_help:appended-topic',
+      id: 'sh_help:appended-topics',
       x: 16,
       y: HELP_ROW_TOP + HELP_ROW_SLOTS * HELP_ROW_HEIGHT,
       width: 380,
-      height: HELP_ROW_HEIGHT,
+      height: overflow.length * HELP_ROW_HEIGHT,
       render: () => (
-        <M3eListItem
-          icon={appendedTopicIcon(appended)}
-          supporting={t(`${appended}.body`)}
-          title={t(`${appended}.title`)}
-        />
+        <Column>
+          {overflow.map((item) => (
+            <M3eListItem
+              icon={appendedTopicIcon(item)}
+              key={item}
+              supporting={t(`${item}.body`)}
+              title={t(`${item}.title`)}
+            />
+          ))}
+        </Column>
       ),
     });
   }

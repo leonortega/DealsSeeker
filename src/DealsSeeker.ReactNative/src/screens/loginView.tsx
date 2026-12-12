@@ -1,24 +1,53 @@
 /**
- * APP.M3E.001 `ac_login` (C1) / `ac_auth_validation` (C3) for the Login view.
+ * ACCOUNT.AUTH.LOGIN.001-R14/R15/R16: the pre-session sign-in surface (APP.M3E.001 `ac_login`),
+ * the first approved reference view of the desired M3E UI/UX (APP.M3E.001-R11) and its true
+ * design (APP.THEME.001-R21, APP.BRAND.001-R11).
  *
- * The frames come straight from design.json; this screen only binds the real
- * authentication state and actions to the designed items. A rejected sign-in
- * swaps C1 for the C3 validation frame (field-level errors, blocked primary
- * action and one status surface, APP.VALIDATION.001), and the same controls
- * stay reachable in both. Required controls a frame does not draw (guest
- * browsing, the create-account link, contextual help) are frame-space extras.
+ * The view draws no footer navigation (R10) and never swaps to a separate validation view: over
+ * the authored reference backdrop it composes, in one fixed order (R14), the leading help control
+ * (R11), the reference lockup, the filled sign-in fields, Forgot password (R12), the primary
+ * action, the or-continue-with divider, the Google entry, the create-account link and the guest
+ * entry last. A failed sign-in is shown in place (R16): the fields carry the error styling and
+ * the failure message stands beside the password field until a field is corrected.
  */
-import { Text, TextButton } from '@expo/ui/jetpack-compose';
+import {
+  Image as ComposeImage,
+  OutlinedButton,
+  Text,
+  TextButton,
+} from '@expo/ui/jetpack-compose';
 import { Image as RNImage, View } from 'react-native';
-import { MAIN_TAB_DESTINATIONS } from '../navigation/tabs';
+import { PasswordRecoverySheet } from '../components/PasswordRecoverySheet';
 import { M3eFrame, type M3eFrameBinding } from '../m3e/frame.android';
-import { M3eTextField, fillMaxSize, testIdModifier, type M3eAndroidIconName } from '../m3e/kit.android';
+import {
+  Box,
+  M3eText,
+  M3eTextField,
+  Row,
+  background,
+  fillMaxSize,
+  fillMaxWidth,
+  height,
+  padding,
+  size,
+  testIdModifier,
+  weight,
+  width,
+} from '../m3e/kit.android';
+import {
+  REFERENCE_COLORS,
+  referenceBackdropStyle,
+  referenceBackdropUri,
+  referenceFieldColors,
+  referenceFieldShape,
+  referenceHeroUri,
+  referenceLeadingChip,
+  referencePalette,
+} from '../m3e/referenceDesign';
 import type { LoginViewProps } from './loginViewProps';
 
-const NAV_ICONS: M3eAndroidIconName[] = ['explore', 'favorite', 'search', 'chat', 'person'];
-const NAV_LABEL_KEYS = ['nav.offers', 'nav.favorites.short', 'nav.search', 'nav.suggestions.short', 'nav.account.short'];
-
-const brandMarkUri = RNImage.resolveAssetSource(require('../../assets/brand/logo-icon.png'))?.uri ?? 'brand-logo';
+const googleMarkUri =
+  RNImage.resolveAssetSource(require('../../assets/auth/google-g.png'))?.uri ?? 'google-g';
 
 export function LoginView({
   palette,
@@ -32,40 +61,38 @@ export function LoginView({
   onChangePassword,
   onTogglePassword,
   onSubmit,
-  onDismissRejection,
   onOpenHelp,
+  onOpenRecovery,
   onShowRegister,
   onGuest,
-  onNavigate,
+  onGoogle,
+  recovery,
 }: LoginViewProps) {
-  const frameId = rejected ? 'ac_auth_validation' : 'ac_login';
-
-  const navigation = (): M3eFrameBinding => ({
-    selected: 4,
-    tabs: MAIN_TAB_DESTINATIONS.map((_, index) => ({
-      icon: NAV_ICONS[index],
-      label: t(NAV_LABEL_KEYS[index]),
-    })),
-    onSelect: (index) => onNavigate(MAIN_TAB_DESTINATIONS[index]?.name ?? 'account'),
-  });
+  const surfacePalette = referencePalette(palette);
 
   const emailField = () => (
     <M3eTextField
+      colors={referenceFieldColors}
       icon="mail"
+      leadingChip={referenceLeadingChip}
       keyboardType="email"
       imeAction="next"
       isError={rejected}
       label={t('auth.email')}
       onValueChange={onChangeEmail}
+      shape={referenceFieldShape}
       supporting={t('auth.emailSupporting')}
       testID="login-email"
       value={email}
+      variant="filled"
     />
   );
 
   const passwordField = () => (
     <M3eTextField
+      colors={referenceFieldColors}
       icon="lock"
+      leadingChip={referenceLeadingChip}
       imeAction="done"
       isError={rejected}
       label={t('auth.password')}
@@ -73,94 +100,70 @@ export function LoginView({
       onTrailingClick={onTogglePassword}
       onValueChange={onChangePassword}
       secure={!showPassword}
-      supporting={t('auth.passwordSupporting')}
+      shape={referenceFieldShape}
+      supporting={rejected && status ? status : t('auth.passwordSupporting')}
       testID="login-password"
       trailingIcon={showPassword ? 'visibility_off' : 'visibility'}
       trailingLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
       value={password}
+      variant="filled"
     />
   );
 
-  const signIn = (): M3eFrameBinding => ({ label: t('auth.loginButton'), onPress: onSubmit });
+  const divider = () => (
+    <Row
+      modifiers={[fillMaxWidth(), height(28), padding(2, 6, 2, 6)]}
+      verticalAlignment="center"
+      horizontalArrangement={{ spacedBy: 14 }}
+    >
+      <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
+      <M3eText size={12} color={REFERENCE_COLORS.dividerText}>
+        {t('auth.orContinueWith')}
+      </M3eText>
+      <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
+    </Row>
+  );
+
+  const googleButton = () => (
+    <OutlinedButton onClick={onGoogle} modifiers={[fillMaxSize(), testIdModifier('login-google')]}>
+      <ComposeImage source={{ uri: googleMarkUri }} contentScale="fit" modifiers={[size(24, 24)]} />
+      <Box modifiers={[width(10)]} />
+      <Text>{t('auth.googleButton')}</Text>
+    </OutlinedButton>
+  );
 
   const guestExtra = {
-    id: `${frameId}:guest`,
+    id: 'ac_login:guest',
     x: 16,
-    y: rejected ? 392 : 526,
+    y: 816,
     width: 380,
     height: 48,
     render: () => (
       <TextButton onClick={onGuest} modifiers={[fillMaxSize(), testIdModifier('login-guest')]}>
-        <Text>{t('auth.browseGuest')}</Text>
+        <Text color={REFERENCE_COLORS.guestText}>{t('auth.browseGuest')}</Text>
       </TextButton>
     ),
   };
 
-  const helpExtra = {
-    id: `${frameId}:help`,
-    x: 292,
-    y: 8,
-    width: 112,
-    height: 48,
-    render: () => (
-      <TextButton onClick={onOpenHelp} modifiers={[testIdModifier('login-help')]}>
-        <Text>{t('common.why')}</Text>
-      </TextButton>
-    ),
-  };
-
-  const createAccountExtra = {
-    id: 'ac_auth_validation:create-account',
-    x: 16,
-    y: 336,
-    width: 380,
-    height: 48,
-    render: () => (
-      <TextButton onClick={onShowRegister} modifiers={[fillMaxSize(), testIdModifier('login-create')]}>
-        <Text>{t('auth.createAccountLink')}</Text>
-      </TextButton>
-    ),
-  };
-
-  if (rejected) {
-    // C3 · Login validation: both fields keep their labels and carry the error
-    // styling, the primary action stays visible, and the one status surface
-    // restates what happened (APP.VALIDATION.001, APP.FEEDBACK.001).
-    const bindings: Record<string, M3eFrameBinding> = {
-      'ac_auth_validation:i0_0': navigation(),
-      'ac_auth_validation:i1_0': {
-        label: t('common.back'),
-        onPress: () => onDismissRejection?.(),
-      },
-      'ac_auth_validation:i2_0': { render: emailField },
-      'ac_auth_validation:i3_0': { render: passwordField },
-      'ac_auth_validation:i4_0': signIn(),
-      'ac_auth_validation:i5_0': status ? { label: status } : { hidden: true },
-    };
-
-    return (
-      <View style={{ flex: 1 }} accessibilityLabel="C3 · Login validation" testID="m3e-screen-ac_auth_validation">
-        <M3eFrame
-          frameId="ac_auth_validation"
-          palette={palette}
-          bindings={bindings}
-          extras={[guestExtra, createAccountExtra, helpExtra]}
-        />
-      </View>
-    );
-  }
+  const recoverySheet = <PasswordRecoverySheet {...recovery} t={t} />;
 
   const bindings: Record<string, M3eFrameBinding> = {
-    'ac_login:i0_0': navigation(),
-    'ac_login:i2_0': {
-      imageUri: brandMarkUri,
+    // R11: the top app bar's leading control explains why an account is needed.
+    'ac_login:i0_0': { label: t('auth.whyAccount'), onPress: onOpenHelp },
+    'ac_login:i1_0': {
+      imageUri: referenceHeroUri,
       label: t('app.title'),
       testID: 'brand-mark',
     },
-    'ac_login:i3_0': { render: emailField },
-    'ac_login:i4_0': { render: passwordField },
-    'ac_login:i5_0': signIn(),
-    'ac_login:i6_0': {
+    'ac_login:i2_0': { render: emailField },
+    'ac_login:i3_0': { render: passwordField },
+    // R14: recovery sits above the primary action.
+    'ac_login:i4_0': { label: t('auth.forgotPassword'), onPress: onOpenRecovery },
+    'ac_login:i5_0': { label: t('auth.loginButton'), onPress: onSubmit },
+    'ac_login:i6_0': { render: divider },
+    // R13: the Google entry is always presented (ACCOUNT.AUTH.GOOGLE.001-R1).
+    'ac_login:i7_0': { render: googleButton },
+    'ac_login:i8_0': {
       label: t('auth.createAccountLink'),
       onPress: onShowRegister,
     },
@@ -168,7 +171,22 @@ export function LoginView({
 
   return (
     <View style={{ flex: 1 }} accessibilityLabel="C1 · Login" testID="m3e-screen-ac_login">
-      <M3eFrame frameId="ac_login" palette={palette} bindings={bindings} extras={[guestExtra, helpExtra]} />
+      <RNImage
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        source={{ uri: referenceBackdropUri }}
+        resizeMode="stretch"
+        style={referenceBackdropStyle}
+      />
+      <M3eFrame
+        canvasBackground="transparent"
+        frameId="ac_login"
+        palette={surfacePalette}
+        bindings={bindings}
+        extras={[guestExtra]}
+      >
+        {recoverySheet}
+      </M3eFrame>
     </View>
   );
 }

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.12`
+- **Version**: `v2.13`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -83,7 +83,7 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R54`: The immersive offers view shall use the same font family, font sizes and font weights as the standard application UI for all of its text.
 - `OFFERS.FEED.IMMERSIVE.001-R55`: The immersive offers view shall use the same color palette and surface treatment as the standard application UI for its side panel, top bar, footer, controls, status banners and search sheet.
 - `OFFERS.FEED.IMMERSIVE.001-R56`: The classic styling of the immersive offers view shall follow the active theme (light, dark or system) in the same way as the standard application UI.
-- `OFFERS.FEED.IMMERSIVE.001-R57`: The offer text overlay shall have no surrounding box, border or opaque background, so that the offer image remains unobstructed, while its text shall remain readable over offer images.
+- `OFFERS.FEED.IMMERSIVE.001-R57`: The offer text overlay shall sit on a translucent, theme-defined gray surface with rounded corners and inner padding rather than an opaque box or border, so that the offer image remains visible through it while the overlay text remains readable over bright and dark offer images.
 - `OFFERS.FEED.IMMERSIVE.001-R58`: Text and labels placed directly over the fixed plum backdrop, including the top-bar controls, filter labels and action captions, shall use light foreground colors that hold contrast in both the light and dark themes.
 - `OFFERS.FEED.IMMERSIVE.001-R59`: On wide screens the presentation mode control shall keep a compact width and shall not stretch across the full screen.
 - `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation for the band above the photo, in both themes.
@@ -229,7 +229,7 @@ Scenario: Immersive view uses the classic application styling
   When the view is rendered
   Then its text shall use the same font family, sizes and weights as the standard application UI
   And its side panel, top bar, footer, controls, status banners and search sheet shall use the same colors and surfaces as the standard application UI
-  And the offer text overlay shall have no surrounding box or opaque background and shall remain readable over the image
+  And the offer text overlay shall sit on a translucent gray surface with rounded corners rather than an opaque box, and shall remain readable over bright and dark images
 
 Scenario: Immersive view follows the active theme
   Given the user is on the immersive offers view
@@ -316,7 +316,7 @@ Scenario: Rail actions stay tappable at 200 percent font scale
 - An empty offer result shows the authored guidance state without blocking navigation.
 - Devices without a reported safe-area inset still clear the status area using a minimum top offset.
 - A vertical swipe over a multi-photo offer scrolls the feed without changing the displayed photo.
-- Offer text overlays remain readable over both light and dark offer images while their background stays transparent.
+- Offer text overlays remain readable over both light and dark offer images while their surface stays translucent.
 - The create action and the presentation switch remain reachable without overlapping each other on narrow viewports.
 - A rail action moved to a Material 3 component at 200 percent font scale — it stays visible, independently tappable and keeps its canonical announced state.
 

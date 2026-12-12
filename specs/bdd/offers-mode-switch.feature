@@ -34,3 +34,10 @@ Feature: Explicit Feed/Map presentation switch
     Given the Offers header is displayed
     When the mode control is rendered
     Then each option exposes its role and selected state to assistive technology
+
+  Scenario: Mode switch presents the reference segmented design
+    Given either Offers presentation is displayed
+    When the mode control is rendered
+    Then it shows a mint track narrower than the content column
+    And the selected segment is filled orange
+    And Feed carries a check icon and Map carries a location pin icon beside their labels

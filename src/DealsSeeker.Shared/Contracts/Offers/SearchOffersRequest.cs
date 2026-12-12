@@ -9,4 +9,6 @@ public sealed record SearchOffersRequest(
     string? Locale = null,
     bool FavoritesOnly = false,
     int Page = 1,
-    int PageSize = 20);
+    int PageSize = 20,
+    bool IncludeReported = true,
+    bool IncludeUnavailable = true);

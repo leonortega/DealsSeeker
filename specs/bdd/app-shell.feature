@@ -220,9 +220,9 @@ Feature: Application shell and session-aware landing
     Then an extended create action is shown above the shared footer
     And no create action is shown on Favorites, Search, Suggestions or My Account
 
-  Scenario: The shared footer has rounded top corners and a shadow
+  Scenario: The shared footer is a floating pill with a transparent surround
     Given the user is signed in and any primary full-screen view is shown
     When the shared footer is rendered
-    Then its top corners are rounded
-    And a shadow is cast above its top edge
+    Then it is presented as a floating pill inset from the screen edges with fully rounded corners
+    And a shadow surrounds it and the transparent surround shows the view behind
     And the five destinations, their labels and the active indicator are unchanged

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { OfferReportDraft } from '../api/types';
 import { useApp } from '../hooks/useApp';
+import { useOfferImageUri } from '../hooks/useOfferImageUri';
 import { useStatusNotice } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
 import { restoreFocus } from '../utils/focusReturn';
@@ -35,6 +36,9 @@ interface OfferReportSheetProps {
  */
 export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: OfferReportSheetProps) {
   const { api, clearReportDraft, openTab, palette, session, t } = useApp();
+  // The offer preview row leads with the offer photo, the same rounded square as
+  // the map rows (REPORTS.SHEET.001).
+  const offerImageUri = useOfferImageUri(draft?.offer.imageUrl ?? draft?.offer.imageUrls?.[0]);
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState<string | null>(null);
   const [reason, setReason] = useState<ReportReasonKey | null>(null);
@@ -143,6 +147,7 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
     frameId,
     offerDescription: draft.offer.description,
     offerBusiness: draft.offer.businessName,
+    offerImageUri,
     reason,
     actions: {
       selectReason: (key: ReportReasonKey) => {

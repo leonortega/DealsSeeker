@@ -9,6 +9,8 @@ import {
   OfferCommentDto,
   OfferCommentsResponseDto,
   OfferItemDto,
+  PasswordResetRequest,
+  GoogleSignInRequest,
   RegisterUserRequest,
   ReportOfferRequest,
   ReportRequest,
@@ -474,6 +476,34 @@ export function createDealsSeekerApi(options: ApiFactoryOptions) {
       const response = await request<AuthSessionDto>(
         options,
         '/api/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+        },
+        false,
+        requestOptions
+      );
+
+      return response ?? null;
+    },
+
+    async requestPasswordReset(requestBody: PasswordResetRequest, requestOptions?: RequestOptions) {
+      return requestCommandResult(
+        options,
+        '/api/auth/password/forgot',
+        {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+        },
+        false,
+        requestOptions
+      );
+    },
+
+    async loginWithGoogle(requestBody: GoogleSignInRequest, requestOptions?: RequestOptions) {
+      const response = await request<AuthSessionDto>(
+        options,
+        '/api/auth/google',
         {
           method: 'POST',
           body: JSON.stringify(requestBody),

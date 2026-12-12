@@ -31,8 +31,16 @@ type MockSearchState = {
   query: string;
   radiusMeters: number;
   favoritesOnly: boolean;
+  showReported: boolean;
+  showUnavailable: boolean;
   recentSearches: string[];
-  presets: Array<{ id: string; radiusMeters: number; favoritesOnly: boolean }>;
+  presets: Array<{
+    id: string;
+    radiusMeters: number;
+    favoritesOnly: boolean;
+    showReported: boolean;
+    showUnavailable: boolean;
+  }>;
   revision: number;
 };
 
@@ -42,6 +50,8 @@ function mockCreateSearchState(): MockSearchState {
     query: mockQuerySeed,
     radiusMeters: 1500,
     favoritesOnly: false,
+    showReported: true,
+    showUnavailable: true,
     recentSearches: [...mockRecentSearchesSeed],
     presets: [],
     revision: 0,
@@ -87,6 +97,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
           mockUpdateSearch({ radiusMeters: mockResolveNext(next, mockSearchState.radiusMeters) }),
         setFavoritesOnly: (next: unknown) =>
           mockUpdateSearch({ favoritesOnly: mockResolveNext(next, mockSearchState.favoritesOnly) }),
+        setShowReported: (next: unknown) =>
+          mockUpdateSearch({ showReported: mockResolveNext(next, mockSearchState.showReported) }),
+        setShowUnavailable: (next: unknown) =>
+          mockUpdateSearch({ showUnavailable: mockResolveNext(next, mockSearchState.showUnavailable) }),
         setRecentSearches: (next: unknown) =>
           mockUpdateSearch({ recentSearches: mockResolveNext(next, mockSearchState.recentSearches) }),
         setPresets: (next: unknown) => mockUpdateSearch({ presets: mockResolveNext(next, mockSearchState.presets) }),
@@ -225,6 +239,29 @@ describe('Offers discovery states', () => {
     expect(screen.getByTestId('m3e-of_search:i1_0').props.maxLength).toBe(200);
   });
 
+  it('sends the visibility filters with the search and re-runs when they change (OFFERS.SEARCH.VISIBILITY.001-R2/R4)', async () => {
+    mockSearchOffers.mockResolvedValue({ offers: [offer], businesses: [] });
+    await render(<OffersScreen />);
+    await chooseFallbackArea();
+    await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(1));
+
+    expect(mockSearchOffers.mock.calls[0][0]).toMatchObject({
+      includeReported: true,
+      includeUnavailable: true,
+    });
+
+    await act(async () => {
+      mockUpdateSearch({ showReported: false, revision: mockSearchState.revision + 1 });
+    });
+
+    await waitFor(() =>
+      expect(mockSearchOffers.mock.calls.at(-1)?.[0]).toMatchObject({
+        includeReported: false,
+        includeUnavailable: true,
+      })
+    );
+  });
+
   it('shows authored guidance instead of a blank surface when no offers exist', async () => {
     await render(<OffersScreen />);
     await chooseFallbackArea();
@@ -348,9 +385,37 @@ describe('Offers search accelerators and inline validation', () => {
 
     await fireEvent(queryField(), 'valueChange', 'cof');
 
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i4_0'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i6_0'));
 
     expect(queryValue()).toBe('coffee');
+  });
+
+  it('shows both visibility filters on and applies a change immediately (OFFERS.SEARCH.VISIBILITY.001-R1/R4)', async () => {
+    await renderSearch();
+
+    const reported = screen.getByTestId('m3e-of_search:i3_0');
+    const unavailable = screen.getByTestId('m3e-of_search:i4_0');
+    expect(reported.props.value).toBe(true);
+    expect(unavailable.props.value).toBe(true);
+
+    await fireEvent(reported, 'valueChange', false);
+
+    expect(mockSearchState.showReported).toBe(false);
+    expect(mockSearchState.showUnavailable).toBe(true);
+  });
+
+  it('saves the visibility filters with the preset (OFFERS.SEARCH.VISIBILITY.001-R6)', async () => {
+    await renderSearch();
+
+    await fireEvent(screen.getByTestId('m3e-of_search:i4_0'), 'valueChange', false);
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i10_0'));
+
+    expect(mockSearchState.presets[0]).toMatchObject({
+      radiusMeters: 1500,
+      favoritesOnly: false,
+      showReported: true,
+      showUnavailable: false,
+    });
   });
 
   it('keeps the applied distance while a recent is recalled', async () => {
@@ -358,7 +423,7 @@ describe('Offers search accelerators and inline validation', () => {
     await renderSearch();
 
     await fireEvent(queryField(), 'valueChange', 'tea');
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i4_1'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i6_1'));
 
     expect(screen.getByText('offers.withinDistance 1.5 km')).toBeTruthy();
     expect(queryValue()).toBe('coffee');
@@ -370,7 +435,7 @@ describe('Offers search accelerators and inline validation', () => {
 
     expect(screen.getAllByTestId(/^search-recent-/u)).toHaveLength(5);
 
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i5_0'));
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i7_0'));
     expect(screen.queryByTestId('search-recent-one')).toBeNull();
   });
 
@@ -378,8 +443,8 @@ describe('Offers search accelerators and inline validation', () => {
     await renderSearch();
 
     // The save action is the panel footer (OFFERS.SEARCH.001-R26).
-    await fireEvent.press(screen.getByTestId('m3e-of_search:i8_0'));
-    const preset = await screen.findByTestId('m3e-of_search:i7_0');
+    await fireEvent.press(screen.getByTestId('m3e-of_search:i10_0'));
+    const preset = await screen.findByTestId('m3e-of_search:i9_0');
     expect(preset).toBeTruthy();
     expect(screen.getByText('1.5 km')).toBeTruthy();
 
@@ -416,7 +481,7 @@ describe('Offers search accelerators and inline validation', () => {
 
     expect(screen.getByTestId('m3e-search')).toBeTruthy();
     expect(queryField()).toBeTruthy();
-    expect(screen.getByTestId('m3e-of_search:i8_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i10_0')).toBeTruthy();
   });
 
   it('draws the search chrome from the authored section labels and icon actions (APP.PLATFORM.CHROME.001-R18/R19)', async () => {
@@ -424,6 +489,6 @@ describe('Offers search accelerators and inline validation', () => {
 
     expect(screen.getByText('offers.recentSearches')).toBeTruthy();
     expect(screen.getByText('offers.savedPresets')).toBeTruthy();
-    expect(screen.getByTestId('m3e-of_search:i5_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_search:i7_0')).toBeTruthy();
   });
 });

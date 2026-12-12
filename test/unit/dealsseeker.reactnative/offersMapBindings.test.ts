@@ -101,13 +101,18 @@ describe('APP.M3E.001 of_map frame (Android)', () => {
     const bindings = offersMapFrameBindings(args);
 
     expect(bindings['of_map:i2_0'].selected).toBe(1);
-    expect(bindings['of_map:i3_0'].label).toBe('offers.withinDistance 1.5 km');
-    expect(bindings['of_map:i3_1'].label).toBe('offers.favoritesOnly');
-    expect(bindings['of_map:i3_1'].checked).toBe(false);
 
-    bindings['of_map:i3_0'].onPress?.();
+    // The filter row is drawn as rounded pills that keep their actions
+    // (OFFERS.MAP.001-R26).
+    const coverage = bindings['of_map:i3_0'].render?.() as { props: { onClick?: () => void } };
+    coverage.props.onClick?.();
     expect(onOpenSearch).toHaveBeenCalled();
-    bindings['of_map:i3_1'].onPress?.();
+
+    const favorites = bindings['of_map:i3_1'].render?.() as {
+      props: { selected?: boolean; onClick?: () => void };
+    };
+    expect(favorites.props.selected).toBe(false);
+    favorites.props.onClick?.();
     expect(onToggleFavoritesOnly).toHaveBeenCalled();
   });
 
@@ -121,7 +126,8 @@ describe('APP.M3E.001 of_map frame (Android)', () => {
     expect(onOpenFeed).toHaveBeenCalledTimes(1);
 
     // APP.HELP.001-R1 via APP.M3E.001-R9: the frame does not depict the help
-    // control, so the screen offers it in the app bar's action slot.
+    // control, so the screen offers it in the app bar's action slot as a filled
+    // circular chip (the designed trailing icon stays hidden).
     expect(bindings['of_map:i1_0'].icon2).toBe('help');
     expect(bindings['of_map:i1_0'].actionLabel).toBe('common.help');
     bindings['of_map:i1_0'].onActionPress?.();
@@ -140,22 +146,15 @@ describe('APP.M3E.001 of_map frame (Android)', () => {
     expect(withoutLocation['of_map:i4_0'].render).toBeUndefined();
   });
 
-  it('binds the designed rows with real offer data and the directions action', () => {
-    const { args, onOpenDetail, onDirections } = frameArgs({
-      offers: [offer({ tags: ['tacos', 'mexican'] })],
-    });
-    const bindings = offersMapFrameBindings(args);
+  it('leaves the designed rows hidden so the app card band owns the list', () => {
+    const many = Array.from({ length: LIST_ROW_SLOTS + 1 }, (_, index) =>
+      offer({ offerId: `offer-${index}` })
+    );
+    const bindings = offersMapFrameBindings(frameArgs({ offers: many }).args);
 
-    const row = bindings['of_map:i6_0'];
-    expect(row.label).toBe('Taco Tuesday — 30% off');
-    expect(row.supporting).toBe('1200 m · Casa Taco\n#tacos #mexican');
-    expect(row.leadingNumber).toBe(1);
-
-    const first = args.offers[0];
-    row.onPress?.();
-    expect(onOpenDetail).toHaveBeenCalledWith(first);
-    row.onTrailingPress?.();
-    expect(onDirections).toHaveBeenCalledWith(first);
+    for (let slot = 0; slot < LIST_ROW_SLOTS; slot += 1) {
+      expect(bindings[`of_map:i6_${slot}`].hidden).toBe(true);
+    }
   });
 
   it('hides the promoted label while no promoted offer exists', () => {
@@ -167,17 +166,6 @@ describe('APP.M3E.001 of_map frame (Android)', () => {
     );
     expect(promoted['of_map:i5_0'].hidden).toBe(false);
     expect(promoted['of_map:i5_0'].label).toBe('offers.promoted');
-  });
-
-  it('hides the designed rows once the list outgrows them', () => {
-    const many = Array.from({ length: LIST_ROW_SLOTS + 1 }, (_, index) =>
-      offer({ offerId: `offer-${index}` })
-    );
-    const bindings = offersMapFrameBindings(frameArgs({ offers: many }).args);
-
-    for (let slot = 0; slot < LIST_ROW_SLOTS; slot += 1) {
-      expect(bindings[`of_map:i6_${slot}`].hidden).toBe(true);
-    }
   });
 
   it('binds the create action and the transient snackbar', () => {
@@ -276,15 +264,6 @@ describe('APP.M3E.001 of_map row content', () => {
     expect(markerOffer(offers, marker('b1'))?.offerId).toBe('o1');
     expect(markerOffer(offers, marker('b2'))?.offerId).toBe('o3');
     expect(markerOffer(offers, marker('b3'))).toBeUndefined();
-  });
-
-  it('numbers the designed rows by their position in the list', () => {
-    const offers = [offer({ offerId: 'a' }), offer({ offerId: 'b' })];
-    const bindings = offersMapFrameBindings(frameArgs({ offers }).args);
-
-    expect(bindings['of_map:i6_0'].leadingNumber).toBe(1);
-    expect(bindings['of_map:i6_1'].leadingNumber).toBe(2);
-    expect(bindings['of_map:i6_2'].hidden).toBe(true);
   });
 
   it('derives the supporting lines from real data', () => {

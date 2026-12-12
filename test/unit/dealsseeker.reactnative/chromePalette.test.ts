@@ -25,11 +25,13 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     expect(source).not.toMatch(/react-native-paper/);
   });
 
-  it('draws the splash surface from the app palette and type scale', () => {
+  it('draws the splash lockup from the app palette and appearance (APP.BRAND.001-R10)', () => {
     const splash = read('screens/SplashScreen.tsx');
     expect(splash).not.toMatch(/react-native-paper/);
     expect(splash).toMatch(/palette\.background/);
-    expect(splash).toMatch(/typeScale\.displaySmall/);
+    expect(splash).toMatch(/logo-stacked\.png/);
+    expect(splash).toMatch(/logo-stacked-inverse\.png/);
+    expect(splash).toMatch(/palette\.mode === 'dark'/);
     expect(splash).toMatch(/testID="brand-mark"/);
     expect(splash).toMatch(/t\('app\.title'\)/);
   });

@@ -10,6 +10,7 @@
  * completion surface states the demotion in text and waits for an explicit
  * return (REPORTS.SUBMIT.001-R7/R14).
  */
+import { Shape } from '@expo/ui/jetpack-compose';
 import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { StyleSheet, View } from 'react-native';
 import type { Palette } from '../utils/theme';
@@ -25,8 +26,12 @@ import {
   M3eTextField,
   M3eTheme,
   Row,
+  Surface,
+  fillMaxSize,
   fillMaxWidth,
+  size,
 } from './kit.android';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS } from './referenceDesign';
 import type { ReportFrameId } from '../screens/feedbackBindings';
 
 /** The design canvas of the report frames. */
@@ -157,13 +162,17 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
       // Contextual help sits beside the close action, the same bar the comments
       // panel uses for its own actions (REPORTS.SHEET.001-R7).
       barActions={
-        <M3eIconButton
-          icon="help"
-          label={t('help.heading')}
-          onClick={onOpenHelp}
-          variant="standard"
-          testID="m3e-report-help"
-        />
+        <Surface color={HELP_CHIP_COLOR} contentColor={REFERENCE_COLORS.ink} shape={Shape.Circle({ radius: 1 })} modifiers={[size(48, 48)]}>
+          <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+            <M3eIconButton
+              icon="help"
+              label={t('help.heading')}
+              onClick={onOpenHelp}
+              variant="standard"
+              testID="m3e-report-help"
+            />
+          </Box>
+        </Surface>
       }
       footer={
         <M3eSheetFooter palette={palette}>

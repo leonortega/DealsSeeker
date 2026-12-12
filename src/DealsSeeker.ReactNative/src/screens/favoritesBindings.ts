@@ -35,8 +35,6 @@ export interface FavoritesStatusNotice {
 export interface FavoritesFrameActions {
   browseOffers: () => void;
   retryLocation: () => void;
-  openOverflow: (offer: OfferItemDto) => void;
-  removeFavorite: (offer: OfferItemDto) => void;
   toggleSelection: (offerId: string) => void;
   removeSelected: () => void;
   openHelp: (topic?: HelpTopic) => void;
@@ -95,8 +93,10 @@ function emptyFrame(input: FavoritesFrameInput): FavoritesFrameResult {
       // No back control on this footer destination (APP.SHELL.001-R24/R40),
       // in any of its states (OFFERS.FAVORITES.001-R18/R19).
       'sh_fav_empty:i1_0': { icon: null, label: '' },
-      'sh_fav_empty:i2_0': { label: t('favorites.emptyTitle') },
-      'sh_fav_empty:i3_0': { label: t('favorites.emptyHint') },
+      // The empty texts are drawn centered by the screen's illustration extras
+      // (APP.M3E.001-R11); the designed slots stay hidden.
+      'sh_fav_empty:i2_0': { label: t('favorites.emptyTitle'), hidden: true },
+      'sh_fav_empty:i3_0': { label: t('favorites.emptyHint'), hidden: true },
       'sh_fav_empty:i4_0': { label: t('favorites.browse'), onPress: actions.browseOffers },
     },
   };
@@ -120,24 +120,10 @@ export function favoritesFrame(input: FavoritesFrameInput): FavoritesFrameResult
     'sh_favorites:i4_0': favoritesNoticeBinding(notice),
   };
 
-  // The designed rows stand in for the saved list; when it outgrows them the
-  // band replaces the slots and keeps every offer reachable.
-  const rowsOverflow = offers.length > FAVORITES_ROW_SLOTS;
+  // The saved list is drawn by the screen as standard offer cards in its own
+  // scrolling band (APP.M3E.001-R11), so the designed rows stay hidden.
   for (let slot = 0; slot < FAVORITES_ROW_SLOTS; slot += 1) {
-    const offer = offers[slot];
-    bindings[`sh_favorites:i2_${slot}`] =
-      !offer || rowsOverflow
-        ? { hidden: true }
-        : {
-            // The selection state uses the checkbox language; the
-            // trailing `more_vert` stays the row's labelled disclosure.
-            icon: selectedOfferId === offer.offerId ? 'check_box' : 'favorite',
-            label: favoritesRowLabel(offer),
-            supporting: favoritesRowSupporting(t, offer),
-            actionLabel: t('offers.action.more'),
-            onPress: () => actions.toggleSelection(offer.offerId),
-            onTrailingPress: () => actions.openOverflow(offer),
-          };
+    bindings[`sh_favorites:i2_${slot}`] = { hidden: true };
   }
 
   return { frameId: 'sh_favorites', bindings };

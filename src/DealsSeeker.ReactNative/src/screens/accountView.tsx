@@ -6,8 +6,22 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Shape } from '@expo/ui/jetpack-compose';
+import { clickable, padding, size } from '@expo/ui/jetpack-compose/modifiers';
 import { M3eFrame } from '../m3e/frame.android';
-import { Column, M3eDialog, M3eListItem, M3eSheet, M3eText, Surface, fillMaxSize, semantics } from '../m3e/kit.android';
+import {
+  Box,
+  Column,
+  FlowRow,
+  M3eDialog,
+  M3eSheet,
+  M3eText,
+  M3E_SPACE,
+  Surface,
+  fillMaxSize,
+  fillMaxWidth,
+  semantics,
+  testIdModifier,
+} from '../m3e/kit.android';
 import { AVATAR_OPTIONS, avatarEmoji } from '../utils/avatars';
 import { accountFrame, type AccountDestination, type AccountFrameActions } from './accountBindings';
 import type { M3eAccountViewProps } from './accountViewProps';
@@ -123,16 +137,35 @@ export function AccountView(props: M3eAccountViewProps) {
           <M3eText size={20} bold>
             {t('settings.avatar')}
           </M3eText>
-          {AVATAR_OPTIONS.map((option) => (
-            <M3eListItem
-              icon="face"
-              key={option.avatarId}
-              supporting={option.emoji}
-              title={`${t('settings.avatar')} ${option.avatarId}`}
-              trailingIcon={option.avatarId === avatarId ? 'check' : null}
-              onClick={() => onSelectAvatar(option.avatarId)}
-            />
-          ))}
+          {/* Every face avatar in wrapped rows, centered; the emoji is the avatar id. */}
+          <FlowRow
+            modifiers={[fillMaxWidth()]}
+            horizontalArrangement="center"
+            verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
+          >
+            {AVATAR_OPTIONS.map((option) => {
+              const selected = option.avatarId === avatarId;
+              return (
+                <Box key={option.avatarId} modifiers={[padding(M3E_SPACE.xs, 0, M3E_SPACE.xs, 0)]}>
+                  <Surface
+                    color={selected ? palette.accentMuted : palette.card}
+                    contentColor={selected ? palette.accentText : palette.ink}
+                    shape={Shape.Circle({ radius: 1 })}
+                    modifiers={[
+                      size(48, 48),
+                      clickable(() => onSelectAvatar(option.avatarId)),
+                      semantics({ contentDescription: `${t('settings.avatar')} ${option.emoji}` }),
+                      testIdModifier(`m3e-avatar-option-${option.avatarId}`),
+                    ]}
+                  >
+                    <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                      <M3eText size={24}>{option.emoji}</M3eText>
+                    </Box>
+                  </Surface>
+                </Box>
+              );
+            })}
+          </FlowRow>
         </M3eSheet>
       </M3eFrame>
     </View>

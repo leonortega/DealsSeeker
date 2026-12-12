@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Shared Offer Action Vocabulary and Visible Labels
-- **Version**: `v1.6`
+- **Version**: `v1.7`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed, offer cards, favorites and detail sheet)
 - **Priority**: Medium
@@ -27,7 +27,7 @@ Keep offer actions self-explanatory on a phone and identical across cards, feed,
 - `OFFERS.ACTIONS.LABELS.001-R4`: Labels shall follow the system text size without clipping or overlapping adjacent controls.
 - `OFFERS.ACTIONS.LABELS.001-R5`: Every action shall keep its assistive-technology label regardless of whether the visible caption is shown.
 - `OFFERS.ACTIONS.LABELS.001-R6`: The system shall use one canonical action vocabulary across offer cards, the feed, favorites rows and the detail sheet; for each action the vocabulary shall fix the visible label, the glyph and the relative order.
-- `OFFERS.ACTIONS.LABELS.001-R7`: The canonical vocabulary shall be `Directions` (`directions`), `Favorite` (`favorite`), `Comments` (`chat`), `Available?` (`thumb_up` and `thumb_down`) and `Report` (`report`), in that order; each glyph shall be a verified Material Symbol and the same label and glyph shall appear on every surface.
+- `OFFERS.ACTIONS.LABELS.001-R7`: The canonical vocabulary shall be `Directions` (`directions`), `View detail` (`visibility`), `Favorite` (`favorite`), `Comments` (`chat`), `Available?` (`thumb_up` and `thumb_down`) and `Report` (`report`), in that order; each glyph shall be a verified Material Symbol and the same label and glyph shall appear on every surface.
 - `OFFERS.ACTIONS.LABELS.001-R8`: No more than four actions shall be visible at once in an immersive action rail; every remaining action shall sit behind a single control visibly labelled `More` and shall keep its canonical order inside that control.
 - `OFFERS.ACTIONS.LABELS.001-R9`: No action shall change its label, glyph or relative order because of the surface that renders it.
 - `OFFERS.ACTIONS.LABELS.001-R10`: This canonical vocabulary governs the offer action rail using the same Material Symbols vocabulary as shell chrome; it is no longer an exception to `APP.SYMBOL.VOCABULARY.001`, and a rail glyph shall not be reused as a second chrome vocabulary.
@@ -62,7 +62,7 @@ Scenario: Short viewport uses a labelled disclosure
 Scenario: One vocabulary across all offer surfaces
   Given an offer appears on a card, in the feed, in favorites and in the detail sheet
   When the actions are rendered on each surface
-  Then Directions, Favorite, Comments, Available? and Report use the same label and glyph everywhere
+  Then Directions, View detail, Favorite, Comments, Available? and Report use the same label and glyph everywhere
   And the actions appear in the same relative order on every surface
 
 Scenario: Immersive rail limits visible actions to four

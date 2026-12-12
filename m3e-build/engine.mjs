@@ -225,7 +225,7 @@ export function build(screens) {
   return {
     title: 'DealsSeeker — Complete spec design',
     brief:
-      'Offers, Add Offer, My Account, Suggestions, Reports, Favorites, Shell, all required states and the adaptive presentations, built to the approved DealsSeeker specs. Material 3 Expressive, coral palette, light and dark.',
+      'Offers, Add Offer, My Account, Suggestions, Reports, Favorites, Shell, all required states and the adaptive presentations, built to the approved DealsSeeker specs. Material 3 Expressive, coral palette, light and dark. The Login frame (ac_login) is the first approved reference view of the desired M3E UI/UX and its true design; the remaining views adopt that design language frame by frame.',
     frame: 'phone',
     platform: 'android',
     paletteKey: 'coral',

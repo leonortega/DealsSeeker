@@ -27,7 +27,7 @@ appId: com.anonymous.dealsseekerreactnative
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: { id: "m3e-ac_login:i5_0" }
+- tapOn: { id: "m3e-ac_login:i4_0" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 25000
@@ -40,18 +40,8 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-offers-map" }
     timeout: 15000
-# The map lists the nearby offers: the designed rows, or the scrolling band that
-# keeps them reachable when the list outgrows those rows (APP.M3E.001 edge cases).
-- runFlow:
-    when:
-      notVisible: { id: "m3e-of_map:i6_0" }
-    commands:
-      - assertVisible: { id: "m3e-offers-map-row-0" }
-- runFlow:
-    when:
-      visible: { id: "m3e-of_map:i6_0" }
-    commands:
-      - assertVisible: { id: "m3e-of_map:i6_0" }
+# The map lists the nearby offers as cards in the scrolling band.
+- assertVisible: { id: "m3e-offers-map-row-0" }
 - takeScreenshot: "m3-map-mode.png"
 
 # An unmatched query is applied from the search destination.
@@ -76,16 +66,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-offers-map" }
     timeout: 20000
-- runFlow:
-    when:
-      notVisible: { id: "m3e-of_map:i6_0" }
-    commands:
-      - assertVisible: { id: "m3e-offers-map-row-0" }
-- runFlow:
-    when:
-      visible: { id: "m3e-of_map:i6_0" }
-    commands:
-      - assertVisible: { id: "m3e-of_map:i6_0" }
+- assertVisible: { id: "m3e-offers-map-row-0" }
 - tapOn: { id: "m3e-of_map:i2_0:0" }
 - extendedWaitUntil:
     visible: "Feed"

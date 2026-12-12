@@ -34,4 +34,5 @@ public static class RequestLimits
     public const int MaxContactLength = 254;
     public const int MaxLocationQueryLength = 200;
     public const int MaxImageDataUrlLength = 2_000_000;
+    public const int MaxIdentityTokenLength = 4096;
 }

@@ -8,7 +8,6 @@ import { COVERAGE_DISTANCE_OPTIONS } from '../components/CoverageDistanceControl
 import { M3eOffersFeedScreen } from '../m3e/M3eOffersFeedScreen.android';
 import { M3eOffersMapScreen } from '../m3e/M3eOffersMapScreen.android';
 import { M3eOfferDetail } from '../m3e/M3eOfferDetail.android';
-import { M3ePhotoZoomOverlay } from '../m3e/M3ePhotoZoomOverlay.android';
 import { M3eDetailStatusSheet } from '../m3e/M3eDetailStatusSheet.android';
 import { M3eSignInGuard } from '../m3e/M3eSignInGuard.android';
 import { M3eCommentsSheet } from '../m3e/M3eCommentsSheet.android';
@@ -30,26 +29,41 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 const searchDebounceMs = 300;
 
 export function OffersScreen() {
-  const { activeTab, api, avatarId, clearReportDraft, closeImmersiveOffers, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
+  const { activeTab, api, avatarId, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
     useApp();
   const {
     query,
     radiusMeters,
     favoritesOnly,
+    showReported,
+    showUnavailable,
     recentSearches,
     presets,
     revision: searchRevision,
     setQuery,
     setRadiusMeters,
     setFavoritesOnly,
+    setShowReported,
+    setShowUnavailable,
     setRecentSearches,
     setPresets,
   } = searchState;
   const [results, setResults] = useState<SearchOffersResponse>({ offers: [], businesses: [] });
   const [detailOffer, setDetailOffer] = useState<OfferItemDto | null>(null);
+  // A detail request from another surface (Favorites' eye action) opens the
+  // matching offer once the current result set holds it.
+  useEffect(() => {
+    if (!detailOfferId) {
+      return;
+    }
+    const match = results.offers.find((offer) => offer.offerId === detailOfferId);
+    if (match) {
+      setDetailOffer(match);
+    }
+    clearDetailRequest?.();
+  }, [clearDetailRequest, detailOfferId, results.offers]);
   const [commentsOffer, setCommentsOffer] = useState<OfferItemDto | null>(null);
-  // APP.M3E.001 `of_carousel_zoom` / `of_detail_status` overlays.
-  const [photoZoom, setPhotoZoom] = useState<{ offer: OfferItemDto; photoIndex: number } | null>(null);
+  // APP.M3E.001 `of_detail_status` overlay.
   const [statusSheetOffer, setStatusSheetOffer] = useState<OfferItemDto | null>(null);
   const [userLocation, setUserLocation] = useState<DevicePosition | null>(null);
   const [, setUserLocationLabel] = useState(t('offers.locationUnavailable'));
@@ -78,7 +92,7 @@ export function OffersScreen() {
   // The last search this screen issued. Re-entering the Offers destination
   // re-issues it, so a load that is still resolving a location can never answer
   // with a query that has since been replaced (OFFERS.SEARCH.001-R3/R9).
-  const lastRequestedSearch = useRef({ query, radiusMeters, favoritesOnly });
+  const lastRequestedSearch = useRef({ query, radiusMeters, favoritesOnly, showReported, showUnavailable });
   const voteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const activeUserId = session?.userId ?? 'guest';
 
@@ -94,18 +108,14 @@ export function OffersScreen() {
   }, [activeTab, clearStatus]);
 
   // System back closes the topmost M3E overlay before the tab route pops, so
-  // back and gesture back behave predictably on every sheet and zoom overlay.
+  // back and gesture back behave predictably on every sheet.
   // The handler registers in the shared dispatcher too: Android routes Back
   // through the predictive-back callback the shell installs, not this listener.
   useEffect(() => {
-    if (!photoZoom && !statusSheetOffer && !commentsOffer && !signInGuardVisible) {
+    if (!statusSheetOffer && !commentsOffer && !signInGuardVisible) {
       return;
     }
     const closeTopOverlay = () => {
-      if (photoZoom) {
-        setPhotoZoom(null);
-        return true;
-      }
       if (statusSheetOffer) {
         setStatusSheetOffer(null);
         return true;
@@ -126,7 +136,7 @@ export function OffersScreen() {
       subscription.remove();
       unregister();
     };
-  }, [photoZoom, statusSheetOffer, commentsOffer, signInGuardVisible]);
+  }, [statusSheetOffer, commentsOffer, signInGuardVisible]);
 
   // A change applied on the Search destination re-runs the search here (APP.SHELL.001-R39).
   // The revision is only consumed once the search actually runs, so applying from
@@ -140,8 +150,8 @@ export function OffersScreen() {
       return;
     }
     appliedSearchRevision.current = searchRevision;
-    void search(query, radiusMeters, favoritesOnly);
-  }, [searchRevision, activeTab, userLocation]);
+    void search(query, radiusMeters, favoritesOnly, showReported, showUnavailable);
+  }, [searchRevision, activeTab, userLocation, query, radiusMeters, favoritesOnly, showReported, showUnavailable]);
 
   async function resolveCurrentLocation(): Promise<DevicePosition | null> {
     const emulatorLocation = resolveEmulatorLocation();
@@ -194,6 +204,8 @@ export function OffersScreen() {
         radiusMeters,
         locale: preferences.language,
         favoritesOnly,
+        includeReported: showReported,
+        includeUnavailable: showUnavailable,
       });
       setResults(response);
       setActionStatus(null);
@@ -206,7 +218,9 @@ export function OffersScreen() {
   async function search(
     nextQuery = query,
     nextRadius = radiusMeters,
-    nextFavoritesOnly = favoritesOnly
+    nextFavoritesOnly = favoritesOnly,
+    nextShowReported = showReported,
+    nextShowUnavailable = showUnavailable
   ) {
     if (!userLocation) {
       setLocationUnavailable(true);
@@ -219,6 +233,8 @@ export function OffersScreen() {
       query: nextQuery,
       radiusMeters: nextRadius,
       favoritesOnly: nextFavoritesOnly,
+      showReported: nextShowReported,
+      showUnavailable: nextShowUnavailable,
     };
     const signal = searchRequest.begin();
 
@@ -230,6 +246,8 @@ export function OffersScreen() {
           radiusMeters: nextRadius,
           locale: preferences.language,
           favoritesOnly: nextFavoritesOnly,
+          includeReported: nextShowReported,
+          includeUnavailable: nextShowUnavailable,
         },
         { signal }
       );
@@ -284,6 +302,8 @@ export function OffersScreen() {
           radiusMeters: applied.radiusMeters,
           locale: preferences.language,
           favoritesOnly: applied.favoritesOnly,
+          includeReported: applied.showReported,
+          includeUnavailable: applied.showUnavailable,
         });
         if (sequence !== searchSequence.current) {
           return;
@@ -309,7 +329,7 @@ export function OffersScreen() {
   const combinedOffers = useMemo(() => [...sections.promoted, ...sections.feed], [sections]);
 
   const state = resolveOffersViewState({
-    hasActiveFilters: query.trim().length > 0 || favoritesOnly,
+    hasActiveFilters: query.trim().length > 0 || favoritesOnly || !showReported || !showUnavailable,
     hasOffers: results.offers.length > 0,
     searchFailed,
     offline,
@@ -333,7 +353,9 @@ export function OffersScreen() {
   function clearFilters() {
     setQuery('');
     setFavoritesOnly(false);
-    void search('', radiusMeters, false);
+    setShowReported(true);
+    setShowUnavailable(true);
+    void search('', radiusMeters, false, true, true);
   }
 
   function openContextHelp(topic?: HelpTopic) {
@@ -590,7 +612,8 @@ export function OffersScreen() {
               onComments={openOfferComments}
               onDirections={openOfferDirections}
               onFavorite={toggleFavorite}
-              onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
+              getComments={api.getOfferComments}
+              language={preferences.language}
               onOpenStatusSheet={setStatusSheetOffer}
               onReport={(offer) => {
                 if (requireSession()) {
@@ -598,17 +621,6 @@ export function OffersScreen() {
                 }
               }}
               onVote={vote}
-            />
-          </View>
-        ) : null}
-        {photoZoom ? (
-          <View style={StyleSheet.absoluteFill} testID="m3e-photo-zoom-overlay">
-            <M3ePhotoZoomOverlay
-              initialPhotoIndex={photoZoom.photoIndex}
-              offer={photoZoom.offer}
-              onClose={() => setPhotoZoom(null)}
-              palette={palette}
-              t={t}
             />
           </View>
         ) : null}
@@ -713,7 +725,8 @@ export function OffersScreen() {
             onComments={openOfferComments}
             onDirections={openOfferDirections}
             onFavorite={toggleFavorite}
-            onOpenPhotoZoom={(offer, nextPhotoIndex) => setPhotoZoom({ offer, photoIndex: nextPhotoIndex })}
+            getComments={api.getOfferComments}
+            language={preferences.language}
             onOpenStatusSheet={setStatusSheetOffer}
             onReport={(offer) => {
               if (requireSession()) {
@@ -721,17 +734,6 @@ export function OffersScreen() {
               }
             }}
             onVote={vote}
-          />
-        </View>
-      ) : null}
-      {photoZoom ? (
-        <View style={StyleSheet.absoluteFill} testID="m3e-photo-zoom-overlay">
-          <M3ePhotoZoomOverlay
-            initialPhotoIndex={photoZoom.photoIndex}
-            offer={photoZoom.offer}
-            onClose={() => setPhotoZoom(null)}
-            palette={palette}
-            t={t}
           />
         </View>
       ) : null}

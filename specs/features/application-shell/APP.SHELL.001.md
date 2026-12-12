@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Global Navigation and Session-Aware Landing View
-- **Version**: `v2.14`
+- **Version**: `v2.16`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
@@ -54,7 +54,7 @@ Define global app sections and startup landing behavior based on session state.
 - `APP.SHELL.001-R21`: Every primary full-screen view shall present the same bottom footer navigation with `Offers`, `Favorites`, `Search`, `Suggestions` and `My Account` in that order. At most one footer destination shall be highlighted at a time, and only the active destination, or the one option that opened an overlay, shall be highlighted.
 - `APP.SHELL.001-R22`: The footer shall not include a presentation view button; Feed/Map switching shall remain in the Offers header as defined by `OFFERS.MODE.SWITCH.001`.
 - `APP.SHELL.001-R25`: The selected presentation mode shall persist while the user visits other views, including Add Offer. The Offers footer destination shall return to the offers view using the previously selected mode, and the mode shall change only through the Offers header switch defined by `OFFERS.MODE.SWITCH.001`.
-- `APP.SHELL.001-R42`: The footer shall use a Material 3 navigation-bar surface that spans the full width of the screen, with a highlighted active destination. It shall be present on every primary full-screen view, including the immersive offers feed, Favorites, the account and settings views, the Add Offer steps, and the login and registration views; it shall not be rendered on modal, sheet or confirmation surfaces — including the Search, Suggestions and Reports panels, as defined by `APP.BOTTOM_SHEET.001` — nor on first-run onboarding, the Help surface, the sign-in guard, the full-screen photo viewer or the detail-status overlay. Offer creation shall not be a footer destination; it is reached through the create action of `OFFERS.NAV.ADD.001`.
+- `APP.SHELL.001-R42`: The footer shall use a Material 3 navigation-bar surface that spans the full width of the screen, with a highlighted active destination. It shall be present on every primary full-screen view, including the immersive offers feed, Favorites, the account and settings views, the Add Offer steps, and the login and registration views; it shall not be rendered on modal, sheet or confirmation surfaces — including the Search, Suggestions and Reports panels, as defined by `APP.BOTTOM_SHEET.001` — nor on first-run onboarding, the Help surface, the sign-in guard or the detail-status overlay. Offer creation shall not be a footer destination; it is reached through the create action of `OFFERS.NAV.ADD.001`.
 - `APP.SHELL.001-R24`: No view shall display a back control; navigation between views shall be performed through the shared footer.
 - `APP.SHELL.001-R26`: On a mobile viewport, the shared footer shall span the full width of the screen and shall contain all five destinations — `Offers`, `Favorites`, `Search`, `Suggestions` and `My Account` — entirely within its bounds.
 - `APP.SHELL.001-R27`: The five footer destinations shall be evenly distributed across the available width and shall shrink as needed so that every destination remains inside the footer.
@@ -72,7 +72,7 @@ Define global app sections and startup landing behavior based on session state.
 - `APP.SHELL.001-R40`: The `Favorites` destination shall be a primary full-screen view reachable from the shared footer, presenting the saved offers list and its empty state with the shared footer and `Favorites` highlighted; it shall not be presented as an overlay and shall not show a back control.
 - `APP.SHELL.001-R41`: At compact width the footer shall be a Material 3 navigation bar; at expanded width it shall be replaced by a Material 3 navigation rail or drawer as defined by `APP.SHELL.002`.
 - `APP.SHELL.001-R43`: The single create action shall be offered on the `Offers` destination only, as an extended floating action button above the footer, and shall not be rendered on the `Favorites`, `Search`, `Suggestions` or `My Account` destinations, whose designs carry no create action.
-- `APP.SHELL.001-R44`: The shared footer shall be presented on a surface whose top corners are rounded and which casts a shadow above its top edge; the rounded surface and the shadow shall use the active Material 3 shape and elevation roles, and the footer shall keep the five destinations, their labels and icons, and the active indicator required by R21 and R42.
+- `APP.SHELL.001-R44`: The shared footer shall be presented as a floating pill surface inset from the screen edges on all sides, with fully rounded corners, a shadow around it, and a transparent surround that shows the view behind showing through; the pill surface and shadow shall use the active Material 3 shape and elevation roles, and the footer shall keep the five destinations, their labels and icons, and the active indicator required by R21 and R42.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

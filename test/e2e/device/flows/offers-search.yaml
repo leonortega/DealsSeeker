@@ -27,7 +27,7 @@ appId: com.anonymous.dealsseekerreactnative
 - inputText: "password1"
 - hideKeyboard
 - waitForAnimationToEnd
-- tapOn: { id: "m3e-ac_login:i5_0" }
+- tapOn: { id: "m3e-ac_login:i4_0" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 25000
@@ -59,3 +59,32 @@ appId: com.anonymous.dealsseekerreactnative
     timeout: 25000
 - assertVisible: "Main Street Cafe coffee at 50% off"
 - takeScreenshot: "offers-search-02-results.png"
+
+# The visibility filters live under the coverage control and apply immediately
+# (OFFERS.SEARCH.VISIBILITY.001-R1/R4).
+- tapOn: { id: "m3e-of_map:i3_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-of_search:i3_0" }
+    timeout: 15000
+- assertVisible: { id: "m3e-of_search:i4_0" }
+- tapOn: { id: "m3e-of_search:i3_0" }
+- tapOn: { id: "m3e-of_search:i4_0" }
+- waitForAnimationToEnd
+- takeScreenshot: "offers-search-03-visibility.png"
+
+# Saving keeps both selections with the preset and applying it restores them
+# (OFFERS.SEARCH.VISIBILITY.001-R6).
+- tapOn: { id: "m3e-of_search:i10_0" }
+- extendedWaitUntil:
+    visible: "Filter preset"
+    timeout: 10000
+- tapOn: { id: "m3e-of_search:i9_0" }
+- waitForAnimationToEnd
+# Restore the defaults so the rest of the Offers walkthrough starts clean.
+- tapOn: { id: "m3e-of_search:i3_0" }
+- tapOn: { id: "m3e-of_search:i4_0" }
+- tapOn: { id: "m3e-search-panel-close" }
+- extendedWaitUntil:
+    visible: "Main Street Cafe coffee at 50% off"
+    timeout: 25000
+- takeScreenshot: "offers-search-04-preset-reapplied.png"

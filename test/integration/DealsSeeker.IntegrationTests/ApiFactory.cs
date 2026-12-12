@@ -1,3 +1,4 @@
+using DealsSeeker.Api.Services.Auth;
 using DealsSeeker.Api.Services.Locations;
 using DealsSeeker.Shared.Contracts.AddOffer;
 using DealsSeeker.Shared.Models;
@@ -72,6 +73,30 @@ public sealed class LocationApiFactory : ApiFactory
             services.AddSingleton<ILocationLookupService>(Lookup);
         });
     }
+}
+
+/// <summary>Replaces the identity provider check with a deterministic stub (ACCOUNT.AUTH.GOOGLE.001).</summary>
+public sealed class GoogleApiFactory : ApiFactory
+{
+    public StubGoogleTokenVerifier Verifier { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IGoogleTokenVerifier>();
+            services.AddSingleton<IGoogleTokenVerifier>(Verifier);
+        });
+    }
+}
+
+public sealed class StubGoogleTokenVerifier : IGoogleTokenVerifier
+{
+    public GoogleIdentity? Identity { get; set; }
+
+    public Task<GoogleIdentity?> VerifyAsync(string idToken, CancellationToken cancellationToken) =>
+        Task.FromResult(idToken == "rejected" ? null : Identity);
 }
 
 public sealed class StubLocationLookup : ILocationLookupService

@@ -1,6 +1,6 @@
 /**
  * The shared help topic rules (APP.HELP.001-R3/R9, APP.HELP.SEARCH.001-R2):
- * the same five topics, the contextual ordering and the matching are shared by
+ * the same six topics, the contextual ordering and the matching are shared by
  * every presentation of the single help surface.
  */
 import {
@@ -13,10 +13,11 @@ import {
 const t = (key: string) => `${key} text`;
 
 describe('help topics', () => {
-  it('keeps exactly the five essential topics in task order', () => {
+  it('keeps exactly the six essential topics in task order', () => {
     expect(HELP_TOPICS).toEqual([
       'help.find',
       'help.mode',
+      'help.account',
       'help.contribute',
       'help.report',
       'help.favorites',
@@ -28,7 +29,7 @@ describe('help topics', () => {
     const ordered: readonly HelpTopic[] = orderedHelpTopics('help.report');
 
     expect(ordered[0]).toBe('help.report');
-    expect(ordered).toHaveLength(5);
+    expect(ordered).toHaveLength(6);
     expect(new Set(ordered)).toEqual(new Set(HELP_TOPICS));
   });
 

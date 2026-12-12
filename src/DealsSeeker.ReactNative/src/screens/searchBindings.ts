@@ -17,6 +17,8 @@ export interface SearchFrameActions {
   onQueryChange: (value: string) => void;
   onQuerySubmit: () => void;
   onToggleDistance: () => void;
+  onToggleShowReported: (showReported: boolean) => void;
+  onToggleShowUnavailable: (showUnavailable: boolean) => void;
   onApplyRecent: (entry: string) => void;
   onClearRecents: () => void;
   onApplyPreset: (preset: SearchPreset) => void;
@@ -26,6 +28,8 @@ export interface SearchFrameInput {
   t: (key: string) => string;
   query: string;
   radiusMeters: number;
+  showReported: boolean;
+  showUnavailable: boolean;
   recentSearches: string[];
   presets: SearchPreset[];
   validationMessage: string | null;
@@ -33,14 +37,24 @@ export interface SearchFrameInput {
 }
 
 export function searchFrameBindings(input: SearchFrameInput): Record<string, M3eFrameBinding> {
-  const { actions, presets, query, radiusMeters, recentSearches, t, validationMessage } = input;
+  const {
+    actions,
+    presets,
+    query,
+    radiusMeters,
+    recentSearches,
+    showReported,
+    showUnavailable,
+    t,
+    validationMessage,
+  } = input;
 
   const bindings: Record<string, M3eFrameBinding> = {
     // The rising panel draws its own surface and bar; the save action is the
     // panel footer (OFFERS.SEARCH.001-R26).
     'of_search:i0_0': { hidden: true },
-    'of_search:i8_0': { hidden: true },
-    'of_search:i9_0': { hidden: true },
+    'of_search:i10_0': { hidden: true },
+    'of_search:i11_0': { hidden: true },
     // The designed search bar becomes the editable query field; the design's
     // placeholder text is its label. The microphone the design lists has no app
     // capability and is not drawn as a control (APP.M3E.001 edge cases).
@@ -60,39 +74,51 @@ export function searchFrameBindings(input: SearchFrameInput): Record<string, M3e
       supporting: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`,
       onPress: actions.onToggleDistance,
     },
-    'of_search:i3_0': { label: t('offers.recentSearches') },
-    'of_search:i5_0': {
+    'of_search:i3_0': {
+      checked: showReported,
+      label: t('offers.showReported'),
+      onCheckedChange: actions.onToggleShowReported,
+    },
+    'of_search:i4_0': {
+      checked: showUnavailable,
+      label: t('offers.showUnavailable'),
+      onCheckedChange: actions.onToggleShowUnavailable,
+    },
+    'of_search:i5_0': { label: t('offers.recentSearches') },
+    'of_search:i7_0': {
       disabled: recentSearches.length === 0,
       label: t('offers.clearRecents'),
       onPress: actions.onClearRecents,
     },
-    'of_search:i6_0': { label: t('offers.savedPresets') },
+    'of_search:i8_0': { label: t('offers.savedPresets') },
   };
 
   // Recent searches fill the designed chips in most-recent order.
   recentSearches.slice(0, RECENT_CHIP_SLOTS).forEach((entry, index) => {
-    bindings[`of_search:i4_${index}`] = {
+    bindings[`of_search:i6_${index}`] = {
       icon: 'history',
       label: entry,
       onPress: () => actions.onApplyRecent(entry),
     };
   });
   for (let index = recentSearches.length; index < RECENT_CHIP_SLOTS; index += 1) {
-    bindings[`of_search:i4_${index}`] = { hidden: true };
+    bindings[`of_search:i6_${index}`] = { hidden: true };
   }
 
   // Saved presets fill the designed rows, each reapplying with one selection
   // (OFFERS.SEARCH.RECENTS.001-R3/R4).
   presets.slice(0, PRESET_ROW_SLOTS).forEach((preset, index) => {
-    bindings[`of_search:i7_${index}`] = {
+    const hasFilterSelection =
+      preset.favoritesOnly || !preset.showReported || !preset.showUnavailable;
+    bindings[`of_search:i9_${index}`] = {
       icon: preset.favoritesOnly ? 'favorite' : 'near_me',
       label: formatCoverageDistance(preset.radiusMeters),
-      supporting: preset.favoritesOnly ? t('search.filterPreset') : t('search.radiusPreset'),
+      supporting: hasFilterSelection ? t('search.filterPreset') : t('search.radiusPreset'),
       onPress: () => actions.onApplyPreset(preset),
     };
   });
   for (let index = presets.length; index < PRESET_ROW_SLOTS; index += 1) {
-    bindings[`of_search:i7_${index}`] = { hidden: true };
+    bindings[`of_search:i9_${index}`] = { hidden: true };
   }
 
   return bindings;

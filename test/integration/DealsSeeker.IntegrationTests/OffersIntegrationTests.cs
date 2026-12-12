@@ -12,8 +12,19 @@ public class OffersIntegrationTests(ApiFactory factory) : IntegrationTestBase(fa
 {
     private static readonly GeoPoint NearCafe = new(40.7131, -74.0055);
 
-    private static SearchOffersRequest Search(string query = "", bool favoritesOnly = false) =>
-        new(query, NearCafe, 1000, "en", favoritesOnly);
+    private static SearchOffersRequest Search(
+        string query = "",
+        bool favoritesOnly = false,
+        bool includeReported = true,
+        bool includeUnavailable = true) =>
+        new(
+            query,
+            NearCafe,
+            1000,
+            "en",
+            favoritesOnly,
+            IncludeReported: includeReported,
+            IncludeUnavailable: includeUnavailable);
 
     private static AddOfferRequest NewOffer(string description = "Cheap coffee nearby") => new(
         description,
@@ -102,6 +113,68 @@ public class OffersIntegrationTests(ApiFactory factory) : IntegrationTestBase(fa
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("pageSize", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Search_IncludesReportedAndUnavailableOffersByDefault()
+    {
+        using var client = CreateClient();
+
+        var response = await client.SendAsync(Json(HttpMethod.Post, "/api/offers/search", Search()), TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(result);
+        // Defaults stay inclusive (OFFERS.SEARCH.VISIBILITY.001-R1): the seeded
+        // catalogue comes back whether or not an offer carries feedback.
+        Assert.Contains(result!.Offers, offer => offer.OfferId == "off-100");
+        Assert.Contains(result.Offers, offer => offer.OfferId == "off-101");
+    }
+
+    [Fact]
+    public async Task Search_ExcludingReportedOffersDropsThemFromOffersAndMarkers()
+    {
+        using var client = CreateClient();
+
+        var report = await client.SendAsync(Json(
+            HttpMethod.Post,
+            "/api/offers/off-102/report",
+            new ReportOfferRequest("spam")), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, report.StatusCode);
+
+        var response = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers/search", Search(includeReported: false)),
+            TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain(result!.Offers, offer => offer.OfferId == "off-102");
+        Assert.DoesNotContain(result.Businesses, business => business.BusinessId == "biz-102");
+        Assert.Contains(result.Offers, offer => offer.OfferId == "off-100");
+    }
+
+    [Fact]
+    public async Task Search_ExcludingUnavailableOffersDropsDownvotedOffersOnly()
+    {
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client);
+
+        var downvote = await client.SendAsync(Json(
+            HttpMethod.Post,
+            "/api/offers/off-101/availability",
+            new OfferAvailabilityVoteRequest(OfferAvailabilityVoteType.ThumbsDown),
+            session.AccessToken), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, downvote.StatusCode);
+
+        var response = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers/search", Search(includeUnavailable: false)),
+            TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain(result!.Offers, offer => offer.OfferId == "off-101");
+        Assert.DoesNotContain(result.Businesses, business => business.BusinessId == "biz-101");
+        Assert.Contains(result.Offers, offer => offer.OfferId == "off-100");
     }
 
     [Fact]

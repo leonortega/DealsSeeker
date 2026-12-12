@@ -9,7 +9,7 @@
  * (APP.M3E.001-R9).
  */
 import type { M3eFrameExtra } from './frame.android';
-import { M3eTabs } from './kit.android';
+import { ModeSwitch } from './kit.android';
 
 /** First free band under each state's content, in design dp. */
 const STATE_SWITCH_Y: Record<string, number> = {
@@ -44,8 +44,9 @@ export function offersStateSwitchExtra({
     width: 380,
     height: 48,
     render: () => (
-      <M3eTabs
-        labels={[t('offers.mode.feed'), t('offers.mode.map')]}
+      <ModeSwitch
+        feedLabel={t('offers.mode.feed')}
+        mapLabel={t('offers.mode.map')}
         onSelect={(index) => {
           if (index === 0) {
             onOpenFeed();
@@ -54,7 +55,7 @@ export function offersStateSwitchExtra({
           onOpenMap();
         }}
         selected={presentation === 'map' ? 1 : 0}
-        testID={`m3e-${frameId}:switch`}
+        testIDPrefix={`m3e-${frameId}:switch`}
       />
     ),
   };

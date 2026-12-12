@@ -68,6 +68,8 @@
 | `APP.POLISH.UX.001` | `bdd/app-polish-ux.feature` | N/A | N/A |
 | `ADD.OFFER.LOCATION.003` | `bdd/add-offer-accessible-map-pin.feature` | `contracts/json-schema/offer-location.schema.json`, `contracts/json-schema/geo-point.schema.json` | `examples/add-offer/add-offer-map-pin.json` |
 | `ACCOUNT.AUTH.LOGIN.001` | `bdd/account-management.feature` | `contracts/json-schema/login-request.schema.json`, `contracts/json-schema/auth-session.schema.json` | `examples/account-management/login-user.input.json`, `examples/account-management/login-user.output.json` |
+| `ACCOUNT.AUTH.PASSWORD.001` | `bdd/account-auth-password.feature` | `contracts/json-schema/password-reset-request.schema.json`, `contracts/json-schema/command-result.schema.json` | `examples/account-management/password-reset.input.json` |
+| `ACCOUNT.AUTH.GOOGLE.001` | `bdd/account-auth-google.feature` | `contracts/json-schema/google-signin-request.schema.json`, `contracts/json-schema/auth-session.schema.json` | `examples/account-management/google-signin.input.json`, `examples/account-management/login-user.output.json` |
 | `ACCOUNT.AUTH.INPUT.001` | `bdd/auth-input-affordances.feature` | N/A | N/A |
 | `ACCOUNT.SETTINGS.AFFORDANCE.001` | `bdd/account-settings-affordance.feature` | N/A | N/A |
 | `ACCOUNT.AUTH.REGISTER.001` | `bdd/account-management.feature` | `contracts/json-schema/register-user-request.schema.json`, `contracts/json-schema/command-result.schema.json` | `examples/account-management/register-user.input.json`, `examples/account-management/register-user.output.json` |
@@ -82,6 +84,7 @@
 | `OFFERS.SEARCH.001` | `bdd/offers-search.feature` | `contracts/json-schema/offer-search-request.schema.json`, `contracts/json-schema/offer-search-response.schema.json`, `contracts/json-schema/offer-item.schema.json`, `contracts/json-schema/business-marker.schema.json`, `contracts/json-schema/geo-point.schema.json` | `examples/offers-search/search-by-tag.input.json`, `examples/offers-search/search-by-tag.output.json`, `examples/offers-search/search-empty.output.json` |
 | `OFFERS.SEARCH.PAGINATION.001` | `bdd/offers-search-pagination.feature` | `contracts/json-schema/offer-search-request.schema.json`, `contracts/json-schema/offer-search-response.schema.json`, `contracts/json-schema/offer-item.schema.json`, `contracts/json-schema/business-marker.schema.json` | `examples/offers-search/search-paged.input.json`, `examples/offers-search/search-paged.output.json`, `examples/offers-search/search-page-out-of-range.output.json` |
 | `OFFERS.SEARCH.SMART.001` | `bdd/offers-smart-search.feature` | `contracts/json-schema/offer-search-request.schema.json`, `contracts/json-schema/offer-search-response.schema.json`, `contracts/json-schema/offer-item.schema.json`, `contracts/json-schema/business-marker.schema.json` | `examples/offers-view/offers-smart-search.fuzzy.json` |
+| `OFFERS.SEARCH.VISIBILITY.001` | `bdd/offers-search-visibility.feature` | `contracts/json-schema/offer-search-request.schema.json` | N/A |
 | `OFFERS.UX.001` | `bdd/offers-ux.feature` | N/A | N/A |
 | `OFFERS.MODE.SWITCH.001` | `bdd/offers-mode-switch.feature` | N/A | N/A |
 | `OFFERS.FEED.PROMOTED.001` | `bdd/offers-promoted.feature` | `contracts/json-schema/offer-search-response.schema.json` | `examples/offers-view/offers-promoted-feed.json` |

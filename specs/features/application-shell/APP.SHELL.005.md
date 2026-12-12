@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Material 3 App Bars on All Views
-- **Version**: `v3.5`
+- **Version**: `v3.6`
 - **Status**: Approved
 - **Context/View**: Application Shell (all views and presentations)
 - **Priority**: Medium
@@ -12,7 +12,7 @@ Require a titleless Material 3 app bar on every standard view; the immersive pre
 
 ## Preconditions
 - The user is authenticated.
-- A standard view is rendered: Offers, Favorites, My Account, or Add Offer. The Search, Suggestions and Reports entry surfaces open on the shared rising panel used by the offer comments sheet, which stays above the presenting view, and the Suggestions completion replaces it above the shell; none of those is a standard view.
+- A standard view is rendered: Offers, My Account, or Add Offer. The Search, Suggestions, Favorites and Reports entry surfaces open on the shared rising panel used by the offer comments sheet, which stays above the presenting view, and the Suggestions completion replaces it above the shell; none of those is a standard view.
 - A Material 3 navigation bar, rail or drawer is present as defined by `APP.SHELL.002`.
 
 ## Trigger
@@ -26,7 +26,7 @@ Require a titleless Material 3 app bar on every standard view; the immersive pre
 - `APP.SHELL.005-R5`: Navigation shall remain available through the Material 3 navigation bar, rail or drawer as defined by `APP.SHELL.002` and `APP.PLATFORM.CHROME.001`.
 - `APP.SHELL.005-R6`: Application identity on the splash and login views shall remain displayed and shall follow `APP.BRAND.001`; no authored identity placement rule shall apply to the app bar.
 - `APP.SHELL.005-R7`: The app bar shall use the Material 3 app bar pattern on both platforms, with the active Material 3 color roles, type scale roles and shape tokens; no second brand role set or platform-native large-title convention shall override it.
-- `APP.SHELL.005-R8`: The app bar shall derive from the active route: the top-level destinations `Offers`, `Favorites` and `My Account` shall expose their actions and announced name without a back affordance, and an overlay destination opened over a top-level view shall add a back affordance as defined by `APP.PLATFORM.CHROME.001`. The Search, Suggestions and Reports panels are not top-level destinations: they open above the presenting view with their own title and close action.
+- `APP.SHELL.005-R8`: The app bar shall derive from the active route: the top-level destinations `Offers` and `My Account` shall expose their actions and announced name without a back affordance, and an overlay destination opened over a top-level view shall add a back affordance as defined by `APP.PLATFORM.CHROME.001`. The Search, Suggestions, Favorites and Reports panels are not top-level destinations: they open above the presenting view with their own title and close action.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -37,14 +37,15 @@ Scenario: Standard views present a Material 3 app bar
   And the view name is announced to assistive technology
   And no platform-native header or second redundant application-title bar is shown
 
-Scenario: Favorites is a top-level destination
+Scenario: Favorites opens as the shared rising panel
   Given the authenticated user selects Favorites in the shared footer
-  When the destination is rendered
-  Then a titleless Material 3 app bar is shown without a back affordance
-  And the shared footer highlights that destination
+  When the panel is rendered
+  Then its title and close action sit in the panel's own top app bar
+  And the shared footer is not rendered above it
+  And closing the panel returns to Offers
 
-Scenario: Search, Suggestions and Reports open as the shared rising panel
-  Given the authenticated user selects Search or Suggestions in the shared footer, or Report on an offer
+Scenario: Search, Suggestions, Favorites and Reports open as the shared rising panel
+  Given the authenticated user selects Search, Suggestions or Favorites in the shared footer, or Report on an offer
   When the panel is rendered
   Then its title and close action sit in the panel's own top app bar
   And no titleless Material 3 app bar or shared footer is rendered above it

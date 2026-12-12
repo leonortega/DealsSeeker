@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Create User View and Registration
-- **Version**: `v1.1`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: Create User View
 - **Priority**: High
@@ -23,6 +23,7 @@ Allow a new user to create an account from a dedicated Create User view.
 - `ACCOUNT.AUTH.REGISTER.001-R4`: The system shall create a new user account when registration data is valid.
 - `ACCOUNT.AUTH.REGISTER.001-R5`: The system shall prevent duplicate account creation for the same unique identifier.
 - `ACCOUNT.AUTH.REGISTER.001-R6`: After successful user creation, the system shall authenticate the user and navigate to `Offers`.
+- `ACCOUNT.AUTH.REGISTER.001-R7`: The `Create User` view shall present the same approved reference design as `Login`, as defined by `APP.THEME.001-R21` — the authored backdrop, filled fields with leading icon chips and authored action colors, identical in both appearances — and shall not present the application footer navigation, as a pre-session surface like `Login` (`ACCOUNT.AUTH.LOGIN.001-R10`).
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -52,6 +53,13 @@ Scenario: Weak password is rejected
   When the user submits a password that does not meet strong policy
   Then registration shall be rejected
   And a password validation error shall be shown
+
+Scenario: Create User presents the reference design without the footer
+  Given the user is not authenticated and is on Create User view
+  When the view is rendered in either system appearance
+  Then the same approved reference design as Login is presented identically in both
+  And no footer navigation is displayed
+  And the back control to Login and the field-level errors remain available
 ```
 
 ## Example Inputs/Outputs
@@ -66,6 +74,7 @@ Scenario: Weak password is rejected
 - Registration errors should be explicit and actionable.
 
 ## Related Specs
+- `APP.THEME.001`
 - `ACCOUNT.AUTH.LOGIN.001`
 - `ACCOUNT.AUTH.INPUT.001`
 - `APP.SHELL.001`
