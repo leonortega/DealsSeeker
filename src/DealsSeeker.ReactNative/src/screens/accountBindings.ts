@@ -37,6 +37,8 @@ export interface AccountFrameActions {
   removeOffer: (offerId: string) => void;
   logout: () => void;
   openAvatarPicker: () => void;
+  /** Retries a failed profile load; only bound while `loadFailed` stands (ACCOUNT.PROFILE.001-R17). */
+  retryLoad?: () => void;
 }
 
 export interface AccountFrameInput {
@@ -52,6 +54,10 @@ export interface AccountFrameInput {
   offers: AccountFrameOffer[];
   status: string | null;
   selectedOfferId?: string;
+  /** True only while no profile has arrived yet for this visit; gates fallback identity and the empty state (ACCOUNT.PROFILE.001-R17). */
+  loading?: boolean;
+  /** True only when that first load failed and no profile stands; presents the recoverable error with Refresh (R17). */
+  loadFailed?: boolean;
   actions: AccountFrameActions;
 }
 
@@ -91,7 +97,10 @@ const WORLDS: Array<{ world: M3eThemeWorld; labelKey: string; hintKey: string }>
 ];
 
 function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
-  const { actions, t } = input;
+  const { actions, loadFailed, loading, t } = input;
+  // Before the first load settles there is no identity to draw: the name slot
+  // carries the loading/error copy instead of fallback data (R17), and the
+  // My Offers button slot becomes the Refresh retry once the load has failed.
   return {
     'ac_profile:i0_0': accountNavBinding(t),
     'ac_profile:i1_0': {
@@ -100,9 +109,13 @@ function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBindi
       onActionPress: actions.toSettings,
     },
     'ac_profile:i2_0': { imageUri: null, onPress: actions.openAvatarPicker, testID: 'account-avatar' },
-    'ac_profile:i3_0': { label: input.displayName },
-    'ac_profile:i4_0': { label: input.email },
-    'ac_profile:i5_0': { label: t('account.offers'), onPress: actions.toMyOffers },
+    'ac_profile:i3_0': {
+      label: loadFailed ? t('account.offersLoadFailed') : loading ? t('account.loading') : input.displayName,
+    },
+    'ac_profile:i4_0': { label: loading || loadFailed ? '' : input.email },
+    'ac_profile:i5_0': loadFailed
+      ? { label: t('account.refresh'), onPress: actions.retryLoad }
+      : { label: t('account.offers'), onPress: actions.toMyOffers },
     'ac_profile:i6_0': { label: t('account.logout'), onPress: actions.logout },
     'ac_profile:i7_0': statusBinding(input.status),
   };
@@ -168,16 +181,24 @@ function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBind
 }
 
 function myOffersBindings(input: AccountFrameInput): AccountFrameResult {
-  const { actions, offers, t } = input;
+  const { actions, loadFailed, loading, offers, t } = input;
   if (offers.length === 0) {
+    // The empty frame is presented only once a completed load settles empty;
+    // while loading or after a failure its slots carry that state instead (R17).
     return {
       frameId: 'ac_my_offers_empty',
       bindings: {
         'ac_my_offers_empty:i0_0': accountNavBinding(t),
         'ac_my_offers_empty:i1_0': backBinding(t, actions.toProfile),
-        'ac_my_offers_empty:i2_0': { label: t('account.noOffers') },
-        'ac_my_offers_empty:i3_0': { label: t('account.noOffersHint') },
-        'ac_my_offers_empty:i4_0': { label: t('add.title'), onPress: actions.addOffer },
+        'ac_my_offers_empty:i2_0': {
+          label: loadFailed ? t('account.offersLoadFailed') : loading ? t('account.loading') : t('account.noOffers'),
+        },
+        'ac_my_offers_empty:i3_0': { label: loading || loadFailed ? '' : t('account.noOffersHint') },
+        'ac_my_offers_empty:i4_0': loading
+          ? { hidden: true }
+          : loadFailed
+            ? { label: t('account.refresh'), onPress: actions.retryLoad }
+            : { label: t('add.title'), onPress: actions.addOffer },
       },
     };
   }

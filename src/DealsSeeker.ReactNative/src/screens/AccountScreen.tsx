@@ -13,6 +13,11 @@ export function AccountScreen() {
     useApp();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
+  // True from mount until this visit's load settles, so the initial null
+  // profile and empty offers cannot present fallback identity or the
+  // owned-offers empty state before the data arrives (ACCOUNT.PROFILE.001-R17).
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<OfferItemDto | null>(null);
   const { status, reportStatus: reportNotice } = useStatusNotice();
   const carMode = preferences.navigationMode === 'car';
@@ -55,19 +60,31 @@ export function AccountScreen() {
 
   const overlayName = overlayRoute?.name ?? null;
 
+  async function loadAccount() {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const [nextProfile, nextOffers] = await Promise.all([api.getMyProfile(), api.getMyOffers()]);
+      setProfile(nextProfile);
+      setOffers(nextOffers ?? []);
+    } catch {
+      setLoadFailed(true);
+      // A failed reload keeps the standing profile on screen and says so on
+      // the status surface; a failed first load presents the Refresh error.
+      if (profile) {
+        reportStatus(t('account.offersLoadFailed'), 'error');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (activeTab !== 'account' || !isAuthenticated) {
       return;
     }
 
-    async function load() {
-      const nextProfile = await api.getMyProfile();
-      const nextOffers = await api.getMyOffers();
-      setProfile(nextProfile);
-      setOffers(nextOffers ?? []);
-    }
-
-    void load();
+    void loadAccount();
     // Returning from a view that changes the user's offers (create, edit, remove)
     // reloads them, so "My Offers" never shows a stale list (ACCOUNT.PROFILE.001).
   }, [activeTab, isAuthenticated, overlayName]);
@@ -90,6 +107,11 @@ export function AccountScreen() {
       displayName={profile?.displayName ?? t('account.title')}
       email={profile?.email ?? ''}
       language={preferences.language}
+      // The loading/error presentation stands only until a profile exists;
+      // reloads keep the standing data (and report failures on the status surface).
+      loading={loading && profile === null}
+      loadFailed={loadFailed && profile === null}
+      onRetryLoad={() => void loadAccount()}
       defaultPresentation={preferences.defaultPresentation}
       offers={offers.map((offer) => ({
         businessName: offer.businessName,

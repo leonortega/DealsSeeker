@@ -21,6 +21,11 @@ export interface M3eAccountViewProps {
   language: string;
   defaultPresentation: 'feed' | 'map';
   offers: M3eAccountOffer[];
+  /** True only while no profile has arrived yet for this visit (ACCOUNT.PROFILE.001-R17). */
+  loading?: boolean;
+  /** True only when that first load failed and no profile stands (ACCOUNT.PROFILE.001-R17). */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   status: string | null;
   pendingRemoval: M3eAccountOffer | null;
   onLogout: () => void;

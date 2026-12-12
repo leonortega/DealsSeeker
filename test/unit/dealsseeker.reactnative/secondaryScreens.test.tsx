@@ -139,6 +139,23 @@ describe('FavoritesScreen', () => {
     );
   });
 
+  it('does not flash the empty state while the saved set loads (OFFERS.FAVORITES.001-R22)', async () => {
+    let resolveSearch: ((value: { offers: unknown[] }) => void) | null = null;
+    mockSearchOffers.mockImplementation(
+      () => new Promise<{ offers: unknown[] }>((resolve) => { resolveSearch = resolve; })
+    );
+
+    await render(<FavoritesScreen />);
+
+    expect(screen.queryByTestId('m3e-screen-sh_fav_empty')).toBeNull();
+    expect(screen.queryByText('favorites.emptyTitle')).toBeNull();
+    expect(screen.getByTestId('m3e-screen-sh_favorites')).toBeTruthy();
+
+    await act(async () => resolveSearch?.({ offers: [offer] }));
+    expect(await screen.findByTestId('m3e-favorites-row-0')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-screen-sh_fav_empty')).toBeNull();
+  });
+
   it('removes an offer from the list after a successful unfavorite', async () => {
     await render(<FavoritesScreen />);
     await screen.findByTestId('m3e-favorites-row-0');
@@ -226,6 +243,30 @@ describe('FavoritesScreen', () => {
     expect(screen.getByText('offers.locationUnavailable')).toBeTruthy();
     expect(screen.getByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
     expect(mockSearchOffers).not.toHaveBeenCalled();
+  });
+
+  it('shows the loading state while a location retry is in flight (APP.LOCATION.UNAVAILABLE.001-R13)', async () => {
+    requestPermission.mockResolvedValue({ granted: false });
+    await render(<FavoritesScreen />);
+    await screen.findByText('offers.locationUnavailable');
+
+    requestPermission.mockResolvedValue({ granted: true });
+    let resolvePosition: (value: unknown) => void = () => {};
+    getPosition.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePosition = resolve;
+        })
+    );
+    await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
+
+    expect(await screen.findByTestId('m3e-screen-sh_favorites')).toBeTruthy();
+    expect(screen.queryByText('offers.locationUnavailable')).toBeNull();
+
+    await act(async () => {
+      resolvePosition({ coords: { latitude: 12.5, longitude: -33.25 } });
+    });
+    expect(await screen.findByTestId('m3e-favorites-row-0')).toBeTruthy();
   });
 
   it('honors an explicit developer location override', async () => {

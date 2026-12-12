@@ -113,6 +113,28 @@ describe('AccountScreen', () => {
     expect(screen.getByText('tester@example.com')).toBeTruthy();
   });
 
+  it('shows the loading state and no fallback identity while the profile loads (ACCOUNT.PROFILE.001-R17)', async () => {
+    mockGetMyProfile.mockImplementation(() => new Promise(() => {}));
+
+    await renderAccount();
+
+    expect(await screen.findByText('account.loading')).toBeTruthy();
+    expect(screen.queryByText('account.title')).toBeNull();
+    expect(screen.queryByText('account.noOffers')).toBeNull();
+  });
+
+  it('shows a recoverable Refresh error when the profile load fails and retries (ACCOUNT.PROFILE.001-R17)', async () => {
+    mockGetMyProfile.mockRejectedValueOnce(new Error('offline'));
+
+    await renderAccount();
+
+    expect(await screen.findByText('account.offersLoadFailed')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i5_0'));
+
+    expect(await screen.findByText('Tester')).toBeTruthy();
+    expect(mockGetMyProfile).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the email on the designed single line', async () => {
     await renderAccount();
 

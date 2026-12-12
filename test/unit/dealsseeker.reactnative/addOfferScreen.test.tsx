@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as Location from 'expo-location';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
 import { translate } from '../../../src/DealsSeeker.ReactNative/src/utils/translations';
 
@@ -10,12 +11,18 @@ const mockOpenTab = jest.fn();
 const mockCreateOffer = jest.fn();
 const mockUpdateOffer = jest.fn();
 const mockGetMyOfferDraft = jest.fn();
+const mockReverseLocation = jest.fn().mockResolvedValue(null);
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => {
   const { translate } = jest.requireActual('../../../src/DealsSeeker.ReactNative/src/utils/translations');
   return {
     useApp: () => ({
-      api: { createOffer: mockCreateOffer, updateOffer: mockUpdateOffer, getMyOfferDraft: mockGetMyOfferDraft },
+      api: {
+        createOffer: mockCreateOffer,
+        updateOffer: mockUpdateOffer,
+        getMyOfferDraft: mockGetMyOfferDraft,
+        reverseLocation: mockReverseLocation,
+      },
       closeOverlay: mockCloseOverlay,
       closeSheet: jest.fn(),
       openSheet: jest.fn(),
@@ -87,6 +94,32 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
 
     expect(screen.getByTestId('m3e-help-sheet-sheet')).toBeTruthy();
     expect(screen.getByTestId('m3e-ad_step_photo')).toBeTruthy();
+  });
+
+  it('shows a locating indication while the initial auto-population resolves (ADD.OFFER.LOCATION.001-R27)', async () => {
+    const requestPermission = Location.requestForegroundPermissionsAsync as jest.Mock;
+    const getPosition = Location.getCurrentPositionAsync as jest.Mock;
+    requestPermission.mockResolvedValue({ granted: true });
+    let resolvePosition: (value: unknown) => void = () => {};
+    getPosition.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePosition = resolve;
+        })
+    );
+
+    await render(<AddOfferScreen />);
+
+    expect(await screen.findByText('Finding your location…')).toBeTruthy();
+
+    await act(async () => {
+      resolvePosition({ coords: { latitude: 40.7128, longitude: -74.006 } });
+    });
+    expect(await screen.findByText('Current location loaded.')).toBeTruthy();
+    expect(screen.queryByText('Finding your location…')).toBeNull();
+
+    // Restore the file-wide permission-denied default for the other tests.
+    requestPermission.mockResolvedValue({ granted: false });
   });
 
   it('renders nothing when the overlay is closed', async () => {

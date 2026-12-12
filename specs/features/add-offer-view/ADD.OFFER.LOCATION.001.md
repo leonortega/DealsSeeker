@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Add Offer Location Auto-Populate, Confirm, and Live Suggestions
-- **Version**: `v2.0`
+- **Version**: `v2.1`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
@@ -43,6 +43,7 @@ Define location lifecycle during add-offer flow.
 - `ADD.OFFER.LOCATION.001-R24`: When a lookup fails, the system shall show an error with a retry path and shall leave the current draft location unchanged.
 - `ADD.OFFER.LOCATION.001-R25`: A disabled `Confirm Location` or `Edit Location` control shall not be operable, and its disabled state shall be exposed to assistive technology.
 - `ADD.OFFER.LOCATION.001-R26`: An offer submission without an explicit location shall be rejected with a plain-language validation error; the system shall not substitute a default coordinate or a location the user did not choose.
+- `ADD.OFFER.LOCATION.001-R27`: While the initial auto-population of R1/R16 is resolving the current position and its label, the system shall present a locating indication; the indication shall end with the loaded outcome or the unavailable outcome, and no other step's content shall be presented as the resolved location meanwhile.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -53,6 +54,13 @@ Scenario: Auto-populate location when view opens
   And the location textbox value shall be set to the nearest resolved address label
   And raw latitude/longitude values shall not be shown in the location UI
   And the mini map shall show the current location as a red point
+
+Scenario: Locating indication while auto-population resolves
+  Given the user opens Add Offer view in create mode
+  When the current position is still being obtained
+  Then a locating indication shall be presented
+  When the position resolves
+  Then the indication shall be replaced by the loaded outcome
 
 Scenario: Typeahead suggestions and replace selected location
   Given a location is currently selected in the draft

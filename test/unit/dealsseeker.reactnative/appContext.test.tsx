@@ -345,6 +345,22 @@ describe('AppProvider', () => {
     expect(status?.isPending('offers-search')).toBe(false);
   });
 
+  it('tracks reverse geocoding as a scoped operation without the blocking overlay (APP.SHELL.001-R30)', async () => {
+    await renderProvider();
+    let resolveReverse: (() => void) | undefined;
+    mockApi.reverseLocation.mockImplementation(
+      () => new Promise<void>((resolve) => { resolveReverse = resolve; })
+    );
+
+    let pending: Promise<unknown> | undefined;
+    await act(() => { pending = context?.api.reverseLocation(1, 2); });
+    expect(status?.isPending('reverse-location')).toBe(true);
+    expect(status?.loadingCount).toBe(0);
+
+    await act(async () => { resolveReverse?.(); await pending; });
+    expect(status?.isPending('reverse-location')).toBe(false);
+  });
+
   it('delegates every wrapped API operation to the client', async () => {
     await renderProvider();
     Object.values(mockApi).forEach((fn) => fn.mockResolvedValue({} as never));

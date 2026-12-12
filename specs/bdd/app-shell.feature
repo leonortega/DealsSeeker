@@ -214,6 +214,12 @@ Feature: Application shell and session-aware landing
     And no blocking overlay covers the shared footer
     And moving to another destination is not blocked by the Offers search
 
+  Scenario: A later search from an empty result set shows the skeleton
+    Given the Offers destination shows the no-offers state
+    When a new search is applied and is still running
+    Then the Offers destination shows a content skeleton
+    And the no-offers state is not presented until the search completes
+
   Scenario: The create action belongs to the Offers destination
     Given the user is on the Offers destination
     When the shell chrome is rendered

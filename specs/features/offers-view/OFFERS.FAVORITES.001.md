@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Favorites and My Favorites View
-- **Version**: `v0.16`
+- **Version**: `v0.17`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -39,6 +39,7 @@ Allow users to save offers and manage them from a dedicated favorites section, w
 - `OFFERS.FAVORITES.001-R19`: The `Favorites` destination shall display an empty state with a useful next action when the saved set is empty.
 - `OFFERS.FAVORITES.001-R20`: The empty state shall present the approved reference design of `APP.THEME.001-R21` and `APP.M3E.001-R11`: the authored backdrop, the heart illustration above the empty title and hint, the orange browse action, the localized keep-exploring divider, and the bag illustration with its encouragement text below, identically in both appearances; the removal status with its single undo (R12) remains available in place.
 - `OFFERS.FAVORITES.001-R21`: When the saved set is not empty, the list shall present the same card design as the standard Offers list of `APP.M3E.001-R11` - photo with position indicator, title, address and distance, tags, availability, the directions trailing button and under it the view-detail trailing button - over the same authored backdrop colors as the empty state (without its illustrations), with scroll-edge indicator pills whenever the list continues beyond the visible band; selecting a row shall keep its checked language on the indicator, and removal with undo of R12 is unchanged.
+- `OFFERS.FAVORITES.001-R22`: While the saved set for a visit is still being loaded, My Favorites shall present a loading state and shall not present the empty state; the empty state of R19 shall be presented only once the load for that visit has completed with an empty saved set, so a user who has saved offers never sees the empty state flash before the list.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -57,6 +58,14 @@ Scenario: My Favorites lists saved offers
   And the shared footer shall not appear above the panel
   When the user closes the panel
   Then Offers shall be displayed again
+
+Scenario: My Favorites does not flash the empty state while loading
+  Given an authenticated user has saved offers
+  When the user opens My Favorites and the saved set is still loading
+  Then a loading state shall be presented
+  And the empty state shall not be presented
+  When the load completes
+  Then the saved offers shall be listed
 
 Scenario: Reopening My Favorites reflects the current saved set
   Given an authenticated user saved or removed an offer after My Favorites was last shown

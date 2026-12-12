@@ -4,6 +4,8 @@ import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/S
 
 const mockSearchOffers = jest.fn();
 const mockGetPosition = jest.fn();
+/** Mirrors the shell's scoped `offers-search` pending tracking while a search is in flight. */
+let mockSearchPending = false;
 const mockRunOperation = (_key: string | null, task: () => Promise<unknown>) => task();
 const mockOpenAddOffer = jest.fn();
 const mockVote = jest.fn();
@@ -110,14 +112,19 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       activeTab: mockSearchState.activeTab,
       api: {
         reverseLocation: jest.fn().mockResolvedValue(null),
-        searchOffers: mockSearchOffers,
+        searchOffers: (...args: unknown[]) => {
+          mockSearchPending = true;
+          return Promise.resolve(mockSearchOffers(...args)).finally(() => {
+            mockSearchPending = false;
+          });
+        },
         setOfferFavorite: jest.fn(),
         voteOfferAvailability: mockVote,
       },
       immersiveOffers: true,
       closeSheet: jest.fn(),
       isAuthenticated: mockIsAuthenticated,
-      isPending: () => false,
+      isPending: (key: string) => key === 'offers-search' && mockSearchPending,
       openSheet: jest.fn(),
       openAddOffer: mockOpenAddOffer,
       openTab: mockOpenTab,
@@ -170,6 +177,7 @@ async function renderSearch() {
 
 beforeEach(() => {
   mockSearchListeners.clear();
+  mockSearchPending = false;
   mockSearchStoreDirty = true;
   mockActiveTabSeed = 'offers';
   mockGetPosition.mockReset();
@@ -215,6 +223,60 @@ describe('Offers discovery states', () => {
     expect(await screen.findByText('offers.searchFailed')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('m3e-st_error:i5_0'));
     await waitFor(() => expect(mockSearchOffers).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the skeleton while a location retry obtains a position (APP.LOCATION.UNAVAILABLE.001-R13)', async () => {
+    mockGetPosition.mockRejectedValueOnce(new Error('unavailable'));
+    let resolvePosition: (value: unknown) => void = () => {};
+    mockGetPosition.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePosition = resolve;
+        })
+    );
+
+    await render(<OffersScreen />);
+
+    expect(await screen.findByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
+
+    expect(await screen.findByText('offers.loading')).toBeTruthy();
+    expect(screen.queryByText('offers.locationUnavailable')).toBeNull();
+
+    await act(async () => {
+      resolvePosition({ coords: { latitude: 40.7128, longitude: -74.006 } });
+    });
+    expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
+  });
+
+  it('shows the skeleton instead of the empty state while a later search runs from empty (APP.SHELL.001-R45)', async () => {
+    await render(<OffersScreen />);
+    await chooseFallbackArea();
+    expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
+
+    let resolveSearch: (value: unknown) => void = () => {};
+    mockSearchOffers.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+    );
+    await act(async () => {
+      mockUpdateSearch({ revision: mockSearchState.revision + 1 });
+    });
+    // The shell re-renders consumers when its pending operations change; the
+    // mock store nudges the same re-render so `isPending` is re-read.
+    await act(async () => {
+      mockUpdateSearch({});
+    });
+
+    expect(await screen.findByText('offers.loading')).toBeTruthy();
+    expect(screen.queryByText('offers.emptyTitle')).toBeNull();
+
+    await act(async () => {
+      resolveSearch({ offers: [], businesses: [] });
+    });
+    expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
   });
 
   it('offers to clear filters when a query returns no results', async () => {

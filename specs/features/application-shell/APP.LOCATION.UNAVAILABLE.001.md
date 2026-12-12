@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Shared no-position state across Offers and Favorites
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Application shell, Offers View (standard and immersive presentations), My Favorites
 - **Priority**: High
@@ -31,6 +31,7 @@ Give one honest, recoverable state when no usable position exists, so no view sh
 - `APP.LOCATION.UNAVAILABLE.001-R10`: When a retry obtains a usable position, the system shall leave the state and display the results for that position in the current view.
 - `APP.LOCATION.UNAVAILABLE.001-R11`: If a retry does not obtain a position, the system shall keep the state, show a plain-language failure, and keep the retry action available.
 - `APP.LOCATION.UNAVAILABLE.001-R12`: The state shall offer a contextual help affordance that opens the relevant help topic as defined in `APP.HELP.CONTEXTUAL.001`.
+- `APP.LOCATION.UNAVAILABLE.001-R13`: While a retry is obtaining a position and its results, the system shall present a loading indication in place of the no-position state in the current view; if the retry does not obtain a position, the no-position state shall be presented again as defined by R11.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -77,6 +78,13 @@ Scenario: Retry succeeds in My Favorites
   And a usable position is obtained
   Then the state is replaced by the saved offers for that position
   And the saved set is unchanged
+
+Scenario: Retry shows a loading indication while obtaining a position
+  Given the no-position state is displayed
+  When the user selects the retry action
+  And the position is still being obtained
+  Then a loading indication is presented in place of the no-position state
+  And no substitute-area offers are displayed
 
 Scenario: Retry fails and the state remains
   Given the no-position state is displayed

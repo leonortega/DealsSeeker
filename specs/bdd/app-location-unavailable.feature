@@ -47,6 +47,13 @@ Feature: Shared no-position state across Offers and Favorites
     Then the state is replaced by the saved offers for that position
     And the saved set is unchanged
 
+  Scenario: Retry shows a loading indication while obtaining a position
+    Given the no-position state is displayed
+    When the user selects the retry action
+    And the position is still being obtained
+    Then a loading indication is displayed in place of the no-position state
+    And no substitute-area offers are displayed
+
   Scenario: Retry fails and the state remains
     Given the no-position state is displayed
     When the user selects the retry action

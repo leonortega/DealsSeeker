@@ -15,6 +15,14 @@ Feature: Offer favorites and My Favorites section
     Then all saved offers are listed
     And unsaved offers are not listed
 
+  Scenario: My Favorites does not flash the empty state while loading
+    Given an authenticated user has saved at least one offer
+    When the user opens My Favorites and the saved set is still loading
+    Then a loading state is presented
+    And the empty state is not presented
+    When the load completes
+    Then the saved offers are listed
+
   Scenario: User removes a saved offer from My Favorites
     Given an authenticated user is on My Favorites
     And a saved offer is listed

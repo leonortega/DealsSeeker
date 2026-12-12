@@ -19,6 +19,10 @@ type StatusAction = { label: string; onPress: () => void };
 export function FavoritesScreen() {
   const { activeTab, api, openDetail, openTab, palette, preferences, t } = useApp();
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
+  // True from mount until this visit's load settles, so the initial empty
+  // `offers` cannot present the empty state before the saved set arrives
+  // (OFFERS.FAVORITES.001-R22); the Offers/comments screens use the same gate.
+  const [loading, setLoading] = useState(true);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [helpVisible, setHelpVisible] = useState(false);
@@ -60,28 +64,37 @@ export function FavoritesScreen() {
   }
 
   async function load(isRetry = false) {
-    const userLocation = await resolveLocation();
-    if (!userLocation) {
-      setOffers([]);
-      setLocationUnavailable(true);
-      if (isRetry) {
-        reportStatus(t('offers.locationRetryFailed'), 'error');
-      }
-      return;
-    }
-
+    setLoading(true);
+    // A fresh attempt replaces the standing no-position state with the
+    // loading state until it settles (APP.LOCATION.UNAVAILABLE.001-R13); a
+    // failed attempt below restores that state.
     setLocationUnavailable(false);
     try {
-      const response = await api.searchOffers({
-        query: '',
-        userLocation,
-        radiusMeters: 5000,
-        locale: preferences.language,
-        favoritesOnly: true,
-      });
-      setOffers(response.offers);
-    } catch {
-      reportStatus(t('favorites.loadFailed'));
+      const userLocation = await resolveLocation();
+      if (!userLocation) {
+        setOffers([]);
+        setLocationUnavailable(true);
+        if (isRetry) {
+          reportStatus(t('offers.locationRetryFailed'), 'error');
+        }
+        return;
+      }
+
+      setLocationUnavailable(false);
+      try {
+        const response = await api.searchOffers({
+          query: '',
+          userLocation,
+          radiusMeters: 5000,
+          locale: preferences.language,
+          favoritesOnly: true,
+        });
+        setOffers(response.offers);
+      } catch {
+        reportStatus(t('favorites.loadFailed'));
+      }
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -180,6 +193,7 @@ export function FavoritesScreen() {
         onClose={() => openTab('offers')}
       >
         <M3eFavoritesScreen
+          loading={loading}
           locationUnavailable={locationUnavailable}
           notice={notice}
           offers={offers}

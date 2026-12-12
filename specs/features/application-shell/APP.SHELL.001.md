@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Global Navigation and Session-Aware Landing View
-- **Version**: `v2.16`
+- **Version**: `v2.17`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
@@ -73,6 +73,7 @@ Define global app sections and startup landing behavior based on session state.
 - `APP.SHELL.001-R41`: At compact width the footer shall be a Material 3 navigation bar; at expanded width it shall be replaced by a Material 3 navigation rail or drawer as defined by `APP.SHELL.002`.
 - `APP.SHELL.001-R43`: The single create action shall be offered on the `Offers` destination only, as an extended floating action button above the footer, and shall not be rendered on the `Favorites`, `Search`, `Suggestions` or `My Account` destinations, whose designs carry no create action.
 - `APP.SHELL.001-R44`: The shared footer shall be presented as a floating pill surface inset from the screen edges on all sides, with fully rounded corners, a shadow around it, and a transparent surround that shows the view behind showing through; the pill surface and shadow shall use the active Material 3 shape and elevation roles, and the footer shall keep the five destinations, their labels and icons, and the active indicator required by R21 and R42.
+- `APP.SHELL.001-R45`: When a later Offers search is in flight and no offers are standing in the result set, the Offers view shall present the content skeleton instead of an empty or no-results state until that search completes; standing offers shall remain visible while a later search is in flight.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

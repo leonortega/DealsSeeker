@@ -45,6 +45,8 @@ export interface FavoritesFrameInput {
   offers: OfferItemDto[];
   selectedOfferId: string | null;
   notice?: FavoritesStatusNotice;
+  /** True while this visit's saved set is still loading; gates the empty frame (OFFERS.FAVORITES.001-R22). */
+  loading?: boolean;
   actions: FavoritesFrameActions;
 }
 
@@ -103,7 +105,22 @@ function emptyFrame(input: FavoritesFrameInput): FavoritesFrameResult {
 }
 
 export function favoritesFrame(input: FavoritesFrameInput): FavoritesFrameResult {
-  const { actions, notice, offers, selectedOfferId, t } = input;
+  const { actions, loading, notice, offers, selectedOfferId, t } = input;
+  // While loading, the saved set is not known yet: present the list frame (the
+  // screen draws skeleton cards in its band) instead of the empty state, so
+  // `offers: []` as the initial state never flashes "no favorites" (R22).
+  if (loading && offers.length === 0) {
+    const bindings: Record<string, M3eFrameBinding> = {
+      'sh_favorites:i1_0': { icon: null },
+      'sh_favorites:i3_0': { hidden: true },
+      'sh_favorites:i4_0': { hidden: true },
+    };
+    for (let slot = 0; slot < FAVORITES_ROW_SLOTS; slot += 1) {
+      bindings[`sh_favorites:i2_${slot}`] = { hidden: true };
+    }
+    return { frameId: 'sh_favorites', bindings };
+  }
+
   if (offers.length === 0) {
     return emptyFrame(input);
   }

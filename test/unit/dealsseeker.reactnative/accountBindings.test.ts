@@ -28,6 +28,7 @@ function actions(): AccountFrameActions {
     removeOffer: jest.fn(),
     logout: jest.fn(),
     openAvatarPicker: jest.fn(),
+    retryLoad: jest.fn(),
   };
 }
 
@@ -98,6 +99,34 @@ describe('APP.M3E.001 account frames (Android)', () => {
 
     bindings['ac_profile:i6_0'].onPress();
     expect(acts.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('presents the loading state instead of fallback identity while the profile loads (ACCOUNT.PROFILE.001-R17)', () => {
+    const { bindings } = frameFor('profile', { loadFailed: false, loading: true });
+
+    expect(bindings['ac_profile:i3_0'].label).toBe('account.loading');
+    expect(bindings['ac_profile:i4_0'].label).toBe('');
+  });
+
+  it('presents a Refresh retry instead of fallback identity when the load fails (ACCOUNT.PROFILE.001-R17)', () => {
+    const { actions: acts, bindings } = frameFor('profile', { loadFailed: true, loading: false });
+
+    expect(bindings['ac_profile:i3_0'].label).toBe('account.offersLoadFailed');
+    expect(bindings['ac_profile:i5_0'].label).toBe('account.refresh');
+    bindings['ac_profile:i5_0'].onPress();
+    expect(acts.retryLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not present the owned-offers empty state while loading or after a failed load (ACCOUNT.PROFILE.001-R17)', () => {
+    const loading = frameFor('my-offers', { loadFailed: false, loading: true, offers: [] });
+    expect(loading.bindings['ac_my_offers_empty:i2_0'].label).toBe('account.loading');
+    expect(loading.bindings['ac_my_offers_empty:i4_0'].hidden).toBe(true);
+
+    const failed = frameFor('my-offers', { loadFailed: true, loading: false, offers: [] });
+    expect(failed.bindings['ac_my_offers_empty:i2_0'].label).toBe('account.offersLoadFailed');
+    expect(failed.bindings['ac_my_offers_empty:i4_0'].label).toBe('account.refresh');
+    failed.bindings['ac_my_offers_empty:i4_0'].onPress();
+    expect(failed.actions.retryLoad).toHaveBeenCalledTimes(1);
   });
 
   it('shows a status line only once there is one', () => {

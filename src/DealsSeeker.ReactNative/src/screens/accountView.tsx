@@ -72,6 +72,7 @@ export function AccountView(props: M3eAccountViewProps) {
     removeOffer: onRemoveOffer,
     logout: onLogout,
     openAvatarPicker: () => setAvatarSheet(true),
+    retryLoad: props.onRetryLoad,
   };
 
   const frame = accountFrame(destination, {
@@ -82,6 +83,8 @@ export function AccountView(props: M3eAccountViewProps) {
     displayName: props.displayName,
     email: props.email,
     language: props.language,
+    loadFailed: props.loadFailed,
+    loading: props.loading,
     offers: offers.map((offer) => ({
       description: offer.description,
       offerId: offer.offerId,

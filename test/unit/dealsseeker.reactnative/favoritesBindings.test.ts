@@ -130,6 +130,15 @@ describe('favoritesFrame (sh_favorites)', () => {
 });
 
 describe('sh_fav_empty', () => {
+  it('does not present the empty frame while the saved set is still loading (OFFERS.FAVORITES.001-R22)', () => {
+    const { input } = frameInput({ loading: true, offers: [] });
+    const frame = favoritesFrame(input);
+
+    expect(frame.frameId).toBe('sh_favorites');
+    expect(frame.frameId).not.toBe('sh_fav_empty');
+    expect(frame.bindings['sh_favorites:i3_0']?.hidden).toBe(true);
+  });
+
   it('falls back to the empty frame with its browse action', () => {
     const { actions, input } = frameInput({ offers: [] });
     const frame = favoritesFrame(input);

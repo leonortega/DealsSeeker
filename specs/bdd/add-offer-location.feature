@@ -10,6 +10,13 @@ Feature: Add Offer location suggestions and mini map
     And raw latitude and longitude values are not shown in location UI text
     And the mini map shows the current location as a red point
 
+  Scenario: Locating indication while the initial auto-population resolves
+    Given the user opens Add Offer view in create mode
+    When the current position is still being obtained
+    Then a locating indication is shown
+    When the position resolves
+    Then the indication is replaced by the loaded outcome
+
   Scenario: Typeahead suggestions start from 3rd character
     Given the user is in Add Offer view
     When the user types fewer than 3 characters in location input

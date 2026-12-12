@@ -162,7 +162,8 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   // The first item a rejected submission points at (ADD.OFFER.UX.001-R11).
   const [focusTarget, setFocusTarget] = useState<'photo' | 'description' | 'tags' | 'location' | null>(null);
   const [discardDialog, setDiscardDialog] = useState<'cancel' | 'draft' | null>(null);
-  const { status, statusTone, reportStatus: reportNotice } = useStatusNotice();
+  const { pending, pendingLabel, status, statusTone, reportPending, reportStatus: reportNotice } =
+    useStatusNotice();
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchAttempt, setSearchAttempt] = useState(0);
@@ -446,6 +447,9 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       setSuggestionsSuppressed(true);
       setMapCenter(null);
 
+      // The locating indication stands until the loaded/unavailable outcome
+      // replaces it (ADD.OFFER.LOCATION.001-R27).
+      reportPending(t('add.locatingLocation'));
       try {
         const permission = await Location.requestForegroundPermissionsAsync();
         if (!permission.granted) {
@@ -1076,8 +1080,10 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   });
 
   // The completion frame and the failed-load frame state the outcome themselves,
-  // so the transient status band stays out of their way (APP.M3E.001-R9).
-  const visibleStatus = submitted || loadFailed ? null : status;
+  // so the transient status band stays out of their way (APP.M3E.001-R9). A
+  // pending indication (the locating notice) stands in the same band until
+  // its outcome replaces it, as in Favorites.
+  const visibleStatus = submitted || loadFailed ? null : pending ? pendingLabel : status;
 
   return (
     <>

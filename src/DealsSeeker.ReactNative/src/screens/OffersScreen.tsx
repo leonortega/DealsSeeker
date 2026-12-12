@@ -21,6 +21,7 @@ import { FirstRunSheet } from '../components/FirstRunSheet';
 import { HelpSheet, type HelpTopic } from '../components/HelpSheet';
 import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
+import { useAppStatus } from '../hooks/useAppStatus';
 import { STATUS_DWELL_MS, useStatusNotice } from '../hooks/useStatusNotice';
 import { partitionOffers } from '../utils/format';
 import { selectionFeedback, successFeedback } from '../utils/haptics';
@@ -35,6 +36,7 @@ const searchDebounceMs = 300;
 export function OffersScreen() {
   const { activeTab, api, avatarId, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setOffersChromeHidden, setReportDraft, showLogin, t } =
     useApp();
+  const { isPending } = useAppStatus();
   const {
     query,
     radiusMeters,
@@ -85,7 +87,11 @@ export function OffersScreen() {
   } = useStatusNotice();
   const [searchFailed, setSearchFailed] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
+  // True while the first load, a location retry, or a later search has no
+  // standing results to show; those waits present the content skeleton
+  // instead of an empty/no-results state (APP.SHELL.001-R30/R45,
+  // APP.LOCATION.UNAVAILABLE.001-R13).
+  const [resultsLoading, setResultsLoading] = useState(true);
   const [helpVisible, setHelpVisible] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | undefined>(undefined);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
@@ -197,28 +203,36 @@ export function OffersScreen() {
   }
 
   async function retryLocation() {
-    const location = await resolveCurrentLocation();
-
-    if (!location) {
-      setActionStatus(t('offers.locationRetryFailed'), 'error');
-      return;
-    }
-
+    // The skeleton replaces the no-position state while the retry runs;
+    // resolveCurrentLocation restores that state if no position arrives.
+    setResultsLoading(true);
+    setLocationUnavailable(false);
     try {
-      const response = await api.searchOffers({
-        query,
-        userLocation: location,
-        radiusMeters,
-        locale: preferences.language,
-        favoritesOnly,
-        includeReported: showReported,
-        includeUnavailable: showUnavailable,
-      });
-      setResults(response);
-      setActionStatus(null);
-      setSearchFailed(false);
-    } catch {
-      setSearchFailed(true);
+      const location = await resolveCurrentLocation();
+
+      if (!location) {
+        setActionStatus(t('offers.locationRetryFailed'), 'error');
+        return;
+      }
+
+      try {
+        const response = await api.searchOffers({
+          query,
+          userLocation: location,
+          radiusMeters,
+          locale: preferences.language,
+          favoritesOnly,
+          includeReported: showReported,
+          includeUnavailable: showUnavailable,
+        });
+        setResults(response);
+        setActionStatus(null);
+        setSearchFailed(false);
+      } catch {
+        setSearchFailed(true);
+      }
+    } finally {
+      setResultsLoading(false);
     }
   }
 
@@ -343,13 +357,17 @@ export function OffersScreen() {
           setSearchFailed(!networkFailure);
         }
       } finally {
-        setInitialLoading(false);
+        setResultsLoading(false);
       }
     });
   }, [activeTab, preferences.language, runOperation]);
 
   const sections = useMemo(() => partitionOffers(results.offers, query), [results.offers, query]);
   const combinedOffers = useMemo(() => [...sections.promoted, ...sections.feed], [sections]);
+  // Standing results stay visible during a later search; with none standing,
+  // the skeleton replaces the empty/no-results state until the search lands.
+  const searching = isPending('offers-search');
+  const showSkeleton = (resultsLoading || searching) && combinedOffers.length === 0;
 
   const state = resolveOffersViewState({
     hasActiveFilters: query.trim().length > 0 || favoritesOnly || !showReported || !showUnavailable,
@@ -564,7 +582,7 @@ export function OffersScreen() {
         <M3eOffersFeedScreen
           favoritesOnly={favoritesOnly}
           isGuest={!isAuthenticated}
-          loading={initialLoading && combinedOffers.length === 0}
+          loading={showSkeleton}
           locationUnavailable={locationUnavailable}
           onComments={openOfferComments}
           onSignIn={() => showLogin()}
@@ -682,7 +700,7 @@ export function OffersScreen() {
       <M3eOffersMapScreen
         businesses={results.businesses}
         favoritesOnly={favoritesOnly}
-        loading={initialLoading && combinedOffers.length === 0}
+        loading={showSkeleton}
         locationUnavailable={locationUnavailable}
         notice={
           mapStatusMessage

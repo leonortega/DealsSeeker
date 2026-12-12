@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: My Account Profile
-- **Version**: `v1.5`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: My Account View
 - **Priority**: Medium
@@ -33,6 +33,7 @@ Allow authenticated users to access their account information and manage the off
 - `ACCOUNT.PROFILE.001-R14`: Account information, owned-offer items and account actions shall be presented as Material 3 list rows with a consistent leading element, title, supporting text and trailing action structure.
 - `ACCOUNT.PROFILE.001-R15`: The owned-offer remove confirmation shall follow a Material 3 dialog pattern with the same `Yes` and `No` actions and the same outcomes as defined by R9–R11.
 - `ACCOUNT.PROFILE.001-R16`: The list-row and dialog patterns shall not change authentication, access control, logout placement, Edit and Remove outcomes, or the announced names, roles and states of account actions.
+- `ACCOUNT.PROFILE.001-R17`: While the profile and owned offers for a visit are still loading, My Account shall present a loading state and shall not present fallback identity data or the owned-offers empty state; if that load fails, it shall present a recoverable error with a Refresh action that retries the load, and only a completed load with no owned offers shall present the empty state.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -41,6 +42,20 @@ Scenario: Authenticated user views own account
   When the user opens My Account
   Then the user account details shall be shown
   And the user's created offers shall be shown in a dedicated list
+
+Scenario: My Account does not show fallback data or the empty state while loading
+  Given an authenticated user opens My Account
+  And the profile load is still in flight
+  Then a loading state shall be presented
+  And no fallback identity shall be presented as the user's data
+  And the owned-offers empty state shall not be presented
+
+Scenario: A failed My Account load offers a retry
+  Given an authenticated user opens My Account
+  And the profile load fails
+  Then a recoverable error shall be presented with a Refresh action
+  When the user activates Refresh
+  Then the profile and owned offers shall load again
 
 Scenario: User logs out from My Account
   Given the user is authenticated
@@ -108,6 +123,8 @@ Scenario: A long email address keeps its Material 3 row layout
 ## Edge Cases
 - Unauthenticated users should be redirected to login.
 - If session becomes invalid while profile loads, session shall be cleared and user shall be redirected to login.
+- While the profile load is in flight, no fallback identity or empty owned-offers state shall be shown (R17).
+- If the profile load fails, a recoverable error with Refresh shall be shown instead of fallback data (R17).
 - If the user has not created any offers, the owned-offers section shall show a non-error empty state.
 - If an owned offer no longer exists when edit or remove is requested, the system shall show a recoverable error state and keep the user in My Account.
 - A very long email address shall not push the logout action off the account details; the logout action remains on its own left-aligned line.

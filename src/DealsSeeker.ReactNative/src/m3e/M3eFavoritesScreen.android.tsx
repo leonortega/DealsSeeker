@@ -23,12 +23,15 @@ import {
   Image,
   M3eSnackbar,
   M3eText,
+  M3E_SHAPE,
   M3E_SPACE,
   Row,
+  Surface,
   background,
   fillMaxSize,
   fillMaxWidth,
   height,
+  m3eShape,
   padding,
   verticalScroll,
   weight,
@@ -52,6 +55,8 @@ import {
 const LIST_BAND = { x: 16, y: 100, width: 380, height: 560 };
 /** Trailing scroll space so the last card clears the remove action and status surface. */
 const LIST_BOTTOM_PADDING = 110;
+/** Skeleton card height while loading, matching the `st_loading_map` placeholder cards. */
+const SKELETON_CARD_HEIGHT = 104;
 
 interface ListLayout {
   x: number;
@@ -66,6 +71,8 @@ export interface M3eFavoritesScreenProps {
   t: (key: string) => string;
   selectedOfferId: string | null;
   notice?: FavoritesStatusNotice;
+  /** True while this visit's saved set loads; skeleton cards stand in for the list (OFFERS.FAVORITES.001-R22). */
+  loading?: boolean;
   locationUnavailable?: boolean;
   onBrowseOffers: () => void;
   onDirections: (offer: OfferItemDto) => void;
@@ -82,6 +89,7 @@ export function M3eFavoritesScreen({
   t,
   selectedOfferId,
   notice,
+  loading = false,
   locationUnavailable = false,
   onBrowseOffers,
   onDirections,
@@ -114,6 +122,7 @@ export function M3eFavoritesScreen({
           retryLocation: onRetryLocation,
           toggleSelection: onToggleSelection,
         },
+        loading,
         notice,
         offers,
         selectedOfferId,
@@ -250,7 +259,19 @@ export function M3eFavoritesScreen({
               }),
             ]}
           >
-            {offers.map((offer, index) => (
+            {loading && offers.length === 0
+              ? // Skeleton placeholders where the saved cards will stand (R22),
+                // in place of the empty state, until the load settles.
+                [0, 1].map((slot) => (
+                  <Box key={slot} modifiers={[padding(0, 0, 0, M3E_SPACE.sm)]}>
+                    <Surface
+                      color={palette.panelAlt}
+                      shape={m3eShape(M3E_SHAPE.card)}
+                      modifiers={[fillMaxWidth(), height(SKELETON_CARD_HEIGHT)]}
+                    />
+                  </Box>
+                ))
+              : offers.map((offer, index) => (
               <Box key={offer.offerId} modifiers={[padding(0, 0, 0, M3E_SPACE.sm)]}>
                 <OfferMapCard
                   offer={offer}

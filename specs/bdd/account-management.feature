@@ -78,6 +78,23 @@ Feature: Account management for user lifecycle
     Then the user profile information is shown
     And the user's created offers are shown
 
+  Scenario: My Account shows a loading state before the profile arrives
+    Given the user is authenticated
+    When the user opens the My Account section
+    And the profile load is still in flight
+    Then a loading state is shown
+    And no fallback identity is shown as the user's data
+    And the owned-offers empty state is not shown
+
+  Scenario: A failed My Account load can be retried with Refresh
+    Given the user is authenticated
+    And the user opens the My Account section
+    And the profile load fails
+    Then a recoverable error is shown with a Refresh action
+    When the user activates Refresh
+    Then the user profile information is shown
+    And the user's created offers are shown
+
   Scenario: User logs out from My Account
     Given the user is authenticated
     When the user selects logout from My Account
