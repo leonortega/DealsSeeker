@@ -95,6 +95,25 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
     Then one confirmation shall restate the reason, the message and the offer context
     And cancelling it shall return to the form with both values preserved and send nothing
 
+  Scenario: A frame is drawn at its settled size without resizing on open
+    Given an Android user opens a view presenting an M3E frame
+    When the frame is first presented
+    Then every control shall be drawn at its settled size
+    And no control shall change size once the frame has been presented
+
+  Scenario: View transitions animate with spring motion
+    Given an Android user moves between views
+    When the sign-in and create-account views exchange
+    Then the incoming view shall slide in the navigation direction with spring motion
+    And tab destination changes shall cross-fade
+    And no view change shall be an unanimated cut
+
+  Scenario: Within-view content changes cross-fade
+    Given an Android user is in the Offers, Add Offer or My Account view
+    When the presented content changes (presentation, offer, step or destination)
+    Then the new content shall cross-fade in with the incoming content
+    And reduced-motion preferences shall present it without animation
+
   Scenario: Adaptive presentations follow the viewport without changing behavior
     Given an Android viewport is a short landscape or an expanded tablet size
     When the Offers or the Add Offer view is shown with a normal listing

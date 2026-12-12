@@ -212,6 +212,31 @@ describe('Offers presentation switch on the designed frames', () => {
     expect(mockCloseImmersiveOffers).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps both presentations mounted after switching, with the inactive one inert (OFFERS.MODE.SWITCH.001-R9)', async () => {
+    const view = await render(<OffersScreen />);
+    expect(await screen.findByTestId('m3e-of_map:i7_0')).toBeTruthy();
+
+    mockImmersiveOffers = true;
+    await view.rerender(<OffersScreen />);
+
+    // The feed presents immediately (no skeleton intermediate) and the map
+    // presentation stays mounted behind it, inert to touch and assistive tech.
+    expect(await screen.findByTestId('m3e-of_feed:i19_0')).toBeTruthy();
+    expect(screen.queryByText('offers.loading')).toBeNull();
+    const mapWrapper = screen.getByTestId('offers-map-content', { includeHiddenElements: true });
+    expect(mapWrapper).toBeTruthy();
+    expect(mapWrapper.props.pointerEvents).toBe('none');
+    expect(mapWrapper.props.accessibilityElementsHidden).toBe(true);
+
+    mockImmersiveOffers = false;
+    await view.rerender(<OffersScreen />);
+
+    expect(screen.queryByTestId('m3e-of_feed:i19_0', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.getByTestId('immersive-content', { includeHiddenElements: true }).props.pointerEvents
+    ).toBe('none');
+  });
+
   it('keeps the Feed/Map switch reachable in a state frame (OFFERS.MODE.SWITCH.001)', async () => {
     mockImmersiveOffers = true;
     mockSearchOffers.mockRejectedValue(new Error('offline'));

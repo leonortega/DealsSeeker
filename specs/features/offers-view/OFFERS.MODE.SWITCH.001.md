@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Explicit Feed/Map presentation switch
-- **Version**: `v1.4`
+- **Version**: `v1.5`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations)
 - **Priority**: High
@@ -26,6 +26,7 @@ Let the user choose the offers presentation explicitly from the Offers header, i
 - `OFFERS.MODE.SWITCH.001-R5`: Switching mode shall preserve the active query, coverage radius, and favorites filter.
 - `OFFERS.MODE.SWITCH.001-R6`: The mode control shall expose its role and the selected option to assistive technology.
 - `OFFERS.MODE.SWITCH.001-R7`: The mode control shall not be presented as a navigation destination in the bottom navigation.
+- `OFFERS.MODE.SWITCH.001-R9`: Switching presentation shall preserve the view context within each presentation (the map camera position and the feed offer position) alongside the filters of R5, and shall present the selected presentation immediately, without a loading or blank intermediate state.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -45,6 +46,12 @@ Scenario: Switching mode preserves active filters
   When the user switches presentation mode
   Then the query, radius, and favorites filter remain active
   And the results reflect the same filters in the new presentation
+
+Scenario: Switching presentation preserves view context without a loading state
+  Given the user moved the map camera and paged the feed to an offer
+  When the user switches presentation and switches back
+  Then the map camera position and the feed offer position are unchanged
+  And each switch presents its presentation immediately without a loading state
 
 Scenario: Mode persists within the session
   Given the user selected the Map presentation

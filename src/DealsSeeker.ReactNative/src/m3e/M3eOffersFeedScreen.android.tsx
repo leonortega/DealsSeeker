@@ -7,6 +7,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
@@ -161,6 +163,7 @@ export function M3eOffersFeedScreen({
   onClearFilters,
   onWidenSearch,
 }: M3eOffersFeedScreenProps) {
+  const reduceMotion = useReduceMotion();
   const [index, setIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
   // The lower-left text overlay: two lines until `more` reveals everything
@@ -864,21 +867,32 @@ export function M3eOffersFeedScreen({
   const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: '#fdf6ec' };
 
   return (
-    <GestureDetector gesture={gesture}>
-      <View style={{ flex: 1 }} testID="m3e-offers-feed">
-        <M3eFrame
-          bindings={
-            controlsHidden ? cleanPhotoBindings(imageUri, t('offers.offerImage'), toggleChrome) : bindings
-          }
-          /* The 25 dp band above the photo is the immersive status-bar chrome
-             (OFFERS.FEED.IMMERSIVE.001-R36/R60), never a light strip. */
-          canvasBackground={resolveRouteChrome('immersive', palette).background}
-          extras={controlsHidden ? [] : textOverlayExtras}
-          footer="native"
-          frameId="of_feed"
-          palette={surfacePalette}
-        />
-        {cleanPhoto ? (
+    <>
+      <GestureDetector gesture={gesture}>
+        {/* A new offer cross-fades in over the one leaving instead of cutting
+            (APP.M3E.001-R13); reduced motion presents without animation. */}
+        <Animated.View
+          key={offer.offerId}
+          entering={reduceMotion ? undefined : FadeIn.duration(180)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(180)}
+          style={{ flex: 1 }}
+          testID="m3e-offers-feed"
+        >
+          <M3eFrame
+            bindings={
+              controlsHidden ? cleanPhotoBindings(imageUri, t('offers.offerImage'), toggleChrome) : bindings
+            }
+            /* The 25 dp band above the photo is the immersive status-bar chrome
+               (OFFERS.FEED.IMMERSIVE.001-R36/R60), never a light strip. */
+            canvasBackground={resolveRouteChrome('immersive', palette).background}
+            extras={controlsHidden ? [] : textOverlayExtras}
+            footer="native"
+            frameId="of_feed"
+            palette={surfacePalette}
+          />
+        </Animated.View>
+      </GestureDetector>
+      {cleanPhoto ? (
           // While the photo is held, the page is the photo alone: the same
           // frame with only its image, in its own window so the floating footer
           // and every other control are out of the way (OFFERS.FEED.IMMERSIVE.001-R63).
@@ -900,9 +914,8 @@ export function M3eOffersFeedScreen({
               />
             </View>
           </Modal>
-        ) : null}
-      </View>
-    </GestureDetector>
+      ) : null}
+    </>
   );
 }
 

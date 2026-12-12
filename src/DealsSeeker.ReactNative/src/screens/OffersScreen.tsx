@@ -22,6 +22,8 @@ import { HelpSheet, type HelpTopic } from '../components/HelpSheet';
 import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
+import { useReduceMotion } from '../hooks/useReduceMotion';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { STATUS_DWELL_MS, useStatusNotice } from '../hooks/useStatusNotice';
 import { partitionOffers } from '../utils/format';
 import { selectionFeedback, successFeedback } from '../utils/haptics';
@@ -572,13 +574,46 @@ export function OffersScreen() {
     />
   ) : null;
 
-  if (immersiveOffers) {
-    const statusMessage = pending ? pendingLabel : status ?? persistentStatus;
-    const statusActionLabel = pending ? undefined : statusAction?.label ?? persistentAction?.label;
-    const statusActionHandler = pending ? undefined : statusAction?.onPress ?? persistentAction?.onPress;
+  // Both presentations stay mounted once visited (OFFERS.MODE.SWITCH.001-R9):
+  // switching then only toggles visibility, preserving the map camera and
+  // the feed position instead of rebuilding the native map and feed trees.
+  // The adjust-during-render updates below mount a presentation in the same
+  // pass that first selects it, so no blank frame intervenes.
+  const [feedMounted, setFeedMounted] = useState(immersiveOffers);
+  const [mapMounted, setMapMounted] = useState(!immersiveOffers);
+  if (immersiveOffers && !feedMounted) {
+    setFeedMounted(true);
+  }
+  if (!immersiveOffers && !mapMounted) {
+    setMapMounted(true);
+  }
 
-    return (
-      <View style={[styles.immersiveWrapper, { backgroundColor: palette.backdrop }]} testID="immersive-content">
+  // Cross-fade the presented presentation instead of cutting to it
+  // (APP.M3E.001-R13); reduced motion presents without animation.
+  const reduceMotion = useReduceMotion();
+  const feedOpacity = useSharedValue(immersiveOffers ? 1 : 0);
+  const mapOpacity = useSharedValue(immersiveOffers ? 0 : 1);
+  useEffect(() => {
+    const spring = { damping: 26, stiffness: 260, mass: 0.9 };
+    feedOpacity.value = reduceMotion
+      ? immersiveOffers
+        ? 1
+        : 0
+      : withSpring(immersiveOffers ? 1 : 0, spring);
+    mapOpacity.value = reduceMotion
+      ? immersiveOffers
+        ? 0
+        : 1
+      : withSpring(immersiveOffers ? 0 : 1, spring);
+  }, [feedOpacity, immersiveOffers, mapOpacity, reduceMotion]);
+  const feedAnimatedStyle = useAnimatedStyle(() => ({ opacity: feedOpacity.value }));
+  const mapAnimatedStyle = useAnimatedStyle(() => ({ opacity: mapOpacity.value }));
+
+  const statusMessage = pending ? pendingLabel : status ?? persistentStatus;
+  const statusActionLabel = pending ? undefined : statusAction?.label ?? persistentAction?.label;
+  const statusActionHandler = pending ? undefined : statusAction?.onPress ?? persistentAction?.onPress;
+
+  const feedScreen = (
         <M3eOffersFeedScreen
           favoritesOnly={favoritesOnly}
           isGuest={!isAuthenticated}
@@ -645,69 +680,21 @@ export function OffersScreen() {
           }}
           onVote={vote}
         />
-        {detailOffer ? (
-          <View style={StyleSheet.absoluteFill} testID="m3e-offer-detail-overlay">
-            <M3eOfferDetail
-              offer={detailOffer}
-              palette={palette}
-              t={t}
-              onClose={() => setDetailOffer(null)}
-              onComments={openOfferComments}
-              onDirections={openOfferDirections}
-              onFavorite={toggleFavorite}
-              getComments={api.getOfferComments}
-              language={preferences.language}
-              onOpenStatusSheet={setStatusSheetOffer}
-              onReport={(offer) => {
-                if (requireSession()) {
-                  setReportDraft(offer);
-                }
-              }}
-              onVote={vote}
-            />
-          </View>
-        ) : null}
-        {statusSheetOffer ? (
-          <M3eDetailStatusSheet
-            offer={statusSheetOffer}
-            onDirections={openOfferDirections}
-            onClose={() => setStatusSheetOffer(null)}
-            palette={palette}
-            t={t}
-          />
-        ) : null}
-        {commentsSheet}
-        {signInGuard}
-        <HelpSheet onClose={() => setHelpVisible(false)} topic={helpTopic} visible={helpVisible} />
-        <OfferReportSheet
-          draft={reportDraft}
-          onClose={() => {
-            clearReportDraft();
-          }}
-          visible={reportDraft !== null}
-        />
-        <FirstRunSheet onDismiss={dismissFirstRun} visible={firstRunVisible} />
-      </View>
-    );
-  }
+  );
 
   // APP.M3E.001 `of_map` (O2 · Map standard): the Android standard presentation.
-  const mapStatusMessage = pending ? pendingLabel : status ?? persistentStatus;  const mapStatusActionLabel = pending ? undefined : statusAction?.label ?? persistentAction?.label;
-  const mapStatusActionHandler = pending ? undefined : statusAction?.onPress ?? persistentAction?.onPress;
-
-  return (
-    <View style={styles.screenRoot} testID="offers-map-content">
+  const mapScreen = (
       <M3eOffersMapScreen
         businesses={results.businesses}
         favoritesOnly={favoritesOnly}
         loading={showSkeleton}
         locationUnavailable={locationUnavailable}
         notice={
-          mapStatusMessage
+          statusMessage
             ? {
-                message: mapStatusMessage,
-                actionLabel: mapStatusActionLabel,
-                onAction: mapStatusActionHandler,
+                message: statusMessage,
+                actionLabel: statusActionLabel,
+                onAction: statusActionHandler,
               }
             : undefined
         }
@@ -758,6 +745,44 @@ export function OffersScreen() {
         t={t}
         userLocation={userLocation}
       />
+  );
+
+  // The visited presentations stay mounted under one root; the inactive one
+  // is transparent, touch-free and hidden from assistive technology, so a
+  // switch presents instantly with its view context intact (R9).
+  return (
+    <View style={styles.screenRoot}>
+      {feedMounted ? (
+        <Animated.View
+          accessibilityElementsHidden={!immersiveOffers}
+          importantForAccessibility={immersiveOffers ? undefined : 'no-hide-descendants'}
+          pointerEvents={immersiveOffers ? 'auto' : 'none'}
+          style={[
+            styles.presentation,
+            { backgroundColor: palette.backdrop },
+            immersiveOffers ? styles.presentationActive : undefined,
+            feedAnimatedStyle,
+          ]}
+          testID="immersive-content"
+        >
+          {feedScreen}
+        </Animated.View>
+      ) : null}
+      {mapMounted ? (
+        <Animated.View
+          accessibilityElementsHidden={immersiveOffers}
+          importantForAccessibility={immersiveOffers ? 'no-hide-descendants' : undefined}
+          pointerEvents={immersiveOffers ? 'none' : 'auto'}
+          style={[
+            styles.presentation,
+            immersiveOffers ? undefined : styles.presentationActive,
+            mapAnimatedStyle,
+          ]}
+          testID="offers-map-content"
+        >
+          {mapScreen}
+        </Animated.View>
+      ) : null}
       {detailOffer ? (
         <View style={StyleSheet.absoluteFill} testID="m3e-offer-detail-overlay">
           <M3eOfferDetail
@@ -799,13 +824,21 @@ export function OffersScreen() {
         }}
         visible={reportDraft !== null}
       />
+      <FirstRunSheet onDismiss={dismissFirstRun} visible={firstRunVisible} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  immersiveWrapper: {
-    flex: 1,
+  presentation: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  presentationActive: {
+    zIndex: 1,
   },
   screenRoot: {
     flex: 1,

@@ -353,7 +353,9 @@ export interface M3eChipProps {
       <AssistChip onClick={onClick} modifiers={modifiers} colors={variant === 'tonal' ? { containerColor: undefined } : undefined}>
         {icon ? (
           <AssistChip.LeadingIcon>
-            <Icon source={m3eAndroidIconSource(icon)} />
+            <Box modifiers={[size(18, 18)]}>
+              <Icon source={m3eAndroidIconSource(icon)} />
+            </Box>
           </AssistChip.LeadingIcon>
         ) : null}
         <AssistChip.Label>
@@ -366,7 +368,9 @@ export interface M3eChipProps {
     <FilterChip selected={selected} onClick={onClick} modifiers={modifiers}>
       {icon ? (
         <FilterChip.LeadingIcon>
-          <Icon source={m3eAndroidIconSource(icon)} />
+          <Box modifiers={[size(18, 18)]}>
+            <Icon source={m3eAndroidIconSource(icon)} />
+          </Box>
         </FilterChip.LeadingIcon>
       ) : null}
       <FilterChip.Label>
@@ -410,7 +414,11 @@ export function M3ePill({ label, icon, selectedIcon, selected = false, onClick, 
         verticalAlignment="center"
         horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
       >
-        {icon ? <Icon source={m3eAndroidIconSource(selected && selectedIcon ? selectedIcon : icon)} /> : null}
+        {icon ? (
+          <Box modifiers={[size(24, 24)]}>
+            <Icon source={m3eAndroidIconSource(selected && selectedIcon ? selectedIcon : icon)} />
+          </Box>
+        ) : null}
         <M3eText size={14}>{label}</M3eText>
       </Row>
     </Surface>
@@ -486,7 +494,7 @@ export interface ModeSwitchProps {
 /**
  * The Feed/Map switch in the reference design (APP.M3E.001-R11): one mint pill track narrower
  * than the content column, the selected segment filled orange, each segment carrying its icon
- * beside its label — check for Feed, location pin for Map.
+ * beside its label â€” check for Feed, location pin for Map.
  */
 export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPrefix }: ModeSwitchProps) {
   const segments: Array<{ icon: M3eAndroidIconName; label: string; index: number }> = [
@@ -512,7 +520,9 @@ export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPref
               >
                 <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
                   <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-                    <Icon source={m3eAndroidIconSource(segment.icon)} modifiers={[size(20, 20)]} />
+                    <Box modifiers={[size(20, 20)]}>
+                      <Icon source={m3eAndroidIconSource(segment.icon)} modifiers={[size(20, 20)]} />
+                    </Box>
                     <M3eText size={15} bold={isSelected} color={isSelected ? '#ffffff' : REFERENCE_COLORS.ink}>
                       {segment.label}
                     </M3eText>
@@ -549,7 +559,11 @@ export function CreateAction({
         verticalAlignment="center"
         horizontalArrangement={{ spacedBy: 8 }}
       >
-        <Icon source={m3eAndroidIconSource('add')} />
+        {/* The reserved box holds the pill at its final size while @expo/ui
+            loads the icon glyph asynchronously (APP.M3E.001-R12). */}
+        <Box modifiers={[size(24, 24)]}>
+          <Icon source={m3eAndroidIconSource('add')} />
+        </Box>
         <M3eText size={15} bold color="#ffffff">
           {label}
         </M3eText>

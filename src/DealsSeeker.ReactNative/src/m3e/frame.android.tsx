@@ -7,7 +7,7 @@
  * supplies data/behaviour per item id (`bindings`) and a press fallback; the
  * visual structure stays an exact copy of the frame.
  */
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Image as RNImage, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RNHostView, Shape } from '@expo/ui/jetpack-compose';
@@ -348,7 +348,21 @@ export function m3eDesignedHeight(item: M3eDesignItem, frame: M3eDesignFrame): n
 export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, width, height, fit = true, footer = 'frame', contentHeight: contentHeightOverride, scroll, testID, canvasBackground, children }: M3eFrameProps) {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [measured, setMeasured] = useState<{ width: number; height: number }>();
+  // Seeded from the window so the first presentation already carries the
+  // settled scale for full-window hosts instead of painting at a provisional
+  // one and resizing once layout lands (APP.M3E.001-R12). The first real
+  // layout below replaces the seed (panel hosts are shorter than the window).
+  const [measured, setMeasured] = useState<{ width: number; height: number }>(() => ({
+    width: window.width,
+    height: window.height,
+  }));
+  const measuredFromLayout = useRef(false);
+  // Content is not painted until the host has actually been measured: the
+  // seed above still serves hosts that pass both dimensions explicitly, but
+  // a host shorter than the window (a tab scene under the footer) would
+  // otherwise paint once at the seed scale and resize when layout lands
+  // (APP.M3E.001-R12). The backdrop above paints immediately either way.
+  const [layoutReady, setLayoutReady] = useState(width !== undefined && height !== undefined);
   const frame = design.frames.find((candidate) => candidate.id === frameId);
 
   if (!frame) {
@@ -467,9 +481,17 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
 
   function onLayout(event: LayoutChangeEvent) {
     const { width: nextWidth, height: nextHeight } = event.nativeEvent.layout;
-    // The keyboard resizes the host. Tracking the tallest box seen keeps the design's
-    // geometry stable while typing instead of compressing every row into the shrunken
+    // The first real layout always replaces the window seed above; only
+    // layout changes after it may keep the taller box. The keyboard resizes
+    // the host: tracking the tallest box seen keeps the design's geometry
+    // stable while typing instead of compressing every row into the shrunken
     // viewport and letting fields overlap (APP.M3E.001-R2, keyboard-safe layout).
+    if (!measuredFromLayout.current) {
+      measuredFromLayout.current = true;
+      setMeasured({ width: nextWidth, height: nextHeight });
+      setLayoutReady(true);
+      return;
+    }
     setMeasured((previous) =>
       previous && previous.width === nextWidth && previous.height >= nextHeight
         ? previous
@@ -490,19 +512,21 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
         />
       ) : null}
       <M3eTheme palette={palette} testID={testID}>
-        {scroll ? (
-          <Column modifiers={[fillMaxSize(), verticalScroll()]}>
-            <Box modifiers={[widthModifier(canvasWidth), heightModifier(Math.max(canvasHeight, window.height)), background(effectiveCanvasBackground)]}>
+        {layoutReady ? (
+          scroll ? (
+            <Column modifiers={[fillMaxSize(), verticalScroll()]}>
+              <Box modifiers={[widthModifier(canvasWidth), heightModifier(Math.max(canvasHeight, window.height)), background(effectiveCanvasBackground)]}>
+                {content}
+                {extraContent}
+              </Box>
+            </Column>
+          ) : (
+            <Box modifiers={[fillMaxSize(), background(effectiveCanvasBackground)]}>
               {content}
               {extraContent}
             </Box>
-          </Column>
-        ) : (
-          <Box modifiers={[fillMaxSize(), background(effectiveCanvasBackground)]}>
-            {content}
-            {extraContent}
-          </Box>
-        )}
+          )
+        ) : null}
         {children}
       </M3eTheme>
     </View>

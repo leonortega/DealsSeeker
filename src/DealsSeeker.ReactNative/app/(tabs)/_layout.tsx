@@ -1,5 +1,5 @@
 import { usePathname } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
+import { SceneStyleInterpolators, Tabs } from 'expo-router/js-tabs';
 import { StyleSheet, View } from 'react-native';
 import { AppFooter } from '../../src/m3e/AppFooter.android';
 import { useApp } from '../../src/hooks/useApp';
@@ -29,7 +29,13 @@ export default function TabsLayout() {
     <View style={styles.root}>
       <Tabs
         backBehavior="history"
-        screenOptions={{ headerShown: false }}
+        screenOptions={{
+          headerShown: false,
+          sceneStyleInterpolator: SceneStyleInterpolators.forFade,
+          // The panels' spring (M3eRisingSheet SPRING), so tab scenes
+          // cross-fade with the same motion (APP.M3E.001-R13).
+          transitionSpec: { animation: 'spring', config: { stiffness: 200, damping: 22, mass: 0.9 } },
+        }}
         tabBar={({ navigateToTab, state }) =>
           // While the immersive photo hides the chrome on tap, the footer
           // leaves the screen without changing the scene height.

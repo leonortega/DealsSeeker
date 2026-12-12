@@ -22,6 +22,10 @@ jest.mock('react-native-reanimated', () => {
       return toValue;
     },
     useAnimatedStyle: (factory) => factory(),
+    // Layout animations are inert under jest; the chainable stub lets screens
+    // pass entering/exiting props without evaluating real animation builders.
+    FadeIn: { duration: () => ({}), delay: () => ({}), springify: () => ({}) },
+    FadeOut: { duration: () => ({}), delay: () => ({}), springify: () => ({}) },
   };
 });
 
@@ -248,6 +252,34 @@ jest.mock('@expo/ui/jetpack-compose/modifiers', () => {
     { get: (target, key) => (key in target ? target[key] : modifier(String(key))) }
   );
 });
+
+// The native layout pass never runs under jest, so `onLayout` never fires.
+// Simulate it for the package-export View: fire one layout event with the
+// window size on mount, so components gated on first measure (the M3E frame
+// canvas, APP.M3E.001-R12) present their content in tests as they do on
+// device. RN internals import View by relative path and are unaffected.
+// (A jest.mock factory does not take effect here: the preset loads the
+// react-native module before this setup file registers, so redefine the
+// export on the loaded module instead.)
+{
+  const React = require('react');
+  const RN = require('react-native');
+  const OriginalView = RN.View;
+  const LayoutFiringView = React.forwardRef((props, ref) => {
+    const { onLayout, ...rest } = props;
+    React.useEffect(() => {
+      const windowMetrics = RN.Dimensions.get('window');
+      onLayout?.({
+        nativeEvent: {
+          layout: { x: 0, y: 0, width: windowMetrics.width, height: windowMetrics.height },
+        },
+      });
+    }, []);
+    return React.createElement(OriginalView, { ...rest, ref });
+  });
+  LayoutFiringView.displayName = 'View';
+  Object.defineProperty(RN, 'View', { value: LayoutFiringView, configurable: true, writable: true });
+}
 
 // `useFocusEffect` needs a navigation container; screens are rendered bare in
 // unit tests, so a focus effect behaves like a mount effect there.

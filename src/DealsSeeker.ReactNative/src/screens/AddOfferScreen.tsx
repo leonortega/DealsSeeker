@@ -9,6 +9,8 @@ import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useStatusNotice } from '../hooks/useStatusNotice';
+import { useReduceMotion } from '../hooks/useReduceMotion';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { HelpSheet } from '../components/HelpSheet';
 import { M3eAddOfferScreen, type AddOfferSearchState } from '../m3e/M3eAddOfferScreen.android';
 import { addOfferBindings, addOfferFrameId, addOfferMissingParts } from './addOfferBindings';
@@ -164,6 +166,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const [discardDialog, setDiscardDialog] = useState<'cancel' | 'draft' | null>(null);
   const { pending, pendingLabel, status, statusTone, reportPending, reportStatus: reportNotice } =
     useStatusNotice();
+  const reduceMotion = useReduceMotion();
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchAttempt, setSearchAttempt] = useState(0);
@@ -1087,6 +1090,13 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   return (
     <>
+      {/* A step change cross-fades instead of cutting (APP.M3E.001-R13);
+          reduced motion presents without animation. */}
+      <Animated.View
+        key={frameId}
+        entering={reduceMotion ? undefined : FadeIn.duration(150)}
+        style={{ flex: 1 }}
+      >
       <M3eAddOfferScreen
         bindings={bindings}
         description={description}
@@ -1132,6 +1142,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         tags={tags}
         t={t}
       />
+      </Animated.View>
       <HelpSheet onClose={() => setHelpVisible(false)} topic="help.contribute" visible={helpVisible} />
     </>
   );

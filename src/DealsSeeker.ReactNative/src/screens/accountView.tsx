@@ -4,7 +4,8 @@
  * only the Compose-only parts (the avatar surface and the overlays).
  */
 import { useState } from 'react';
-import { View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { clickable, padding, size } from '@expo/ui/jetpack-compose/modifiers';
 import { M3eFrame } from '../m3e/frame.android';
@@ -49,6 +50,7 @@ export function AccountView(props: M3eAccountViewProps) {
     onToggleSystemTheme,
   } = props;
 
+  const reduceMotion = useReduceMotion();
   const [destination, setDestination] = useState<AccountDestination>('profile');
   const [selectedOfferId, setSelectedOfferId] = useState<string>();
   const [avatarSheet, setAvatarSheet] = useState(false);
@@ -119,7 +121,14 @@ export function AccountView(props: M3eAccountViewProps) {
   };
 
   return (
-    <View style={{ flex: 1 }} testID={`m3e-screen-${frame.frameId}`}>
+    /* A destination change cross-fades instead of cutting (APP.M3E.001-R13);
+       reduced motion presents without animation. */
+    <Animated.View
+      key={frame.frameId}
+      entering={reduceMotion ? undefined : FadeIn.duration(150)}
+      style={{ flex: 1 }}
+      testID={`m3e-screen-${frame.frameId}`}
+    >
       <M3eFrame
         bindings={frame.bindings}
         footer="native"
@@ -174,6 +183,6 @@ export function AccountView(props: M3eAccountViewProps) {
           </FlowRow>
         </M3eSheet>
       </M3eFrame>
-    </View>
+    </Animated.View>
   );
 }

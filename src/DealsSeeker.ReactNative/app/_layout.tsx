@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { MAIN_TAB_DESTINATIONS, isPanelDestination, resolveTabFromRoute } from '../src/navigation/tabs';
 import { BackNavigationHandler } from '../src/components/BackNavigationHandler';
@@ -122,8 +122,17 @@ function RootStack() {
         <Stack.Screen name="add-offer" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="register" />
+        {/* Direction-aware replace (APP.M3E.001-R13): forward to
+            create-account pushes in from the right; back to sign-in pops
+            in from the left. The native stack animates both natively. */}
+        <Stack.Screen
+          name="login"
+          options={{ animation: 'slide_from_left', animationTypeForReplace: 'pop' }}
+        />
+        <Stack.Screen
+          name="register"
+          options={{ animation: 'slide_from_right', animationTypeForReplace: 'push' }}
+        />
       </Stack.Protected>
     </Stack>
   );
@@ -132,7 +141,9 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
+      {/* Synchronous initial metrics: insets stand from the first presentation
+          instead of landing after it and resizing frames (APP.M3E.001-R12). */}
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <AppProvider>
           <AppStatusBar />
           <BackNavigationHandler />
