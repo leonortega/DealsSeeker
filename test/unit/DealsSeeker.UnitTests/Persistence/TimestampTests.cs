@@ -16,9 +16,9 @@ public class TimestampTests
     }
 
     [Fact]
-    public void NowUtc_UsesCanonicalFormat()
+    public void Now_UsesCanonicalFormat()
     {
-        var formatted = Timestamp.NowUtc();
+        var formatted = Timestamp.FormatUtc(Timestamp.Now());
 
         Assert.EndsWith("+00:00", formatted);
         Assert.True(Timestamp.TryParse(formatted, out _));

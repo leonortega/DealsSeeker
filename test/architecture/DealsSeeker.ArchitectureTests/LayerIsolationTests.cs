@@ -18,7 +18,7 @@ public class LayerIsolationTests
     {
         var result = Types.InAssembly(Shared)
             .ShouldNot()
-            .HaveDependencyOnAny("DealsSeeker.Api", "Microsoft.AspNetCore", "Dapper", "Microsoft.Data.Sqlite")
+            .HaveDependencyOnAny("DealsSeeker.Api", "Microsoft.AspNetCore", "Dapper", "Npgsql")
             .GetResult();
 
         Assert.True(result.IsSuccessful, "Shared must stay a dependency-free contract layer: " + string.Join(", ", result.FailingTypeNames ?? []));
@@ -46,7 +46,7 @@ public class LayerIsolationTests
                 "DealsSeeker.Api.Logging",
                 "DealsSeeker.Api.Maintenance",
                 "Dapper",
-                "Microsoft.Data.Sqlite")
+                "Npgsql")
             .GetResult();
 
         Assert.True(result.IsSuccessful, "Endpoints must call services, not storage: " + string.Join(", ", result.FailingTypeNames ?? []));
@@ -96,7 +96,7 @@ public class LayerIsolationTests
         var result = Types.InAssembly(Api)
             .That().ResideInNamespace("DealsSeeker.Api.Validation")
             .ShouldNot()
-            .HaveDependencyOnAny("DealsSeeker.Api.Persistence", "DealsSeeker.Api.Services", "Dapper", "Microsoft.Data.Sqlite")
+            .HaveDependencyOnAny("DealsSeeker.Api.Persistence", "DealsSeeker.Api.Services", "Dapper", "Npgsql")
             .GetResult();
 
         Assert.True(result.IsSuccessful, "Validation must run before any work: " + string.Join(", ", result.FailingTypeNames ?? []));
@@ -108,7 +108,7 @@ public class LayerIsolationTests
         var result = Types.InAssembly(Api)
             .That().ResideInNamespace("DealsSeeker.Api.Responses")
             .ShouldNot()
-            .HaveDependencyOnAny("DealsSeeker.Api.Persistence", "DealsSeeker.Api.Endpoints", "Dapper", "Microsoft.Data.Sqlite")
+            .HaveDependencyOnAny("DealsSeeker.Api.Persistence", "DealsSeeker.Api.Endpoints", "Dapper", "Npgsql")
             .GetResult();
 
         Assert.True(result.IsSuccessful, "Response helpers must not reach into storage: " + string.Join(", ", result.FailingTypeNames ?? []));

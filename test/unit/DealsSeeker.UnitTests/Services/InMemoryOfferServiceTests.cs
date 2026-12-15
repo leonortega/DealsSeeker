@@ -232,6 +232,35 @@ public class InMemoryOfferServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddAsync(request, " ", TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task AddAsync_StoresTitleAndFallsBackToDescriptionWithoutOne()
+    {
+        var service = new InMemoryOfferService();
+
+        var titled = await service.AddAsync(
+            NewOffer("Cheap coffee near you") with { Title = "  Morning deal  ", Images = [] },
+            "usr-1",
+            TestContext.Current.CancellationToken);
+        var untitled = await service.AddAsync(
+            NewOffer("No title offer") with { Images = [] },
+            "usr-1",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("Morning deal", titled.Title);
+        Assert.Equal("No title offer", untitled.Title);
+
+        var searched = await service.SearchAsync(Search(), "usr-1", TestContext.Current.CancellationToken);
+        Assert.Contains(searched.Offers, offer => offer.OfferId == titled.OfferId && offer.Title == "Morning deal");
+
+        var updated = await service.UpdateAsync(
+            titled.OfferId,
+            NewOffer("Changed description") with { Title = "New title", Images = [] },
+            "usr-1",
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(updated);
+        Assert.Equal("New title", updated.Title);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

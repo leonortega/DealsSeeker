@@ -63,12 +63,12 @@ async function addPhoto() {
     assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
   });
   await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
-  await screen.findByTestId('m3e-ad_photo_picker');
+  await screen.findByTestId('m3e-add-photo-preview');
 }
 
 async function goToDetails() {
   await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
-  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i9_1'));
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i8_1'));
 }
 
 describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
@@ -87,14 +87,17 @@ describe('Add Offer control labels (ADD.OFFER.ICONOGRAPHY.001)', () => {
   it('labels reorder controls with the action they perform', async () => {
     await render(<AddOfferScreen />);
     await addPhoto();
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
+    await screen.findByTestId('m3e-add-photo-tile-1');
 
-    for (const [testID, label] of [
-      ['m3e-ad_photo_picker:i5_0', 'Move left'],
-      ['m3e-ad_photo_picker:i5_1', 'Move right'],
-      ['m3e-ad_photo_picker:i6_0', 'Remove photo'],
-    ]) {
-      expect(within(screen.getByTestId(testID)).getByText(label)).toBeTruthy();
-    }
+    const tile = screen.getByTestId('m3e-add-photo-tile-0');
+    expect(tile.props.accessibilityActions).toEqual(
+      expect.arrayContaining([
+        { name: 'moveForward', label: 'Move right' },
+        { name: 'moveBackward', label: 'Move left' },
+      ])
+    );
+    expect(screen.getByTestId('m3e-add-remove-photo-0').props.accessibilityLabel).toBe('Remove photo');
     expect(screen.queryByText('←')).toBeNull();
     expect(screen.queryByText('→')).toBeNull();
   });

@@ -6,7 +6,7 @@ DealsSeeker is a .NET 10 app:
 - `DealsSeeker.Api`: ASP.NET Core 10 Minimal API.
 - `DealsSeeker.Shared`: shared contracts/models.
 
-Persistence: Dapper + SQLite. Logging: Serilog. Maps: native Google Maps for display and directions; Photon through the API for address search and reverse geocoding (no provider switches).
+Persistence: Dapper + PostgreSQL (PostGIS geography + pg_trgm/tsvector search indexes; spec `APP.PERSISTENCE.001`). Logging: Serilog. Maps: native Google Maps for display and directions; Photon through the API for address search and reverse geocoding (no provider switches).
 
 ## Specs Repository (`specs/`)
 Implementation-agnostic, AI-friendly behavioral specs.
@@ -181,7 +181,7 @@ Per-screen checklist:
   - Emulator: `adb devices` (for example `emulator-5554`).
   - API: check the listen port (`5005` by default).
   - Metro: `http://localhost:8081/status` or the listen port `8081`.
-- When something is missing, ask the user to start it (they may use `scripts/run-reactnative-android.ps1`, which starts the API (`-Target api`), Metro and the app (`-Target app`) and the AVD with the project's expected resolution, host and ports). Start only the piece that is missing; leave already-running ones alone.
+- When something is missing, ask the user to start it (they may use `scripts/run-reactnative-android.ps1`, which starts PostgreSQL when starting the API (`-Target api`), Metro and the app (`-Target app`) and the AVD with the project's expected resolution, host and ports; `scripts/run-expo-go.ps1` does the same for the physical-device flow). Start only the piece that is missing; leave already-running ones alone.
 - Re-establish `adb reverse tcp:8081 tcp:8081` and `adb reverse tcp:5005 tcp:5005` after any emulator or adb restart - these mappings are session-local.
 - The rendered frame set is `m3e-build/design.json`. After changing a module under `m3e-build/`, run `node m3e-build/build.mjs` and copy the result to `src/DealsSeeker.ReactNative/src/m3e/design.json`; the two files SHALL stay identical.
 - Verify a frame on device through its `m3e-<frameId>` testID and the designed item ids (`<frame>:i<group>_<item>`). For a tablet viewport use `adb shell wm size 1280x800 && adb shell wm density 160`, then restore `1080x2340` / `420`.

@@ -25,7 +25,7 @@ public sealed class DapperFeedbackService(IDbConnectionFactory connectionFactory
             {
                 Message = request.Message.Trim(),
                 Contact = string.IsNullOrWhiteSpace(request.Contact) ? null : request.Contact.Trim(),
-                CreatedAtUtc = Timestamp.NowUtc()
+                CreatedAtUtc = Timestamp.Now()
             });
 
         return new CommandResult(true, "Suggestion submitted.");
@@ -42,7 +42,7 @@ public sealed class DapperFeedbackService(IDbConnectionFactory connectionFactory
         var offerId = string.IsNullOrWhiteSpace(request.OfferId) ? null : request.OfferId.Trim();
         var userId = string.IsNullOrWhiteSpace(request.UserId) ? null : request.UserId.Trim();
         var reportedAtUtc = request.ReportedAtUtc?.ToUniversalTime() ?? DateTimeOffset.UtcNow;
-        var createdAtUtc = Timestamp.NowUtc();
+        var createdAtUtc = Timestamp.Now();
 
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
@@ -60,7 +60,7 @@ public sealed class DapperFeedbackService(IDbConnectionFactory connectionFactory
                     Message = message,
                     OfferId = offerId,
                     UserId = userId,
-                    ReportedAtUtc = reportedAtUtc.ToString("O"),
+                    ReportedAtUtc = reportedAtUtc,
                     CreatedAtUtc = createdAtUtc
                 },
                 transaction);

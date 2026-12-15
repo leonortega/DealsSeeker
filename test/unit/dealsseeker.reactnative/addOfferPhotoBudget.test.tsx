@@ -81,11 +81,11 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
 
     await render(<AddOfferScreen />);
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
-    await screen.findByTestId('m3e-ad_photo_picker');
-    expect(screen.getByText('add.takePhoto')).toBeTruthy();
-    expect(screen.getByText('add.upload')).toBeTruthy();
+    await screen.findByTestId('m3e-add-photo-preview');
+    expect(screen.queryByTestId('m3e-ad_step_photo:i5_0')).toBeNull();
+    expect(screen.getByText('add.addMorePhotos')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('m3e-add-upload'));
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
 
     await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(2));
     expect(mockLaunchImageLibraryAsync).toHaveBeenLastCalledWith(
@@ -93,18 +93,19 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
     );
   });
 
-  it('offers the camera from the photo-limit step too', async () => {
+  it('offers the camera only on the empty photo step', async () => {
     mockLaunchImageLibraryAsync.mockResolvedValueOnce({
       canceled: false,
       assets: [{ base64: 'AAA', uri: 'file://photo.jpg', mimeType: 'image/jpeg' }],
     });
 
     await render(<AddOfferScreen />);
+    expect(screen.getByTestId('m3e-ad_step_photo:i5_0')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
-    await screen.findByTestId('m3e-ad_photo_picker');
-    await fireEvent.press(screen.getByTestId('m3e-add-take-photo'));
+    await screen.findByTestId('m3e-add-photo-preview');
 
-    await waitFor(() => expect(mockLaunchCameraAsync).toHaveBeenCalled());
+    expect(screen.queryByTestId('m3e-ad_step_photo:i5_0')).toBeNull();
+    expect(mockLaunchCameraAsync).not.toHaveBeenCalled();
   });
 
   it('states the photo limit at the cap and asks for no more photos', async () => {
@@ -120,13 +121,11 @@ describe('Add Offer photo budget (ADD.OFFER.IMAGE.SIZE.001)', () => {
 
     await render(<AddOfferScreen />);
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
-    await screen.findByTestId('m3e-ad_photo_picker');
+    await screen.findByTestId('m3e-add-photo-grid');
 
-    expect(screen.getByText('add.maxPhotos')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('m3e-add-upload'));
-
-    expect(screen.getByText('add.maxPhotos')).toBeTruthy();
+    expect(await screen.findByText('add.maxPhotos')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-add-photo-add')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_photo:i6_0')).toBeNull();
     expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(1);
   });
 });

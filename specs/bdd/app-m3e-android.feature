@@ -178,7 +178,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `sh_help_search` | `H5 · Help search` |
       | `ad_step_photo` | `A1 · Add Offer — Photo` |
       | `ad_add_photo` | `A3 · Take photo` |
-      | `ad_photo_picker` | `A4 · Photos and limit` |
       | `ad_step_place` | `A5 · Add Offer — Place` |
       | `ad_step_details` | `A6 · Add Offer — Details` |
       | `ad_add_validation` | `A7 · Validation` |

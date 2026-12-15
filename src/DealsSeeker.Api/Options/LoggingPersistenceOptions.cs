@@ -13,10 +13,12 @@ public sealed class LoggingPersistenceOptions
     public bool EnableDatabaseSink { get; init; }
 
     /// <summary>
-    /// Connection string for the log database. It must point at a different file than the business
-    /// database so that log writes never contend with business writes.
+    /// Connection string for the log sink. Defaults to the business database: PostgreSQL admits
+    /// concurrent writers, so log writes live in the <c>logs</c> table of the same datastore
+    /// (still off the request thread, via the sink's background writer).
     /// </summary>
-    public string ConnectionString { get; init; } = "Data Source=Data/dealseeker-logs.db";
+    public string ConnectionString { get; init; } =
+        "Host=localhost;Port=5432;Database=dealseeker;Username=dealseeker;Password=dealseeker";
 
     public string MinimumLevel { get; init; } = nameof(LogEventLevel.Information);
 

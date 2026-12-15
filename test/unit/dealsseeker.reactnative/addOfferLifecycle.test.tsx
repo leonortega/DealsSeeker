@@ -71,7 +71,7 @@ async function goToPlace() {
 
 async function goToDetails() {
   await goToPlace();
-  await press('m3e-ad_step_place:i9_1');
+  await press('m3e-ad_step_place:i8_1');
 }
 
 async function fillValidDraft() {
@@ -90,16 +90,16 @@ async function fillValidDraft() {
     ],
   });
   await press('m3e-ad_step_photo:i6_0');
-  await screen.findByTestId('m3e-ad_photo_picker');
-  await press('m3e-ad_photo_picker:i8_0');
+  await screen.findByTestId('m3e-add-photo-preview');
+  await press('m3e-ad_step_photo:i7_1');
   mockSearchLocations.mockResolvedValue([{ label: 'Main Street', position: { lat: 1, lng: 2 } }]);
   mockIsPending = false;
   await fireEvent(screen.getByTestId('m3e-ad_step_place:i4_0'), 'valueChange', 'main');
   await waitFor(() => expect(mockSearchLocations).toHaveBeenCalled());
   await screen.findByText('Main Street');
   await press('m3e-add-result-Main Street');
-  await press('m3e-ad_step_place:i8_0');
-  await press('m3e-ad_step_place:i9_1');
+  await press('m3e-ad_step_place:i8_1');
+  await fireEvent(screen.getByTestId('m3e-add-title-input'), 'valueChange', 'Fresh coffee');
   await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee ');
 }
 
@@ -122,7 +122,7 @@ describe('Add Offer lifecycle on the designed frames', () => {
 
     expect(await screen.findByText('add.loadFailed')).toBeTruthy();
     expect(screen.getByTestId('m3e-ad_edit')).toBeTruthy();
-    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details:i20_1')).toBeNull();
 
     await press('m3e-ad_edit:i10_1');
     await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalledTimes(2));
@@ -160,13 +160,14 @@ describe('Add Offer lifecycle on the designed frames', () => {
     await waitFor(() => expect(mockSearchLocations).toHaveBeenCalledTimes(2));
   });
 
-  it('exposes real disabled state on the location toggle controls', async () => {
+  it('exposes an operable Use my location action when no location stands', async () => {
     await render(<AddOfferScreen />);
     await goToPlace();
     await screen.findByText('add.locationUnavailable');
 
-    expect(screen.getByTestId('m3e-ad_step_place:i8_1').props.enabled).toBe(false);
-    expect(screen.getByTestId('m3e-ad_step_place:i8_0').props.enabled).toBe(false);
+    expect(screen.getByTestId('m3e-ad_step_place:i6_0').props.enabled).not.toBe(false);
+    await press('m3e-ad_step_place:i6_0');
+    expect(await screen.findByText('add.currentLocationUnavailable')).toBeTruthy();
   });
 
   it('closes an empty draft without a confirmation step', async () => {
@@ -185,31 +186,32 @@ describe('Add Offer lifecycle on the designed frames', () => {
     await goToDetails();
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee');
 
-    await press('m3e-ad_step_details:i12_0');
-    await press('m3e-ad_step_place:i9_0');
+    await press('m3e-ad_step_details:i20_0');
+    await press('m3e-ad_step_place:i8_0');
     await press('m3e-ad_step_photo:i7_0');
     expect(await screen.findByText('add.discardTitle')).toBeTruthy();
 
     await press('m3e-add-discard:dismiss');
     expect(mockCloseOverlay).not.toHaveBeenCalled();
     await goToDetails();
-    expect(screen.getByText('12/500')).toBeTruthy();
+    expect(screen.getByText('12 / 500')).toBeTruthy();
 
-    await press('m3e-ad_step_details:i12_0');
-    await press('m3e-ad_step_place:i9_0');
+    await press('m3e-ad_step_details:i20_0');
+    await press('m3e-ad_step_place:i8_0');
     await press('m3e-ad_step_photo:i7_0');
     expect(await screen.findByTestId('m3e-add-discard:confirm')).toBeTruthy();
     await press('m3e-add-discard:confirm');
     expect(mockCloseOverlay).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the designed removal hint once a tag is selected', async () => {
+  it('shows the selected group with its removal hint once a tag is selected', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee ');
     await screen.findByTestId('m3e-add-tag-coffee');
 
-    expect(screen.getByText('add.tagsHint')).toBeTruthy();
+    expect(screen.getByText('add.tagsSelectedHint')).toBeTruthy();
+    expect(screen.getByText('add.tagsSelectedTitle')).toBeTruthy();
   });
 
   it('holds a success confirmation until an explicit completion control (ADD.OFFER.UX.001-R5)', async () => {
@@ -217,7 +219,7 @@ describe('Add Offer lifecycle on the designed frames', () => {
     await screen.findByText('add.currentLocationUnavailable');
     await fillValidDraft();
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
     const confirmation = await screen.findByText('add.created');
     expect(confirmation).toBeTruthy();
     expect(screen.getByTestId('m3e-ad_created')).toBeTruthy();
@@ -237,7 +239,7 @@ describe('Add Offer lifecycle on the designed frames', () => {
     await screen.findByText('add.currentLocationUnavailable');
     await fillValidDraft();
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
     await screen.findByText('add.created');
     await press('m3e-ad_created:i4_1');
 

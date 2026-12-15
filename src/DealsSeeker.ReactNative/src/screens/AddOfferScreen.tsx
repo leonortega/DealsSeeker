@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Linking, useWindowDimensions } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import { usePreventRemove } from 'expo-router';
 import { isRequestAborted } from '../api/client';
 import { apiConfig } from '../api/config';
 import type { GeoPoint, OfferImageDto, OfferLocationDto } from '../api/types';
@@ -126,6 +127,12 @@ function hasRecoverableDraftContent(draft: AddOfferDraftSnapshot) {
   );
 }
 
+/** The tags whose text a restored draft's description still contains. */
+function tagsFoundInText(description: string, tags: string[]) {
+  const text = normalizeTag(description);
+  return text ? tags.filter((tag) => tag.length > 0 && text.includes(normalizeTag(tag))) : [];
+}
+
 function sameErrors(left: Record<string, string>, right: Record<string, string>) {
   const keys = Object.keys(left);
   if (keys.length !== Object.keys(right).length) {
@@ -140,8 +147,12 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const { width, height } = useWindowDimensions();
   const [images, setImages] = useState<DraftImage[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  // The subset of `tags` the description produced, presented as its own group
+  // (ADD.OFFER.DESCRIPTION.TAGS.001-R18).
+  const [detectedTags, setDetectedTags] = useState<string[]>([]);
   const [suggestionTags, setSuggestionTags] = useState<string[]>([]);
   const [seedTags, setSeedTags] = useState<string[]>([]);
   const [dismissedTags, setDismissedTags] = useState<string[]>([]);
@@ -162,8 +173,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const [resumeDraft, setResumeDraft] = useState<AddOfferDraftSnapshot | null>(null);
   const [hydrated, setHydrated] = useState(false);
   // The first item a rejected submission points at (ADD.OFFER.UX.001-R11).
-  const [focusTarget, setFocusTarget] = useState<'photo' | 'description' | 'tags' | 'location' | null>(null);
+  const [focusTarget, setFocusTarget] = useState<'photo' | 'title' | 'description' | 'tags' | 'location' | null>(null);
   const [discardDialog, setDiscardDialog] = useState<'cancel' | 'draft' | null>(null);
+  // Set once the user confirmed discarding, so the route may be removed
+  // (ADD.OFFER.EXIT.001-R8).
+  const [leaveApproved, setLeaveApproved] = useState(false);
   const { pending, pendingLabel, status, statusTone, reportPending, reportStatus: reportNotice } =
     useStatusNotice();
   const reduceMotion = useReduceMotion();
@@ -185,11 +199,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   const editingOfferId = overlayRoute?.name === 'add-offer' ? overlayRoute.offerId : undefined;
   const hasDraftContent =
     images.length > 0 ||
+    title.trim().length > 0 ||
     description.trim().length > 0 ||
     tags.length > 0 ||
-    locationConfirmed ||
     (location !== null && location.source !== 'auto');
-  const searchFeedbackVisible = isVisible && !locationConfirmed && locationQuery.trim().length >= 3;
+  const searchFeedbackVisible = isVisible && !suggestionsSuppressed && locationQuery.trim().length >= 3;
   const isSearching = searchFeedbackVisible && !suggestionsSuppressed && isPending('locations-search');
   // One visible search state for the place step (ADD.OFFER.LOCATION.001-R3).
   const searchState: AddOfferSearchState = !searchFeedbackVisible
@@ -213,6 +227,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
   function currentSnapshot(): AddOfferDraftSnapshot {
     return {
+      title,
       description,
       tags,
       images: images.map((image) => image.metadata),
@@ -224,8 +239,12 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   }
 
   function applySnapshot(snapshot: AddOfferDraftSnapshot) {
+    setTitle(snapshot.title ?? '');
     setDescription(snapshot.description);
     setTags(snapshot.tags);
+    // A restored draft still presents the tags its text contains in the
+    // selected group (ADD.OFFER.DESCRIPTION.TAGS.001-R18).
+    setDetectedTags(tagsFoundInText(snapshot.description, snapshot.tags));
     setSuggestionTags([]);
     setSeedTags(snapshot.tags);
     setDismissedTags([]);
@@ -247,8 +266,10 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   function resetFields() {
     setImages([]);
     setSelectedImageIndex(0);
+    setTitle('');
     setDescription('');
     setTags([]);
+    setDetectedTags([]);
     setSuggestionTags([]);
     setSeedTags([]);
     setDismissedTags([]);
@@ -267,6 +288,44 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
     reportNotice(message, tone);
     announceStatus(message);
+  }
+
+  // One GPS fetch shared by the opening auto-population and the Place step's
+  // Use my location action (ADD.OFFER.LOCATION.001-R28): permission, current
+  // position, and a single reverse geocode for its label.
+  async function fetchCurrentLocation(): Promise<{ label: string; position: GeoPoint } | null> {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) {
+        return null;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.LocationAccuracy.Balanced,
+      });
+      const reverse = await api.reverseLocation(position.coords.latitude, position.coords.longitude);
+      return {
+        label: reverse?.label || t('offers.currentLocation'),
+        position: { lat: position.coords.latitude, lng: position.coords.longitude },
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async function useMyLocation() {
+    touchedFields.current.location = true;
+    reportPending(t('add.locatingLocation'));
+    const fetched = await fetchCurrentLocation();
+    if (!fetched) {
+      reportStatus(t('add.currentLocationUnavailable'), 'error');
+      return;
+    }
+    setLocation({ source: 'manual-confirmed', label: fetched.label, position: fetched.position });
+    setLocationConfirmed(true);
+    setLocationQuery(fetched.label);
+    setMapCenter(fetched.position);
+    setSuggestionsSuppressed(true);
+    reportStatus(t('add.currentLocationAuto'));
   }
 
   useEffect(() => {
@@ -310,6 +369,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     resumeDraft,
     submitted,
     hasDraftContent,
+    title,
     description,
     tags,
     images,
@@ -327,12 +387,14 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       const next = { ...current };
       const invalid: Record<string, boolean> = {
         photo: images.length === 0,
+        title: !title.trim(),
         description: !description.trim(),
         tags: tags.length === 0,
-        location: !location || !locationConfirmed,
+        location: !location,
       };
       const messages: Record<string, string> = {
         photo: tRef.current('add.photoRequired'),
+        title: tRef.current('add.validationTitle'),
         description: tRef.current('add.validationDescription'),
         tags: tRef.current('add.validationTags'),
         location: tRef.current('add.validationLocation'),
@@ -349,14 +411,26 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       }
       return sameErrors(next, current) ? current : next;
     });
-  }, [isVisible, images, description, tags, location, locationConfirmed]);
+  }, [isVisible, images, title, description, tags, location]);
+
+  // System Back on the modal route is consumed by the native stack before any
+  // BackHandler listener runs, so the draft guard is armed on the removal
+  // itself (ADD.OFFER.EXIT.001-R8): the confirmation stands until the user
+  // chooses, and a created offer (or an approved discard) leaves freely.
+  usePreventRemove(isVisible && hasDraftContent && !submitted && !leaveApproved, () => {
+    console.warn('[back-diag] preventRemove fired');
+    setDiscardDialog((current) => current ?? 'cancel');
+  });
 
   useEffect(() => {
     if (!isVisible) {
       return;
     }
 
+    console.warn('[back-diag] listener registered, draft=', hasDraftContent, 'visible=', isVisible);
+
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      console.warn('[back-diag] back handled in js');
       handleCancel();
       return true;
     });
@@ -367,6 +441,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   useEffect(() => {
     if (isVisible) {
       dismissApproved.current = false;
+      setLeaveApproved(false);
     }
   }, [isVisible]);
 
@@ -410,8 +485,12 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
             .map((tag) => normalizeTag(tag).slice(0, maxTagLength))
             .filter(Boolean)
             .slice(0, maxDraftTags);
+          setTitle(draft.title ?? '');
           setDescription(draft.description ?? '');
           setTags(draftTags);
+          // A restored draft still presents the tags its text contains in the
+          // selected group (ADD.OFFER.DESCRIPTION.TAGS.001-R18).
+          setDetectedTags(tagsFoundInText(draft.description ?? '', draftTags));
           setSuggestionTags([]);
           setSeedTags(draftTags);
           setDismissedTags([]);
@@ -438,8 +517,10 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       }
 
       setImages([]);
+      setTitle('');
       setDescription('');
       setTags([]);
+      setDetectedTags([]);
       setSuggestionTags([]);
       setSeedTags([]);
       setDismissedTags([]);
@@ -451,44 +532,31 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       setMapCenter(null);
 
       // The locating indication stands until the loaded/unavailable outcome
-      // replaces it (ADD.OFFER.LOCATION.001-R27).
+      // replaces it (ADD.OFFER.LOCATION.001-R27). The auto-populated location
+      // is presented as-is and submittable (R29), exactly like a chosen one.
       reportPending(t('add.locatingLocation'));
-      try {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (!permission.granted) {
-          setMapCenter(fallbackMapCenter);
-          reportStatus(t('add.currentLocationUnavailable'), 'error');
-          return;
-        }
-
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.LocationAccuracy.Balanced,
-        });
-        const reverse = await api.reverseLocation(position.coords.latitude, position.coords.longitude);
-        const label = reverse?.label || t('offers.currentLocation');
-        const currentPosition = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        setLocation({
-          source: 'auto',
-          label,
-          position: currentPosition,
-        });
-        setLocationQuery(label);
-        setMapCenter(currentPosition);
-        reportStatus(t('add.currentLocationAuto'));
-      } catch {
+      const fetched = await fetchCurrentLocation();
+      if (!fetched) {
         setMapCenter(fallbackMapCenter);
         reportStatus(t('add.currentLocationUnavailable'), 'error');
+        return;
       }
+      setLocation({
+        source: 'auto',
+        label: fetched.label,
+        position: fetched.position,
+      });
+      setLocationConfirmed(true);
+      setLocationQuery(fetched.label);
+      setMapCenter(fetched.position);
+      reportStatus(t('add.currentLocationAuto'));
     }
 
     void loadDraft();
   }, [isVisible, editingOfferId, loadAttempt]);
 
   useEffect(() => {
-    if (!isVisible || locationConfirmed || suggestionsSuppressed) {
+    if (!isVisible || suggestionsSuppressed) {
       setSearchCompleted(false);
       setSearchFailed(false);
       return;
@@ -569,6 +637,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
     if (target === 'cancel') {
       dismissApproved.current = true;
+      setLeaveApproved(true);
       void clearAddOfferDraft();
       closeOverlay();
       return;
@@ -621,23 +690,17 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       position: result.position,
     });
     setLocationQuery(result.label);
-    setLocationConfirmed(false);
+    setLocationConfirmed(true);
     setLocationResults([]);
     setSuggestionsSuppressed(true);
     setMapCenter(result.position);
     reportStatus(t('add.locationSelected'));
   }
 
-  function confirmLocation() {
-    touchedFields.current.location = true;
-    setFocusTarget(null);
-    setLocationConfirmed(true);
-    reportStatus(t('add.locationConfirmed'));
-  }
-
+  // The address row's pencil: editing means searching again from the input.
   function editLocation() {
-    setLocationConfirmed(false);
-    reportStatus(t('add.locationEditEnabled'));
+    setFocusTarget('location');
+    setSuggestionsSuppressed(false);
   }
 
   function changeLocationQuery(value: string) {
@@ -668,7 +731,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     const fallbackLabel = t('add.pinnedLocation');
     const position = { lat: point.lat, lng: point.lng };
 
-    setLocationConfirmed(false);
+    setLocationConfirmed(true);
     setLocation({ source: 'map', label: fallbackLabel, position });
     setLocationQuery(fallbackLabel);
     setLocationResults([]);
@@ -724,6 +787,9 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     if (source !== 'suggestion') {
       setSeedTags((current) => (current.includes(normalized) ? current : [...current, normalized]));
     }
+    if (source === 'description') {
+      setDetectedTags((current) => (current.includes(normalized) ? current : [...current, normalized]));
+    }
     if (source === 'manual') {
       setDismissedTags((current) => current.filter((item) => item !== normalized));
     }
@@ -732,6 +798,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   function removeTag(tag: string) {
     touchedFields.current.tags = true;
     setTags((current) => current.filter((item) => item !== tag));
+    setDetectedTags((current) => current.filter((item) => item !== tag));
     setSuggestionTags((current) => current.filter((item) => item !== tag));
     setSeedTags((current) => current.filter((item) => item !== tag));
     setDismissedTags((current) => (current.includes(tag) ? current : [...current, tag]));
@@ -765,6 +832,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     setDescription(next);
     if (!next.trim()) {
       setTags([]);
+      setDetectedTags([]);
       setSuggestionTags([]);
       setSeedTags([]);
       setDismissedTags([]);
@@ -827,6 +895,9 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     touchedFields.current.photo = true;
     setImages((current) => [...current, built]);
     setSelectedImageIndex(images.length);
+    if (images.length + 1 >= maxPhotos) {
+      reportStatus(t('add.maxPhotos'));
+    }
   }
 
   async function pickFromGallery() {
@@ -860,6 +931,9 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     touchedFields.current.photo = true;
     setImages((current) => [...current, ...nextImages]);
     setSelectedImageIndex(images.length);
+    if (images.length + nextImages.length >= maxPhotos) {
+      reportStatus(t('add.maxPhotos'));
+    }
   }
 
   function moveImage(delta: number) {
@@ -893,10 +967,40 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     });
   }
 
+  function removeImageAt(index: number) {
+    touchedFields.current.photo = true;
+    const nextCount = images.length - 1;
+    setImages((current) =>
+      current
+        .filter((_, itemIndex) => itemIndex !== index)
+        .map((image, order) => ({ ...image, metadata: { ...image.metadata, order } }))
+    );
+    setSelectedImageIndex((current) =>
+      nextCount <= 0 ? 0 : Math.min(current > index ? current - 1 : current, nextCount - 1)
+    );
+  }
+
+  function reorderImages(from: number, to: number) {
+    touchedFields.current.photo = true;
+    setImages((current) => {
+      if (from < 0 || from >= current.length || to < 0 || to >= current.length) {
+        return current;
+      }
+      const next = current.slice();
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next.map((image, order) => ({ ...image, metadata: { ...image.metadata, order } }));
+    });
+    setSelectedImageIndex(to);
+  }
+
   function validate(currentTags: string[] = tags) {
     const errors: Record<string, string> = {};
     if (images.length === 0) {
       errors.photo = t('add.photoRequired');
+    }
+    if (!title.trim()) {
+      errors.title = t('add.validationTitle');
     }
     if (!description.trim()) {
       errors.description = t('add.validationDescription');
@@ -904,20 +1008,22 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     if (currentTags.length === 0) {
       errors.tags = t('add.validationTags');
     }
-    if (!location || !locationConfirmed) {
+    if (!location) {
       errors.location = t('add.validationLocation');
     }
 
-    touchedFields.current = { photo: true, description: true, tags: true, location: true };
+    touchedFields.current = { photo: true, title: true, description: true, tags: true, location: true };
     setFieldErrors(errors);
     const firstInvalid =
       activeStep === 'photo'
         ? 'photo'
         : activeStep === 'place'
           ? 'location'
-          : errors.description
-            ? 'description'
-            : 'tags';
+          : errors.title
+            ? 'title'
+            : errors.description
+              ? 'description'
+              : 'tags';
     const firstMessage = errors[firstInvalid];
     setFocusTarget(firstMessage ? firstInvalid : null);
     if (firstMessage) {
@@ -937,6 +1043,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     }
 
     const payload = {
+      title: title.trim(),
       description: description.trim(),
       tags: submittedTags,
       images: images.map((image, order) => ({
@@ -995,9 +1102,10 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   // the frame/data mapping lives in `addOfferBindings` (testable without Compose).
   const missing = addOfferMissingParts(t, {
     hasImage: images.length > 0,
+    hasTitle: Boolean(title.trim()),
     hasDescription: Boolean(description.trim()),
     hasTag: tags.length > 0,
-    hasLocation: Boolean(location) && locationConfirmed,
+    hasLocation: Boolean(location),
   });
   const baseFrameId = addOfferFrameId({
     step: activeStep,
@@ -1040,6 +1148,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     descriptionMaxLength,
     tagCount: tags.length,
     suggestions: tagSuggestions,
+    detectedTags,
     editing: Boolean(editingOfferId),
     loadFailed,
     missing,
@@ -1054,8 +1163,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       removeImage: removeCurrentImage,
       selectImage: setSelectedImageIndex,
       changeLocationQuery,
-      setPinAtCenter: () => void handleMapTap(location?.position ?? mapCenter ?? fallbackMapCenter),
-      confirmLocation,
+      useMyLocation: () => void useMyLocation(),
       editLocation,
       publish: () => void submit(),
       fixDetails: () => {
@@ -1078,6 +1186,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       },
       retryLoad: handleRetryLoad,
       addTag: (tag) => addTag(tag, 'suggestion'),
+      removeTag,
       openSettings: () => void Linking.openSettings(),
     },
   });
@@ -1101,6 +1210,13 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         bindings={bindings}
         description={description}
         descriptionError={Boolean(fieldErrors.description)}
+        title={title}
+        titleError={Boolean(fieldErrors.title)}
+        onTitleChange={(value) => {
+          touchedFields.current.title = true;
+          setTitle(value.slice(0, 80));
+        }}
+        onEditLocation={editLocation}
         descriptionMaxLength={descriptionMaxLength}
         dialog={discardDialog ? 'discard' : resumeDraft ? 'resume' : null}
         focusTarget={focusTarget}
@@ -1108,6 +1224,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         location={location}
         locationResults={locationResults}
         mapCenter={mapCenter}
+        onAddSuggestion={(tag) => addTag(tag, 'suggestion')}
         onChooseFromGallery={() => void pickFromGallery()}
         onCommitTag={(value) => addTag(value, 'manual')}
         onDescriptionBlur={blurDescription}
@@ -1135,6 +1252,16 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         onTakePhoto={() => void pickFromCamera()}
         palette={palette}
         photoUri={images[0]?.previewUri ?? null}
+        photoImages={images.map((image, index) => ({
+          uri: image.previewUri ?? image.metadata.dataUrl ?? '',
+          label: `${t('add.step.photo')} ${index + 1} ${t('add.ofWord')} ${maxPhotos}`,
+        }))}
+        selectedImageIndex={selectedImageIndex}
+        suggestions={tagSuggestions}
+        maxPhotos={maxPhotos}
+        onSelectImage={setSelectedImageIndex}
+        onRemoveImageAt={removeImageAt}
+        onReorderImages={reorderImages}
         searchState={searchState}
         status={visibleStatus}
         statusIsError={statusTone === 'error'}

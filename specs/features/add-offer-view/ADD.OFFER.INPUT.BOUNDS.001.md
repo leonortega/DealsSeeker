@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Bounded text input in the Add Offer view
-- **Version**: `v1.1`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: Medium
@@ -22,6 +22,8 @@ Keep pasted or typed text within reasonable bounds so the form and its payload s
 - `ADD.OFFER.INPUT.BOUNDS.001-R3`: The description section shall disclose its limit before the user reaches it.
 - `ADD.OFFER.INPUT.BOUNDS.001-R4`: The bounds shall apply in both create mode and edit mode, and shall not alter validation, submission, or tag extraction.
 - `ADD.OFFER.INPUT.BOUNDS.001-R5`: The description section shall disclose its bound with a live counter in `<current>/500` form, as specified in `APP.TEXTCOUNTER.001`.
+- `ADD.OFFER.INPUT.BOUNDS.001-R6`: The offer title input shall accept at most 80 characters, in both create and edit modes.
+- `ADD.OFFER.INPUT.BOUNDS.001-R7`: When a submitted offer carries no title, its description shall serve as its title wherever a title is presented, so offers created before the title existed keep presenting the same first line.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -40,6 +42,17 @@ Scenario: Bounds apply to a prefilled edit draft
   When the prefilled description is shown
   Then the same character bound applies to further typing
   And the counter shows the prefilled description length out of 500
+
+Scenario: Title input is bounded and required
+  Given the user opens Add Offer view
+  When the user types more than 80 characters into the offer title
+  Then the title input accepts no more than 80 characters
+  And submission with an empty title is blocked with a validation message
+
+Scenario: An offer without a title presents its description as its title
+  Given an offer was saved before titles existed
+  When the offer is presented in a list or the feed
+  Then its description serves as its first line
 
 Scenario: Description counter tracks typing and stops at the bound
   Given the description section is displayed

@@ -40,12 +40,12 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
-- assertVisible: "Step 1 of 3 · Photo"
+- assertVisible: "1 of 3 · Photo"
 - tapOn: { id: "m3e-ad_step_photo:i7_1" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_place" }
     timeout: 15000
-- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- tapOn: { id: "m3e-ad_step_place:i8_1" }
 - extendedWaitUntil:
     visible: { id: "m3e-add-description" }
     timeout: 15000

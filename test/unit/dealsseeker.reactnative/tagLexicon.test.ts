@@ -50,4 +50,25 @@ describe('tag lexicon utilities', () => {
     expect(suggestions).toContain('coffee');
     expect(suggestions).toContain('cafe');
   });
+
+  it('suggests wordnet synonyms across languages', () => {
+    const sofaSuggestions = getSuggestedTags(['sofa'], 'en');
+
+    expect(sofaSuggestions).toContain('couch');
+    expect(sofaSuggestions).toContain('sillon');
+    expect(sofaSuggestions).toContain('muebles');
+
+    const celularSuggestions = getSuggestedTags(['celular'], 'es');
+
+    expect(celularSuggestions).toContain('movil');
+    expect(celularSuggestions).toContain('smartphone');
+  });
+
+  it('keeps banco on the bench sense, not the bank sense', () => {
+    const suggestions = getSuggestedTags(['banco'], 'es');
+
+    expect(suggestions).toContain('bench');
+    expect(suggestions).toContain('asiento');
+    expect(suggestions).not.toContain('bank');
+  });
 });

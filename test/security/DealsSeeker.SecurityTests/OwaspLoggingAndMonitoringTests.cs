@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Dapper;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 using Xunit;
 
 namespace DealsSeeker.SecurityTests;
@@ -35,6 +35,10 @@ public class OwaspLoggingAndMonitoringTests(LoggingApiFactory factory) : IClassF
     {
         using var client = factory.CreateClient();
 
+        // The HTTP histogram only has samples after this host has served a request;
+        // in parallel runs other classes' hosts used to supply them by accident.
+        await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
+
         var response = await client.GetAsync("/metrics", TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
@@ -60,12 +64,12 @@ public class OwaspLoggingAndMonitoringTests(LoggingApiFactory factory) : IClassF
     private async Task<List<LogEntry>> ReadLogsAsync(Func<LogEntry, bool> predicate)
     {
         var rows = new List<LogEntry>();
-        for (var attempt = 0; attempt < 25; attempt += 1)
+        for (var attempt = 0; attempt < 100; attempt += 1) // 20s: parallel suites delay the batched writer
         {
-            if (File.Exists(factory.LogDatabasePath))
+            try
             {
-                await using var connection = new SqliteConnection($"Data Source={factory.LogDatabasePath}");
-                await connection.OpenAsync();
+                await using var connection = new NpgsqlConnection(factory.ConnectionString);
+                await connection.OpenAsync(TestContext.Current.CancellationToken);
                 rows = (await connection.QueryAsync<LogEntry>(
                         "SELECT rendered_message AS RenderedMessage, source_context AS SourceContext FROM logs"))
                     .ToList();
@@ -73,6 +77,10 @@ public class OwaspLoggingAndMonitoringTests(LoggingApiFactory factory) : IClassF
                 {
                     return rows;
                 }
+            }
+            catch (PostgresException ex) when (ex.SqlState == "42P01")
+            {
+                // The sink table is created on its first write; keep polling.
             }
 
             // The sink batches writes; the event may not be visible yet.

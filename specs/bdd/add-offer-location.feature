@@ -49,22 +49,20 @@ Feature: Add Offer location suggestions and mini map
     Then the UI shows only human-readable location labels
     And latitude/longitude are kept for persistence only
 
-  Scenario: Confirm and edit button toggle
-    Given Confirm Location is enabled
-    And Edit Location is disabled
-    When the user presses Confirm Location
-    Then Confirm Location becomes disabled
-    And Edit Location becomes enabled
-    When the user presses Edit Location
-    Then Edit Location becomes disabled
-    And Confirm Location becomes enabled
-
-  Scenario: Save is blocked when location is not confirmed
+  Scenario: The presented location is submittable without a confirmation step
     Given the draft has an auto-populated or selected location
-    And Confirm Location is enabled
-    When the user presses save
-    Then the offer request is not sent
-    And a location-confirmation validation error is shown
+    When the user moves to the next step and presses save
+    Then the presented location is submitted as-is
+    And no separate confirmation is required
+
+  Scenario: Use my location sets the draft location
+    Given the user is on the Place step
+    When the user activates Use my location
+    Then the current position is obtained and reverse-geocoded once
+    And the address row and mini map present that location
+    When permission is denied
+    Then a plain-language error is shown
+    And the draft location is unchanged
 
   Scenario: Edit mode map shows the stored offer location
     Given the user opens Add Offer view in edit mode for a user-owned offer
@@ -81,12 +79,10 @@ Feature: Add Offer location suggestions and mini map
     And the location textbox shows the resolved address label for the tapped point
     And raw latitude and longitude values are not shown in the location UI
 
-  Scenario: Pinned location requires confirmation before saving
+  Scenario: Pinned location is submitted as presented
     Given the user pinned a point on the map
-    And Confirm Location is enabled
-    When the user presses save
-    Then the offer request is not sent
-    And a location-confirmation validation error is shown
+    When the user moves to the next step and presses save
+    Then the pinned location is submitted as presented
 
   Scenario: Pinned point without a resolvable address label
     Given the address lookup for the tapped point returns no label
@@ -126,10 +122,9 @@ Feature: Add Offer location suggestions and mini map
     And the current draft location is unchanged
 
   Scenario: Disabled location controls cannot be pressed
-    Given Confirm Location has been pressed
-    Then Confirm Location is disabled and not operable
-    And Edit Location is enabled
-    When assistive technology inspects Confirm Location
+    Given a location lookup is in flight
+    Then Use my location is disabled and not operable
+    When assistive technology inspects Use my location
     Then its disabled state is announced
 
   Scenario: Missing location is rejected without a substituted coordinate

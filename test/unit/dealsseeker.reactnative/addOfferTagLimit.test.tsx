@@ -66,7 +66,7 @@ async function press(testID: string) {
 
 async function goToDetails() {
   await press('m3e-ad_step_photo:i7_1');
-  await press('m3e-ad_step_place:i9_1');
+  await press('m3e-ad_step_place:i8_1');
 }
 
 describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
@@ -89,8 +89,8 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     }
 
     await waitFor(() => expect(tagChips()).toHaveLength(4));
-    expect(screen.getByText('add.tagsHint')).toBeTruthy();
-    expect(screen.getByText('add.suggestionsTitle')).toBeTruthy();
+    expect(screen.getByText('add.tagsSelectedHint')).toBeTruthy();
+    expect(screen.getByText('add.tags')).toBeTruthy();
     expect(input.props.maxLength).toBe(500);
   });
 
@@ -101,7 +101,8 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', `${'x'.repeat(50)} `);
 
     await waitFor(() => expect(tagChips()).toHaveLength(1));
-    expect(screen.getByText('x'.repeat(40))).toBeTruthy();
+    // The tag stands once, in the selected group.
+    expect(screen.getAllByText('x'.repeat(40))).toHaveLength(1);
   });
 
   it('caps prefilled draft tags by count and length', async () => {
@@ -137,13 +138,13 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     await goToDetails();
     await waitFor(() => expect(tagChips()).toHaveLength(10));
 
-    await press('m3e-ad_step_details:i9_0');
+    await fireEvent.press(screen.getAllByTestId(/^m3e-add-suggestion-/u)[0]);
     expect(tagChips()).toHaveLength(10);
 
     await press('m3e-add-tag-ten');
     expect(tagChips()).toHaveLength(9);
 
-    await press('m3e-ad_step_details:i9_0');
+    await fireEvent.press(screen.getAllByTestId(/^m3e-add-suggestion-/u)[0]);
     expect(tagChips()).toHaveLength(10);
   });
 
@@ -155,16 +156,16 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
 
     await render(<AddOfferScreen />);
     await press('m3e-ad_step_photo:i6_0');
-    await screen.findByTestId('m3e-ad_photo_picker');
-    await press('m3e-ad_photo_picker:i8_0');
+    await screen.findByTestId('m3e-add-photo-preview');
+    await press('m3e-ad_step_photo:i7_1');
 
     await fireEvent(screen.getByTestId('m3e-ad_step_place:i4_0'), 'valueChange', 'main');
     await waitFor(() => expect(mockSearchLocations).toHaveBeenCalled());
     await screen.findByText('Main Street');
     await press('m3e-add-result-Main Street');
-    await press('m3e-ad_step_place:i8_0');
-    await press('m3e-ad_step_place:i9_1');
+    await press('m3e-ad_step_place:i8_1');
 
+    await fireEvent(screen.getByTestId('m3e-add-title-input'), 'valueChange', 'Fresh coffee');
     let value = '';
     for (const word of words.split(' ')) {
       value = `${value}${word} `;
@@ -172,7 +173,7 @@ describe('Add Offer tag limit (ADD.OFFER.TAG.LIMIT.001)', () => {
     }
     await waitFor(() => expect(tagChips()).toHaveLength(4));
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
 
     await waitFor(() => expect(mockCreateOffer).toHaveBeenCalled());
     const payload = mockCreateOffer.mock.calls[0][0];

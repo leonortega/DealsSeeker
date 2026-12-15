@@ -12,7 +12,8 @@
 
     The app script resolves the Android SDK and JDK, starts an emulator when no device is
     connected, points the app at a reachable API address, and builds/launches a development build
-    with `expo run:android`.
+    with `expo run:android`. Starting the API (Target api/both) also starts the local
+    PostgreSQL instance first when it is not already accepting connections.
 
     Other EXPO_PUBLIC_* variables (map provider, Google Maps key) keep their defaults from
     `src/DealsSeeker.ReactNative/src/api/config.ts` unless you set them before calling this script.
@@ -24,6 +25,11 @@
 
 .PARAMETER ApiPort
     Port the API listens on. Default 5005.
+
+.PARAMETER PostgresPort
+    Port of the local PostgreSQL instance the API persists to. When the API is started
+    (Target api/both), PostgreSQL is started first if it is not already accepting
+    connections. Default 5432.
 
 .PARAMETER ApiHost
     Address the API binds to. Default 0.0.0.0, so that an Android emulator (10.0.2.2) and a
@@ -76,6 +82,9 @@ param(
 
     [ValidateRange(1, 65535)]
     [int]$ApiPort = 5005,
+
+    [ValidateRange(1, 65535)]
+    [int]$PostgresPort = 5432,
 
     [string]$ApiHost = '0.0.0.0',
 
@@ -167,11 +176,45 @@ function Resolve-ApiBaseUrl {
     }
 }
 
+function Test-PostgresAccepting {
+    $pgIsReady = Join-Path $env:LOCALAPPDATA 'DealsSeeker\pgsql\bin\pg_isready.exe'
+    if (-not (Test-Path -LiteralPath $pgIsReady)) {
+        return $false
+    }
+
+    $output = & $pgIsReady -h localhost -p $PostgresPort 2>$null | Out-String
+    return $output -match 'accepting connections'
+}
+
+function Ensure-PostgresRunning {
+    if (Test-PostgresAccepting) {
+        Write-Info "PostgreSQL    : already accepting connections on port $PostgresPort"
+        return
+    }
+
+    $pgRoot = Join-Path $env:LOCALAPPDATA 'DealsSeeker'
+    $pgCtl = Join-Path $pgRoot 'pgsql\bin\pg_ctl.exe'
+    if (-not (Test-Path -LiteralPath $pgCtl)) {
+        throw "PostgreSQL binaries not found at '$pgCtl'. See README 'Persistence (Dapper + PostgreSQL)' for installation."
+    }
+
+    Write-Info "PostgreSQL    : starting on port $PostgresPort..."
+    & $pgCtl -D (Join-Path $pgRoot 'pgsql-data') -l (Join-Path $pgRoot 'postgres.log') -o "-p $PostgresPort" start
+
+    if (-not (Test-PostgresAccepting)) {
+        throw "PostgreSQL did not become ready on port $PostgresPort. See '$pgRoot\postgres.log'."
+    }
+
+    Write-Info "PostgreSQL    : accepting connections on port $PostgresPort"
+}
+
 function Invoke-Api {
     Write-Heading 'DealsSeeker API'
     Write-Info "Bound to      : http://$ApiHost`:$ApiPort"
     Write-Info "Health        : http://localhost:$ApiPort/health/live"
     Write-Info 'Press Ctrl+C to stop.'
+
+    Ensure-PostgresRunning
 
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:ASPNETCORE_URLS = "http://$ApiHost`:$ApiPort"
@@ -393,8 +436,8 @@ function Start-ChildTerminal {
 
     # The argument list is built as a single string with explicit quoting: Start-Process joins an
     # array with spaces without quoting its elements, which would break values that contain spaces.
-    $childArguments = '-NoExit -ExecutionPolicy Bypass -File "{0}" -Target {1} -ApiPort {2} -ApiHost {3} -ExpoPort {4} -Platform {5} -AvdName "{6}" -Resolution "{7}"' -f `
-        $scriptPath, $ChildTarget, $ApiPort, $ApiHost, $ExpoPort, $Platform, $AvdName, $Resolution
+    $childArguments = '-NoExit -ExecutionPolicy Bypass -File "{0}" -Target {1} -ApiPort {2} -ApiHost {3} -ExpoPort {4} -Platform {5} -AvdName "{6}" -Resolution "{7}" -PostgresPort {8}' -f `
+        $scriptPath, $ChildTarget, $ApiPort, $ApiHost, $ExpoPort, $Platform, $AvdName, $Resolution, $PostgresPort
 
     if ($ApiBaseUrl) {
         $childArguments += ' -ApiBaseUrl "{0}"' -f $ApiBaseUrl

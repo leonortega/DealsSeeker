@@ -26,6 +26,13 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
 
+        DateTimeOffset? cursorCreatedAtUtc = null;
+        if (position is not null && Timestamp.TryParse(position.CreatedAtUtc, out var parsedCursor))
+        {
+            // Npgsql only writes zero-offset instants to timestamptz.
+            cursorCreatedAtUtc = parsedCursor.ToUniversalTime();
+        }
+
         var rows = (await connection.QueryAsync<CommentRow>(
             """
             SELECT
@@ -49,7 +56,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
             new
             {
                 OfferId = offerId,
-                CursorCreatedAtUtc = position?.CreatedAtUtc,
+                CursorCreatedAtUtc = cursorCreatedAtUtc,
                 CursorCommentId = position?.CommentId,
                 Limit = effectiveLimit + 1
             })).AsList();
@@ -62,7 +69,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
 
         var comments = rows.Select(Map).ToList();
         var nextCursor = hasMore && rows.Count > 0
-            ? CommentCursor.Encode(rows[^1].CreatedAtUtc, rows[^1].CommentId)
+            ? CommentCursor.Encode(Timestamp.FormatUtc(Timestamp.ToInstant(rows[^1].CreatedAtUtc)), rows[^1].CommentId)
             : null;
 
         return new OfferCommentsPage(comments, hasMore, nextCursor);
@@ -88,7 +95,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
         var connection = lease.Connection;
 
         var commentId = $"cmt-{Guid.NewGuid():N}"[..12];
-        var createdAtUtc = Timestamp.NowUtc();
+        var createdAtUtc = Timestamp.Now();
 
         // The offer existence check is folded into the insert, so publishing a comment costs one statement.
         var inserted = await connection.ExecuteAsync(
@@ -127,7 +134,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
             author?.DisplayName ?? userId,
             AvatarCatalog.Normalize(author?.AvatarId),
             body,
-            createdAtUtc);
+            Timestamp.FormatUtc(createdAtUtc));
 
         return CommentOutcome.Success(comment, "Comment published.");
     }
@@ -247,7 +254,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
         row.DisplayName,
         AvatarCatalog.Normalize(row.AvatarId),
         row.Body,
-        row.CreatedAtUtc);
+        Timestamp.FormatUtc(Timestamp.ToInstant(row.CreatedAtUtc)));
 
     /// <summary>
     /// Decodes a cursor. An unrecognisable cursor is rejected rather than silently ignored.
@@ -275,6 +282,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
 
     internal sealed record CursorPosition(string CreatedAtUtc, string CommentId);
 
+    // timestamptz columns materialize as DateTime (UTC) through Npgsql/Dapper.
     private sealed record CommentRow(
         string CommentId,
         string OfferId,
@@ -282,7 +290,7 @@ public sealed class DapperCommentService(IDbConnectionFactory connectionFactory)
         string DisplayName,
         string? AvatarId,
         string Body,
-        string CreatedAtUtc);
+        DateTime CreatedAtUtc);
 
     private sealed record AuthorRow(string DisplayName, string? AvatarId);
 }

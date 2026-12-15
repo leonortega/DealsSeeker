@@ -1,7 +1,10 @@
 # DealsSeeker security tests
 
 API-level security tests for the real ASP.NET Core pipeline, using
-`WebApplicationFactory` against an isolated SQLite database. They exercise the
+`WebApplicationFactory` against an isolated PostgreSQL database (one disposable
+database per test class, provisioned from
+`DEALSEEKER_TEST_POSTGRES_CONNECTION_STRING`; see `PostgresTestDatabase` in the
+integration suite). They exercise the
 approved specs `APP.VALIDATION.001`, `APP.RATE.LIMIT.001`,
 `ACCOUNT.AUTH.LOGIN.001`, `ACCOUNT.AUTH.REGISTER.001` and
 `ACCOUNT.PROFILE.001`, plus the credential-storage design in
@@ -15,12 +18,15 @@ remain out of scope (A06, A08).
 ## Running
 
 ```powershell
+$env:DEALSEEKER_TEST_POSTGRES_CONNECTION_STRING = "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=dealseeker"
 dotnet test test/security/DealsSeeker.SecurityTests/DealsSeeker.SecurityTests.csproj
 ```
 
 The project reuses `ApiFactory` and `IntegrationTestBase` from
-`test/integration`, so each test class gets a fresh database and a fresh rate
-limiter. No external services are used.
+`test/integration`, so each test class gets a fresh PostgreSQL database and a
+fresh rate limiter. The assembly runs serially (see `AssemblyInfo.cs`): concurrent
+`WebApplicationFactory` hosts overwrite one another's static Serilog logger, which
+would divert the database log sink's events away from its own host.
 
 ## Coverage
 

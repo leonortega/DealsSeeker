@@ -289,5 +289,7 @@ jest.mock('expo-router', () => {
     __esModule: true,
     useFocusEffect: (effect) => React.useEffect(effect, [effect]),
     useIsFocused: () => true,
+    // Route-removal guards are inert in unit tests; tests assert the flag.
+    usePreventRemove: jest.fn(),
   };
 });

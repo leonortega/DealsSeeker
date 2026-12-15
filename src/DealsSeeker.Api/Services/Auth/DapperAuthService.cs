@@ -8,8 +8,8 @@ using DealsSeeker.Api.Persistence;
 using DealsSeeker.Shared.Avatars;
 using DealsSeeker.Shared.Contracts.Account;
 using DealsSeeker.Shared.Contracts.Common;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace DealsSeeker.Api.Services.Auth;
 
@@ -61,7 +61,7 @@ public sealed class DapperAuthService(
             await connection.ExecuteAsync(
                 """
                 INSERT INTO users (user_id, display_name, email, password_hash, is_disabled, created_at_utc)
-                VALUES (@UserId, @DisplayName, @Email, @PasswordHash, 0, @CreatedAtUtc);
+                VALUES (@UserId, @DisplayName, @Email, @PasswordHash, FALSE, @CreatedAtUtc);
                 """,
                 new
                 {
@@ -69,14 +69,14 @@ public sealed class DapperAuthService(
                     DisplayName = displayName,
                     Email = email,
                     PasswordHash = HashPassword(password),
-                    CreatedAtUtc = Timestamp.NowUtc()
+                    CreatedAtUtc = Timestamp.Now()
                 });
         }
-        catch (SqliteException ex) when (IsUniqueConstraint(ex))
+        catch (PostgresException ex) when (IsUniqueConstraint(ex))
         {
             return new CommandResult(false, "An account with this email already exists.");
         }
-        catch (SqliteException ex) when (IsConstraintViolation(ex))
+        catch (PostgresException ex) when (IsConstraintViolation(ex))
         {
             logger.LogWarning(ex,
                 "Registration failed due to a database constraint that is not users.email uniqueness. Email={Email}",
@@ -107,7 +107,7 @@ public sealed class DapperAuthService(
             """,
             new { Email = email });
 
-        if (user is null || user.IsDisabled != 0)
+        if (user is null || user.IsDisabled)
         {
             return null;
         }
@@ -145,7 +145,7 @@ public sealed class DapperAuthService(
             INSERT INTO password_reset_requests (email, requested_at_utc, consumed_at_utc)
             VALUES (@Email, @RequestedAtUtc, NULL);
             """,
-            new { Email = email, RequestedAtUtc = Timestamp.NowUtc() });
+            new { Email = email, RequestedAtUtc = Timestamp.Now() });
 
         return new CommandResult(true, "If an account exists, recovery instructions were sent.");
     }
@@ -175,7 +175,7 @@ public sealed class DapperAuthService(
             await connection.ExecuteAsync(
                 """
                 INSERT INTO users (user_id, display_name, email, password_hash, is_disabled, created_at_utc, google_subject)
-                VALUES (@UserId, @DisplayName, @Email, @PasswordHash, 0, @CreatedAtUtc, @GoogleSubject);
+                VALUES (@UserId, @DisplayName, @Email, @PasswordHash, FALSE, @CreatedAtUtc, @GoogleSubject);
                 """,
                 new
                 {
@@ -183,14 +183,14 @@ public sealed class DapperAuthService(
                     DisplayName = displayName,
                     Email = email,
                     PasswordHash = NoLocalPasswordHash,
-                    CreatedAtUtc = Timestamp.NowUtc(),
+                    CreatedAtUtc = Timestamp.Now(),
                     GoogleSubject = identity.Subject
                 });
 
             return await StartSessionAsync(connection, userId, displayName, email);
         }
 
-        if (user.IsDisabled != 0)
+        if (user.IsDisabled)
         {
             return null;
         }
@@ -238,12 +238,12 @@ public sealed class DapperAuthService(
             return null;
         }
 
-        if (row.IsDisabled != 0 || !string.IsNullOrWhiteSpace(row.RevokedAtUtc))
+        if (row.IsDisabled || row.RevokedAtUtc is not null)
         {
             return null;
         }
 
-        if (!Timestamp.TryParse(row.ExpiresAtUtc, out var expiresAt) || expiresAt <= DateTimeOffset.UtcNow)
+        if (row.ExpiresAtUtc <= DateTime.UtcNow)
         {
             // Expired sessions are reclaimed by the background housekeeping sweep; this path stays read-only.
             return null;
@@ -295,7 +295,7 @@ public sealed class DapperAuthService(
             WHERE access_token = @AccessToken
               AND revoked_at_utc IS NULL;
             """,
-            new { AccessToken = accessToken, RevokedAtUtc = Timestamp.NowUtc() });
+            new { AccessToken = accessToken, RevokedAtUtc = Timestamp.Now() });
 
         return affectedRows > 0
             ? new CommandResult(true, "Session ended.")
@@ -303,7 +303,7 @@ public sealed class DapperAuthService(
     }
 
     private async Task<AuthSessionDto> StartSessionAsync(
-        SqliteConnection connection,
+        System.Data.Common.DbConnection connection,
         string userId,
         string displayName,
         string email)
@@ -321,8 +321,8 @@ public sealed class DapperAuthService(
             {
                 AccessToken = accessToken,
                 UserId = userId,
-                CreatedAtUtc = createdAt.ToString("O"),
-                ExpiresAtUtc = expiresAt.ToString("O")
+                CreatedAtUtc = createdAt,
+                ExpiresAtUtc = expiresAt
             });
 
         return new AuthSessionDto(userId, displayName, email, accessToken);
@@ -333,7 +333,7 @@ public sealed class DapperAuthService(
     /// (ACCOUNT.AUTH.GOOGLE.001-R4).
     /// </summary>
     private static async Task<GoogleUserRow?> FindGoogleUserAsync(
-        SqliteConnection connection,
+        System.Data.Common.DbConnection connection,
         string subject,
         string email)
     {
@@ -457,24 +457,13 @@ public sealed class DapperAuthService(
         return new PasswordVerification(matches, needsRehash);
     }
 
-    /// <summary>SQLite constraint violation, independent of the message text.</summary>
-    private static bool IsConstraintViolation(SqliteException ex) =>
-        ex.SqliteErrorCode == SqliteConstraintErrorCode;
+    /// <summary>PostgreSQL integrity constraint violation (SQLSTATE class 23), independent of message text.</summary>
+    private static bool IsConstraintViolation(PostgresException ex) =>
+        ex.SqlState.StartsWith("23", StringComparison.Ordinal);
 
-    /// <summary>Unique or primary key constraint violation, independent of the message text.</summary>
-    private static bool IsUniqueConstraint(SqliteException ex)
-    {
-        if (ex.SqliteErrorCode != SqliteConstraintErrorCode)
-        {
-            return false;
-        }
-
-        const int SqliteConstraintUnique = 2067;
-        const int SqliteConstraintPrimaryKey = 1555;
-        return ex.SqliteExtendedErrorCode is SqliteConstraintUnique or SqliteConstraintPrimaryKey;
-    }
-
-    private const int SqliteConstraintErrorCode = 19;
+    /// <summary>Unique violation (SQLSTATE 23505), independent of the message text.</summary>
+    private static bool IsUniqueConstraint(PostgresException ex) =>
+        ex.SqlState == "23505";
 
     private sealed record PasswordVerification(bool Matches, bool NeedsRehash);
 
@@ -483,21 +472,22 @@ public sealed class DapperAuthService(
         string DisplayName,
         string Email,
         string PasswordHash,
-        long IsDisabled);
+        bool IsDisabled);
 
     private sealed record GoogleUserRow(
         string UserId,
         string DisplayName,
         string Email,
         string? GoogleSubject,
-        long IsDisabled);
+        bool IsDisabled);
 
+    // timestamptz columns materialize as DateTime (UTC) through Npgsql/Dapper.
     private sealed record ProfileRow(
         string UserId,
         string DisplayName,
         string Email,
         string? AvatarId,
-        string ExpiresAtUtc,
-        string? RevokedAtUtc,
-        long IsDisabled);
+        DateTime ExpiresAtUtc,
+        DateTime? RevokedAtUtc,
+        bool IsDisabled);
 }

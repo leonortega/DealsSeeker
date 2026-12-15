@@ -66,21 +66,43 @@ React Native client config (environment variables, see `src/DealsSeeker.ReactNat
 - `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (required for native map tiles)
 - `EXPO_PUBLIC_API_BASE_URL` (API base URL)
 
-## Persistence (Dapper + SQLite)
-- API persistence uses `Dapper` with `SQLite`.
-- DB schema is created/updated from SQL migrations at app startup.
+## Persistence (Dapper + PostgreSQL)
+- API persistence uses `Dapper` with `PostgreSQL` (`APP.PERSISTENCE.001`): boolean flags are
+  `BOOLEAN`, timestamps are `TIMESTAMPTZ`, offer geography is a PostGIS `geography(Point, 4326)`
+  generated column with a GiST index, and offer search carries a `tsvector` (GIN) plus a
+  trigram (`pg_trgm`) index on a trigger-maintained `search_text`. The in-memory
+  exact/fuzzy/synonym matcher stays authoritative for scores and ranking.
+- Search/tag synonyms come from a generated es/en lexicon subset of Open Multilingual
+  WordNet (Princeton WordNet + Spanish MCR, CC BY 3.0 — attribution in the generated files);
+  regenerate with `python scripts/build-lexicon.py` after editing its seed concepts.
+- DB schema is created/updated from SQL migrations at app startup (`PostgresMigrationRunner`,
+  advisory-locked so concurrent instances apply each migration exactly once).
 - Migration files: `src/DealsSeeker.Api/Persistence/Migrations/*.sql`
-- Default DB file: `src/DealsSeeker.Api/Data/dealseeker.db` when running from the source tree. Relative SQLite paths are resolved against the API project root.
+  (consolidated `001_initial_schema.sql`; PostGIS creation requires a privileged role on a
+  fresh database, after which the migration's `CREATE EXTENSION IF NOT EXISTS` is a no-op).
+- Default connection string: `Host=localhost;Port=5432;Database=dealseeker;Username=dealseeker;Password=dealseeker`.
+  Override per environment with `Database__ConnectionString`; do not commit credentials for
+  non-local environments.
+
+Local PostgreSQL on Windows (no admin rights): binaries + PostGIS are unpacked under
+`%LOCALAPPDATA%\DealsSeeker\pgsql` with data in `pgsql-data`. Start/stop it with
+`& "$env:LOCALAPPDATA\DealsSeeker\pgsql\bin\pg_ctl.exe" -D "$env:LOCALAPPDATA\DealsSeeker\pgsql-data" start|stop`.
+`scripts/run-reactnative-android.ps1` and `scripts/run-expo-go.ps1` start PostgreSQL
+automatically whenever they start the API (already-running instances are left alone).
+For a disposable e2e/perf database, create it and the extensions (the latter needs the
+`postgres` superuser) with the bundled `psql.exe`, e.g. `CREATE DATABASE dealseeker_e2e;`
+against the `postgres` database, then `CREATE EXTENSION postgis; CREATE EXTENSION pg_trgm;`
+inside the new database.
 
 Session persistence:
-- Auth sessions (tokens) are stored in SQLite table `auth_sessions`.
+- Auth sessions (tokens) are stored in the `auth_sessions` table.
 - Expired or invalid sessions are rejected by API profile/token validation.
 
 ## Logging (Serilog)
 - API logging uses `Serilog` with configurable minimum levels from configuration.
 - Sinks:
   - rolling file logs: `Logs/dealseeker-*.log`
-  - SQLite logs table: `logs` in the same DB
+  - PostgreSQL logs table: `logs` in the same database (background batched writer)
 - Configuration sections:
   - `Serilog` (global logging + file sink)
   - `LoggingPersistence` (database sink enable + minimum level)

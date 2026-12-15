@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Add Offer View Layout Composition
-- **Version**: `v2.6`
+- **Version**: `v3.0`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
@@ -19,7 +19,7 @@ Define required UI blocks for add-offer data entry in both create and edit modes
 ## Requirements
 - `ADD.OFFER.LAYOUT.001-R1`: The system shall display an image upload area with a photo icon and preview support.
 - `ADD.OFFER.LAYOUT.001-R2`: The system shall display a description input field.
-- `ADD.OFFER.LAYOUT.001-R3`: The system shall display a tag management section with detected words and the current tag list.
+- `ADD.OFFER.LAYOUT.001-R3`: The system shall display a tag management section with suggested tags and the current (selected) tag list.
 - `ADD.OFFER.LAYOUT.001-R4`: The system shall display location information.
 - `ADD.OFFER.LAYOUT.001-R5`: The system shall display `Confirm Location` action and a location search input with live suggestions.
 - `ADD.OFFER.LAYOUT.001-R6`: The system shall display a mini map location preview in Add Offer view.
@@ -32,17 +32,18 @@ Define required UI blocks for add-offer data entry in both create and edit modes
 - `ADD.OFFER.LAYOUT.001-R13`: The save action shall validate required offer content before submitting the create-offer or edit-offer request.
 - `ADD.OFFER.LAYOUT.001-R14`: When required offer content is missing, the system shall block submission and show a validation error state in Add Offer view.
 - `ADD.OFFER.LAYOUT.001-R15`: In edit mode, the mini map preview shall render the persisted offer location from backend storage after the owned-offer draft is loaded.
-- `ADD.OFFER.LAYOUT.001-R16`: The tag section shall display a short hint that tapping a selected tag removes it. Related tags shall appear as opt-in suggestions with an explicit acceptance control, and no note shall state that related tags are added automatically, following `ADD.OFFER.TAGS.SUGGESTIONS.001`. No word-detection guidance text shall be displayed above the detected words.
+- `ADD.OFFER.LAYOUT.001-R16`: Suggested tags shall appear as opt-in suggestions with an explicit acceptance control on each chip, selected tags shall carry a removal control, and no note shall state that suggested tags are added automatically, following `ADD.OFFER.TAGS.SUGGESTIONS.001`.
 - `ADD.OFFER.LAYOUT.001-R17`: In edit mode, when the owned offer draft cannot be loaded, the system shall show a recoverable error state that blocks submission and offers `Retry` and `Cancel` actions.
 - `ADD.OFFER.LAYOUT.001-R18`: The view shall expose an explicit `Cancel` action following `ADD.OFFER.EXIT.001`.
 - `ADD.OFFER.LAYOUT.001-R19`: The view shall offer a contextual help affordance that opens the same help surface with the contributing-an-offer topic first, as defined in `APP.HELP.CONTEXTUAL.001`, without leaving Add Offer, discarding the in-progress draft, or exposing raw coordinates.
+- `ADD.OFFER.LAYOUT.001-R20`: The Details step shall present its blocks in reading order: step progress and label, offer title, description, the tag section (heading, custom tag entry field, suggested tags, selected tag list), the visible-to-others notice, and a single action row carrying `Back` and the primary save action side by side.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
 Scenario: Add Offer view displays required controls
   Given the user opens Add Offer view
   When the view loads
-  Then image upload area, description, detected words, current tag list, and location info shall be visible
+  Then image upload area, description, suggested tags, current tag list, and location info shall be visible
   And the required blocks are grouped into the Photo, Place and Details steps
   And a location search input with live suggestions shall be visible
   And a mini map location preview shall be visible
@@ -76,13 +77,20 @@ Scenario: Add Offer submission is blocked when required content is missing
   Then the system shall not send the create-offer request
   And the system shall show a validation error state
 
-Scenario: Tag section shows removal hint and opt-in suggestions
+Scenario: Tag section shows opt-in suggestions and removal controls
   Given the user opens Add Offer view
   When the tag section loads with description-derived tags
-  Then a hint shall state that tapping a selected tag removes it
-  And related tags shall be offered with an explicit acceptance control
-  And no note shall state that related tags are added automatically
-  And no word-detection guidance text shall be displayed
+  Then suggested tags shall be offered with an explicit acceptance control
+  And selected tags shall carry a removal control
+  And no note shall state that suggested tags are added automatically
+
+Scenario: Details step groups its blocks in reading order
+  Given the user reaches the Details step with a title, a description, selected tags and a location
+  When the step renders
+  Then the step progress and label shall lead
+  And the offer title, the description and the tag section (heading, custom tag entry field, suggested tags, selected tags) shall follow in that order
+  And the visible-to-others notice shall stand above the actions
+  And one action row shall carry Back and the primary save action side by side
 
 Scenario: Edit draft load failure blocks submission
   Given the user opens Add Offer view in edit mode for a user-owned offer

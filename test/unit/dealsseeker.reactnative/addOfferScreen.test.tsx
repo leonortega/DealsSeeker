@@ -76,7 +76,7 @@ async function goToPlace() {
 
 async function goToDetails() {
   await goToPlace();
-  await press('m3e-ad_step_place:i9_1');
+  await press('m3e-ad_step_place:i8_1');
 }
 
 describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () => {
@@ -136,7 +136,7 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
     expect(screen.queryByTestId('m3e-ad_step_place')).toBeNull();
     expect(screen.queryByTestId('m3e-ad_step_details')).toBeNull();
     expect(screen.getByText('No photo selected')).toBeTruthy();
-    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details:i20_1')).toBeNull();
   });
 
   it('advancing reveals the next step only (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R2/R3)', async () => {
@@ -147,9 +147,11 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
     expect(screen.getByTestId('m3e-ad_step_place')).toBeTruthy();
     expect(screen.queryByTestId('m3e-ad_step_photo')).toBeNull();
     expect(screen.queryByTestId('m3e-ad_step_details')).toBeNull();
-    expect(screen.getByText('Step 2 of 3 · Place')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_step_place:i2_0').props.progress).toBeCloseTo(0.67, 2);
-    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
+    expect(screen.getByText('2 of 3 · Place')).toBeTruthy();
+    // One segment per step: the flow's progress is drawn as segments, not as a
+    // percentage (ADD.OFFER.SEQUENCED.001).
+    expect(screen.getAllByTestId(/^m3e-ad_step_place:i2_\d$/u)).toHaveLength(3);
+    expect(screen.queryByTestId('m3e-ad_step_details:i20_1')).toBeNull();
   });
 
   it('keeps Next, Back and progress available on every step (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R9)', async () => {
@@ -157,36 +159,36 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
 
     expect(screen.getByTestId('m3e-ad_step_photo:i7_1')).toBeTruthy();
     expect(screen.getByTestId('m3e-ad_step_photo:i7_0')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_step_photo:i2_0')).toBeTruthy();
+    expect(screen.getAllByTestId(/^m3e-ad_step_photo:i2_\d$/u)).toHaveLength(3);
 
     await goToPlace();
-    expect(screen.getByTestId('m3e-ad_step_place:i9_1')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_step_place:i9_0')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_step_place:i2_0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_place:i8_1')).toBeTruthy();
+    expect(screen.getByTestId('m3e-ad_step_place:i8_0')).toBeTruthy();
+    expect(screen.getAllByTestId(/^m3e-ad_step_place:i2_\d$/u)).toHaveLength(3);
 
-    await press('m3e-ad_step_place:i9_1');
-    expect(screen.getByTestId('m3e-ad_step_details:i12_0')).toBeTruthy();
-    expect(screen.getByText('Step 3 of 3 · Details')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_step_details:i2_0').props.progress).toBe(1);
+    await press('m3e-ad_step_place:i8_1');
+    expect(screen.getByTestId('m3e-ad_step_details:i20_0')).toBeTruthy();
+    expect(screen.getByText('3 of 3 · Details')).toBeTruthy();
+    expect(screen.getAllByTestId(/^m3e-ad_step_details:i2_\d$/u)).toHaveLength(3);
   });
 
   it('presents the three named steps with visible progress (ADD.OFFER.SEQUENCED.001-R1/R2)', async () => {
     await render(<AddOfferScreen />);
 
-    expect(screen.getByText('Step 1 of 3 · Photo')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_step_photo:i2_0').props.progress).toBeCloseTo(0.33, 2);
+    expect(screen.getByText('1 of 3 · Photo')).toBeTruthy();
+    expect(screen.getAllByTestId(/^m3e-ad_step_photo:i2_\d$/u)).toHaveLength(3);
   });
 
   it('shows the save action only on the Details step (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R6)', async () => {
     await render(<AddOfferScreen />);
-    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details:i20_1')).toBeNull();
 
     await goToPlace();
-    expect(screen.queryByTestId('m3e-ad_step_details:i12_1')).toBeNull();
+    expect(screen.queryByTestId('m3e-ad_step_details:i20_1')).toBeNull();
 
-    await press('m3e-ad_step_place:i9_1');
-    expect(screen.getByTestId('m3e-ad_step_details:i12_1')).toBeTruthy();
-    expect(screen.getByText('Publish offer')).toBeTruthy();
+    await press('m3e-ad_step_place:i8_1');
+    expect(screen.getByTestId('m3e-ad_step_details:i20_1')).toBeTruthy();
+    expect(screen.getByText('Create')).toBeTruthy();
   });
 
   it('moves between steps with explicit Next and Back without discarding data (ADD.OFFER.SEQUENCED.001-R4)', async () => {
@@ -194,25 +196,26 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
     await goToDetails();
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'coffee and tea');
 
-    expect(screen.getByText('14/500')).toBeTruthy();
+    expect(screen.getByText('14 / 500')).toBeTruthy();
 
-    await press('m3e-ad_step_details:i12_0');
-    await press('m3e-ad_step_place:i9_0');
-    expect(screen.getByText('Step 1 of 3 · Photo')).toBeTruthy();
+    await press('m3e-ad_step_details:i20_0');
+    await press('m3e-ad_step_place:i8_0');
+    expect(screen.getByText('1 of 3 · Photo')).toBeTruthy();
 
     await goToDetails();
-    expect(screen.getByText('14/500')).toBeTruthy();
+    expect(screen.getByText('14 / 500')).toBeTruthy();
   });
 
   it('blocks submission and attaches a message to each missing field (ADD.OFFER.UX.001-R1/R2)', async () => {
     await render(<AddOfferScreen />);
     await goToDetails();
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
 
     expect(screen.getByTestId('m3e-ad_add_validation')).toBeTruthy();
     expect(screen.getByText('Check these details')).toBeTruthy();
     expect(screen.getByText('Add a photo')).toBeTruthy();
+    expect(screen.getByText('Add a title')).toBeTruthy();
     expect(screen.getByText('Add a description')).toBeTruthy();
     expect(screen.getByText('Add a tag')).toBeTruthy();
     expect(screen.getByText('Set a location')).toBeTruthy();
@@ -223,9 +226,9 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
     expect(screen.getByText('At least one photo is required.')).toBeTruthy();
 
     await goToPlace();
-    expect(screen.getByText('Please confirm the location before saving.')).toBeTruthy();
+    expect(screen.getByText('Set a location before saving.')).toBeTruthy();
 
-    await press('m3e-ad_step_place:i9_1');
+    await press('m3e-ad_step_place:i8_1');
     expect(screen.getByText('Description is required.')).toBeTruthy();
     expect(screen.getByText('At least one tag is required.')).toBeTruthy();
   });
@@ -236,8 +239,8 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
 
     await goToDetails();
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'draft');
-    await press('m3e-ad_step_details:i12_0');
-    await press('m3e-ad_step_place:i9_0');
+    await press('m3e-ad_step_details:i20_0');
+    await press('m3e-ad_step_place:i8_0');
     await press('m3e-ad_step_photo:i7_0');
 
     expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
@@ -250,14 +253,15 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
     await goToDetails();
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'coffee ');
 
-    expect(screen.getByText('Suggested tags')).toBeTruthy();
+    expect(screen.getByText('Offer tags')).toBeTruthy();
     expect(screen.getByText('cafe')).toBeTruthy();
     expect(screen.queryByTestId('m3e-add-tag-cafe')).toBeNull();
 
-    await press('m3e-ad_step_details:i9_0');
+    await press('m3e-add-suggestion-cafe');
 
     expect(screen.getByTestId('m3e-add-tag-cafe')).toBeTruthy();
-    expect(screen.getByText('Tap a tag to remove it.')).toBeTruthy();
+    expect(screen.getByText('Press a tag to remove it.')).toBeTruthy();
+    expect(screen.getByText('Selected tags')).toBeTruthy();
   });
 
   it('restores values of not-yet-visited steps in edit mode (ADD.OFFER.PROGRESSIVE.DISCLOSURE.001-R7)', async () => {
@@ -282,14 +286,14 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
 
     await render(<AddOfferScreen />);
     await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByTestId('m3e-ad_photo_picker')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('m3e-add-photo-preview')).toBeTruthy());
     expect(screen.queryByText(/Saved Street/u)).toBeNull();
 
-    await press('m3e-ad_photo_picker:i8_0');
+    await press('m3e-ad_step_photo:i7_1');
     expect(screen.getByText(/Saved Street/u)).toBeTruthy();
 
-    await press('m3e-ad_step_place:i9_1');
-    expect(screen.getByText('9/500')).toBeTruthy();
+    await press('m3e-ad_step_place:i8_1');
+    expect(screen.getByText('9 / 500')).toBeTruthy();
     expect(screen.getByTestId('m3e-add-tag-tea')).toBeTruthy();
     expect(screen.getByText('Save changes')).toBeTruthy();
   });
@@ -310,7 +314,7 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
       expect(screen.queryByText(/12\.345678/u)).toBeNull();
       expect(screen.queryByText(/98\.765432/u)).toBeNull();
       if (step < 2) {
-        await press(step === 0 ? 'm3e-ad_step_photo:i7_1' : 'm3e-ad_step_place:i9_1');
+        await press(step === 0 ? 'm3e-ad_step_photo:i7_1' : 'm3e-ad_step_place:i8_1');
       }
     }
   });
@@ -329,7 +333,7 @@ describe('AddOfferScreen on the approved M3E frames (APP.M3E.001 A1-A11)', () =>
     await goToDetails();
 
     expect(screen.getByText('Save changes')).toBeTruthy();
-    expect(screen.queryByText('Publish offer')).toBeNull();
+    expect(screen.queryByText('Create')).toBeNull();
   });
 });
 

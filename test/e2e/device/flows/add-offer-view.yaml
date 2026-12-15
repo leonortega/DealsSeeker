@@ -9,7 +9,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_photo" }
     timeout: 15000
-- assertVisible: "Step 1 of 3 · Photo"
+- assertVisible: "1 of 3 · Photo"
 - takeScreenshot: "add-offer-01-photo.png"
 
 # Advance to the final step and describe the offer.
@@ -17,7 +17,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_place" }
     timeout: 10000
-- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- tapOn: { id: "m3e-ad_step_place:i8_1" }
 - extendedWaitUntil:
     visible: { id: "m3e-add-description" }
     timeout: 10000
@@ -27,7 +27,7 @@ appId: com.anonymous.dealsseekerreactnative
 - takeScreenshot: "add-offer-02-details.png"
 
 # Publishing without a photo is explained on the validation frame.
-- tapOn: { id: "m3e-ad_step_details:i12_1" }
+- tapOn: { id: "m3e-ad_step_details:i20_1" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_add_validation" }
     timeout: 15000

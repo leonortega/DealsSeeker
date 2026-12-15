@@ -21,8 +21,17 @@ public static class Timestamp
 {
     private const string Format = "yyyy-MM-ddTHH:mm:ss.fffffffzzz";
 
-    /// <summary>The current time, formatted for storage.</summary>
-    public static string NowUtc() => FormatUtc(DateTimeOffset.UtcNow);
+    /// <summary>The current instant, for typed timestamp parameters and columns.</summary>
+    public static DateTimeOffset Now() => DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// Interprets a database-read UTC timestamp as an instant. Npgsql materializes
+    /// <c>timestamptz</c> as <see cref="DateTime"/> with <see cref="DateTimeKind.Utc"/>.
+    /// </summary>
+    public static DateTimeOffset ToInstant(DateTime value) =>
+        value.Kind == DateTimeKind.Local
+            ? new DateTimeOffset(value.ToUniversalTime(), TimeSpan.Zero)
+            : new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc), TimeSpan.Zero);
 
     /// <summary>Formats a timestamp for storage, always in UTC.</summary>
     public static string FormatUtc(DateTimeOffset value) =>

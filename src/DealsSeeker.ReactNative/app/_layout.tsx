@@ -115,6 +115,15 @@ function RootStack() {
   const { guestMode, isAuthenticated } = useApp();
   const signedIn = isAuthenticated || guestMode;
 
+  useEffect(() => {
+    const sub = require('react-native').BackHandler.addEventListener('hardwareBackPress', () => {
+      console.warn('[back-diag] root js saw back');
+      return false;
+    });
+    console.warn('[back-diag] root listener registered');
+    return () => sub.remove();
+  }, []);
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>

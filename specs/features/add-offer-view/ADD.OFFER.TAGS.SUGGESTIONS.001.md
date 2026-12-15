@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: User-Confirmed Tag Suggestions
-- **Version**: `v3.0`
+- **Version**: `v3.2`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: Medium
@@ -25,7 +25,7 @@ Offer related tags as explicit suggestions that the contributor chooses to accep
 - `ADD.OFFER.TAGS.SUGGESTIONS.001-R5`: Suggestions whose normalized form has fewer than 3 characters shall not be presented.
 - `ADD.OFFER.TAGS.SUGGESTIONS.001-R6`: A suggestion the user declines shall not be presented again while its source description-derived tags stay unchanged; it may be offered again after the source changes or the description is cleared.
 - `ADD.OFFER.TAGS.SUGGESTIONS.001-R7`: When the description is cleared, the description-derived tag set and all suggestion state shall be cleared.
-- `ADD.OFFER.TAGS.SUGGESTIONS.001-R8`: Each suggestion shall expose an explicit acceptance control such as `Add`, and the suggestion area shall not state that related tags are added automatically.
+- `ADD.OFFER.TAGS.SUGGESTIONS.001-R8`: Each suggestion shall expose an explicit acceptance control such as an add glyph on its chip or an `Add` label, and the suggestion area shall not state that suggested tags are added automatically.
 - `ADD.OFFER.TAGS.SUGGESTIONS.001-R9`: A tag removed by the user shall not be silently re-added; it shall return only through explicit acceptance or after the description is cleared.
 
 ## Acceptance Criteria (BDD)
@@ -76,6 +76,10 @@ Scenario: Removed accepted tag is not silently restored
 - Expected output: `denim` is offered as a suggestion; selected tags remain `denims` until the user accepts it.
 - Example input: Description-derived tag `coffee` with locale `en-US`.
 - Expected output: `cafe`, `espresso` and `latte` are offered; accepting one does not chain further suggestions.
+- Example input: Description-derived tag `sofá` with locale `es`.
+- Expected output: `sillón`, `sofa`, `couch` and a broader category such as `muebles` are offered as semantically related tags; the user still chooses which to accept.
+- Example input: Description-derived tag `celular` with locale `es`.
+- Expected output: `móvil`, `telefono` and `smartphone` are among the offered related tags.
 
 ## Edge Cases
 - Suggestions are derived only from description-derived tags, never from accepted suggestion tags.

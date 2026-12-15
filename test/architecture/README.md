@@ -15,7 +15,7 @@ Driving adapters          Ports (pure interfaces)        Driven adapters
 Endpoints (Minimal API) → IOfferService / IAuthService → Dapper*Service
                           ILocationLookupService       → PhotonLocationLookupService
                           ICacheService, ICurrentUser  → MemoryCache/Session/CurrentUser
-                                                       → SqliteConnectionFactory, log sink
+                                                       → PostgresConnectionFactory, log sink
 
 Program.cs = the only composition root; Shared = framework-free contracts.
 ```
@@ -39,14 +39,14 @@ dotnet test test/architecture/DealsSeeker.ArchitectureTests/DealsSeeker.Architec
 
 | Test | Rule |
 |---|---|
-| `LayerIsolationTests` | Shared contracts stay free of ASP.NET/Dapper/SQLite; production code has no test references; endpoints never reach persistence, logging or the janitor; services/security/validation/responses do not depend on upper layers; persistence stays below services. |
+| `LayerIsolationTests` | Shared contracts stay free of ASP.NET/Dapper/Npgsql; production code has no test references; endpoints never reach persistence, logging or the janitor; services/security/validation/responses do not depend on upper layers; persistence stays below services. |
 | `StructureFitnessTests.ApiNamespaces_HaveNoCircularDependencies` | No cycles among the ten API namespace layers (graph built from `using` directives, checked with DFS). |
 | `StructureFitnessTests.EndpointClasses_...` | Endpoint classes end with `Endpoints` and their file name matches the class. |
 | `StructureFitnessTests.ServiceInterfacesAndImplementations_...` | `I*Service` / `Dapper*Service` / `InMemory*Service` files live under `Services/`. |
 | `StructureFitnessTests.MigrationFiles_...` | Migrations are named `NNN_snake_case.sql` with a gapless sequence from 001. |
 | `StructureFitnessTests.SharedContracts_...` | Contract types end with `Request`, `Response`, `Dto`, `Result` or `Type`. |
 | `StructureFitnessTests.TestClassesEndWithTests` | Every file containing `[Fact]`/`[Theory]` ends with `Tests.cs`. |
-| `HexagonalArchitectureTests.Ports_DoNotDependOnInfrastructure` | Application ports never reference Dapper, SQLite or `Persistence` (infrastructure ports in `Persistence` are excluded by design). |
+| `HexagonalArchitectureTests.Ports_DoNotDependOnInfrastructure` | Application ports never reference Dapper, Npgsql or `Persistence` (infrastructure ports in `Persistence` are excluded by design). |
 | `HexagonalArchitectureTests.Endpoints_DependOnlyOnPortsNotConcreteAdapters` | Driving adapters know only ports, never `Dapper*`/`InMemory*`/provider/cache implementations. |
 | `HexagonalArchitectureTests.ServiceAdapters_ImplementTheirPort` | Every `Dapper*`/`InMemory*Service` class implements an `I*Service` port. |
 | `HexagonalArchitectureTests.CompositionRoot_IsTheOnlyPlaceWiringConcreteAdapters` | No production file besides `Program.cs` references a concrete adapter; `InMemory*` test doubles are excluded. |

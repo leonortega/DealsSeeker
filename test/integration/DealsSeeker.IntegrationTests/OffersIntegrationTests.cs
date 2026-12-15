@@ -84,6 +84,103 @@ public class OffersIntegrationTests(ApiFactory factory) : IntegrationTestBase(fa
         Assert.NotEmpty(result.Businesses);
     }
 
+    [Fact]
+    public async Task Search_FuzzyTypo_MatchesCoffeeOfferWithFuzzyStrategy()
+    {
+        // OFFERS.SEARCH.SMART.001-R2/R6: the misspelling reaches the coffee offer through
+        // fuzzy matching on top of the database-side narrowing, with its strategy kept.
+        // ("cofee" is not a substring of "coffee", so the matcher reports "fuzzy".)
+        using var client = CreateClient();
+
+        var response = await client.SendAsync(Json(HttpMethod.Post, "/api/offers/search", Search("cofee")), TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(result!.Offers, offer => offer.OfferId == "off-100" && offer.MatchStrategies.Contains("fuzzy"));
+    }
+
+    private static AddOfferRequest OfferWithTitle(string title, string description, GeoPoint location) => new(
+        description,
+        ["furniture"],
+        [new OfferImageDto("gallery", "image/jpeg", 1, null, null, 0, null, "data:image/jpeg;base64,abc")],
+        new OfferLocationDto("manual-confirmed", "My Shop", location),
+        Title: title);
+
+    [Fact]
+    public async Task Search_TitleOnlyTerm_MatchesOffer()
+    {
+        // OFFERS.SEARCH.SMART.001-R2: the title is searchable content even when the
+        // description and tags never contain the query term.
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client, "title-match@example.com");
+
+        var created = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", OfferWithTitle("Modern sofa for living room", "Comfortable seating in great shape", NearCafe), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        var createdOffer = await created.Content.ReadFromJsonAsync<OfferItemDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.NotNull(createdOffer);
+
+        var response = await client.SendAsync(Json(HttpMethod.Post, "/api/offers/search", Search("sofa")), TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(result!.Offers, offer => offer.OfferId == createdOffer!.OfferId);
+    }
+
+    [Fact]
+    public async Task Search_TitleMatchOutranksDescriptionMatchAtEqualRelevance()
+    {
+        // OFFERS.SEARCH.SMART.001-R9: at equal (exact) relevance the title match ranks
+        // first even when the description-only match is closer.
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client, "title-rank@example.com");
+
+        var titleMatch = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", OfferWithTitle("Modern sofa for living room", "Comfortable seating in great shape", new GeoPoint(40.7141, -74.0055)), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        var titleOffer = await titleMatch.Content.ReadFromJsonAsync<OfferItemDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, titleMatch.StatusCode);
+
+        var descriptionMatch = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", OfferWithTitle("Wooden bench", "Selling a sofa in great shape", NearCafe), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        var descriptionOffer = await descriptionMatch.Content.ReadFromJsonAsync<OfferItemDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, descriptionMatch.StatusCode);
+
+        var response = await client.SendAsync(Json(HttpMethod.Post, "/api/offers/search", Search("sofa")), TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var titleIndex = Array.FindIndex(result!.Offers.ToArray(), offer => offer.OfferId == titleOffer!.OfferId);
+        var descriptionIndex = Array.FindIndex(result.Offers.ToArray(), offer => offer.OfferId == descriptionOffer!.OfferId);
+        Assert.True(titleIndex >= 0, "title-matching offer missing from results");
+        Assert.True(descriptionIndex >= 0, "description-matching offer missing from results");
+        Assert.True(titleIndex < descriptionIndex, $"expected title match (#{titleIndex}) before description match (#{descriptionIndex})");
+    }
+
+    [Fact]
+    public async Task Search_CrossLanguageSynonym_MatchesEnglishOfferFromSpanishQuery()
+    {
+        // "sofá" (es) and "couch" (en) share a WordNet synset (via OMW subset lexicon).
+        using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client, "cross-lang@example.com");
+
+        var created = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", OfferWithTitle("Comfy couch", "A couch for movie nights", NearCafe), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        var createdOffer = await created.Content.ReadFromJsonAsync<OfferItemDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.NotNull(createdOffer);
+
+        var spanishSearch = Search("sofa") with { Locale = "es" };
+        var response = await client.SendAsync(Json(HttpMethod.Post, "/api/offers/search", spanishSearch), TestContext.Current.CancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(result!.Offers, offer => offer.OfferId == createdOffer!.OfferId);
+    }
+
     [Theory]
     [InlineData("coffee", "off-100")]
     [InlineData("bakery", "off-101")]
@@ -134,23 +231,40 @@ public class OffersIntegrationTests(ApiFactory factory) : IntegrationTestBase(fa
     [Fact]
     public async Task Search_ExcludingReportedOffersDropsThemFromOffersAndMarkers()
     {
+        // Uses its own offers: sibling tests report the seeded offers in this shared
+        // database, so asserting on seed IDs here would be order-dependent.
         using var client = CreateClient();
+        var session = await RegisterAndLoginAsync(client, "reported-exclusion@example.com");
+
+        var reported = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", NewOffer("Reported exclusion target"), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        var reportedOffer = await reported.Content.ReadFromJsonAsync<OfferItemDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, reported.StatusCode);
+        Assert.NotNull(reportedOffer);
+
+        var control = await client.SendAsync(
+            Json(HttpMethod.Post, "/api/offers", NewOffer("Reported exclusion control"), session.AccessToken),
+            TestContext.Current.CancellationToken);
+        var controlOffer = await control.Content.ReadFromJsonAsync<OfferItemDto>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, control.StatusCode);
+        Assert.NotNull(controlOffer);
 
         var report = await client.SendAsync(Json(
             HttpMethod.Post,
-            "/api/offers/off-102/report",
+            $"/api/offers/{reportedOffer!.OfferId}/report",
             new ReportOfferRequest("spam")), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, report.StatusCode);
 
         var response = await client.SendAsync(
-            Json(HttpMethod.Post, "/api/offers/search", Search(includeReported: false)),
+            Json(HttpMethod.Post, "/api/offers/search", Search("Reported exclusion", includeReported: false)),
             TestContext.Current.CancellationToken);
         var result = await response.Content.ReadFromJsonAsync<SearchOffersResponse>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.DoesNotContain(result!.Offers, offer => offer.OfferId == "off-102");
-        Assert.DoesNotContain(result.Businesses, business => business.BusinessId == "biz-102");
-        Assert.Contains(result.Offers, offer => offer.OfferId == "off-100");
+        Assert.DoesNotContain(result!.Offers, offer => offer.OfferId == reportedOffer.OfferId);
+        Assert.DoesNotContain(result.Businesses, business => business.BusinessId == reportedOffer.BusinessId);
+        Assert.Contains(result.Offers, offer => offer.OfferId == controlOffer!.OfferId);
     }
 
     [Fact]

@@ -2,29 +2,27 @@ using System.Text.Json;
 using System.Threading.Channels;
 using Dapper;
 using DealsSeeker.Api.Options;
-using DealsSeeker.Api.Persistence;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 using Serilog.Core;
 using Serilog.Events;
 
 namespace DealsSeeker.Api.Logging;
 
 /// <summary>
-/// Persists log events to a SQLite database without blocking the request thread.
+/// Persists log events to the PostgreSQL <c>logs</c> table without blocking the request thread.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The sink buffers events in a bounded channel and a single background writer drains the buffer in
-/// batches, writing each batch with one multi-row insert. The request thread therefore performs no
-/// database I/O at all.
+/// The sink buffers events in a bounded channel and a single background writer drains the buffer
+/// in batches, writing each batch with one multi-row insert. The request thread therefore
+/// performs no database I/O at all (APP.LOGGING.001, APP.PERSISTENCE.001-R7).
 /// </para>
 /// <para>
-/// The log database must be a different file from the business database. Sharing one file means log
-/// writes take the same global write lock as business writes, which serialises them and is the main
-/// source of "database is locked" failures under load.
+/// PostgreSQL admits concurrent writers, so the sink shares the business datastore; isolation
+/// from request latency comes from the background writer, not from a separate file.
 /// </para>
 /// </remarks>
-public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
+public sealed class PostgresLogEventSink : ILogEventSink, IDisposable
 {
     private const string InsertSql =
         """
@@ -44,7 +42,7 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
             @MessageTemplate,
             @RenderedMessage,
             @Exception,
-            @PropertiesJson,
+            @PropertiesJson::jsonb,
             @SourceContext,
             @TraceId,
             @SpanId
@@ -59,16 +57,15 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
     private readonly TimeSpan _flushInterval;
     private readonly int _retentionDays;
     private readonly TimeSpan _pruneInterval;
-    private readonly ILogger<SqliteLogEventSink> _logger;
+    private readonly ILogger<PostgresLogEventSink> _logger;
     private long _droppedCount;
 
-    public SqliteLogEventSink(
+    public PostgresLogEventSink(
         string connectionString,
-        string contentRootPath,
         LoggingPersistenceOptions options,
-        ILogger<SqliteLogEventSink> logger)
+        ILogger<PostgresLogEventSink> logger)
     {
-        _connectionString = SqlitePathResolver.NormalizeConnectionString(connectionString, contentRootPath);
+        _connectionString = connectionString;
         _batchSize = Math.Max(1, options.BatchSize);
         _flushInterval = TimeSpan.FromMilliseconds(Math.Max(10, options.FlushIntervalMs));
         _retentionDays = Math.Max(1, options.RetentionDays);
@@ -99,7 +96,7 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
     private async Task WriteLoopAsync(CancellationToken cancellationToken)
     {
         var buffer = new List<LogEvent>(_batchSize);
-        SqliteConnection? connection = null;
+        NpgsqlConnection? connection = null;
         var nextPruneAt = DateTime.UtcNow + _pruneInterval;
 
         try
@@ -160,9 +157,10 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
                 }
                 catch (Exception ex)
                 {
-                    // A failing log sink must never take the API down.
+                    // A failing log sink must never take the API down or kill the writer:
+                    // disposing a broken connection can itself throw, so guard it.
                     _logger.LogWarning(ex, "Failed to persist a batch of log events to the log database.");
-                    connection?.Dispose();
+                    SafeDispose(connection);
                     connection = null;
                 }
             }
@@ -177,12 +175,24 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
         }
         finally
         {
-            connection?.Dispose();
+            SafeDispose(connection);
         }
     }
 
-    private async Task<SqliteConnection> WriteBatchAsync(
-        SqliteConnection? connection,
+    private static void SafeDispose(NpgsqlConnection? connection)
+    {
+        try
+        {
+            connection?.Dispose();
+        }
+        catch
+        {
+            // The writer must survive a broken-connection dispose; the next batch reopens.
+        }
+    }
+
+    private async Task<NpgsqlConnection> WriteBatchAsync(
+        NpgsqlConnection? connection,
         IReadOnlyCollection<LogEvent> events,
         CancellationToken cancellationToken)
     {
@@ -194,32 +204,45 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
         connection ??= await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         var rows = events.Select(ToRow).ToArray();
-        await connection.ExecuteAsync(InsertSql, rows).ConfigureAwait(false);
-        return connection;
+        try
+        {
+            await connection.ExecuteAsync(InsertSql, rows).ConfigureAwait(false);
+            return connection;
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // One transient failure (e.g. a reset pooled/server connection) must not lose the
+            // batch: reopen and retry exactly once. A second failure propagates to the writer
+            // loop, which drops the batch and keeps the sink alive for later events.
+            SafeDispose(connection);
+            var reopened = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await reopened.ExecuteAsync(InsertSql, rows).ConfigureAwait(false);
+            return reopened;
+        }
     }
 
-    private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken)
+    private async Task<NpgsqlConnection> OpenConnectionAsync(CancellationToken cancellationToken)
     {
-        var connection = new SqliteConnection(_connectionString);
+        var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await connection.ExecuteAsync(
-            """
-            PRAGMA foreign_keys = ON;
-            PRAGMA busy_timeout = 5000;
-            PRAGMA synchronous = NORMAL;
-            PRAGMA journal_mode = WAL;
-            """).ConfigureAwait(false);
 
+        // The migration owns the logs table and its indexes; this only covers a sink that
+        // flushes before startup migrations have run. Creating indexes here would take
+        // SHARE locks that stall concurrent writers for no benefit.
         await connection.ExecuteAsync(
             """
             CREATE TABLE IF NOT EXISTS logs (
-                log_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp_utc TEXT NOT NULL,
+                log_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+                timestamp_utc TIMESTAMPTZ NOT NULL,
                 level TEXT NOT NULL,
                 message_template TEXT NOT NULL,
                 rendered_message TEXT NOT NULL,
                 exception TEXT NULL,
-                properties_json TEXT NULL,
+                properties_json JSONB NULL,
                 source_context TEXT NULL,
                 trace_id TEXT NULL,
                 span_id TEXT NULL
@@ -229,9 +252,9 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
         return connection;
     }
 
-    private async Task PruneAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    private async Task PruneAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
-        var cutoff = DateTimeOffset.UtcNow.AddDays(-_retentionDays).ToString("O");
+        var cutoff = DateTimeOffset.UtcNow.AddDays(-_retentionDays);
         var deleted = await connection.ExecuteAsync(
             "DELETE FROM logs WHERE timestamp_utc < @Cutoff;",
             new { Cutoff = cutoff }).ConfigureAwait(false);
@@ -245,7 +268,7 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
     private static LogRow ToRow(LogEvent logEvent)
     {
         return new LogRow(
-            TimestampUtc: logEvent.Timestamp.UtcDateTime.ToString("O"),
+            TimestampUtc: logEvent.Timestamp.ToUniversalTime(),
             Level: logEvent.Level.ToString(),
             MessageTemplate: logEvent.MessageTemplate.Text,
             RenderedMessage: logEvent.RenderMessage(),
@@ -280,8 +303,18 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
         return rendered;
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        // Serilog's provider disposal and the DI singleton registration can both dispose
+        // this sink; the second call must be a no-op.
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         _shutdown.Cancel();
         try
         {
@@ -296,7 +329,7 @@ public sealed class SqliteLogEventSink : ILogEventSink, IDisposable
     }
 
     private sealed record LogRow(
-        string TimestampUtc,
+        DateTimeOffset TimestampUtc,
         string Level,
         string MessageTemplate,
         string RenderedMessage,

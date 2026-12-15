@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Bounded Photo Payload for Add Offer
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Add Offer
 - **Priority**: Medium
@@ -21,6 +21,9 @@ Bound the encoded photo payload held while creating an offer so the contribution
 - `ADD.OFFER.IMAGE.SIZE.001-R2`: Photos shall be encoded at reduced quality before being held in the draft, and the picker shall request no more than the remaining photo slots.
 - `ADD.OFFER.IMAGE.SIZE.001-R3`: Exceeding the photo limit shall show the existing limit message and shall not add the photo.
 - `ADD.OFFER.IMAGE.SIZE.001-R4`: Photo order, formats and submission behavior shall not change.
+- `ADD.OFFER.IMAGE.SIZE.001-R5`: The Photo step shall present the draft photos within the step itself: an illustration placeholder while empty, a single large preview with a position counter (`1/4` form) and remove control for one photo, and a grid with an add tile for more than one photo.
+- `ADD.OFFER.IMAGE.SIZE.001-R6`: Photos shall be reordered by dragging a tile to its new position; every tile shall also expose labeled select and remove actions, and the reorder shall be operable through assistive-technology move actions.
+- `ADD.OFFER.IMAGE.SIZE.001-R7`: At the four-photo cap, the add tile shall give way to the limit message of R3 in the Photo step.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

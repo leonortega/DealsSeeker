@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
 import { m3eDesignedHeight, type M3eDesignFrame, type M3eDesignItem } from '../../../src/DealsSeeker.ReactNative/src/m3e/frame.android';
 import design from '../../../src/DealsSeeker.ReactNative/src/m3e/design.json';
@@ -66,7 +66,7 @@ async function goToPlace() {
 
 async function goToDetails() {
   await goToPlace();
-  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i9_1'));
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i8_1'));
 }
 
 const frames = (design as { frames: M3eDesignFrame[] }).frames;
@@ -103,7 +103,7 @@ describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
     await goToDetails();
 
     expect(screen.getByTestId('m3e-add-description').props.maxLength).toBe(500);
-    expect(screen.getByText('0/500')).toBeTruthy();
+    expect(screen.getByText('0 / 500')).toBeTruthy();
   });
 
   it('shows a live description counter that stops at 500 characters', async () => {
@@ -111,13 +111,13 @@ describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
     await goToDetails();
 
     const input = screen.getByTestId('m3e-add-description');
-    expect(screen.getByText('0/500')).toBeTruthy();
+    expect(screen.getByText('0 / 500')).toBeTruthy();
 
     await fireEvent(input, 'valueChange', 'Short');
-    expect(screen.getByText('5/500')).toBeTruthy();
+    expect(screen.getByText('5 / 500')).toBeTruthy();
 
     await fireEvent(input, 'valueChange', 'x'.repeat(600));
-    expect(screen.getByText('500/500')).toBeTruthy();
+    expect(screen.getByText('500 / 500')).toBeTruthy();
   });
 
   it('bounds the location search at 120 characters', async () => {
@@ -135,7 +135,7 @@ describe('Add Offer input bounds (ADD.OFFER.INPUT.BOUNDS.001)', () => {
     await waitFor(() => expect(mockGetMyOfferDraft).toHaveBeenCalled());
     await goToDetails();
 
-    await waitFor(() => expect(screen.getByText('9/500')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('9 / 500')).toBeTruthy());
     expect(screen.getByTestId('m3e-add-description').props.maxLength).toBe(500);
   });
 });
@@ -151,17 +151,16 @@ describe('Add Offer image hierarchy (ADD.OFFER.VISUAL.HIERARCHY.001)', () => {
     });
   });
 
-  it('gives photo entry the strongest emphasis and quiets reorder and remove', () => {
+  it('gives photo entry the strongest emphasis and quiets cancel', () => {
     expect(designedItem('ad_step_photo', 'i5_0').variant).toBe('filled');
     expect(designedItem('ad_step_photo', 'i6_0').variant).toBe('tonal');
-    expect(designedItem('ad_photo_picker', 'i5_0').variant).toBe('tonal');
-    expect(designedItem('ad_photo_picker', 'i6_0').variant).toBe('text');
+    expect(designedItem('ad_step_photo', 'i7_0').variant).toBe('text');
   });
 
   it('keeps every image-panel control at the 48dp touch floor', () => {
-    const frame = designedFrame('ad_photo_picker');
-    for (const id of ['i5_0', 'i5_1', 'i6_0', 'i8_0']) {
-      expect(m3eDesignedHeight(designedItem('ad_photo_picker', id), frame)).toBeGreaterThanOrEqual(48);
+    const frame = designedFrame('ad_step_photo');
+    for (const id of ['i5_0', 'i6_0', 'i7_0', 'i7_1']) {
+      expect(m3eDesignedHeight(designedItem('ad_step_photo', id), frame)).toBeGreaterThanOrEqual(48);
     }
   });
 
@@ -174,14 +173,25 @@ describe('Add Offer image hierarchy (ADD.OFFER.VISUAL.HIERARCHY.001)', () => {
     expect(screen.queryByText('Remove photo')).toBeNull();
   });
 
-  it('presents the reorder and remove actions once a photo is attached', async () => {
+  it('presents labeled remove and move actions once photos are attached', async () => {
+    mockLaunchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { base64: 'AAA', uri: 'file://a.jpg', mimeType: 'image/jpeg' },
+        { base64: 'BBB', uri: 'file://b.jpg', mimeType: 'image/jpeg' },
+      ],
+    });
     await render(<AddOfferScreen />);
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i6_0'));
-    await screen.findByTestId('m3e-ad_photo_picker');
+    await screen.findByTestId('m3e-add-photo-grid');
 
-    expect(screen.getByText('Move left')).toBeTruthy();
-    expect(screen.getByText('Move right')).toBeTruthy();
-    expect(screen.getByText('Remove photo')).toBeTruthy();
-    expect(screen.getByTestId('m3e-ad_photo_picker:i5_0').props.enabled).toBe(false);
+    const tile = screen.getByTestId('m3e-add-photo-tile-0');
+    expect(screen.getByTestId('m3e-add-remove-photo-0').props.accessibilityLabel).toBe('Remove photo');
+    expect(tile.props.accessibilityActions).toEqual(
+      expect.arrayContaining([
+        { name: 'moveForward', label: 'Move right' },
+        { name: 'moveBackward', label: 'Move left' },
+      ])
+    );
   });
 });

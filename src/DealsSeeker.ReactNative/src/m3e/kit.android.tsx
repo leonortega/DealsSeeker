@@ -21,6 +21,7 @@ import {
   FilledTonalButton,
   FilledTonalIconButton,
   FilterChip,
+  InputChip,
   FlowRow,
   Icon,
   IconButton,
@@ -244,8 +245,14 @@ export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, 
   ];
   const content = (
     <>
-      {icon ? <Icon source={m3eAndroidIconSource(icon)} /> : null}
-      {icon && iconGap ? <Box modifiers={[width(iconGap)]} /> : null}
+      {/* M3 keeps 8dp between an action's icon and its label; the icon carries
+          it, since only icon and text children reach the native button. */}
+      {icon ? (
+        <Icon
+          source={m3eAndroidIconSource(icon)}
+          modifiers={[padding(0, 0, 8 + (iconGap ?? 0), 0)]}
+        />
+      ) : null}
       <Text>{label}</Text>
     </>
   );
@@ -339,18 +346,104 @@ export function M3eIconButton({ icon, label, variant = 'tonal', onClick, disable
 export interface M3eChipProps {
   label: string;
   icon?: M3eAndroidIconName | null;
-  variant?: 'filled' | 'tonal';
+  /** `filled` is the default; `peach` marks an actionable suggestion on a toned band. */
+  variant?: 'filled' | 'tonal' | 'peach';
   /** `undefined` keeps the chip an action chip; a boolean makes it a filter chip. */
   selected?: boolean;
+  /** Trailing glyph of a dismissible chip (the removable selected tag). */
+  trailingIcon?: M3eAndroidIconName | null;
+  /** Names the trailing action for TalkBack (for example "Remove tacos"). */
+  trailingLabel?: string;
+  /** Runs when the trailing glyph is selected instead of the chip body. */
+  onTrailingClick?: () => void;
   onClick?: () => void;
   testID?: string;
-}export function M3eChip({ label, icon, variant = 'filled', selected, onClick, testID }: M3eChipProps) {
+}
+export function M3eChip({ label, icon, variant = 'filled', selected, trailingIcon, trailingLabel, onTrailingClick, onClick, testID }: M3eChipProps) {
   // Chips keep their compact visual but never fall below the 48dp touch-target
   // floor (AGENTS.md minimum touch target; APP.M3E.001-R2).
   const modifiers = [defaultMinSize({ minWidth: 48, minHeight: 48 }), ...(testID ? [testIdModifier(testID)] : [])];
+  // A chip that carries a trailing glyph is user input with a dismiss affordance
+  // (the selected tag list of the Details step).
+  if (trailingIcon) {
+    return (
+      <InputChip
+        selected={selected ?? false}
+        onClick={onClick}
+        colors={{
+          containerColor: REFERENCE_COLORS.mintChip,
+          selectedContainerColor: REFERENCE_COLORS.mintChip,
+          labelColor: REFERENCE_COLORS.ink,
+          selectedLabelColor: REFERENCE_COLORS.ink,
+          trailingIconColor: REFERENCE_COLORS.ink,
+          selectedTrailingIconColor: REFERENCE_COLORS.ink,
+        }}
+        border={{ width: 1, color: REFERENCE_COLORS.line }}
+        modifiers={modifiers}
+      >
+        <InputChip.Label>
+          <Text>{label}</Text>
+        </InputChip.Label>
+        <InputChip.TrailingIcon>
+          <Box
+            modifiers={[
+              size(18, 18),
+              semantics({ contentDescription: trailingLabel ?? label }),
+              ...(onTrailingClick ? [clickable(onTrailingClick)] : []),
+            ]}
+          >
+            <Icon source={m3eAndroidIconSource(trailingIcon)} />
+          </Box>
+        </InputChip.TrailingIcon>
+      </InputChip>
+    );
+  }
+  if (selected === undefined && variant === 'peach') {
+    // A suggestion on a toned band: the peach container is the band's lighter
+    // step, the glyph its accent (the design's related-tag chips).
+    return (
+      <FilterChip
+        selected={false}
+        onClick={onClick}
+        colors={{
+          containerColor: REFERENCE_COLORS.accentSoft,
+          selectedContainerColor: REFERENCE_COLORS.accentSoft,
+          labelColor: REFERENCE_COLORS.ink,
+          selectedLabelColor: REFERENCE_COLORS.ink,
+          iconColor: REFERENCE_COLORS.accentInk,
+          selectedLeadingIconColor: REFERENCE_COLORS.accentInk,
+        }}
+        modifiers={modifiers}
+      >
+        {icon ? (
+          <FilterChip.LeadingIcon>
+            <Box modifiers={[size(18, 18)]}>
+              <Icon source={m3eAndroidIconSource(icon)} />
+            </Box>
+          </FilterChip.LeadingIcon>
+        ) : null}
+        <FilterChip.Label>
+          <Text>{label}</Text>
+        </FilterChip.Label>
+      </FilterChip>
+    );
+  }
   if (selected === undefined) {
     return (
-      <AssistChip onClick={onClick} modifiers={modifiers} colors={variant === 'tonal' ? { containerColor: undefined } : undefined}>
+      <AssistChip
+        onClick={onClick}
+        modifiers={modifiers}
+        colors={
+          variant === 'peach'
+            ? {
+                containerColor: REFERENCE_COLORS.accentSoft,
+                labelColor: REFERENCE_COLORS.ink,
+                leadingIconContentColor: REFERENCE_COLORS.accentInk,
+                trailingIconContentColor: REFERENCE_COLORS.accentInk,
+              }
+            : undefined
+        }
+      >
         {icon ? (
           <AssistChip.LeadingIcon>
             <Box modifiers={[size(18, 18)]}>
@@ -365,7 +458,19 @@ export interface M3eChipProps {
     );
   }
   return (
-    <FilterChip selected={selected} onClick={onClick} modifiers={modifiers}>
+    <FilterChip
+      selected={selected}
+      onClick={onClick}
+      colors={{
+        containerColor: REFERENCE_COLORS.mintChip,
+        selectedContainerColor: REFERENCE_COLORS.mintChip,
+        labelColor: REFERENCE_COLORS.ink,
+        selectedLabelColor: REFERENCE_COLORS.ink,
+        iconColor: REFERENCE_COLORS.iconGreen,
+        selectedLeadingIconColor: REFERENCE_COLORS.iconGreen,
+      }}
+      modifiers={modifiers}
+    >
       {icon ? (
         <FilterChip.LeadingIcon>
           <Box modifiers={[size(18, 18)]}>
@@ -428,18 +533,77 @@ export function M3ePill({ label, icon, selectedIcon, selected = false, onClick, 
 export interface M3eTagProps {
   label: string;
   palette: M3ePalette;
+  /** Tapping the pill; absent keeps the tag a plain label (the map cards). */
+  onClick?: () => void;
+  /** Leading glyph inside the pill (for example the `add` of a suggested tag). */
+  leadingIcon?: M3eAndroidIconName | null;
+  /** Trailing glyph of a removable tag (the Details selected list). */
+  trailingIcon?: M3eAndroidIconName | null;
+  /** Names the trailing action for TalkBack (for example "Remove tacos"). */
+  trailingLabel?: string;
+  /** Runs when the trailing glyph is selected instead of the pill body. */
+  onTrailingClick?: () => void;
+  /** The larger pill of the Details tag rows (16sp text, roomier padding). */
+  large?: boolean;
+  testID?: string;
 }
 
-/** A compact, non-interactive tag pill tinted by the active theme. */
-export function M3eTag({ label, palette }: M3eTagProps) {
-  return (
-    <Surface color={palette.accentMuted} shape={Shape.Pill({})}>
-      <Box modifiers={[padding(M3E_SPACE.sm, M3E_SPACE.xs, M3E_SPACE.sm, M3E_SPACE.xs)]}>
-        <M3eText color={palette.accentText} size={12}>
-          {label}
-        </M3eText>
+/**
+ * A compact tag pill tinted by the active theme, as on the map offer cards.
+ * An interactive tag keeps the pill's compact visual inside the 48dp touch
+ * target floor (AGENTS.md; APP.M3E.001-R2).
+ */
+export function M3eTag({ label, palette, onClick, leadingIcon, trailingIcon, trailingLabel, onTrailingClick, large, testID }: M3eTagProps) {
+  const pill = (
+    <Surface color={palette.accentMuted} contentColor={palette.accentText} shape={Shape.Pill({})}>
+      <Box
+        modifiers={[
+          padding(
+            large ? M3E_SPACE.lg : M3E_SPACE.sm,
+            large ? M3E_SPACE.md : M3E_SPACE.xs,
+            large ? M3E_SPACE.lg : M3E_SPACE.sm,
+            large ? M3E_SPACE.md : M3E_SPACE.xs,
+          ),
+        ]}
+      >
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 4 }}>
+          {leadingIcon ? (
+            <Box modifiers={[size(18, 18)]}>
+              <Icon source={m3eAndroidIconSource(leadingIcon)} />
+            </Box>
+          ) : null}
+          <M3eText color={palette.accentText} size={large ? 16 : 12}>
+            {label}
+          </M3eText>
+          {trailingIcon ? (
+            <Box
+              modifiers={[
+                size(18, 18),
+                semantics({ contentDescription: trailingLabel ?? label }),
+                ...(onTrailingClick ? [clickable(onTrailingClick)] : []),
+              ]}
+            >
+              <Icon source={m3eAndroidIconSource(trailingIcon)} />
+            </Box>
+          ) : null}
+        </Row>
       </Box>
     </Surface>
+  );
+  if (!onClick && !testID) {
+    return pill;
+  }
+  return (
+    <Box
+      contentAlignment="center"
+      modifiers={[
+        defaultMinSize({ minWidth: 48, minHeight: 48 }),
+        ...(testID ? [testIdModifier(testID)] : []),
+        ...(onClick ? [clickable(onClick)] : []),
+      ]}
+    >
+      {pill}
+    </Box>
   );
 }
 

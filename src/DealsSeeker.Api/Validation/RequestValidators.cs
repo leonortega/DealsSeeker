@@ -51,6 +51,11 @@ public static class RequestValidators
             errors["description"] = [$"Description must be at most {RequestLimits.MaxDescriptionLength} characters."];
         }
 
+        if (request.Title is { Length: > RequestLimits.MaxTitleLength })
+        {
+            errors["title"] = [$"Title must be at most {RequestLimits.MaxTitleLength} characters."];
+        }
+
         var tags = request.Tags ?? [];
         if (tags.Count > RequestLimits.MaxTags)
         {

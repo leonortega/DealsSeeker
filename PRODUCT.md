@@ -46,7 +46,7 @@ The differentiating value is discovery + contribution together: hyperlocal disco
 - Coordinate privacy: Add Offer and Offers views must not expose raw `lat`/`lng` to users; coordinates are internal to mapping, navigation, and persistence.
 - The map stack is fixed: native Google Maps for display and directions, Photon for geocoding. Location searches are debounced and cached, and reverse geocoding runs only on tap or drag completion.
 - Cross-cutting concerns future work must preserve: theme, localization, logging, Google Maps credential configuration, navigation mode (pedestrian/car), coordinate privacy, session persistence, smart search, promoted/reported offers, and the photo carousel.
-- Scale direction (from the Draft `ARCHITECTURE.md` proposal, not yet approved product truth): bounded per-request cost, no blocking I/O on the request path, graceful degradation of external providers, defensiveness under abuse (rate limits, payload caps, 429 with `Retry-After`), observability, and a documented SQLite-to-PostgreSQL path.
+- Scale direction (from the Draft `ARCHITECTURE.md` proposal, not yet approved product truth): bounded per-request cost, no blocking I/O on the request path, graceful degradation of external providers, defensiveness under abuse (rate limits, payload caps, 429 with `Retry-After`), observability, and PostgreSQL persistence (`APP.PERSISTENCE.001`).
 
 *(Inferred from repository evidence: `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, and the specs.)*
 

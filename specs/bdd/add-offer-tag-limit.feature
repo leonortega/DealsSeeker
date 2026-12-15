@@ -17,7 +17,7 @@ Feature: Bounded tag list in Add Offer view
 
   Scenario: Manual addition at the limit is refused with feedback
     Given the tag list already holds 10 tags
-    When the user taps a detected word
+    When the user enters a custom tag
     Then the list still holds 10 tags
     And the limit message is shown
 

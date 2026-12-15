@@ -86,7 +86,8 @@ public class DataExposureSecurityTests(ApiFactory factory) : SecurityTestBase(fa
         Assert.Contains("\"detail\"", body, StringComparison.Ordinal);
         Assert.Contains("\"errors\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain("System.", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("SqliteException", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("PostgresException", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NpgsqlException", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Stack", body, StringComparison.OrdinalIgnoreCase);
     }
 

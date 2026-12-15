@@ -11,19 +11,20 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace DealsSeeker.IntegrationTests;
 
 /// <summary>
-/// Boots the real API pipeline against an isolated SQLite file database.
+/// Boots the real API pipeline against an isolated PostgreSQL database
+/// (see <see cref="PostgresTestDatabase"/>).
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databaseDirectory;
+    private readonly PostgresTestDatabase _database;
 
-    public string DatabasePath { get; }
+    public string ConnectionString => _database.ConnectionString;
+
+    public string DatabaseName => _database.DatabaseName;
 
     public ApiFactory()
     {
-        _databaseDirectory = Path.Combine(Path.GetTempPath(), $"dealseeker-it-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_databaseDirectory);
-        DatabasePath = Path.Combine(_databaseDirectory, "integration.db");
+        _database = new PostgresTestDatabase();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -33,7 +34,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Database:ConnectionString"] = $"Data Source={DatabasePath}",
+                ["Database:ConnectionString"] = ConnectionString,
                 ["LoggingPersistence:EnableDatabaseSink"] = "false",
                 ["Photon:BaseUrl"] = "https://photon.komoot.io/api"
             });
@@ -43,18 +44,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (!disposing)
+        if (disposing)
         {
-            return;
-        }
-
-        try
-        {
-            Directory.Delete(_databaseDirectory, recursive: true);
-        }
-        catch (IOException)
-        {
-            // The database may still be held briefly by SQLite; the temp directory is disposable.
+            _database.Dispose();
         }
     }
 }
@@ -102,9 +94,13 @@ public sealed class StubGoogleTokenVerifier : IGoogleTokenVerifier
 public sealed class StubLocationLookup : ILocationLookupService
 {
     public IReadOnlyList<LocationSearchResultDto> SearchResults { get; set; } = [];
+
     public LocationSearchResultDto? ReverseResult { get; set; }
+
     public bool ThrowOnSearch { get; set; }
+
     public int SearchCalls { get; private set; }
+
     public int ReverseCalls { get; private set; }
 
     public void Reset()

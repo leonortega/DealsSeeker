@@ -18,7 +18,7 @@ public class HexagonalArchitectureTests
     private static readonly string[] Infrastructure =
     [
         "Dapper",
-        "Microsoft.Data.Sqlite",
+        "Npgsql",
         "DealsSeeker.Api.Persistence"
     ];
 
@@ -35,7 +35,7 @@ public class HexagonalArchitectureTests
         "DealsSeeker.Api.Caching.MemoryCacheService",
         "DealsSeeker.Api.Security.CurrentUser",
         "DealsSeeker.Api.Security.MemorySessionCache",
-        "DealsSeeker.Api.Logging.SqliteLogEventSink"
+        "DealsSeeker.Api.Logging.PostgresLogEventSink"
     ];
 
     // Test doubles are adapters too, but they are wired by tests, not by the app.

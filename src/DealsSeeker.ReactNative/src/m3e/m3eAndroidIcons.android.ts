@@ -57,15 +57,18 @@ export type M3eAndroidIconName =
   | 'restaurant'
   | 'save'
   | 'search'
+  | 'sell'
   | 'send'
   | 'settings'
   | 'share'
   | 'swap_horiz'
   | 'star'
+  | 'stars'
   | 'thumb_down'
   | 'thumb_up'
   | 'translate'
   | 'undo'
+  | 'verified_user'
   | 'visibility'
   | 'visibility_off'
   | 'warning'
@@ -140,15 +143,18 @@ const sources: Record<string, number> = {
   restaurant: require('@expo/material-symbols/icons/restaurant.xml'),
   save: require('@expo/material-symbols/icons/save.xml'),
   search: require('@expo/material-symbols/icons/search.xml'),
+  sell: require('@expo/material-symbols/icons/sell.xml'),
   send: require('@expo/material-symbols/icons/send.xml'),
   settings: require('@expo/material-symbols/icons/settings.xml'),
   share: require('@expo/material-symbols/icons/share.xml'),
   star: require('@expo/material-symbols/icons/star.xml'),
+  stars: require('@expo/material-symbols/icons/stars.xml'),
   swap_horiz: require('@expo/material-symbols/icons/swap_horiz.xml'),
   thumb_down: require('@expo/material-symbols/icons/thumb_down.xml'),
   thumb_up: require('@expo/material-symbols/icons/thumb_up.xml'),
   translate: require('@expo/material-symbols/icons/translate.xml'),
   undo: require('@expo/material-symbols/icons/undo.xml'),
+  verified_user: require('@expo/material-symbols/icons/verified_user.xml'),
   visibility: require('@expo/material-symbols/icons/visibility.xml'),
   visibility_off: require('@expo/material-symbols/icons/visibility_off.xml'),
   warning: require('@expo/material-symbols/icons/warning.xml'),

@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -32,7 +33,7 @@ var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins")
 // ---------------------------------------------------------------------------
 // Logging
 // ---------------------------------------------------------------------------
-SqliteLogEventSink? sqliteLogSink = null;
+PostgresLogEventSink? postgresLogSink = null;
 ILoggerFactory? logSinkLoggerFactory = null;
 
 builder.Host.UseSerilog((context, _, loggerConfiguration) =>
@@ -41,27 +42,24 @@ builder.Host.UseSerilog((context, _, loggerConfiguration) =>
         .ReadFrom.Configuration(context.Configuration)
         .Enrich.FromLogContext();
 
-    var databaseConnectionString = context.Configuration.GetSection(DatabaseOptions.SectionName)["ConnectionString"]
-                             ?? "Data Source=Data/dealseeker.db";
     var loggingPersistence = context.Configuration.GetSection(LoggingPersistenceOptions.SectionName).Get<LoggingPersistenceOptions>()
                              ?? new LoggingPersistenceOptions();
 
     if (loggingPersistence.EnableDatabaseSink)
     {
-        // The sink writes to its own database file and buffers events on a background writer, so
-        // the request thread never performs database I/O for logging.
+        // The sink buffers events on a background writer, so the request thread never performs
+        // database I/O for logging. It writes to the logs table of the PostgreSQL datastore.
         logSinkLoggerFactory = LoggerFactory.Create(logging => logging
             .AddSimpleConsole()
             .SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Warning));
 
-        sqliteLogSink = new SqliteLogEventSink(
+        postgresLogSink = new PostgresLogEventSink(
             loggingPersistence.ConnectionString,
-            context.HostingEnvironment.ContentRootPath,
             loggingPersistence,
-            logSinkLoggerFactory.CreateLogger<SqliteLogEventSink>());
+            logSinkLoggerFactory.CreateLogger<PostgresLogEventSink>());
 
         loggerConfiguration.WriteTo.Sink(
-            sqliteLogSink,
+            postgresLogSink,
             restrictedToMinimumLevel: loggingPersistence.ResolveMinimumLevel());
     }
 });
@@ -99,9 +97,9 @@ builder.Services.AddSingleton<ISessionCache, MemorySessionCache>();
 builder.Services.AddScoped<ConditionalResponseService>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
-builder.Services.AddSingleton<SqliteConnectionFactory>();
-builder.Services.AddSingleton<IDbConnectionFactory>(serviceProvider => serviceProvider.GetRequiredService<SqliteConnectionFactory>());
-builder.Services.AddSingleton<IDatabaseMigrationRunner, SqliteMigrationRunner>();
+builder.Services.AddSingleton<PostgresConnectionFactory>();
+builder.Services.AddSingleton<IDbConnectionFactory>(serviceProvider => serviceProvider.GetRequiredService<PostgresConnectionFactory>());
+builder.Services.AddSingleton<IDatabaseMigrationRunner, PostgresMigrationRunner>();
 builder.Services.AddHostedService<DatabaseJanitor>();
 
 builder.Services.AddScoped<IAuthService, DapperAuthService>();
@@ -236,9 +234,9 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Limits.MaxRequestBodySize = 8 * 1024 * 1024;
 });
 
-if (sqliteLogSink is not null)
+if (postgresLogSink is not null)
 {
-    builder.Services.AddSingleton(sqliteLogSink);
+    builder.Services.AddSingleton(postgresLogSink);
 }
 
 var app = builder.Build();
@@ -248,19 +246,19 @@ var app = builder.Build();
 // ---------------------------------------------------------------------------
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var connectionFactory = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
-    await connectionFactory.ApplyJournalModeAsync(CancellationToken.None);
-
     var migrationRunner = scope.ServiceProvider.GetRequiredService<IDatabaseMigrationRunner>();
     await migrationRunner.ApplyMigrationsAsync(CancellationToken.None);
 }
 
-var configuredConnectionString = app.Configuration.GetSection(DatabaseOptions.SectionName)["ConnectionString"]
-                               ?? "Data Source=Data/dealseeker.db";
-var resolvedDatabasePath = SqlitePathResolver.ResolveDataSourceFromConnectionString(configuredConnectionString, app.Environment.ContentRootPath);
-if (!string.IsNullOrWhiteSpace(resolvedDatabasePath))
+var configuredConnectionString = app.Configuration.GetSection(DatabaseOptions.SectionName)["ConnectionString"];
+if (!string.IsNullOrWhiteSpace(configuredConnectionString))
 {
-    app.Logger.LogInformation("SQLite database path: {DatabasePath}", resolvedDatabasePath);
+    // Log only the host and database name: the connection string may carry a password.
+    var parsed = new NpgsqlConnectionStringBuilder(configuredConnectionString);
+    app.Logger.LogInformation(
+        "PostgreSQL database: {DatabaseHost}/{DatabaseName}",
+        parsed.Host,
+        parsed.Database);
 }
 
 app.Logger.LogInformation("DealsSeeker API startup completed.");
@@ -307,6 +305,8 @@ try
 }
 finally
 {
-    Log.CloseAndFlush();
+    // No static Log.CloseAndFlush(): it disposes whichever host's logger happens to be
+    // the static one, which kills co-hosted instances in-process (integration tests).
+    // Host disposal flushes and disposes this host's Serilog provider and sinks.
     logSinkLoggerFactory?.Dispose();
 }

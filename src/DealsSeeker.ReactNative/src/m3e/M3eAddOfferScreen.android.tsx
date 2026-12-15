@@ -14,13 +14,22 @@ import type { Palette } from '../utils/theme';
 import { NativeMapPreview } from '../components/NativeMapPreview';
 import { ADD_OFFER_SNACKBAR_SLOT, type AddOfferFrameId } from '../screens/addOfferBindings';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
-import { Shape } from '@expo/ui/jetpack-compose';
-import { padding as paddingModifier } from '@expo/ui/jetpack-compose/modifiers';
+import { FlowRow, RNHostView, Shape } from '@expo/ui/jetpack-compose';
+import { PhotoGrid, PhotoPreview, type PhotoGridImage } from '../components/PhotoGrid';
+import {
+  align,
+  clickable,
+  offset as offsetModifier,
+  padding as paddingModifier,
+  semantics,
+} from '@expo/ui/jetpack-compose/modifiers';
 import {
   Box,
   Column,
+  Icon,
+  Image,
   M3eButton,
-  M3eChip,
+  M3eTag,
   M3eDialog,
   M3eIconButton,
   M3eListItem,
@@ -32,32 +41,38 @@ import {
   Row,
   Surface,
   fillMaxSize,
-  horizontalScroll,
+  m3eAndroidIconSource,
+  m3eShape,
+  M3E_SHAPE,
   size,
+  weight,
 } from './kit.android';
 import { HELP_CHIP_COLOR, REFERENCE_COLORS } from './referenceDesign';
 
 /** The design canvas of every `ad_*` frame: full height, no designed footer drawn. */
 const CANVAS_HEIGHT = 892;
+/** The Details frame is taller (its panels hold wrapped chip rows) and scrolls. */
+const DETAILS_CANVAS_HEIGHT = 1028;
 /** The designed phone canvas and the wide place canvas, for canvas-relative parts. */
 const PHONE_CANVAS_WIDTH = 412;
 const TABLET_CANVAS_WIDTH = 1280;
 /** The map slot of the place step and the edit form. */
-const PLACE_MAP = { x: 16, y: 232, width: 380, height: 230 };
+const PLACE_MAP = { x: 16, y: 240, width: 380, height: 230 };
 const EDIT_MAP = { x: 16, y: 492, width: 380, height: 170 };
-/** The description field and the tag row of the details step. */
-const DETAILS_DESCRIPTION = { x: 16, y: 164, width: 380, height: 112 };
-const DETAILS_TAG_ROW = { x: 16, y: 366, width: 380, height: 40 };
-const DETAILS_TAG_FIELD = { x: 16, y: 414, width: 380, height: 56 };
+/** The title field, description, both tag chip rows, tag entry field, and notice of the details step. */
+const DETAILS_TITLE = { x: 16, y: 176, width: 380, height: 88 };
+const DETAILS_DESCRIPTION = { x: 16, y: 268, width: 380, height: 124 };
+const DETAILS_SUGGESTED_ROW = { x: 16, y: 568, width: 380, height: 104 };
+const DETAILS_TAG_ROW = { x: 16, y: 730, width: 380, height: 160 };
+const DETAILS_TAG_FIELD = { x: 16, y: 430, width: 380, height: 88 };
+const DETAILS_BANNER = { x: 16, y: 906, width: 380, height: 48 };
 /** Address suggestions take the map slot while the search is open (APP.M3E.001-R9). */
-const PLACE_RESULTS = { x: 16, y: 232, width: 380, height: 230 };
-/**
- * Photo entry stays reachable on the limit step, in the band the design leaves
- * free under its controls (APP.M3E.001-R9, ADD.OFFER.IMAGE.001-R1).
- */
-const PICKER_ACTIONS = { x: 16, y: 596, width: 380, height: 104 };
+const PLACE_RESULTS = { x: 16, y: 240, width: 380, height: 230 };
+
 /** The design's transient status band, below the step's own content. */
 const STATUS_BAND = { x: 34, y: 732, width: 344, height: 48 };
+/** Stacked-photo illustration of the empty photo area (APP.M3E.001-R11). */
+const photoPlaceholderSource = require('./icons/photo_placeholder.xml');
 
 /** What the three-character address search is showing (ADD.OFFER.LOCATION.001-R3). */
 export type AddOfferSearchState = 'idle' | 'searching' | 'results' | 'empty' | 'failed';
@@ -74,15 +89,26 @@ export interface M3eAddOfferScreenProps {
   bindings: Record<string, M3eFrameBinding>;
   /** The first photo, shown by the edit frame's image slot. */
   photoUri: string | null;
+  /** Draft photos presented inside the Photo step (preview/grid). */
+  photoImages: PhotoGridImage[];
+  selectedImageIndex: number;
+  maxPhotos: number;
+  onSelectImage: (index: number) => void;
+  onRemoveImageAt: (index: number) => void;
+  onReorderImages: (from: number, to: number) => void;
   location: OfferLocationDto | null;
   mapCenter: GeoPoint | null;
   searchState: AddOfferSearchState;
   locationResults: AddOfferLocationResult[];
+  title: string;
+  titleError?: boolean;
+  onTitleChange: (value: string) => void;
+  onEditLocation: () => void;
   description: string;
   descriptionMaxLength: number;
   descriptionError?: boolean;
   tagError?: string | null;
-  focusTarget: 'photo' | 'description' | 'tags' | 'location' | null;
+  focusTarget: 'photo' | 'title' | 'description' | 'tags' | 'location' | null;
   tags: string[];
   /** Transient status notice drawn in the frame's snackbar band. */
   status: string | null;
@@ -95,6 +121,10 @@ export interface M3eAddOfferScreenProps {
   onDescriptionChange: (value: string) => void;
   onDescriptionBlur: () => void;
   onCommitTag: (value: string) => void;
+  /** Accepts a suggested tag chip into the selected list. */
+  onAddSuggestion?: (tag: string) => void;
+  /** Suggested tags offered inside the mint panel, as opt-in chips. */
+  suggestions?: string[];
   onRemoveTag: (tag: string) => void;
   onTakePhoto: () => void;
   onChooseFromGallery: () => void;
@@ -134,11 +164,12 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
     <View style={styles.host} testID={`m3e-${frameId}`}>
       <M3eFrame
         bindings={plan.bindings}
-        contentHeight={CANVAS_HEIGHT}
+        contentHeight={frameId === 'ad_step_details' ? DETAILS_CANVAS_HEIGHT : CANVAS_HEIGHT}
         extras={plan.extras}
         footer="native"
         frameId={frameId}
         palette={palette}
+        scroll={frameId === 'ad_step_details'}
         width={frameWidth}
       />
       {dialog ? (
@@ -181,17 +212,19 @@ function planFrame(
   const extras: M3eFrameExtra[] = [];
 
   const mapPreview = (center: GeoPoint) => () => (
-    <NativeMapPreview
-      businesses={[]}
-      center={center}
-      interactive
-      onMapDragEnd={input.onMapDragEnd}
-      onMapTap={input.onMapTap}
-      pin={input.location?.position ?? input.mapCenter}
-      radiusMeters={500}
-      showCoverage={false}
-      showUserMarker={false}
-    />
+    <View style={styles.mapFrame}>
+      <NativeMapPreview
+        businesses={[]}
+        center={center}
+        interactive
+        onMapDragEnd={input.onMapDragEnd}
+        onMapTap={input.onMapTap}
+        pin={input.location?.position ?? input.mapCenter}
+        radiusMeters={500}
+        showCoverage={false}
+        showUserMarker={false}
+      />
+    </View>
   );
 
   const snackbar = (id: string) => (
@@ -202,6 +235,123 @@ function planFrame(
       testID={id}
     />
   );
+
+  // The step label stands plain under the segmented progress: the segments
+  // already say which step is running (ADD.OFFER.SEQUENCED.001).
+
+  if (frameId === 'ad_step_photo') {
+    // Illustration placeholder (APP.M3E.001-R11): the empty photo area draws
+    // the stacked-photo illustration with its camera badge instead of the
+    // generic camera glyph. This frame stands only while no photo is
+    // selected, so the illustration never covers a real photo.
+    const photoLabel = bindings['ad_step_photo:i4_0']?.label;
+    // The illustration is an extra, not a slot render: camera/map slot
+    // renders are hosted in an RNHostView for native views, which would put
+    // an RN view group between the Host and this Compose tree. The designed
+    // camera item stays hidden underneath the extra.
+    bindings['ad_step_photo:i4_0'] = { ...bindings['ad_step_photo:i4_0'], hidden: true };
+    extras.push({
+      id: 'ad_step_photo:photo-area',
+      x: 16,
+      y: 172,
+      width: 380,
+      height: 260,
+      // Attached photos present inside the step: one fills the area as a
+      // preview, several form the drag-reorder grid (RN views hosted here).
+      render: () =>
+        input.photoImages.length === 0 ? (
+          <Surface
+            color={palette.panelAlt}
+            shape={m3eShape(M3E_SHAPE.dialog)}
+            modifiers={[fillMaxSize(), clickable(input.onTakePhoto)]}
+          >
+          <Column
+            modifiers={[fillMaxSize(), paddingModifier(16, 24, 16, 24)]}
+            horizontalAlignment="center"
+            verticalArrangement="center"
+          >
+            <Box modifiers={[size(168, 118)]}>
+              <Image source={photoPlaceholderSource} contentScale="fit" modifiers={[fillMaxSize()]} />
+              <Box modifiers={[align('bottomEnd'), offsetModifier(10, 10)]}>
+                <Surface
+                  color="#ffffff"
+                  contentColor={palette.ink}
+                  shadowElevation={4}
+                  shape={Shape.Circle({ radius: 1 })}
+                  modifiers={[size(44, 44)]}
+                >
+                  <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                    <Icon source={m3eAndroidIconSource('photo_camera')} modifiers={[size(24, 24)]} />
+                  </Box>
+                </Surface>
+              </Box>
+            </Box>
+            <Box modifiers={[paddingModifier(0, 16, 0, 0)]}>
+              <M3eText size={15} color={palette.inkMuted}>
+                {photoLabel}
+              </M3eText>
+            </Box>
+          </Column>
+          </Surface>
+        ) : (
+          <RNHostView modifiers={[fillMaxSize()]}>
+            {input.photoImages.length === 1 ? (
+              <PhotoPreview
+                image={input.photoImages[0]}
+                positionLabel={`${input.selectedImageIndex + 1}/${input.maxPhotos}`}
+                removeLabel={t('add.removePhoto')}
+                onRemove={() => input.onRemoveImageAt(0)}
+              />
+            ) : (
+              <PhotoGrid
+                images={input.photoImages}
+                selectedIndex={input.selectedImageIndex}
+                maxPhotos={input.maxPhotos}
+                addLabel={t('add.addPhoto')}
+                removeLabel={t('add.removePhoto')}
+                dragHintLabel={t('add.dragToReorder')}
+                moveForwardLabel={t('add.moveRight')}
+                moveBackwardLabel={t('add.moveLeft')}
+                onSelect={input.onSelectImage}
+                onRemove={input.onRemoveImageAt}
+                onReorder={input.onReorderImages}
+                onAdd={input.onChooseFromGallery}
+              />
+            )}
+          </RNHostView>
+        ),
+    });
+  }
+
+  if (frameId === 'ad_step_place') {
+    // Address row (APP.M3E.001-R11): pin glyph, presented label, and the
+    // pencil that returns focus to the search input to change it.
+    const locationText = bindings['ad_step_place:i7_0']?.label;
+    bindings['ad_step_place:i7_0'] = {
+      ...bindings['ad_step_place:i7_0'],
+      render: () => (
+        <Row
+          modifiers={[paddingModifier(4, 0, 4, 0)]}
+          verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: 12 }}
+        >
+          <Icon source={m3eAndroidIconSource('location_on')} modifiers={[size(22, 22)]} />
+          <Box modifiers={[weight(1)]}>
+            <M3eText size={15} color={palette.ink} maxLines={2}>
+              {locationText}
+            </M3eText>
+          </Box>
+          <M3eIconButton
+            icon="edit"
+            label={t('add.editLocation')}
+            onClick={input.onEditLocation}
+            testID="m3e-add-edit-location"
+            variant="standard"
+          />
+        </Row>
+      ),
+    };
+  }
 
   if (frameId === 'ad_step_place' || frameId === 'adp_add_tablet') {
     const resultsSlot =
@@ -242,93 +392,146 @@ function planFrame(
     }
   }
 
-  if (frameId === 'ad_photo_picker') {
-    // The design draws no photo-entry part on the limit step, so the two actions
-    // of the Photo step stay available in the free band under it (APP.M3E.001-R9)
-    // with the same treatment: a camera user can still reach the four-photo
-    // budget (ADD.OFFER.IMAGE.001-R1, ADD.OFFER.IMAGE.SIZE.001-R1).
+  if (frameId === 'ad_step_details') {
+    // The design draws the containers and their labels; the real fields carry
+    // the live text (and the description's live counter).
+    for (const slot of [
+      'i4_0', 'i5_0', 'i6_0', 'i7_0', 'i9_0',
+      'i13_0', 'i13_1', 'i13_2',
+      'i17_0', 'i17_1',
+      'i18_0', 'i19_0',
+      'i21_0', 'i22_0', 'i23_0',
+    ]) {
+      bindings[`ad_step_details:${slot}`] = { hidden: true };
+    }
     extras.push({
-      id: 'ad_photo_picker:entry',
-      ...PICKER_ACTIONS,
+      id: 'ad_step_details:title',
+      ...DETAILS_TITLE,
       render: () => (
-        <Column verticalArrangement={{ spacedBy: 8 }}>
-          <M3eButton
-            label={t('add.takePhoto')}
-            onClick={input.onTakePhoto}
-            testID="m3e-add-take-photo"
-            variant="filled"
-            width={380}
-          />
-          <M3eButton
-            label={t('add.upload')}
-            onClick={input.onChooseFromGallery}
-            testID="m3e-add-upload"
-            variant="tonal"
-            width={380}
-          />
-        </Column>
+        <M3eTextField
+          autoFocus={input.focusTarget === 'title'}
+          icon="sell"
+          isError={input.titleError}
+          label={t('add.offerTitle')}
+          maxLength={80}
+          onValueChange={input.onTitleChange}
+          placeholder={t('add.offerTitlePlaceholder')}
+          shape={Shape.RoundedCorner({
+            cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
+          })}
+          supporting={input.titleError ? t('add.validationTitle') : undefined}
+          value={input.title}
+          variant="outlined"
+          testID="m3e-add-title-input"
+        />
       ),
     });
-  }
-
-  if (frameId === 'ad_step_details') {
-    // The design draws the container, its label and the counter; the real field
-    // carries the live counter or the field's own message as supporting text.
-    bindings['ad_step_details:i6_0'] = { hidden: true };
     extras.push({
       id: 'ad_step_details:description',
       ...DETAILS_DESCRIPTION,
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'description'}
+          icon="notes"
           isError={input.descriptionError}
           label={t('add.description')}
           maxLength={input.descriptionMaxLength}
-          minLines={3}
+          minLines={2}
           multiline
           onBlur={input.onDescriptionBlur}
           onValueChange={input.onDescriptionChange}
+          placeholder={t('add.descriptionPlaceholder')}
+          shape={Shape.RoundedCorner({
+            cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
+          })}
           supporting={
             input.descriptionError
               ? t('add.validationDescription')
-              : `${input.description.length}/${input.descriptionMaxLength}`
+              : `${input.description.length} / ${input.descriptionMaxLength}`
           }
           value={input.description}
           testID="m3e-add-description"
         />
       ),
     });
-    // Selected tags: one scrollable row so every tag stays removable at any count
-    // (APP.M3E.001-R9 keeps the designed row and adds no new parts).
-    bindings['ad_step_details:i10_0'] = { hidden: true };
-    bindings['ad_step_details:i10_1'] = { hidden: true };
-    if (input.tags.length > 0) {
+    // The tag section names itself with the tag glyph.
+    bindings['ad_step_details:i8_0'] = {
+      ...bindings['ad_step_details:i8_0'],
+      render: () => (
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+          <Icon source={m3eAndroidIconSource('sell')} modifiers={[size(20, 20)]} />
+          <M3eText size={16} bold color={palette.ink}>
+            {t('add.tags')}
+          </M3eText>
+        </Row>
+      ),
+    };
+    // The suggested panel names itself with the stars glyph in the panel's
+    // green ink (APP.M3E.001-R11).
+    bindings['ad_step_details:i11_0'] = {
+      ...bindings['ad_step_details:i11_0'],
+      render: () => (
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+          <Surface color="transparent" contentColor={REFERENCE_COLORS.iconGreen} modifiers={[size(20, 20)]}>
+            <Icon source={m3eAndroidIconSource('stars')} modifiers={[size(20, 20)]} />
+          </Surface>
+          <M3eText size={14} bold color={palette.ink}>
+            {t('add.tagsSuggestedTitle')}
+          </M3eText>
+        </Row>
+      ),
+    };
+    // The selected panel names itself with the check glyph in the panel's
+    // accent ink (APP.M3E.001-R11).
+    bindings['ad_step_details:i15_0'] = {
+      ...bindings['ad_step_details:i15_0'],
+      render: () => (
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+          <Surface color="transparent" contentColor={REFERENCE_COLORS.accentInk} modifiers={[size(20, 20)]}>
+            <Icon source={m3eAndroidIconSource('check_circle')} modifiers={[size(20, 20)]} />
+          </Surface>
+          <M3eText size={14} bold color={palette.ink}>
+            {t('add.tagsSelectedTitle')}
+          </M3eText>
+        </Row>
+      ),
+    };
+    // The suggested group is opt-in: each chip adds its tag on tap
+    // (ADD.OFFER.TAGS.SUGGESTIONS.001-R1/R8). Its tags wear the map-view tag
+    // style (M3eTag pills) in the opposite tint to the light-blue panel —
+    // rose pills — and wrap inside the panel instead of scrolling
+    // (ADD.OFFER.DESCRIPTION.TAGS.001-R19).
+    const suggestedTagPalette = { ...palette, accentMuted: REFERENCE_COLORS.accentSoft, accentText: REFERENCE_COLORS.ink };
+    const selectedTagPalette = { ...palette, accentMuted: HELP_CHIP_COLOR, accentText: REFERENCE_COLORS.ink };
+    const suggestedTags = input.suggestions ?? [];
+    if (suggestedTags.length > 0) {
       extras.push({
-        id: 'ad_step_details:tags',
-        ...DETAILS_TAG_ROW,
+        id: 'ad_step_details:suggestions',
+        ...DETAILS_SUGGESTED_ROW,
         render: () => (
-          <Row modifiers={[horizontalScroll()]}>
-            {input.tags.map((tag) => (
-              <M3eChip
+          <FlowRow horizontalArrangement={{ spacedBy: 8 }} verticalArrangement={{ spacedBy: 4 }}>
+            {suggestedTags.slice(0, 6).map((tag) => (
+              <M3eTag
                 key={tag}
                 label={tag}
-                onClick={() => input.onRemoveTag(tag)}
-                selected
-                testID={`m3e-add-tag-${tag}`}
-                variant="tonal"
+                large
+                leadingIcon="add"
+                onClick={() => input.onAddSuggestion?.(tag)}
+                palette={suggestedTagPalette}
+                testID={`m3e-add-suggestion-${tag}`}
               />
             ))}
-          </Row>
+          </FlowRow>
         ),
       });
     }
-    bindings['ad_step_details:i11_0'] = { hidden: true };
     extras.push({
       id: 'ad_step_details:tag-field',
       ...DETAILS_TAG_FIELD,
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'tags'}
+          icon="add"
           imeAction="done"
           isError={Boolean(input.tagError)}
           label={t('add.addTag')}
@@ -337,10 +540,59 @@ function planFrame(
             setTagDraft('');
           }}
           onValueChange={setTagDraft}
+          placeholder={t('add.addTagPlaceholder')}
+          shape={Shape.RoundedCorner({
+            cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
+          })}
           supporting={input.tagError ?? undefined}
           value={tagDraft}
           testID="m3e-add-tag-input"
         />
+      ),
+    });
+    // The selected tags stand in their group above the entry field, each
+    // with its own dismiss affordance (ADD.OFFER.DESCRIPTION.TAGS.001-R18).
+    if (input.tags.length > 0) {
+      extras.push({
+        id: 'ad_step_details:tags',
+        ...DETAILS_TAG_ROW,
+        render: () => (
+          <FlowRow horizontalArrangement={{ spacedBy: 8 }} verticalArrangement={{ spacedBy: 4 }}>
+            {input.tags.map((tag) => (
+              <M3eTag
+                key={tag}
+                label={tag}
+                large
+                onClick={() => input.onRemoveTag(tag)}
+                onTrailingClick={() => input.onRemoveTag(tag)}
+                palette={selectedTagPalette}
+                testID={`m3e-add-tag-${tag}`}
+                trailingIcon="close"
+                trailingLabel={`${t('add.removeTag')} ${tag}`}
+              />
+            ))}
+          </FlowRow>
+        ),
+      });
+    }
+    // Visible-to-others notice as a plain row above the action row
+    // (APP.M3E.001-R11).
+    extras.push({
+      id: 'ad_step_details:banner',
+      ...DETAILS_BANNER,
+      render: () => (
+        <Row
+          verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: 12 }}
+          modifiers={[fillMaxSize(), paddingModifier(8, 12, 8, 12)]}
+        >
+          <Icon source={m3eAndroidIconSource('verified_user')} modifiers={[size(24, 24)]} />
+          <Box modifiers={[weight(1)]}>
+            <M3eText size={14} color={palette.ink}>
+              {t('add.offerVisible')}
+            </M3eText>
+          </Box>
+        </Row>
       ),
     });
   }
@@ -430,4 +682,6 @@ function SearchArea({ state, results, t, onRetry, onSelect }: SearchAreaProps) {
 const styles = StyleSheet.create({
   host: { flex: 1 },
   dialogWrap: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  // The place map keeps the designed rounded card edge (APP.M3E.001-R11).
+  mapFrame: { borderRadius: 24, flex: 1, overflow: 'hidden' },
 });

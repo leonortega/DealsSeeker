@@ -77,7 +77,7 @@ async function press(testID: string) {
 
 async function goToDetails() {
   await press('m3e-ad_step_photo:i7_1');
-  await press('m3e-ad_step_place:i9_1');
+  await press('m3e-ad_step_place:i8_1');
 }
 
 function pickedPhoto() {
@@ -90,14 +90,14 @@ function pickedPhoto() {
 async function fillValidDraft() {
   pickedPhoto();
   await press('m3e-ad_step_photo:i6_0');
-  await screen.findByTestId('m3e-ad_photo_picker');
-  await press('m3e-ad_photo_picker:i8_0');
+  await screen.findByTestId('m3e-add-photo-preview');
+  await press('m3e-ad_step_photo:i7_1');
   mockSearchLocations.mockResolvedValue([{ label: 'Main Street', position: { lat: 1, lng: 2 } }]);
   await fireEvent(screen.getByTestId('m3e-ad_step_place:i4_0'), 'valueChange', 'main');
   await screen.findByText('Main Street');
   await press('m3e-add-result-Main Street');
-  await press('m3e-ad_step_place:i8_0');
-  await press('m3e-ad_step_place:i9_1');
+  await press('m3e-ad_step_place:i8_1');
+  await fireEvent(screen.getByTestId('m3e-add-title-input'), 'valueChange', 'Fresh coffee');
   await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee ');
 }
 
@@ -144,7 +144,7 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
     await press('m3e-add-resume:confirm');
     await goToDetails();
 
-    expect(screen.getByText('9/500')).toBeTruthy();
+    expect(screen.getByText('9 / 500')).toBeTruthy();
     expect(screen.queryByText('12.345678')).toBeNull();
     expect(screen.queryByText('98.765432')).toBeNull();
   });
@@ -187,7 +187,7 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
     await render(<AddOfferScreen />);
     await screen.findByText('add.currentLocationUnavailable');
     await fillValidDraft();
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
 
     await screen.findByText('add.created');
     await waitFor(() => expect(storage.clearAddOfferDraft).toHaveBeenCalledTimes(1));
@@ -198,9 +198,9 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
     pickedPhoto();
     await render(<AddOfferScreen />);
     await press('m3e-ad_step_photo:i6_0');
-    await screen.findByTestId('m3e-ad_photo_picker');
-    await press('m3e-ad_photo_picker:i8_0');
-    await press('m3e-ad_step_place:i9_1');
+    await screen.findByTestId('m3e-add-photo-preview');
+    await press('m3e-ad_step_photo:i7_1');
+    await press('m3e-ad_step_place:i8_1');
     const input = screen.getByTestId('m3e-add-description');
     await fireEvent(input, 'valueChange', 'fresh coffee ');
 
@@ -212,7 +212,7 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
     await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh tea');
 
     expect(screen.queryByText('add.validationDescription')).toBeNull();
-    expect(screen.getByText('9/500')).toBeTruthy();
+    expect(screen.getByText('9 / 500')).toBeTruthy();
     expect((mockStore.draft as { images: unknown[] }).images).toHaveLength(1);
   });
 
@@ -220,18 +220,18 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
     pickedPhoto();
     await render(<AddOfferScreen />);
     await press('m3e-ad_step_photo:i6_0');
-    await screen.findByTestId('m3e-ad_photo_picker');
-    await press('m3e-ad_photo_picker:i8_0');
-    await press('m3e-ad_step_place:i9_1');
+    await screen.findByTestId('m3e-add-photo-preview');
+    await press('m3e-ad_step_photo:i7_1');
+    await press('m3e-ad_step_place:i8_1');
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
     expect(screen.getByTestId('m3e-ad_add_validation')).toBeTruthy();
     expect(mockCreateOffer).not.toHaveBeenCalled();
 
     await press('m3e-ad_add_validation:i5_0');
 
-    expect(screen.getByTestId('m3e-add-description').props.autoFocus).toBe(true);
-    expect(screen.getByTestId('m3e-add-description').props.maxLength).toBe(500);
+    expect(screen.getByTestId('m3e-add-title-input').props.autoFocus).toBe(true);
+    expect(screen.getByTestId('m3e-add-title-input').props.maxLength).toBe(80);
   });
 
   it('keeps a persistent label and the field’s own supporting line on the labelled fields', async () => {
@@ -240,16 +240,16 @@ describe('Add Offer draft recovery (APP.DRAFT.RECOVERY.001)', () => {
 
     const description = screen.getByTestId('m3e-add-description');
     expect(within(description).getByText('add.description')).toBeTruthy();
-    expect(within(description).getByText('0/500')).toBeTruthy();
+    expect(within(description).getByText('0 / 500')).toBeTruthy();
 
     const tagField = screen.getByTestId('m3e-add-tag-input');
     expect(within(tagField).getByText('add.addTag')).toBeTruthy();
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
     await press('m3e-ad_add_validation:i5_0');
     expect(screen.getByText('add.photoRequired')).toBeTruthy();
     await press('m3e-ad_step_photo:i7_1');
-    await press('m3e-ad_step_place:i9_1');
+    await press('m3e-ad_step_place:i8_1');
 
     expect(within(screen.getByTestId('m3e-add-description')).getByText('add.validationDescription')).toBeTruthy();
     expect(within(screen.getByTestId('m3e-add-tag-input')).getByText('add.validationTags')).toBeTruthy();

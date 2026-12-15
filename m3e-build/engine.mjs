@@ -39,7 +39,25 @@ function layout(s, w, h, x0) {
   const buttons = (list, width) =>
     list.map((bt) => P({ kind: 'button', label: bt[0], icon: bt[1] || null, variant: bt[2] || 'filled', size: bt[3] || width }));
 
-  for (const [tag, a, b, c, d, e] of s.parts) {
+  // One segment per step: completed steps carry the accent, the running step the
+  // reference mint, and the steps still ahead the divider track.
+  const segments = (total, current) => {
+    const count = Math.max(1, total || 3);
+    const done = Math.min(count - 1, Math.max(0, current || 0));
+    const gap = 8;
+    const segW = Math.round((cw - (count - 1) * gap) / count);
+    return Array.from({ length: count }, (_, index) =>
+      P({
+        kind: 'box',
+        size: segW,
+        size2: 8,
+        radiusTop: 4,
+        radiusBottom: 4,
+        fill: index < done ? 'accent' : index === done ? 'mint' : 'track',
+      }));
+  };
+
+  for (const [tag, a, b, c, d, e, f] of s.parts) {
     switch (tag) {
       // Header: title is announced, not drawn as header text; icons are optional.
       case 'bar':
@@ -72,6 +90,42 @@ function layout(s, w, h, x0) {
         break;
       }
       case 'prog': here(P({ kind: 'linearProgress', value: a })); y += 40; break;
+      // Stepped progress: a segment per step, so the flow reads as steps rather
+      // than as a percentage (ADD.OFFER.SEQUENCED.001).
+      case 'steps': push(bodyX, y + 12, 'x', segments(a, b)); y += 40; break;
+
+      // Grouped tag suggestions: a toned band with its own title, supporting
+      // text, tag chips and an optional trailing glyph
+      // (ADD.OFFER.DESCRIPTION.TAGS.001-R18, ADD.OFFER.TAGS.SUGGESTIONS.001-R8).
+      case 'panel': {
+        const panelH = (typeof f === 'number' && f) || 100;
+        at(bodyX, y, P({ kind: 'box', size: cw, size2: panelH, radiusTop: 20, radiusBottom: 20, fill: e || 'mint' }));
+        at(bodyX + 16, y + 10, P({ kind: 'text', label: a, size: 14, bold: true }));
+        if (b) at(bodyX + 16, y + 32, P({ kind: 'text', label: b, size: 12 }));
+        push(bodyX + 16, y + 46, 'x', (c || []).map((ch) =>
+          P({ kind: 'chip', label: ch[0], icon: ch[1] || null, variant: ch[2] || 'filled', checked: ch[3] === true })));
+        if (d) at(bodyX + cw - 56, y + 26, P({ kind: 'iconButton', icon: d, variant: 'standard' }));
+        y += panelH + 8;
+        break;
+      }
+      // Drawn notice band: a pill with a leading glyph and one line of text,
+      // or, with d='plain', the same row without its container (the
+      // visible-to-others notice of the Details step, APP.M3E.001-R11).
+      case 'band': {
+        const plain = d === 'plain';
+        if (!plain) at(bodyX, y, P({ kind: 'box', size: cw, size2: 44, radiusTop: 22, radiusBottom: 22, fill: c || 'mint' }));
+        at(bodyX + (plain ? 8 : 16), y - 2, P({ kind: 'iconButton', icon: b || 'verified_user', variant: 'standard' }));
+        at(bodyX + (plain ? 56 : 64), y + 12, P({ kind: 'text', label: a || '', size: 14 }));
+        y += plain ? 48 : 56;
+        break;
+      }
+      // Right-aligned field counter parked under a field (the caller parks the
+      // cursor with 'at'); the live counter itself is the screen's to draw.
+      case 'rcounter':
+        at(bodyX + cw - 72, y, P({ kind: 'text', label: a || '', size: 12, align: 'right', width: 72 }));
+        break;
+      // Reserved free band for a screen-drawn extra (banner, status surface).
+      case 'gap': y += a || 0; break;
       case 'sw': here(P({ kind: 'switch', label: a, checked: b === true, size: CONTENT_W })); y += 60; break;
       case 'load': here(P({ kind: 'loadingIndicator', label: a || '' })); y += 62; break;
       case 'snack': at(Math.round((w - 344) / 2), c !== undefined ? c : (hasNav ? FOOTER_TOP : h) - 8 - SNACK_H, P({ kind: 'snackbar', label: a, supporting: b || '' })); break;

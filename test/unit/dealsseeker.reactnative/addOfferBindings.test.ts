@@ -31,8 +31,7 @@ function baseInput(overrides: Partial<AddOfferBindingsInput> = {}): AddOfferBind
     removeImage: jest.fn(),
     selectImage: jest.fn(),
     changeLocationQuery: jest.fn(),
-    setPinAtCenter: jest.fn(),
-    confirmLocation: jest.fn(),
+    useMyLocation: jest.fn(),
     editLocation: jest.fn(),
     publish: jest.fn(),
     fixDetails: jest.fn(),
@@ -41,6 +40,7 @@ function baseInput(overrides: Partial<AddOfferBindingsInput> = {}): AddOfferBind
     done: jest.fn(),
     retryLoad: jest.fn(),
     addTag: jest.fn(),
+    removeTag: jest.fn(),
     openSettings: jest.fn(),
   };
   return {
@@ -61,6 +61,7 @@ function baseInput(overrides: Partial<AddOfferBindingsInput> = {}): AddOfferBind
     descriptionMaxLength: 500,
     tagCount: 0,
     suggestions: [],
+    detectedTags: [],
     editing: false,
     loadFailed: false,
     missing: [],
@@ -85,7 +86,7 @@ describe('addOfferFrameId', () => {
   test('the photo step distinguishes empty, denied and picked states', () => {
     expect(addOfferFrameId(baseState)).toBe('ad_step_photo');
     expect(addOfferFrameId({ ...baseState, cameraDenied: true })).toBe('ad_add_photo');
-    expect(addOfferFrameId({ ...baseState, imageCount: 2 })).toBe('ad_photo_picker');
+    expect(addOfferFrameId({ ...baseState, imageCount: 2 })).toBe('ad_step_photo');
   });
 
   test('the remaining steps keep their designed frames in edit mode too', () => {
@@ -102,7 +103,7 @@ describe('addOfferBindings', () => {
     expect(bindings['ad_step_photo:i6_0']?.label).toBe('add.upload');
     expect(bindings['ad_step_photo:i7_0']?.label).toBe('add.cancel');
     expect(bindings['ad_step_photo:i7_1']?.label).toBe('add.step.next');
-    expect(bindings['ad_step_photo:i3_0']?.label).toBe('add.stepWord 1 add.ofWord 3 · add.step.photo');
+    expect(bindings['ad_step_photo:i3_0']?.label).toBe('1 add.ofWord 3 · add.step.photo');
   });
 
   test('the designed bar leaves the view, or finishes the flow', () => {
@@ -110,11 +111,6 @@ describe('addOfferBindings', () => {
     const photo = addOfferBindings({ ...input, frameId: 'ad_step_photo' });
     photo['ad_step_photo:i1_0']?.onPress?.();
     expect(input.actions.cancel).toHaveBeenCalledTimes(1);
-
-    const picker = addOfferBindings({ ...input, frameId: 'ad_photo_picker' });
-    expect(picker['ad_photo_picker:i1_0']?.label).toBe('add.cancel');
-    picker['ad_photo_picker:i1_0']?.onPress?.();
-    expect(input.actions.cancel).toHaveBeenCalledTimes(2);
 
     const created = addOfferBindings({ ...input, frameId: 'ad_created' });
     expect(created['ad_created:i1_0']?.label).toBe('common.done');
@@ -134,29 +130,37 @@ describe('addOfferBindings', () => {
     expect(input.actions.openSettings).toHaveBeenCalled();
   });
 
-  test('the photo picker selects, moves, removes and explains the cap', () => {
+  test('the photo step with photos attached keeps entry through the add-more pill', () => {
     const input = baseInput({
-      frameId: 'ad_photo_picker',
+      frameId: 'ad_step_photo',
       images: [
         { uri: 'a', label: 'Photo 1' },
         { uri: 'b', label: 'Photo 2' },
       ],
       selectedImageIndex: 0,
-      maxPhotos: 2,
+      maxPhotos: 4,
     });
     const bindings = addOfferBindings(input);
-    expect(bindings['ad_photo_picker:i2_0']?.imageUri).toBe('a');
-    expect(bindings['ad_photo_picker:i4_0']?.checked).toBe(true);
-    expect(bindings['ad_photo_picker:i4_2']?.disabled).toBe(true);
-    expect(bindings['ad_photo_picker:i5_0']?.disabled).toBe(true);
-    expect(bindings['ad_photo_picker:i5_1']?.disabled).toBe(false);
-    expect(bindings['ad_photo_picker:i7_0']?.hidden).toBe(false);
+    expect(bindings['ad_step_photo:i5_0']?.hidden).toBe(true);
+    expect(bindings['ad_step_photo:i6_0']?.label).toBe('add.addMorePhotos');
+    expect(bindings['ad_step_photo:i6_0']?.hidden).toBeFalsy();
 
-    bindings['ad_photo_picker:i4_1']?.onPress?.();
-    expect(input.actions.selectImage).toHaveBeenCalledWith(1);
+    const atCap = addOfferBindings(
+      baseInput({
+        frameId: 'ad_step_photo',
+        images: [
+          { uri: 'a', label: 'Photo 1' },
+          { uri: 'b', label: 'Photo 2' },
+          { uri: 'c', label: 'Photo 3' },
+          { uri: 'd', label: 'Photo 4' },
+        ],
+        maxPhotos: 4,
+      })
+    );
+    expect(atCap['ad_step_photo:i6_0']?.hidden).toBe(true);
   });
 
-  test('the place step binds the search, the pin actions and the confirmed state', () => {
+  test('the place step binds the search, use-my-location and the presented label', () => {
     const input = baseInput({
       frameId: 'ad_step_place',
       step: 'place',
@@ -168,46 +172,53 @@ describe('addOfferBindings', () => {
     });
     const bindings = addOfferBindings(input);
     expect(bindings['ad_step_place:i4_0']?.inputValue).toBe('Cór');
-    expect(bindings['ad_step_place:i6_0']?.label).toBe('Córdoba');
-    expect(bindings['ad_step_place:i8_0']?.disabled).toBe(true);
-    expect(bindings['ad_step_place:i8_1']?.disabled).toBe(false);
-    expect(bindings['ad_step_place:i10_0']?.hidden).toBe(false);
+    expect(bindings['ad_step_place:i6_0']?.label).toBe('add.useMyLocation');
+    bindings['ad_step_place:i6_0']?.onPress?.();
+    expect(input.actions.useMyLocation).toHaveBeenCalledTimes(1);
+    expect(bindings['ad_step_place:i7_0']?.label).toBe('Córdoba');
+    expect(bindings['ad_step_place:i8_1']?.disabled).toBeFalsy();
+    expect(bindings['ad_step_place:i8_0']?.disabled).toBeFalsy();
   });
 
-  test('the place step disables confirm without a confirmed location', () => {
+  test('the place step presents the location without a confirmation state', () => {
     const bindings = addOfferBindings(baseInput({ frameId: 'ad_step_place', step: 'place', stepIndex: 1 }));
-    expect(bindings['ad_step_place:i8_0']?.disabled).toBe(true);
-    expect(bindings['ad_step_place:i8_1']?.disabled).toBe(true);
-    expect(bindings['ad_step_place:i10_0']?.hidden).toBe(true);
+    expect(bindings['ad_step_place:i6_0']?.label).toBe('add.useMyLocation');
+    expect(bindings['ad_step_place:i6_0']?.disabled).toBeFalsy();
+    expect(bindings['ad_step_place:i7_0']?.label).toBe('add.locationUnavailable');
   });
 
   test('the details step publishes in create mode and saves in edit mode', () => {
     const created = addOfferBindings(baseInput({ frameId: 'ad_step_details', step: 'details', stepIndex: 2 }));
-    expect(created['ad_step_details:i12_1']?.label).toBe('add.publish');
+    expect(created['ad_step_details:i20_1']?.label).toBe('add.create');
     const edited = addOfferBindings(
       baseInput({ frameId: 'ad_step_details', step: 'details', stepIndex: 2, editing: true })
     );
-    expect(edited['ad_step_details:i12_1']?.label).toBe('add.saveChanges');
+    expect(edited['ad_step_details:i20_1']?.label).toBe('add.saveChanges');
   });
 
-  test('the details step hides the tag hint without tags and binds suggestions', () => {
+  test('the details step groups suggested and selected tags in their panels', () => {
     const without = addOfferBindings(baseInput({ frameId: 'ad_step_details', step: 'details', stepIndex: 2 }));
-    expect(without['ad_step_details:i7_0']?.hidden).toBe(true);
+    // No suggestions yet: the panel explains itself instead of showing chips.
+    // The designed suggestion chips stay hidden; the screen draws its own
+    // wrapping row over them (ADD.OFFER.DESCRIPTION.TAGS.001-R19).
+    expect(without['ad_step_details:i12_0']?.label).toBe('add.tagsSuggestedEmpty');
+    expect(without['ad_step_details:i13_0']?.hidden).toBe(true);
+    expect(without['ad_step_details:i15_0']?.label).toBe('add.tagsSelectedTitle');
+    expect(without['ad_step_details:i16_0']?.label).toBe('add.tagsSelectedHint');
+    expect(without['ad_step_details:i8_0']?.label).toBe('add.tags');
+    expect(without['ad_step_details:i20_0']?.label).toBe('add.step.back');
 
     const input = baseInput({
       frameId: 'ad_step_details',
       step: 'details',
       stepIndex: 2,
       tagCount: 1,
-      suggestions: ['tacos'],
+      detectedTags: ['tacos'],
+      suggestions: ['taco'],
     });
     const withTags = addOfferBindings(input);
-    expect(withTags['ad_step_details:i7_0']?.hidden).toBe(false);
-    expect(withTags['ad_step_details:i8_0']?.hidden).toBe(false);
-    expect(withTags['ad_step_details:i9_0']?.label).toBe('tacos');
-    expect(withTags['ad_step_details:i9_1']?.hidden).toBe(true);
-    withTags['ad_step_details:i9_0']?.onPress?.();
-    expect(input.actions.addTag).toHaveBeenCalledWith('tacos');
+    expect(withTags['ad_step_details:i12_0']?.label).toBe('add.tagsSuggestedHint');
+    expect(withTags['ad_step_details:i11_0']?.label).toBe('add.tagsSuggestedTitle');
   });
 
   test('the validation frame lists the missing parts in the design order', () => {
@@ -284,6 +295,6 @@ describe('addOfferMissingParts', () => {
 
 describe('addOfferStepLabel', () => {
   test('follows the design wording with the real step order', () => {
-    expect(addOfferStepLabel(t, 'place', 1, 3)).toBe('add.stepWord 2 add.ofWord 3 · add.step.place');
+    expect(addOfferStepLabel(t, 'place', 1, 3)).toBe('2 add.ofWord 3 · add.step.place');
   });
 });

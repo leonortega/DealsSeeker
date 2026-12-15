@@ -154,3 +154,4 @@ Scenario: Login presents the reference composition in one order
 - `APP.HELP.001`
 - `ACCOUNT.AUTH.PASSWORD.001`
 - `ACCOUNT.AUTH.GOOGLE.001`
+- `APP.PERSISTENCE.001`

@@ -82,3 +82,4 @@ Scenario: Create User presents the reference design without the footer
 - `APP.ACCESSIBILITY.UX.002`
 - `APP.ACCESSIBILITY.UX.003`
 - `ACCOUNT.AUTH.KEYBOARD.001`
+- `APP.PERSISTENCE.001`

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Data.Common;
 using System.Text.RegularExpressions;
 using Dapper;
 using DealsSeeker.Api.Caching;
@@ -9,7 +9,7 @@ using DealsSeeker.Shared.Contracts.Common;
 using DealsSeeker.Shared.Contracts.Offers;
 using DealsSeeker.Shared.Models;
 using DealsSeeker.Shared.Tags;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 
 namespace DealsSeeker.Api.Services.Offers;
 
@@ -37,9 +37,11 @@ public sealed class DapperOfferService(
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
 
-        var (minLat, maxLat, minLng, maxLng, wrapsLongitude) = BoundingBox(request.UserLocation, request.RadiusMeters);
+        var queryTokens = SplitQuery(request.Query);
+        var synonymExpansions = ExpandQueryWithSynonyms(queryTokens, request.Locale);
 
-        var offerRows = await QueryCandidatesAsync(connection, minLat, maxLat, minLng, maxLng, wrapsLongitude);
+        var offerRows = await QueryCandidatesAsync(
+            connection, request.UserLocation, request.RadiusMeters, queryTokens, synonymExpansions);
         if (offerRows.Count == 0)
         {
             return new SearchOffersResponse([], [], page, pageSize, false);
@@ -47,9 +49,6 @@ public sealed class DapperOfferService(
 
         var documentsByOffer = await LoadSearchDocumentsAsync(connection, offerRows, cancellationToken);
         var promotionPriorities = await GetActivePromotionPrioritiesAsync(connection, cancellationToken);
-
-        var queryTokens = SplitQuery(request.Query);
-        var synonymExpansions = ExpandQueryWithSynonyms(queryTokens, request.Locale);
         var isPreSearch = queryTokens.Count == 0;
 
         var votedOfferIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -59,13 +58,11 @@ public sealed class DapperOfferService(
         foreach (var row in offerRows)
         {
             var document = documentsByOffer.GetValueOrDefault(row.OfferId) ?? OfferSearchDocument.Empty;
+            // Radius inclusion is decided by the geographic (PostGIS) candidate query; the
+            // haversine distance here is for ranking and display only.
             var distanceMeters = DistanceMeters(request.UserLocation, new GeoPoint(row.Lat, row.Lng));
-            if (distanceMeters > request.RadiusMeters)
-            {
-                continue;
-            }
 
-            var matches = EvaluateMatch(document.Terms, queryTokens, synonymExpansions, out var relevanceScore, out var strategies);
+            var matches = EvaluateMatch(document.Terms, document.TermFieldTiers, queryTokens, synonymExpansions, out var relevanceScore, out var strategies, out var fieldTier);
             if (!matches)
             {
                 continue;
@@ -89,7 +86,8 @@ public sealed class DapperOfferService(
                 promotionPriorities.ContainsKey(row.OfferId),
                 row.ReportCount > 0,
                 relevanceScore,
-                strategies));
+                strategies,
+                fieldTier));
         }
 
         if (request.FavoritesOnly)
@@ -109,6 +107,8 @@ public sealed class DapperOfferService(
             .OrderBy(x => x.IsReported ? 1 : 0)
             .ThenByDescending(x => x.IsPreSearch && x.IsPromoted)
             .ThenByDescending(x => x.IsPreSearch ? 0d : x.RelevanceScore)
+            // Field priority at equal relevance (OFFERS.SEARCH.SMART.001-R9): title > tags > description.
+            .ThenByDescending(x => x.IsPreSearch ? 0 : x.FieldTier)
             .ThenByDescending(x => x.IsPromoted && !x.IsPreSearch)
             .ThenBy(x => x.IsPreSearch && x.IsPromoted ? -GetPromotionPriority(promotionPriorities, x.Row.OfferId) : 0)
             .ThenBy(x => x.DistanceMeters)
@@ -166,7 +166,7 @@ public sealed class DapperOfferService(
                     x.Tags,
                     imageUrls[0],
                     imageUrls,
-                    x.Row.IsActive != 0,
+                    x.Row.IsActive,
                     x.IsPromoted,
                     favoriteOfferIds.Contains(x.Row.OfferId),
                     x.IsReported,
@@ -176,7 +176,8 @@ public sealed class DapperOfferService(
                     x.DistanceMeters,
                     (int)x.Row.PositiveAvailabilityCount,
                     (int)x.Row.NegativeAvailabilityCount,
-                    votedOfferIds.Contains(x.Row.OfferId));
+                    votedOfferIds.Contains(x.Row.OfferId),
+                    DisplayTitle(x.Row.Title, x.Row.Description));
             })
             .ToArray();
 
@@ -204,6 +205,7 @@ public sealed class DapperOfferService(
                 business_id AS BusinessId,
                 business_name AS BusinessName,
                 description AS Description,
+                title AS Title,
                 is_active AS IsActive,
                 lat AS Lat,
                 lng AS Lng,
@@ -258,7 +260,7 @@ public sealed class DapperOfferService(
                     tagsByOffer.GetValueOrDefault(row.OfferId) ?? [],
                     imageUrls[0],
                     imageUrls,
-                    row.IsActive != 0,
+                    row.IsActive,
                     false,
                     false,
                     row.ReportCount > 0,
@@ -268,7 +270,8 @@ public sealed class DapperOfferService(
                     0d,
                     (int)row.PositiveAvailabilityCount,
                     (int)row.NegativeAvailabilityCount,
-                    false);
+                    false,
+                    DisplayTitle(row.Title, row.Description));
             })
             .ToArray();
     }
@@ -288,6 +291,7 @@ public sealed class DapperOfferService(
                 offer_id AS OfferId,
                 business_name AS BusinessName,
                 description AS Description,
+                title AS Title,
                 lat AS Lat,
                 lng AS Lng
             FROM offers
@@ -340,7 +344,8 @@ public sealed class DapperOfferService(
             offer.Description,
             tags,
             images,
-            new OfferLocationDto("manual-confirmed", offer.BusinessName, new GeoPoint(offer.Lat, offer.Lng)));
+            new OfferLocationDto("manual-confirmed", offer.BusinessName, new GeoPoint(offer.Lat, offer.Lng)),
+            Title: offer.Title);
     }
 
     public async Task<CommandResult> VoteAvailabilityAsync(
@@ -356,7 +361,7 @@ public sealed class DapperOfferService(
 
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var transaction = connection.BeginTransaction();
         try
         {
             // The offer existence check is folded into the insert, so a vote costs one statement.
@@ -371,7 +376,7 @@ public sealed class DapperOfferService(
                     OfferId = offerId,
                     UserId = userId,
                     VoteType = (int)request.Vote,
-                    VotedAtUtc = Timestamp.NowUtc()
+                    VotedAtUtc = Timestamp.Now()
                 },
                 transaction);
 
@@ -395,7 +400,7 @@ public sealed class DapperOfferService(
             await transaction.CommitAsync(cancellationToken);
             return new CommandResult(true, "Availability feedback registered.");
         }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+        catch (PostgresException ex) when (ex.SqlState is "23505" or "23503")
         {
             await transaction.RollbackAsync(cancellationToken);
             return new CommandResult(false, "Availability feedback already submitted for this offer.");
@@ -411,7 +416,7 @@ public sealed class DapperOfferService(
     {
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var transaction = connection.BeginTransaction();
         try
         {
             var affectedRows = await connection.ExecuteAsync(
@@ -438,7 +443,7 @@ public sealed class DapperOfferService(
                 {
                     OfferId = offerId,
                     Reason = request.Reason?.Trim() ?? string.Empty,
-                    CreatedAtUtc = Timestamp.NowUtc()
+                    CreatedAtUtc = Timestamp.Now()
                 },
                 transaction);
 
@@ -470,15 +475,16 @@ public sealed class DapperOfferService(
         {
             var inserted = await connection.ExecuteAsync(
                 """
-                INSERT OR IGNORE INTO offer_favorites (user_id, offer_id, created_at_utc)
+                INSERT INTO offer_favorites (user_id, offer_id, created_at_utc)
                 SELECT @UserId, @OfferId, @CreatedAtUtc
-                WHERE EXISTS (SELECT 1 FROM offers WHERE offer_id = @OfferId);
+                WHERE EXISTS (SELECT 1 FROM offers WHERE offer_id = @OfferId)
+                ON CONFLICT (user_id, offer_id) DO NOTHING;
                 """,
                 new
                 {
                     UserId = userId,
                     OfferId = offerId,
-                    CreatedAtUtc = Timestamp.NowUtc()
+                    CreatedAtUtc = Timestamp.Now()
                 });
 
             if (inserted == 0)
@@ -527,16 +533,16 @@ public sealed class DapperOfferService(
 
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var transaction = connection.BeginTransaction();
         try
         {
             await connection.ExecuteAsync(
                 """
                 INSERT INTO offers (
-                    offer_id, business_id, business_name, description, is_active, lat, lng,
+                    offer_id, business_id, business_name, description, title, is_active, lat, lng,
                     positive_availability_count, negative_availability_count, report_count, created_at_utc, created_by_user_id
                 ) VALUES (
-                    @OfferId, @BusinessId, @BusinessName, @Description, 1, @Lat, @Lng,
+                    @OfferId, @BusinessId, @BusinessName, @Description, @Title, TRUE, @Lat, @Lng,
                     0, 0, 0, @CreatedAtUtc, @CreatedByUserId
                 );
                 """,
@@ -546,9 +552,10 @@ public sealed class DapperOfferService(
                     BusinessId = businessId,
                     BusinessName = businessName,
                     Description = description,
+                    Title = normalizedOffer.Title,
                     Lat = location.Lat,
                     Lng = location.Lng,
-                    CreatedAtUtc = Timestamp.NowUtc(),
+                    CreatedAtUtc = Timestamp.Now(),
                     CreatedByUserId = userId
                 },
                 transaction);
@@ -579,7 +586,7 @@ public sealed class DapperOfferService(
                         image.Width,
                         image.Height,
                         SortOrder = image.SortOrder,
-                        CreatedAtUtc = Timestamp.NowUtc()
+                        CreatedAtUtc = Timestamp.Now()
                     }),
                     transaction);
             }
@@ -612,7 +619,8 @@ public sealed class DapperOfferService(
             0,
             0,
             0,
-            false);
+            false,
+            normalizedOffer.Title);
     }
 
     public async Task<OfferItemDto?> UpdateAsync(
@@ -646,7 +654,7 @@ public sealed class DapperOfferService(
         var imageUrls = normalizedOffer.Images.Select(image => image.ImageUrl).ToArray();
         var displayImageUrls = EnsureDisplayImageUrls(imageUrls);
 
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var transaction = connection.BeginTransaction();
         try
         {
             await connection.ExecuteAsync(
@@ -654,6 +662,7 @@ public sealed class DapperOfferService(
                 UPDATE offers
                 SET business_name = @BusinessName,
                     description = @Description,
+                    title = @Title,
                     lat = @Lat,
                     lng = @Lng
                 WHERE offer_id = @OfferId AND created_by_user_id = @UserId;
@@ -664,6 +673,7 @@ public sealed class DapperOfferService(
                     UserId = userId,
                     BusinessName = normalizedOffer.BusinessName,
                     Description = normalizedOffer.Description,
+                    Title = normalizedOffer.Title,
                     Lat = normalizedOffer.Location.Lat,
                     Lng = normalizedOffer.Location.Lng
                 },
@@ -705,7 +715,7 @@ public sealed class DapperOfferService(
                         image.Width,
                         image.Height,
                         SortOrder = image.SortOrder,
-                        CreatedAtUtc = Timestamp.NowUtc()
+                        CreatedAtUtc = Timestamp.Now()
                     }),
                     transaction);
             }
@@ -738,7 +748,8 @@ public sealed class DapperOfferService(
             0d,
             0,
             0,
-            false);
+            false,
+            normalizedOffer.Title);
     }
 
     public async Task<CommandResult> DeleteAsync(string offerId, string userId, CancellationToken cancellationToken)
@@ -765,16 +776,20 @@ public sealed class DapperOfferService(
     }
 
     private async Task<List<OfferRow>> QueryCandidatesAsync(
-        SqliteConnection connection,
-        double minLat,
-        double maxLat,
-        double minLng,
-        double maxLng,
-        bool wrapsLongitude)
+        DbConnection connection,
+        GeoPoint center,
+        double radiusMeters,
+        IReadOnlyList<string> queryTokens,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> synonymExpansions)
     {
-        var longitudeFilter = wrapsLongitude
-            ? "AND (lng <= @MaxLng OR lng >= @MinLng)"
-            : "AND lng BETWEEN @MinLng AND @MaxLng";
+        var parameters = new DynamicParameters();
+        parameters.Add("Lat", center.Lat);
+        parameters.Add("Lng", center.Lng);
+        parameters.Add("RadiusMeters", Math.Max(0d, radiusMeters));
+
+        var textFilter = queryTokens.Count > 0
+            ? BuildTextCandidateFilter(parameters, queryTokens, synonymExpansions)
+            : string.Empty;
 
         var sql = $"""
                    SELECT
@@ -782,6 +797,7 @@ public sealed class DapperOfferService(
                        business_id AS BusinessId,
                        business_name AS BusinessName,
                        description AS Description,
+                       title AS Title,
                        is_active AS IsActive,
                        lat AS Lat,
                        lng AS Lng,
@@ -789,20 +805,86 @@ public sealed class DapperOfferService(
                        negative_availability_count AS NegativeAvailabilityCount,
                        report_count AS ReportCount
                    FROM offers
-                   WHERE is_active = 1
-                     AND lat BETWEEN @MinLat AND @MaxLat
-                     {longitudeFilter};
+                   WHERE is_active
+                     AND ST_DWithin(
+                           geo,
+                           ST_SetSRID(ST_MakePoint(@Lng, @Lat), 4326)::GEOGRAPHY,
+                           @RadiusMeters)
+                   {textFilter};
                    """;
 
-        var rows = await connection.QueryAsync<OfferRow>(
-            sql,
-            new { MinLat = minLat, MaxLat = maxLat, MinLng = minLng, MaxLng = maxLng });
+        var rows = await connection.QueryAsync<OfferRow>(sql, parameters);
 
         return rows.AsList();
     }
 
+    /// <summary>
+    /// Builds the database-side text narrowing for a non-empty query.
+    /// </summary>
+    /// <remarks>
+    /// Every branch is a superset of the in-memory matcher (<see cref="EvaluateMatch"/>):
+    /// prefix full-text covers exact and synonym lexemes, substring patterns cover the
+    /// matcher's contains check, and a low trigram-similarity threshold hedges fuzzy
+    /// matches (ratio &gt;= 0.72) and diacritic-normalized terms. The in-memory matcher
+    /// remains authoritative for strategies, scores, and ranking
+    /// (OFFERS.SEARCH.SMART.001, APP.PERSISTENCE.001-R6).
+    /// </remarks>
+    private static string BuildTextCandidateFilter(
+        DynamicParameters parameters,
+        IReadOnlyList<string> queryTokens,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> synonymExpansions)
+    {
+        var synonymTerms = synonymExpansions.Values
+            .SelectMany(terms => terms)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var branches = new List<string>();
+
+        var tsQuery = BuildPrefixTsQuery(queryTokens.Concat(synonymTerms));
+        if (tsQuery is not null)
+        {
+            parameters.Add("TsQuery", tsQuery);
+            branches.Add("search_tsv @@ TO_TSQUERY('simple', @TsQuery)");
+        }
+
+        var patternIndex = 0;
+        foreach (var term in queryTokens.Concat(synonymTerms).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var name = $"Pattern{patternIndex++}";
+            parameters.Add(name, $"%{EscapeLikePattern(term)}%");
+            branches.Add($"search_text ILIKE @{name} ESCAPE '\\'");
+        }
+
+        for (var i = 0; i < queryTokens.Count; i++)
+        {
+            var name = $"Token{i}";
+            parameters.Add(name, queryTokens[i]);
+            branches.Add($"WORD_SIMILARITY(@{name}, search_text) > 0.25");
+        }
+
+        return branches.Count == 0 ? string.Empty : $"AND ({string.Join(" OR ", branches)})";
+    }
+
+    private static string? BuildPrefixTsQuery(IEnumerable<string> terms)
+    {
+        var parts = terms
+            .Select(term => string.Concat(term.Where(char.IsLetterOrDigit)))
+            .Where(term => term.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(term => $"'{term}':*")
+            .ToArray();
+
+        return parts.Length == 0 ? null : string.Join(" | ", parts);
+    }
+
+    private static string EscapeLikePattern(string term) =>
+        term.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+
     private async Task<Dictionary<string, OfferSearchDocument>> LoadSearchDocumentsAsync(
-        SqliteConnection connection,
+        DbConnection connection,
         IReadOnlyList<OfferRow> offerRows,
         CancellationToken cancellationToken)
     {
@@ -840,9 +922,8 @@ public sealed class DapperOfferService(
         {
             var row = rowsById[offerId];
             var tags = tagsByOffer.GetValueOrDefault(offerId) ?? [];
-            var document = new OfferSearchDocument(
-                tags,
-                BuildSearchTerms(row.Description, tags));
+            var (terms, termFieldTiers) = BuildSearchTerms(row.Title, row.Description, tags);
+            var document = new OfferSearchDocument(tags, terms, termFieldTiers);
             cache.Set(CacheKeys.OfferSearchDocumentKey(offerId), document, CacheTtl.OfferSearchDocument);
             documents[offerId] = document;
         }
@@ -851,7 +932,7 @@ public sealed class DapperOfferService(
     }
 
     private async Task<Dictionary<string, int>> GetActivePromotionPrioritiesAsync(
-        SqliteConnection connection,
+        DbConnection connection,
         CancellationToken cancellationToken)
     {
         var cached = await cache.GetAsync<Dictionary<string, int>>(CacheKeys.PromotionsKey(), cancellationToken);
@@ -860,7 +941,7 @@ public sealed class DapperOfferService(
             return cached;
         }
 
-        var now = Timestamp.NowUtc();
+        var now = Timestamp.Now();
         var rows = await connection.QueryAsync<PromotedOfferRow>(
             """
             SELECT offer_id AS OfferId, priority AS Priority
@@ -876,7 +957,7 @@ public sealed class DapperOfferService(
     }
 
     private async Task LoadUserOfferStateAsync(
-        SqliteConnection connection,
+        DbConnection connection,
         string userId,
         IEnumerable<string> offerIds,
         HashSet<string> votedOfferIds,
@@ -899,7 +980,7 @@ public sealed class DapperOfferService(
                 """
                 SELECT offer_id
                 FROM offer_availability_votes
-                WHERE user_id = @UserId AND offer_id IN @OfferIds;
+                WHERE user_id = @UserId AND offer_id = ANY(@OfferIds);
                 """,
                 new { UserId = userId, OfferIds = chunk });
 
@@ -909,7 +990,7 @@ public sealed class DapperOfferService(
                 """
                 SELECT offer_id
                 FROM offer_favorites
-                WHERE user_id = @UserId AND offer_id IN @OfferIds;
+                WHERE user_id = @UserId AND offer_id = ANY(@OfferIds);
                 """,
                 new { UserId = userId, OfferIds = chunk });
 
@@ -918,7 +999,7 @@ public sealed class DapperOfferService(
     }
 
     private async Task<Dictionary<string, IReadOnlyList<string>>> LoadImageUrlsAsync(
-        SqliteConnection connection,
+        DbConnection connection,
         IReadOnlyList<string> offerIds)
     {
         var imageRows = await QueryImagesAsync(connection, offerIds);
@@ -936,7 +1017,7 @@ public sealed class DapperOfferService(
                 StringComparer.OrdinalIgnoreCase);
     }
 
-    private static async Task<List<OfferTagRow>> QueryTagsAsync(SqliteConnection connection, IReadOnlyList<string> offerIds)
+    private static async Task<List<OfferTagRow>> QueryTagsAsync(DbConnection connection, IReadOnlyList<string> offerIds)
     {
         var rows = new List<OfferTagRow>();
         foreach (var chunk in offerIds.Chunk(SqlParameterChunkSize))
@@ -945,7 +1026,7 @@ public sealed class DapperOfferService(
                 """
                 SELECT offer_id AS OfferId, tag AS Tag
                 FROM offer_tags
-                WHERE offer_id IN @OfferIds;
+                WHERE offer_id = ANY(@OfferIds);
                 """,
                 new { OfferIds = chunk }));
         }
@@ -953,7 +1034,7 @@ public sealed class DapperOfferService(
         return rows;
     }
 
-    private static async Task<List<OfferImageRow>> QueryImagesAsync(SqliteConnection connection, IReadOnlyList<string> offerIds)
+    private static async Task<List<OfferImageRow>> QueryImagesAsync(DbConnection connection, IReadOnlyList<string> offerIds)
     {
         var rows = new List<OfferImageRow>();
         foreach (var chunk in offerIds.Chunk(SqlParameterChunkSize))
@@ -965,7 +1046,7 @@ public sealed class DapperOfferService(
                     image_url AS ImageUrl,
                     sort_order AS SortOrder
                 FROM offer_images
-                WHERE offer_id IN @OfferIds;
+                WHERE offer_id = ANY(@OfferIds);
                 """,
                 new { OfferIds = chunk }));
         }
@@ -976,49 +1057,6 @@ public sealed class DapperOfferService(
     private void InvalidateSearchDocument(string offerId) =>
         cache.Remove(CacheKeys.OfferSearchDocumentKey(offerId));
 
-    /// <summary>
-    /// Computes the bounding box that contains the circle of the requested radius.
-    /// </summary>
-    /// <remarks>
-    /// The box is a superset of the circle, so the exact distance check is still applied afterwards.
-    /// Applying it in the query removes the offers that can never match before any text work is done.
-    /// </remarks>
-    private static (double MinLat, double MaxLat, double MinLng, double MaxLng, bool WrapsLongitude) BoundingBox(
-        GeoPoint center,
-        double radiusMeters)
-    {
-        const double metersPerDegreeLatitude = 111_320d;
-
-        var radius = Math.Max(0d, radiusMeters);
-        var deltaLat = radius / metersPerDegreeLatitude;
-
-        var minLat = Math.Max(-90d, center.Lat - deltaLat);
-        var maxLat = Math.Min(90d, center.Lat + deltaLat);
-
-        var cosLatitude = Math.Cos(center.Lat * Math.PI / 180d);
-        var deltaLng = Math.Abs(cosLatitude) < 1e-9
-            ? 180d
-            : Math.Min(180d, radius / (metersPerDegreeLatitude * Math.Abs(cosLatitude)));
-
-        var minLng = center.Lng - deltaLng;
-        var maxLng = center.Lng + deltaLng;
-
-        var wraps = minLng < -180d || maxLng > 180d;
-        if (wraps)
-        {
-            if (minLng < -180d)
-            {
-                minLng += 360d;
-            }
-
-            if (maxLng > 180d)
-            {
-                maxLng -= 360d;
-            }
-        }
-
-        return (minLat, maxLat, minLng, maxLng, wraps);
-    }
 
     private static IReadOnlyList<string> SplitQuery(string query) =>
         Regex.Split(query ?? string.Empty, "\\s+")
@@ -1033,70 +1071,107 @@ public sealed class DapperOfferService(
         string? locale) =>
         TagLexicon.ExpandQueryWithRelatedTerms(queryTokens, locale);
 
-    private static IReadOnlyList<string> BuildSearchTerms(string description, IReadOnlyList<string> tags)
+    // Searchable fields in ascending priority (OFFERS.SEARCH.SMART.001-R9): a term keeps
+    // the best field it appears in, and title terms survive the MaxSearchTerms cap first.
+    private const int DescriptionFieldTier = 1;
+    private const int TagFieldTier = 2;
+    private const int TitleFieldTier = 3;
+
+    private static (IReadOnlyList<string> Terms, IReadOnlyList<int> Tiers) BuildSearchTerms(
+        string? title,
+        string description,
+        IReadOnlyList<string> tags)
     {
-        var terms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var fieldByTerm = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        void AddTerm(string normalizedTerm, int tier)
+        {
+            if (normalizedTerm.Length > 0 &&
+                (!fieldByTerm.TryGetValue(normalizedTerm, out var existing) || tier > existing))
+            {
+                fieldByTerm[normalizedTerm] = tier;
+            }
+        }
+
         foreach (var tag in tags)
         {
-            var normalizedTag = NormalizeSearchTerm(tag);
-            if (normalizedTag.Length > 0)
-            {
-                terms.Add(normalizedTag);
-            }
+            AddTerm(NormalizeSearchTerm(tag), TagFieldTier);
         }
 
         foreach (Match match in Regex.Matches(description ?? string.Empty, "[\\p{L}\\p{Nd}%]+"))
         {
-            var normalizedWord = NormalizeSearchTerm(match.Value);
-            if (normalizedWord.Length > 0)
-            {
-                terms.Add(normalizedWord);
-            }
+            AddTerm(NormalizeSearchTerm(match.Value), DescriptionFieldTier);
         }
 
-        return terms.Take(MaxSearchTerms).ToArray();
+        foreach (Match match in Regex.Matches(title ?? string.Empty, "[\\p{L}\\p{Nd}%]+"))
+        {
+            AddTerm(NormalizeSearchTerm(match.Value), TitleFieldTier);
+        }
+
+        var ordered = fieldByTerm
+            .OrderByDescending(entry => entry.Value)
+            .ThenBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+            .Take(MaxSearchTerms)
+            .ToList();
+
+        return (
+            ordered.Select(entry => entry.Key).ToArray(),
+            ordered.Select(entry => entry.Value).ToArray());
     }
 
     private static bool EvaluateMatch(
         IReadOnlyList<string> terms,
+        IReadOnlyList<int> termFieldTiers,
         IReadOnlyList<string> queryTokens,
         IReadOnlyDictionary<string, IReadOnlyList<string>> synonymExpansions,
         out double relevanceScore,
-        out IReadOnlyList<string> strategies)
+        out IReadOnlyList<string> strategies,
+        out int bestFieldTier)
     {
         if (queryTokens.Count == 0)
         {
             relevanceScore = 0d;
             strategies = ["exact"];
+            bestFieldTier = 0;
             return true;
         }
 
         var matchedStrategies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var scoreSum = 0d;
+        bestFieldTier = 0;
 
         foreach (var token in queryTokens)
         {
             var tokenScore = 0d;
             string? tokenStrategy = null;
+            var tokenTier = 0;
 
-            foreach (var term in terms)
+            for (var i = 0; i < terms.Count; i++)
             {
-                if (term.Contains(token, StringComparison.OrdinalIgnoreCase))
+                if (terms[i].Contains(token, StringComparison.OrdinalIgnoreCase))
                 {
                     tokenScore = 1d;
                     tokenStrategy = "exact";
-                    break;
+                    tokenTier = Math.Max(tokenTier, termFieldTiers[i]);
                 }
             }
 
             if (synonymExpansions.TryGetValue(token, out var synonyms) && synonyms.Count > 0)
             {
-                var hasSynonymMatch = synonyms.Any(synonym =>
-                    terms.Any(term => term.Contains(synonym, StringComparison.OrdinalIgnoreCase)));
-                if (hasSynonymMatch && tokenScore < 0.88d)
+                var synonymTier = 0;
+                for (var i = 0; i < terms.Count; i++)
+                {
+                    if (synonyms.Any(synonym => terms[i].Contains(synonym, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        synonymTier = Math.Max(synonymTier, termFieldTiers[i]);
+                    }
+                }
+
+                if (synonymTier > 0 && tokenScore < 0.88d)
                 {
                     tokenScore = 0.88d;
                     tokenStrategy = "synonym";
+                    tokenTier = synonymTier;
                 }
             }
 
@@ -1105,12 +1180,14 @@ public sealed class DapperOfferService(
             if (tokenScore < 1d)
             {
                 var bestFuzzy = 0d;
-                foreach (var term in terms)
+                var fuzzyTier = 0;
+                for (var i = 0; i < terms.Count; i++)
                 {
-                    var ratio = SimilarityRatio(token, term);
-                    if (ratio > bestFuzzy)
+                    var ratio = SimilarityRatio(token, terms[i]);
+                    if (ratio > bestFuzzy || (ratio == bestFuzzy && termFieldTiers[i] > fuzzyTier))
                     {
                         bestFuzzy = ratio;
+                        fuzzyTier = termFieldTiers[i];
                     }
                 }
 
@@ -1121,6 +1198,7 @@ public sealed class DapperOfferService(
                     {
                         tokenScore = fuzzyScore;
                         tokenStrategy = "fuzzy";
+                        tokenTier = fuzzyTier;
                     }
                 }
             }
@@ -1129,11 +1207,13 @@ public sealed class DapperOfferService(
             {
                 relevanceScore = 0d;
                 strategies = [];
+                bestFieldTier = 0;
                 return false;
             }
 
             matchedStrategies.Add(tokenStrategy);
             scoreSum += tokenScore;
+            bestFieldTier = Math.Max(bestFieldTier, tokenTier);
         }
 
         relevanceScore = Math.Round(scoreSum / queryTokens.Count, 4, MidpointRounding.AwayFromZero);
@@ -1231,6 +1311,9 @@ public sealed class DapperOfferService(
         }
 
         var description = request.Description?.Trim() ?? string.Empty;
+        // A missing title falls back to the description, so offers created
+        // before titles existed keep presenting the same first line.
+        var title = string.IsNullOrWhiteSpace(request.Title) ? description : request.Title.Trim();
         var location = request.Location?.Position
             ?? throw new InvalidOperationException("Location is required.");
         var normalizedTags = request.Tags
@@ -1243,6 +1326,7 @@ public sealed class DapperOfferService(
         return new NormalizedOfferRequest(
             businessName,
             description,
+            title,
             location,
             normalizedTags,
             normalizedImages);
@@ -1287,6 +1371,9 @@ public sealed class DapperOfferService(
 
     private static double DegreesToRadians(double degrees) => degrees * Math.PI / 180;
 
+    private static string DisplayTitle(string? title, string description) =>
+        string.IsNullOrWhiteSpace(title) ? description : title.Trim();
+
     private static string NormalizeTag(string value) => TagLexicon.NormalizeTag(value);
 
     private static string NormalizeSearchTerm(string value) => TagLexicon.NormalizeSearchTerm(value);
@@ -1329,9 +1416,12 @@ public sealed class DapperOfferService(
     /// <summary>
     /// The searchable text of an offer, cached so that it is not rebuilt on every request.
     /// </summary>
-    private sealed record OfferSearchDocument(IReadOnlyList<string> Tags, IReadOnlyList<string> Terms)
+    private sealed record OfferSearchDocument(
+        IReadOnlyList<string> Tags,
+        IReadOnlyList<string> Terms,
+        IReadOnlyList<int> TermFieldTiers)
     {
-        public static OfferSearchDocument Empty { get; } = new([], []);
+        public static OfferSearchDocument Empty { get; } = new([], [], []);
     }
 
     private sealed record OfferRow(
@@ -1339,7 +1429,8 @@ public sealed class DapperOfferService(
         string BusinessId,
         string BusinessName,
         string Description,
-        long IsActive,
+        string Title,
+        bool IsActive,
         double Lat,
         double Lng,
         long PositiveAvailabilityCount,
@@ -1348,7 +1439,7 @@ public sealed class DapperOfferService(
 
     private sealed record OfferTagRow(string OfferId, string Tag);
 
-    private sealed record OfferImageRow(string OfferId, string ImageUrl, long SortOrder);
+    private sealed record OfferImageRow(string OfferId, string ImageUrl, int SortOrder);
 
     private sealed class OwnedOfferImageRow
     {
@@ -1356,14 +1447,14 @@ public sealed class DapperOfferService(
 
         public string? MimeType { get; init; }
 
-        public long? Width { get; init; }
+        public int? Width { get; init; }
 
-        public long? Height { get; init; }
+        public int? Height { get; init; }
 
-        public long SortOrder { get; init; }
+        public int SortOrder { get; init; }
     }
 
-    private sealed record OwnedOfferDraftRow(string OfferId, string BusinessName, string Description, double Lat, double Lng);
+    private sealed record OwnedOfferDraftRow(string OfferId, string BusinessName, string Description, string Title, double Lat, double Lng);
 
     private sealed record OwnedOfferIdentityRow(string OfferId, string BusinessId, string BusinessName);
 
@@ -1377,7 +1468,8 @@ public sealed class DapperOfferService(
         bool IsPromoted,
         bool IsReported,
         double RelevanceScore,
-        IReadOnlyList<string> MatchStrategies);
+        IReadOnlyList<string> MatchStrategies,
+        int FieldTier);
 
     private sealed record NormalizedImage(
         string ImageUrl,
@@ -1389,6 +1481,7 @@ public sealed class DapperOfferService(
     private sealed record NormalizedOfferRequest(
         string BusinessName,
         string Description,
+        string Title,
         GeoPoint Location,
         IReadOnlyList<string> Tags,
         IReadOnlyList<NormalizedImage> Images);

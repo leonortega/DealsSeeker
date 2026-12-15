@@ -91,6 +91,15 @@ public class RequestValidatorsTests
     }
 
     [Fact]
+    public void ValidateAddOffer_TitleLength()
+    {
+        var tooLong = ValidAddOffer() with { Title = new string('t', RequestLimits.MaxTitleLength + 1) };
+
+        Assert.True(RequestValidators.Validate(tooLong).ContainsKey("title"));
+        Assert.False(RequestValidators.Validate(ValidAddOffer() with { Title = new string('t', RequestLimits.MaxTitleLength) }).ContainsKey("title"));
+    }
+
+    [Fact]
     public void ValidateAddOffer_DescriptionLength()
     {
         var tooLong = ValidAddOffer() with { Description = new string('x', RequestLimits.MaxDescriptionLength + 1) };

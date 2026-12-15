@@ -44,13 +44,12 @@ Feature: Add Offer layout required controls
     Then the create-offer request is not sent
     And a validation error state is shown
 
-  Scenario: Tag section shows removal hint and opt-in suggestions
+  Scenario: Tag section shows opt-in suggestions and removal controls
     Given the user navigates to Add Offer view
     When the tag section loads with description-derived tags
-    Then a hint states that tapping a selected tag removes it
-    And related tags are offered with an explicit acceptance control
-    And no note states that related tags are added automatically
-    And no word-detection guidance text is displayed
+    Then suggested tags are offered with an explicit acceptance control
+    And selected tags carry a removal control
+    And no note states that suggested tags are added automatically
 
   Scenario: Edit draft load failure blocks submission
     Given the user opens Add Offer view in edit mode for a user-owned offer

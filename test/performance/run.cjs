@@ -10,7 +10,15 @@ const scenario = process.argv[2] || 'search-heavy';
 const scenarios = ['search-heavy', 'auth-heavy', 'write-burst', 'soak'];
 const k6Bin = process.env.K6_BIN || 'k6';
 const apiUrl = process.env.API_URL || 'http://127.0.0.1:5006';
-const dbPath = path.join(artifacts, 'performance.db');
+// Disposable PostgreSQL database (see README "Persistence" for creating one with psql).
+const connectionString = process.env.DEALSEEKER_PERF_CONNECTION_STRING;
+if (!connectionString) {
+  console.error(
+    'DEALSEEKER_PERF_CONNECTION_STRING is not set. Create a disposable database with ' +
+    'the bundled psql (see README "Persistence") and point this variable at it.'
+  );
+  process.exit(1);
+}
 
 let apiProcess;
 
@@ -52,7 +60,7 @@ function startApi() {
         ...process.env,
         ASPNETCORE_ENVIRONMENT: 'Development',
         ASPNETCORE_URLS: apiUrl,
-        Database__ConnectionString: `Data Source=${dbPath}`,
+        Database__ConnectionString: connectionString,
         LoggingPersistence__EnableDatabaseSink: 'false',
       },
     }
@@ -89,12 +97,6 @@ async function main() {
   }
 
   fs.mkdirSync(artifacts, { recursive: true });
-  for (const suffix of ['', '-wal', '-shm']) {
-    const file = `${dbPath}${suffix}`;
-    if (fs.existsSync(file)) {
-      fs.unlinkSync(file);
-    }
-  }
 
   const seedCount = Number(process.env.SEED_OFFERS || '0');
 
@@ -108,7 +110,7 @@ async function main() {
     console.log(`Seeding ${seedCount} offers...`);
     const seed = spawnSync(
       'python',
-      [path.join(__dirname, 'seed.py'), dbPath, String(seedCount)],
+      [path.join(__dirname, 'seed.py'), connectionString, String(seedCount)],
       { stdio: 'inherit' }
     );
     if (seed.status !== 0) {

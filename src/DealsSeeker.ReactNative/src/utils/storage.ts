@@ -16,6 +16,7 @@ const FIRST_RUN_KEY = 'dealseeker.onboarding.completed';
 const ADD_OFFER_DRAFT_KEY = 'dealseeker.addOffer.draft';
 
 export interface AddOfferDraftSnapshot {
+  title?: string;
   description: string;
   tags: string[];
   images: OfferImageDto[];

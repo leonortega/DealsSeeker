@@ -161,7 +161,7 @@ export function OfferMapCard({
 
           <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>
             <M3eText size={16} bold maxLines={1}>
-              {shorten(offer.description, 42)}
+              {shorten(offer.title?.trim() || offer.description, 42)}
             </M3eText>
             {/* The location icon leads the address line. */}
             <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}>

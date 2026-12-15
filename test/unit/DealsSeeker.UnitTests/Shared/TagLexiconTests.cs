@@ -108,4 +108,44 @@ public class TagLexiconTests
         Assert.Contains("cafe", suggestions);
         Assert.Contains("coffee", suggestions);
     }
+
+    [Fact]
+    public void ExpandQueryWithRelatedTerms_ExpandsWordnetSynonymsAcrossLanguages()
+    {
+        var expansion = TagLexicon.ExpandQueryWithRelatedTerms(["sofa"], "en");
+
+        Assert.Contains("couch", expansion["sofa"]);
+        Assert.Contains("sillon", expansion["sofa"]);
+        Assert.Contains("muebles", expansion["sofa"]);
+    }
+
+    [Fact]
+    public void ExpandQueryWithRelatedTerms_ExpandsSpanishPhoneTerms()
+    {
+        var expansion = TagLexicon.ExpandQueryWithRelatedTerms(["celular"], "es");
+
+        Assert.Contains("movil", expansion["celular"]);
+        Assert.Contains("smartphone", expansion["celular"]);
+        Assert.Contains("cellphone", expansion["celular"]);
+    }
+
+    [Fact]
+    public void ExpandQueryWithRelatedTerms_BancoUsesBenchSenseNotBank()
+    {
+        var expansion = TagLexicon.ExpandQueryWithRelatedTerms(["banco"], "es");
+
+        Assert.Contains("bench", expansion["banco"]);
+        Assert.Contains("asiento", expansion["banco"]);
+        Assert.DoesNotContain("bank", expansion["banco"]);
+    }
+
+    [Fact]
+    public void GetSuggestedTags_SuggestsWordnetRelatedTerms()
+    {
+        var suggestions = TagLexicon.GetSuggestedTags(["sofá"], "es");
+
+        Assert.Contains("sillon", suggestions);
+        Assert.Contains("muebles", suggestions);
+        Assert.Contains("couch", suggestions);
+    }
 }

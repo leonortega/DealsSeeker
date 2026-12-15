@@ -43,7 +43,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-ad_step_place" }
     timeout: 10000
-- tapOn: { id: "m3e-ad_step_place:i9_1" }
+- tapOn: { id: "m3e-ad_step_place:i8_1" }
 - extendedWaitUntil:
     visible: { id: "m3e-add-description" }
     timeout: 10000

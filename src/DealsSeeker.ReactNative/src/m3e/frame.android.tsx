@@ -61,7 +61,7 @@ export interface M3eDesignItem {
   icon2?: M3eAndroidIconName | null;
   /** Position badge drawn in place of the leading icon (map offer list). */
   leadingNumber?: number;
-  variant: 'filled' | 'tonal' | 'text' | 'outlined';
+  variant: 'filled' | 'tonal' | 'peach' | 'text' | 'outlined';
   kind: string;
   size?: number;
   size2?: number;
@@ -146,7 +146,7 @@ export interface M3eFrameBinding {
   imageUri?: string | null;
   color?: string;
   /** Overrides the designed button/chip emphasis (for example a toggled favorite). */
-  variant?: 'filled' | 'tonal' | 'text' | 'outlined';
+  variant?: 'filled' | 'tonal' | 'peach' | 'text' | 'outlined';
   /** Blocks a control until the screen allows it (for example an empty comment). */
   disabled?: boolean;
   selected?: number;
@@ -730,18 +730,21 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       );
     }
 
-    case 'button':
+    case 'button': {
+      // `peach` is a chip-only emphasis; a button falls back to the filled one.
+      const buttonVariant = binding?.variant ?? item.variant;
       return (
         <M3eButton
           disabled={binding?.disabled}
           icon={icon}
           label={label}
           onClick={onPress}
-          variant={binding?.variant ?? item.variant}
+          variant={buttonVariant === 'peach' ? 'filled' : buttonVariant}
           width={Math.round((item.size ?? availWidth) * scale)}
           testID={`m3e-${item.id}`}
         />
       );
+    }
 
     case 'iconButton':
       return (
@@ -755,17 +758,19 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
         />
       );
 
-    case 'chip':
+    case 'chip': {
+      const chipVariant = binding?.variant ?? item.variant;
       return (
         <M3eChip
           label={label}
           icon={icon}
-          variant={(binding?.variant ?? item.variant) === 'tonal' ? 'tonal' : 'filled'}
+          variant={chipVariant === 'tonal' || chipVariant === 'peach' ? chipVariant : 'filled'}
           selected={binding?.checked ?? item.checked}
           onClick={onPress}
           testID={`m3e-${item.id}`}
         />
       );
+    }
 
     case 'card':
       return (
@@ -919,11 +924,19 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       // A sheet container (rounded top, no explicit fill) is the sheet's surface;
       // a field container uses the highest surface container of the theme; a
       // skeleton box uses the strong gray placeholders of the loading frames.
+      // Toned bands (tag suggestion groups) and step segments carry their own role.
       const fieldContainer = item.fill === 'surfaceContainerHighest';
       const skeleton = item.fill === 'skeleton';
+      const fills: Record<string, string> = {
+        accent: palette.accent,
+        mint: palette.panelAlt,
+        peach: palette.accentMuted,
+        sky: HELP_CHIP_COLOR,
+        track: palette.border,
+      };
       return (
         <Surface
-          color={skeleton ? withAlpha(palette.ink, '73') : fieldContainer ? palette.panel : palette.card}
+          color={skeleton ? withAlpha(palette.ink, '73') : fieldContainer ? palette.panel : fills[item.fill ?? ''] ?? palette.card}
           shape={
             item.radiusTop || item.radiusBottom
               ? Shape.RoundedCorner({
@@ -936,7 +949,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
                 })
               : undefined
           }
-          modifiers={[fillMaxSize()]}
+          modifiers={[fillMaxSize(), testIdModifier(`m3e-${item.id}`)]}
         >
           <Box modifiers={[fillMaxSize()]}>
             {label ? (

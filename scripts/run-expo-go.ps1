@@ -4,8 +4,9 @@
 
 .DESCRIPTION
     The phone runs the app through Expo Go (or a dev build installed from EAS); no local native
-    build or USB connection is needed. This script starts only the two services it needs:
+    build or USB connection is needed. This script starts only the services it needs:
 
+      - PostgreSQL, first, when it is not already accepting connections
       - the API, in a separate terminal, via run-reactnative-android.ps1 -Target api
       - Metro, in the current terminal, using tunnel mode by default so no inbound firewall rule is needed
 
@@ -15,6 +16,10 @@
 
 .PARAMETER ApiPort
     Port the API listens on. Default 5005.
+
+.PARAMETER PostgresPort
+    Port of the local PostgreSQL instance the API persists to. PostgreSQL is started
+    before the API when it is not already accepting connections. Default 5432.
 
 .PARAMETER ExpoPort
     Port Metro listens on. Default 8081.
@@ -39,6 +44,9 @@
 param(
     [ValidateRange(1, 65535)]
     [int]$ApiPort = 5005,
+
+    [ValidateRange(1, 65535)]
+    [int]$PostgresPort = 5432,
 
     [ValidateRange(1, 65535)]
     [int]$ExpoPort = 8081,
@@ -102,14 +110,48 @@ function Test-PortListening {
     return @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue).Count -gt 0
 }
 
+function Test-PostgresAccepting {
+    $pgIsReady = Join-Path $env:LOCALAPPDATA 'DealsSeeker\pgsql\bin\pg_isready.exe'
+    if (-not (Test-Path -LiteralPath $pgIsReady)) {
+        return $false
+    }
+
+    $output = & $pgIsReady -h localhost -p $PostgresPort 2>$null | Out-String
+    return $output -match 'accepting connections'
+}
+
+function Ensure-PostgresRunning {
+    if (Test-PostgresAccepting) {
+        Write-Info "PostgreSQL is already accepting connections on port $PostgresPort."
+        return
+    }
+
+    $pgRoot = Join-Path $env:LOCALAPPDATA 'DealsSeeker'
+    $pgCtl = Join-Path $pgRoot 'pgsql\bin\pg_ctl.exe'
+    if (-not (Test-Path -LiteralPath $pgCtl)) {
+        throw "PostgreSQL binaries not found at '$pgCtl'. See README 'Persistence (Dapper + PostgreSQL)' for installation."
+    }
+
+    Write-Info "Starting PostgreSQL on port $PostgresPort..."
+    & $pgCtl -D (Join-Path $pgRoot 'pgsql-data') -l (Join-Path $pgRoot 'postgres.log') -o "-p $PostgresPort" start
+
+    if (-not (Test-PostgresAccepting)) {
+        throw "PostgreSQL did not become ready on port $PostgresPort. See '$pgRoot\postgres.log'."
+    }
+
+    Write-Info "PostgreSQL is accepting connections on port $PostgresPort."
+}
+
 function Start-Api {
+    Ensure-PostgresRunning
+
     if (Test-PortListening $ApiPort) {
         Write-Info "API is already listening on port $ApiPort; leaving it running." -ForegroundColor Yellow
         return
     }
 
-    $arguments = '-NoExit -ExecutionPolicy Bypass -File "{0}" -Target api -Platform device -ApiPort {1}' -f `
-        $apiScript, $ApiPort
+    $arguments = '-NoExit -ExecutionPolicy Bypass -File "{0}" -Target api -Platform device -ApiPort {1} -PostgresPort {2}' -f `
+        $apiScript, $ApiPort, $PostgresPort
     Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $repoRoot | Out-Null
     Write-Info 'API started in a separate terminal.'
 }

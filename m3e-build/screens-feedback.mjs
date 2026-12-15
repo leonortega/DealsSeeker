@@ -236,7 +236,7 @@ export const adaptiveScreens = [
 
     bodyX: 244,
 
-    note: 'Add Offer on a tablet: navigation rail, a bounded form column, the mini map and the Confirm and Edit location pair stay reachable without stretching the content (ADD.OFFER.TABLET.LAYOUT.001, ADD.OFFER.LOCATION.001-R12/R13).',
+    note: 'Add Offer on a tablet: navigation rail, a bounded form column, the mini map and the Use my location action stay reachable without stretching the content (ADD.OFFER.TABLET.LAYOUT.001, ADD.OFFER.LOCATION.001-R28).',
 
     parts: [
       ['rail', 0],
@@ -245,7 +245,7 @@ export const adaptiveScreens = [
 
       ['prog', 66],
 
-      ['txt', 'Step 2 of 3 · Place', 14],
+      ['txt', '2 of 3 · Place', 14],
 
       ['search', 'Search an address', 'near_me'],
 
@@ -253,7 +253,7 @@ export const adaptiveScreens = [
 
       ['txt', 'Córdoba, Argentina', 16],
 
-      ['btns', [['Confirm Location', 'check', 'filled'], ['Edit Location', 'edit', 'tonal']]],
+      ['btn', 'Use my location', 'my_location', 'tonal'],
 
       ['btns', [['Back', 'arrow_back', 'text'], ['Next', 'arrow_forward', 'filled']]],
 

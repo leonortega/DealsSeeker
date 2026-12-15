@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Compact Responsive Offer Grid Cards
-- **Version**: `v0.5`
+- **Version**: `v0.6`
 - **Status**: Approved
 - **Context/View**: Offers View
 - **Priority**: High
@@ -30,6 +30,7 @@ Define a compact responsive offer-card layout with consistent visual structure a
 - `OFFERS.GRID.CARDS.001-R8`: State indicators and compact action controls shall follow Material 3 indicator and button patterns without changing their names, roles, states or reachability on any viewport.
 - `OFFERS.GRID.CARDS.001-R9`: Offer cards shall use Material 3 card defaults for shape, elevation and color; no brand-only shadow, brand-only pill shape or other authored visual exception shall override those defaults.
 - `OFFERS.GRID.CARDS.001-R10`: The Material 3 card defaults shall not change the structure, readability, action reachability, announced names, roles, states or narrow-viewport stacking defined by R1–R8.
+- `OFFERS.GRID.CARDS.001-R11`: The first line of each offer card shall be the offer title when one is present, falling back to the description otherwise (`ADD.OFFER.INPUT.BOUNDS.001-R7`).
 
 ## Acceptance Criteria (BDD)
 ```gherkin

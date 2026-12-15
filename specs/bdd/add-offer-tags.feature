@@ -25,27 +25,10 @@ Feature: Manage tags from Add Offer description
     When the word "50%" is detected
     Then the tag "50%" is created immediately
 
-  Scenario: Detected words already tagged are hidden
-    Given the tag list includes "denims"
-    And the description is "denims at 50%"
-    When the detected words list renders
-    Then "denims" does not appear in the detected words list
-    And "at" and "50%" still appear
-
   Scenario: Short words are ignored by automatic tag creation
     Given the user is typing the description "an"
     When the user types a space after the word "an"
     Then no tag is created for "an"
-
-  Scenario: Manual tap still creates a tag
-    Given the user is typing the description "Fresh coffee"
-    When the user taps the detected word "coffee"
-    Then the tag "coffee" is added to the tag list
-
-  Scenario: Tapping whitespace creates no tag
-    Given the user is editing a description with spaces
-    When the user taps a whitespace character
-    Then no tag is created
 
   Scenario: Percentage tags preserve symbol
     Given the user typed "Everything 50%"
@@ -72,6 +55,12 @@ Feature: Manage tags from Add Offer description
     Given the existing tags include "coffee" and "discount"
     When the user clears the description text
     Then the tag list is empty
+
+  Scenario: Tag rows wrap instead of scrolling
+    Given selected tags that exceed one line of width
+    When the tag section renders
+    Then chips continue on following lines within the section
+    And no chip is clipped or hidden behind horizontal scrolling
 
   Scenario: Save is blocked when description is empty
     Given the existing tags include "coffee"

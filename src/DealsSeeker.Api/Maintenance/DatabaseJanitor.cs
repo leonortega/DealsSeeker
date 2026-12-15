@@ -51,14 +51,14 @@ public sealed class DatabaseJanitor(
         await using var lease = await connectionFactory.RentAsync(cancellationToken);
         var connection = lease.Connection;
 
-        var now = Timestamp.NowUtc();
+        var now = Timestamp.Now();
         var expiredSessions = await connection.ExecuteAsync(
             """
             DELETE FROM auth_sessions
             WHERE expires_at_utc < @Now
                OR (revoked_at_utc IS NOT NULL AND revoked_at_utc < @RevokedCutoff);
             """,
-            new { Now = now, RevokedCutoff = DateTimeOffset.UtcNow.AddDays(-7).ToString("O") });
+            new { Now = now, RevokedCutoff = DateTimeOffset.UtcNow.AddDays(-7) });
 
         var expiredPromotions = await connection.ExecuteAsync(
             """
@@ -74,7 +74,5 @@ public sealed class DatabaseJanitor(
                 expiredSessions,
                 expiredPromotions);
         }
-
-        await connection.ExecuteAsync("PRAGMA wal_checkpoint(PASSIVE);");
     }
 }

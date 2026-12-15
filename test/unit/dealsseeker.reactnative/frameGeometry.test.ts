@@ -69,6 +69,16 @@ describe('frame first-paint geometry (APP.M3E.001-R12)', () => {
     expect(account).toMatch(/FadeIn/);
   });
 
+  it('draws the first Add Offer step from the reference design (segmented progress, photo illustration)', () => {
+    const design = read('../../m3e-build/screens-add-account.mjs');
+    expect(design).toMatch(/ad_step_photo[\s\S]*?\['bar', 'Add Offer', 'arrow_back'\]/);
+    expect(design).toMatch(/\['steps', 3, 0\]/);
+
+    const screen = read('src/m3e/M3eAddOfferScreen.android.tsx');
+    expect(screen).toMatch(/photo_placeholder/);
+    expect(screen).toMatch(/ad_step_photo:i4_0/);
+  });
+
   it('gives the safe-area provider the synchronous initial metrics', () => {
     const layout = read('app/_layout.tsx');
 

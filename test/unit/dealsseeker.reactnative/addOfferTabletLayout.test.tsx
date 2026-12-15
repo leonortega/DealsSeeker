@@ -87,7 +87,7 @@ describe('Add Offer tablet composition (ADD.OFFER.TABLET.LAYOUT.001)', () => {
     expect(screen.getByTestId('m3e-adp_add_tablet:i4_0')).toBeTruthy();
     expect(screen.getByText('add.locationUnavailable')).toBeTruthy();
     expect(screen.getAllByTestId('m3e-adp_add_tablet:i7_0')).toHaveLength(1);
-    expect(screen.getAllByTestId('m3e-adp_add_tablet:i7_1')).toHaveLength(1);
+    expect(screen.queryByTestId('m3e-adp_add_tablet:i7_1')).toBeNull();
     expect(screen.getByTestId('m3e-adp_add_tablet:i8_0')).toBeTruthy();
     expect(screen.getByTestId('m3e-adp_add_tablet:i8_1')).toBeTruthy();
   });
@@ -102,7 +102,7 @@ describe('Add Offer tablet composition (ADD.OFFER.TABLET.LAYOUT.001)', () => {
 
     expect(screen.getByTestId('m3e-ad_step_details')).toBeTruthy();
     expect(screen.getAllByTestId('m3e-add-description')).toHaveLength(1);
-    expect(screen.getAllByTestId('m3e-ad_step_details:i12_1')).toHaveLength(1);
+    expect(screen.getAllByTestId('m3e-ad_step_details:i20_1')).toHaveLength(1);
   });
 
   it('keeps the same validation and navigation rules in the tablet composition', async () => {
@@ -111,7 +111,7 @@ describe('Add Offer tablet composition (ADD.OFFER.TABLET.LAYOUT.001)', () => {
     await press('m3e-ad_step_photo:i7_1');
     await press('m3e-adp_add_tablet:i8_1');
 
-    await press('m3e-ad_step_details:i12_1');
+    await press('m3e-ad_step_details:i20_1');
 
     expect(screen.getByTestId('m3e-ad_add_validation')).toBeTruthy();
     expect(screen.getByText('add.missing.photo')).toBeTruthy();

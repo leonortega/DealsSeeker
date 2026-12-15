@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Live character counter on bounded free-text inputs
-- **Version**: `v1.0`
+- **Version**: `v1.1`
 - **Status**: Approved
 - **Context/View**: Application Shell (cross-cutting)
 - **Priority**: Medium
@@ -17,7 +17,7 @@ Make the character limit of free-text fields visible while the user types and pr
 - The user types, pastes, or removes characters in a bounded free-text input.
 
 ## Requirements
-- `APP.TEXTCOUNTER.001-R1`: Each bounded free-text input shall display a live counter in `<current>/<maximum>` form adjacent to the input.
+- `APP.TEXTCOUNTER.001-R1`: Each bounded free-text input listed in R4 shall display a live counter in `<current>/<maximum>` form adjacent to the input. Bounded inputs not listed in R4 (such as the Add Offer offer title) need not display a counter.
 - `APP.TEXTCOUNTER.001-R2`: The current number shall increase for each accepted character and decrease when characters are removed; counting shall use Unicode characters, not bytes.
 - `APP.TEXTCOUNTER.001-R3`: The input shall reject any character beyond its maximum, including pasted text that exceeds it.
 - `APP.TEXTCOUNTER.001-R4`: The maximum shall be 500 for the offer description and 120 for the offer comment, report message, and suggestion message.

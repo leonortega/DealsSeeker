@@ -1,18 +1,22 @@
-// Starts the real API against a disposable database for the E2E suite.
+// Starts the real API against a disposable PostgreSQL database for the E2E suite.
+// Create one first with the bundled psql (see README "Persistence"), e.g. CREATE DATABASE
+// dealseeker_e2e plus CREATE EXTENSION postgis/pg_trgm inside it, then set:
+//   $env:DEALSEEKER_E2E_CONNECTION_STRING = "Host=localhost;Port=5432;Database=dealseeker_e2e;Username=postgres;Password=dealseeker"
 const { spawn } = require('child_process');
-const fs = require('fs');
 const path = require('path');
 
 const repoRoot = path.resolve(__dirname, '../..');
 const artifacts = path.join(__dirname, '.artifacts');
+const fs = require('fs');
 fs.mkdirSync(artifacts, { recursive: true });
 
-const dbPath = path.join(artifacts, 'e2e.db');
-for (const suffix of ['', '-wal', '-shm']) {
-  const file = `${dbPath}${suffix}`;
-  if (fs.existsSync(file)) {
-    fs.unlinkSync(file);
-  }
+const connectionString = process.env.DEALSEEKER_E2E_CONNECTION_STRING;
+if (!connectionString) {
+  console.error(
+    'DEALSEEKER_E2E_CONNECTION_STRING is not set. Create a disposable database with ' +
+    'the bundled psql (see README "Persistence") and point this variable at it.'
+  );
+  process.exit(1);
 }
 
 const child = spawn(
@@ -31,7 +35,7 @@ const child = spawn(
     env: {
       ...process.env,
       ASPNETCORE_ENVIRONMENT: 'Development',
-      Database__ConnectionString: `Data Source=${dbPath}`,
+      Database__ConnectionString: connectionString,
       LoggingPersistence__EnableDatabaseSink: 'false',
       ASPNETCORE_URLS: 'http://localhost:5005',
     },

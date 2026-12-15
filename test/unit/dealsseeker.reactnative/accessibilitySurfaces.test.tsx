@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
+import * as Location from 'expo-location';
 import { RegisterScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/RegisterScreen';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
 
@@ -85,12 +86,18 @@ describe('accessible contribution and auth surfaces (APP.ACCESSIBILITY.UX.002)',
     );
   });
 
-  it('offers a labelled accessible action to set the pin at the map center', async () => {
+  it('offers a labelled accessible action to set the location from the current position', async () => {
     await render(<AddOfferScreen />);
     await screen.findByText('add.currentLocationUnavailable');
-    // The pin action belongs to the Place step, which is mounted only when active.
+
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ granted: true });
+    (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({
+      coords: { latitude: 3, longitude: 4 },
+    });
+    mockReverseLocation.mockResolvedValue({ label: 'Pinned Street' });
+    // The location action belongs to the Place step, which is mounted only when active.
     await fireEvent.press(screen.getByTestId('m3e-ad_step_photo:i7_1'));
-    await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i7_0'));
-    expect(await screen.findByText('add.pinnedLocation')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i6_0'));
+    expect(await screen.findByText('Pinned Street')).toBeTruthy();
   });
 });

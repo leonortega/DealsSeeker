@@ -25,6 +25,7 @@ public static class RequestLimits
     public const int MaxTagLength = 40;
     public const int MaxImages = 5;
     public const int MaxDescriptionLength = 2000;
+    public const int MaxTitleLength = 80;
     public const int MaxDisplayNameLength = 80;
     public const int MaxEmailLength = 254;
     public const int MinPasswordLength = 8;

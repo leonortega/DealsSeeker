@@ -6,21 +6,11 @@ namespace DealsSeeker.SecurityTests;
 
 /// <summary>
 /// Enables the asynchronous database log sink so tests can assert what was
-/// recorded for security-relevant events.
+/// recorded for security-relevant events. Logs live in the <c>logs</c> table of the
+/// factory's disposable PostgreSQL database (the same datastore as business data).
 /// </summary>
 public sealed class LoggingApiFactory : ApiFactory
 {
-    private readonly string _logDirectory;
-
-    public string LogDatabasePath { get; }
-
-    public LoggingApiFactory()
-    {
-        _logDirectory = Path.Combine(Path.GetTempPath(), $"dealseeker-sec-logs-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_logDirectory);
-        LogDatabasePath = Path.Combine(_logDirectory, "logs.db");
-    }
-
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -28,25 +18,7 @@ public sealed class LoggingApiFactory : ApiFactory
             new Dictionary<string, string?>
             {
                 ["LoggingPersistence:EnableDatabaseSink"] = "true",
-                ["LoggingPersistence:ConnectionString"] = $"Data Source={LogDatabasePath}"
+                ["LoggingPersistence:ConnectionString"] = ConnectionString
             }));
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        if (!disposing)
-        {
-            return;
-        }
-
-        try
-        {
-            Directory.Delete(_logDirectory, recursive: true);
-        }
-        catch (IOException)
-        {
-            // The sink may hold the file briefly; the directory is temporary.
-        }
     }
 }

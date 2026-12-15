@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Add Offer Location Auto-Populate, Confirm, and Live Suggestions
-- **Version**: `v2.1`
+- **Version**: `v2.2`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
@@ -28,22 +28,24 @@ Define location lifecycle during add-offer flow.
 - `ADD.OFFER.LOCATION.001-R9`: The mini map shall show current selected location as a red point marker.
 - `ADD.OFFER.LOCATION.001-R10`: Location suggestions shall be served by Photon through the app API as defined by `APP.MAP.STACK.001`.
 - `ADD.OFFER.LOCATION.001-R11`: No alternate geocoding provider shall be used for location suggestions or reverse geocoding.
-- `ADD.OFFER.LOCATION.001-R12`: `Confirm Location` and `Edit Location` controls shall be displayed below the mini map.
-- `ADD.OFFER.LOCATION.001-R13`: Initial control state shall be `Confirm Location` enabled and `Edit Location` disabled.
-- `ADD.OFFER.LOCATION.001-R14`: After user confirms location, `Confirm Location` shall be disabled and `Edit Location` enabled.
-- `ADD.OFFER.LOCATION.001-R15`: After user enters edit mode, `Edit Location` shall be disabled and `Confirm Location` enabled.
+- `ADD.OFFER.LOCATION.001-R12`: Below the mini map, the Place step shall present a `Use my location` action and an address row showing the current draft location label (or the location-unavailable message) with an edit action that moves focus to the location search input.
+- `ADD.OFFER.LOCATION.001-R13`: The address row shall present the draft location exactly as it stands — auto-populated, searched, pinned, or GPS-obtained — with no separate confirmation state to enter.
+- `ADD.OFFER.LOCATION.001-R14`: Selecting a suggestion, dropping or tapping the pin, or using `Use my location` shall set the draft location, presented in the address row and on the mini map.
+- `ADD.OFFER.LOCATION.001-R15`: The presented draft location shall be submittable exactly as shown; changing it happens only through the search input, the mini map, or `Use my location`.
 - `ADD.OFFER.LOCATION.001-R16`: On Add Offer view open, when GPS coordinates are available, the system shall make a single reverse-geocode request and display the nearest human-readable address label; further reverse lookups shall wait for a gesture as defined by `APP.LOCATION.QUERY.001`.
 - `ADD.OFFER.LOCATION.001-R17`: Raw coordinate values (`lat`, `lng`) shall not be displayed to users in Add Offer location UI.
 - `ADD.OFFER.LOCATION.001-R18`: Raw coordinate values (`lat`, `lng`) shall remain in draft data and be persisted to backend/database storage.
 - `ADD.OFFER.LOCATION.001-R19`: If reverse-geocoding cannot resolve an address label, the UI shall show a generic location label without exposing numeric coordinates.
-- `ADD.OFFER.LOCATION.001-R20`: The save action shall require the current location to be explicitly confirmed before create-offer or edit-offer submission proceeds.
+- `ADD.OFFER.LOCATION.001-R20`: The save action shall require a present draft location, presented as defined by R12–R15, before create-offer or edit-offer submission proceeds.
 - `ADD.OFFER.LOCATION.001-R21`: In edit mode, after the owned offer draft is loaded from backend storage, the mini map shall display the location persisted for that offer in the database.
 - `ADD.OFFER.LOCATION.001-R22`: While a location lookup is in flight, the system shall show a searching indicator in the location section.
 - `ADD.OFFER.LOCATION.001-R23`: When a lookup returns no results, the system shall show a no-results message in the location section.
 - `ADD.OFFER.LOCATION.001-R24`: When a lookup fails, the system shall show an error with a retry path and shall leave the current draft location unchanged.
-- `ADD.OFFER.LOCATION.001-R25`: A disabled `Confirm Location` or `Edit Location` control shall not be operable, and its disabled state shall be exposed to assistive technology.
-- `ADD.OFFER.LOCATION.001-R26`: An offer submission without an explicit location shall be rejected with a plain-language validation error; the system shall not substitute a default coordinate or a location the user did not choose.
+- `ADD.OFFER.LOCATION.001-R25`: A disabled `Use my location` or edit control shall not be operable, and its disabled state shall be exposed to assistive technology.
+- `ADD.OFFER.LOCATION.001-R26`: An offer submission without a present location shall be rejected with a plain-language validation error; the system shall not substitute a default coordinate or a location the user did not choose.
 - `ADD.OFFER.LOCATION.001-R27`: While the initial auto-population of R1/R16 is resolving the current position and its label, the system shall present a locating indication; the indication shall end with the loaded outcome or the unavailable outcome, and no other step's content shall be presented as the resolved location meanwhile.
+- `ADD.OFFER.LOCATION.001-R28`: `Use my location` shall, once per activation, obtain the current position and reverse-geocode its label as defined by R16, then set the draft location and address row from the result; permission denial or lookup failure shall show a plain-language error and leave the draft location unchanged.
+- `ADD.OFFER.LOCATION.001-R29`: There is no separate confirmation step for the draft location: presenting it in the address row (R12) is its confirmation, and moving to the next step or submitting uses the presented location.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -78,23 +80,20 @@ Scenario: Coordinates are hidden in UI but persisted in draft
   Then raw latitude and longitude values shall not be visible in textbox or helper text
   And the draft payload shall still contain latitude and longitude values for persistence
 
-Scenario: Confirm and edit toggle state
-  Given the Add Offer location controls are visible
-  Then Confirm Location shall be enabled
-  And Edit Location shall be disabled
-  When the user presses Confirm Location
-  Then Confirm Location shall be disabled
-  And Edit Location shall be enabled
-  When the user presses Edit Location
-  Then Edit Location shall be disabled
-  And Confirm Location shall be enabled
-
-Scenario: Save is blocked when location is not confirmed
+Scenario: The presented location is submittable without a confirmation step
   Given the draft has an auto-populated or selected location
-  And the current location is not confirmed
-  When the user submits save
-  Then the system shall block submission
-  And the system shall show a location-confirmation validation error
+  When the user moves to the next step and submits save
+  Then the presented location shall be submitted as-is
+  And no separate confirmation shall be required
+
+Scenario: Use my location sets the draft location
+  Given the user is on the Place step
+  When the user activates Use my location
+  Then the current position shall be obtained and reverse-geocoded once
+  And the address row and mini map shall present that location
+  When permission is denied
+  Then a plain-language error shall be shown
+  And the draft location shall be unchanged
 
 Scenario: Edit mode shows stored offer location on the mini map
   Given the user opens Add Offer view in edit mode for a user-owned offer
@@ -117,10 +116,9 @@ Scenario: Search failure offers retry and keeps the draft location
   And the current draft location is unchanged
 
 Scenario: Disabled location controls are not operable
-  Given Confirm Location has been pressed
-  Then Confirm Location is disabled and not operable
-  And Edit Location is enabled
-  When assistive technology inspects Confirm Location
+  Given a location lookup is in flight
+  Then Use my location is disabled and not operable
+  When assistive technology inspects Use my location
   Then its disabled state is announced
 Scenario: Missing location is rejected without a substituted coordinate
   Given an offer submission has no location

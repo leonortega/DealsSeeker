@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Description Input and Selected Tag Management
-- **Version**: `v1.7`
+- **Version**: `v2.3`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
 
 ## Purpose
-Automatically create tags from description words of at least three characters — both when a word is finished with a delimiter and when it is the final word the user just typed — keep a manual tap fallback, and let users manage and remove selected tags instantly.
+Automatically create tags from description words of at least three characters — both when a word is finished with a delimiter and when it is the final word the user just typed — and let users manage and remove selected tags instantly.
 
 ## Preconditions
 - User is on Add Offer view.
@@ -23,8 +23,7 @@ Automatically create tags from description words of at least three characters �
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R4`: When a word of at least 3 normalized characters is the final word of the description, the system shall automatically create a tag from it when editing finishes — either by moving focus away from the description field or by submitting — even when no delimiter was entered.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R5`: The system shall not create a tag from an intermediate partial word while the user is still typing, even if the user pauses between keystrokes.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R6`: The system shall not automatically create a tag from a word whose normalized form has fewer than 3 characters.
-- `ADD.OFFER.DESCRIPTION.TAGS.001-R7`: The system shall allow the user to manually create a tag by tapping a detected word; this manual path shall remain available for every detected word, including words below the automatic minimum length.
-- `ADD.OFFER.DESCRIPTION.TAGS.001-R8`: The system shall display the current tag list below the description field.
+- `ADD.OFFER.DESCRIPTION.TAGS.001-R8`: The system shall display the current (selected) tag list below the description field, in the tag section's selected-tags group.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R9`: The system shall allow the user to remove any tag from the current tag list by selecting it. A removed tag shall not be automatically recreated unless the user adds it again explicitly or the description is cleared.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R10`: If a detected word includes a trailing percent symbol (example `50%`), the created tag shall preserve the percent symbol.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R11`: Tag normalization and duplicate handling shall follow the decision table.
@@ -32,7 +31,9 @@ Automatically create tags from description words of at least three characters �
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R13`: The save action shall require a non-empty description before create-offer or edit-offer submission proceeds.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R14`: The save action shall require at least one selected tag before create-offer or edit-offer submission proceeds.
 - `ADD.OFFER.DESCRIPTION.TAGS.001-R15`: When the final word ends with a self-terminating symbol (example `50%`), the system shall create its tag immediately without requiring a delimiter or an editing-finish event.
-- `ADD.OFFER.DESCRIPTION.TAGS.001-R16`: The detected words list shall exclude every word whose normalized form is already in the selected tag list. A removed tag shall make its word appear in the detected words list again.
+- `ADD.OFFER.DESCRIPTION.TAGS.001-R17`: The save action shall require a non-empty offer title before create-offer or edit-offer submission proceeds, as bounded by `ADD.OFFER.INPUT.BOUNDS.001-R6`.
+- `ADD.OFFER.DESCRIPTION.TAGS.001-R18`: The tag section shall present two named groups in this order: the suggested tags offered for opt-in acceptance, and the selected tag list (including the tags automatically created from the description); the custom tag entry field shall stand below the Offer tags heading and above the suggested group. Each group shall name itself, suggested chips shall carry an explicit add control, selected chips shall carry a removal control, and no group shall state that suggested tags are added automatically.
+- `ADD.OFFER.DESCRIPTION.TAGS.001-R19`: The suggested and selected tag chip rows shall wrap chips onto following lines when they exceed the available width, instead of scrolling horizontally or clipping chips.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -59,22 +60,10 @@ Scenario: Self-terminating final word is tagged immediately
   When the word "50%" is detected
   Then the tag "50%" shall be created immediately
 
-Scenario: Detected words already tagged are hidden
-  Given the tag list includes "denims"
-  And the description is "denims at 50%"
-  When the detected words list renders
-  Then "denims" shall not appear in the detected words list
-  And "at" and "50%" shall still appear
-
 Scenario: Short words are ignored by automatic tag creation
   Given the user is typing the description "an"
   When the user types a space after the word "an"
   Then no tag shall be created for "an"
-
-Scenario: Manual tap still creates a tag
-  Given the user is typing the description "Fresh coffee"
-  When the user taps the detected word "coffee"
-  Then the tag "coffee" shall be added to the tag list
 
 Scenario: Preserve percent symbol in automatically created numeric tags
   Given the user is typing the description "All drinks 50%"
@@ -115,6 +104,21 @@ Scenario: Save is blocked when no tags are selected
   When the user submits save
   Then the system shall block submission
   And the system shall show a tag-required validation error
+
+Scenario: Tag section groups suggested tags and selected tags
+  Given the description "denims 50% discount" produced the tags "denims", "50%" and "discount"
+  And related tags are offered from the selected language dictionary
+  When the tag section renders
+  Then the selected tags shall stand under their own heading with a removal control on each chip
+  And the suggested tags shall stand under their own heading with an explicit add control on each chip
+  And the tag entry field shall stand below the Offer tags heading and above the suggested group
+  And no group shall state that suggested tags are added automatically
+
+Scenario: Tag rows wrap instead of scrolling
+  Given selected tags that exceed one line of width
+  When the tag section renders
+  Then chips continue on following lines within the section
+  And no chip is clipped or hidden behind horizontal scrolling
 ```
 
 ## Example Inputs/Outputs
@@ -127,17 +131,16 @@ Scenario: Save is blocked when no tags are selected
 
 ## Edge Cases
 - A word is auto-tagged after a delimiter, or as the final word when editing finishes; no tag is created for intermediate partial words while typing continues.
-- Normalized words of 1 or 2 characters are skipped by automatic tagging but remain manually addable.
+- Normalized words of 1 or 2 characters are skipped by automatic tagging; they can still be entered through the custom tag entry field.
 - Trailing percent symbols are preserved (example `50%`) and make a final word self-terminating, so its tag is added immediately.
-- Words already present in the tag list are removed from the detected words list; removing the tag restores the word there.
-- Detected word list updates continuously as the description changes.
+- Automatically created tags appear in the selected tag list as the description changes; there is no separate detected-words list.
 - Removing a tag does not change the description and does not trigger automatic re-creation.
 - Clearing the description clears selected tags and automatic-tag tracking state so no stale tag state remains.
 - Description-required and tag-required validation applies before both create-offer and edit-offer submission.
 
 ## Non-Functional Constraints
 - Tag actions should provide immediate visual feedback.
-- Detected words are presented as tappable chips; no word-detection guidance text is displayed in the tag section.
+- Suggested tags are presented as opt-in chips with an add control; selected tags carry a removal control.
 
 ## Related Specs
 - `ADD.OFFER.LAYOUT.001`

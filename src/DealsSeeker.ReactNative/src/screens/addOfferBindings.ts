@@ -13,7 +13,6 @@ export type AddOfferStep = 'photo' | 'place' | 'details';
 export type AddOfferFrameId =
   | 'ad_step_photo'
   | 'ad_add_photo'
-  | 'ad_photo_picker'
   | 'ad_step_place'
   | 'ad_step_details'
   | 'ad_add_validation'
@@ -51,7 +50,9 @@ export function addOfferFrameId(state: AddOfferFrameState): AddOfferFrameId {
     if (state.cameraDenied) {
       return 'ad_add_photo';
     }
-    return state.imageCount > 0 ? 'ad_photo_picker' : 'ad_step_photo';
+    // Attached photos present inside the Photo step itself (preview/grid),
+    // so the step never leaves for a separate picker frame.
+    return 'ad_step_photo';
   }
   return state.step === 'place' ? 'ad_step_place' : 'ad_step_details';
 }
@@ -80,11 +81,14 @@ export interface AddOfferBindingsInput {
   tagError: string | null;
   locationError: boolean;
   /** First item the rejected submission pointed at (ADD.OFFER.UX.001-R11). */
-  focusTarget: 'photo' | 'description' | 'tags' | 'location' | null;
+  focusTarget: 'photo' | 'title' | 'description' | 'tags' | 'location' | null;
   description: string;
   descriptionMaxLength: number;
   tagCount: number;
+  /** Related tags offered for opt-in acceptance (ADD.OFFER.TAGS.SUGGESTIONS.001). */
   suggestions: string[];
+  /** Tags the description produced; they are already selected. */
+  detectedTags: string[];
   editing: boolean;
   loadFailed: boolean;
   missing: AddOfferMissingPart[];
@@ -99,8 +103,7 @@ export interface AddOfferBindingsInput {
     removeImage: () => void;
     selectImage: (index: number) => void;
     changeLocationQuery: (value: string) => void;
-    setPinAtCenter: () => void;
-    confirmLocation: () => void;
+    useMyLocation: () => void;
     editLocation: () => void;
     publish: () => void;
     fixDetails: () => void;
@@ -109,13 +112,16 @@ export interface AddOfferBindingsInput {
     done: () => void;
     retryLoad: () => void;
     addTag: (tag: string) => void;
+    removeTag: (tag: string) => void;
     openSettings: () => void;
   };
 }
 
 /** "Step 2 of 3 · Place" as the frame writes it, from the real step order. */
 export function addOfferStepLabel(t: (key: string) => string, step: AddOfferStep, index: number, count: number) {
-  return `${t('add.stepWord')} ${index + 1} ${t('add.ofWord')} ${count} · ${t(`add.step.${step}`)}`;
+  // The label mirrors the designed step text: the segmented progress already
+  // says these are the flow's steps (ADD.OFFER.SEQUENCED.001-R1).
+  return `${index + 1} ${t('add.ofWord')} ${count} · ${t(`add.step.${step}`)}`;
 }
 
 /**
@@ -125,8 +131,6 @@ export function addOfferStepLabel(t: (key: string) => string, step: AddOfferStep
  */
 export const ADD_OFFER_SNACKBAR_SLOT: Partial<Record<AddOfferFrameId, string>> = {
   ad_add_photo: 'i5_0',
-  ad_photo_picker: 'i7_0',
-  ad_step_place: 'i10_0',
   ad_add_validation: 'i4_0',
 };
 
@@ -146,7 +150,6 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
 
   switch (frameId) {
     case 'ad_step_photo': {
-      bindings['ad_step_photo:i2_0'] = { value: Math.round(progress * 100) };
       bindings['ad_step_photo:i3_0'] = {
         label: addOfferStepLabel(t, input.step, input.stepIndex, input.stepCount),
       };
@@ -156,8 +159,22 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
         label: input.photoError ? t('add.photoRequired') : t('add.noPhoto'),
         onPress: actions.takePhoto,
       };
-      bindings['ad_step_photo:i5_0'] = { label: t('add.takePhoto'), onPress: actions.takePhoto };
-      bindings['ad_step_photo:i6_0'] = { label: t('add.upload'), onPress: actions.chooseFromGallery };
+      // With photos attached, entry continues through the gallery pill; the
+      // camera entry stands only on the empty step. Neither competes with the
+      // step's one primary action (Next): the empty state's entries are the
+      // mint tonal camera and the outlined gallery.
+      bindings['ad_step_photo:i5_0'] = {
+        label: t('add.takePhoto'),
+        onPress: actions.takePhoto,
+        hidden: images.length > 0,
+        variant: 'tonal',
+      };
+      bindings['ad_step_photo:i6_0'] = {
+        label: images.length > 0 ? t('add.addMorePhotos') : t('add.upload'),
+        onPress: actions.chooseFromGallery,
+        hidden: images.length >= input.maxPhotos,
+        variant: images.length > 0 ? 'tonal' : 'outlined',
+      };
       bindings['ad_step_photo:i7_0'] = { label: t('add.cancel'), onPress: actions.cancel };
       bindings['ad_step_photo:i7_1'] = { label: t('add.step.next'), onPress: actions.next };
       return bindings;
@@ -176,42 +193,7 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
       return bindings;
     }
 
-    case 'ad_photo_picker': {
-      const first = images[0];
-      const second = images[1];
-      bindings['ad_photo_picker:i2_0'] = { label: first?.label, imageUri: first?.uri, hidden: !first };
-      bindings['ad_photo_picker:i3_0'] = { label: second?.label, imageUri: second?.uri, hidden: !second };
-      for (let index = 0; index < 4; index += 1) {
-        bindings[`ad_photo_picker:i4_${index}`] = {
-          label: String(index + 1),
-          checked: index === selectedImageIndex,
-          disabled: index >= images.length,
-          onPress: () => actions.selectImage(index),
-        };
-      }
-      bindings['ad_photo_picker:i5_0'] = {
-        label: t('add.moveLeft'),
-        disabled: selectedImageIndex <= 0,
-        onPress: actions.moveLeft,
-      };
-      bindings['ad_photo_picker:i5_1'] = {
-        label: t('add.moveRight'),
-        disabled: selectedImageIndex >= images.length - 1,
-        onPress: actions.moveRight,
-      };
-      bindings['ad_photo_picker:i6_0'] = { label: t('add.removePhoto'), onPress: actions.removeImage };
-      bindings['ad_photo_picker:i8_0'] = { label: t('add.step.next'), onPress: actions.next };
-      // The limit message stands only while a notice is up or the cap is reached
-      // (ADD.OFFER.IMAGE.SIZE.001-R2).
-      bindings['ad_photo_picker:i7_0'] = {
-        label: t('add.maxPhotos'),
-        hidden: images.length < input.maxPhotos,
-      };
-      return bindings;
-    }
-
     case 'ad_step_place': {
-      bindings['ad_step_place:i2_0'] = { value: Math.round(progress * 100) };
       bindings['ad_step_place:i3_0'] = {
         label: addOfferStepLabel(t, input.step, input.stepIndex, input.stepCount),
       };
@@ -223,63 +205,64 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
         autoFocus: input.focusTarget === 'location',
         isError: input.locationError,
       };
-      // The confirmation state of the location, or the message that stands in its
+      bindings['ad_step_place:i6_0'] = { label: t('add.useMyLocation'), onPress: actions.useMyLocation };
+      // The presented draft location, or the message that stands in its
       // place while the requirement is still unmet (ADD.OFFER.UX.001-R2).
-      bindings['ad_step_place:i6_0'] = {
+      // The view draws the address row (label + edit pencil) around it.
+      bindings['ad_step_place:i7_0'] = {
         label: input.locationError
           ? t('add.validationLocation')
           : input.locationLabel ?? t('add.locationUnavailable'),
       };
-      bindings['ad_step_place:i7_0'] = { label: t('add.setPinAtCenter'), onPress: actions.setPinAtCenter };
-      bindings['ad_step_place:i8_0'] = {
-        label: t('add.confirmLocation'),
-        disabled: !input.hasLocation || input.locationConfirmed,
-        onPress: actions.confirmLocation,
-      };
-      bindings['ad_step_place:i8_1'] = {
-        label: t('add.editLocation'),
-        disabled: !input.locationConfirmed,
-        onPress: actions.editLocation,
-      };
-      bindings['ad_step_place:i9_0'] = { label: t('add.step.back'), onPress: actions.back };
-      bindings['ad_step_place:i9_1'] = { label: t('add.step.next'), onPress: actions.next };
-      bindings['ad_step_place:i10_0'] = {
-        label: t('add.locationConfirmed'),
-        hidden: !input.locationConfirmed,
-      };
+      // One action row like the other steps: Back leading, Next trailing.
+      bindings['ad_step_place:i8_0'] = { label: t('add.step.back'), onPress: actions.back };
+      bindings['ad_step_place:i8_1'] = { label: t('add.step.next'), onPress: actions.next };
       return bindings;
     }
 
     case 'ad_step_details': {
-      bindings['ad_step_details:i2_0'] = { value: Math.round(progress * 100) };
       bindings['ad_step_details:i3_0'] = {
         label: addOfferStepLabel(t, input.step, input.stepIndex, input.stepCount),
       };
-      // The description field and its counter are the screen's own widgets.
-      bindings['ad_step_details:i5_0'] = { hidden: true };
-      bindings['ad_step_details:i7_0'] = { label: t('add.tagsHint'), hidden: input.tagCount === 0 };
-      bindings['ad_step_details:i12_0'] = { label: t('add.step.back'), onPress: actions.back };
-      bindings['ad_step_details:i12_1'] = {
-        label: input.editing ? t('add.saveChanges') : t('add.publish'),
+      // The title, description and tag entry fields are the screen's own widgets
+      // drawn over their designed slots; the design only reserves them. Both
+      // tag chip rows and the filled description example are likewise the
+      // screen's own wrapping rows over hidden designed slots.
+      for (const slot of [
+        'i4_0', 'i5_0', 'i6_0', 'i7_0', 'i9_0',
+        'i13_0', 'i13_1', 'i13_2',
+        'i17_0', 'i17_1',
+        'i18_0', 'i19_0',
+        'i21_0', 'i22_0', 'i23_0',
+      ]) {
+        bindings[`ad_step_details:${slot}`] = { hidden: true };
+      }
+      // The tag section names itself (ADD.OFFER.LAYOUT.001-R16/R20).
+      bindings['ad_step_details:i8_0'] = { label: t('add.tags') };
+      // The suggested group stays opt-in: each chip adds its tag and nothing
+      // else enters the selected list without that tap
+      // (ADD.OFFER.TAGS.SUGGESTIONS.001-R1/R8).
+      bindings['ad_step_details:i11_0'] = { label: t('add.tagsSuggestedTitle') };
+      bindings['ad_step_details:i12_0'] = {
+        label: input.suggestions.length > 0 ? t('add.tagsSuggestedHint') : t('add.tagsSuggestedEmpty'),
+      };
+      // The selected group names itself and carries its removal hint
+      // (ADD.OFFER.DESCRIPTION.TAGS.001-R18).
+      bindings['ad_step_details:i15_0'] = { label: t('add.tagsSelectedTitle') };
+      bindings['ad_step_details:i16_0'] = { label: t('add.tagsSelectedHint') };
+      // One action row: Back on the leading edge, the save action on the trailing
+      // (ADD.OFFER.LAYOUT.001-R20).
+      bindings['ad_step_details:i20_0'] = { label: t('add.step.back'), onPress: actions.back };
+      bindings['ad_step_details:i20_1'] = {
+        label: input.editing ? t('add.saveChanges') : t('add.create'),
         onPress: actions.publish,
       };
-      // Suggested tags keep their designed row; tapping one adds it.
-      bindings['ad_step_details:i8_0'] = {
-        label: t('add.suggestionsTitle'),
-        hidden: input.suggestions.length === 0,
-      };
-      for (let slot = 0; slot < 3; slot += 1) {
-        const suggestion = input.suggestions[slot];
-        bindings[`ad_step_details:i9_${slot}`] = suggestion
-          ? { label: suggestion, onPress: () => actions.addTag(suggestion) }
-          : { hidden: true };
-      }
       return bindings;
     }
 
     case 'ad_add_validation': {
       bindings['ad_add_validation:i2_0'] = { label: t('add.checkDetails') };
-      for (let slot = 0; slot < 4; slot += 1) {
+      for (let slot = 0; slot < 5; slot += 1) {
         const part = input.missing[slot];
         bindings[`ad_add_validation:i3_${slot}`] = part
           ? { label: part.label, supporting: part.message }
@@ -327,7 +310,7 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
     bindings['adp_add_tablet:i0_0'] = { hidden: true };
     bindings['adp_add_tablet:i2_0'] = { value: Math.round(progress * 100) };
     bindings['adp_add_tablet:i3_0'] = {
-      label: addOfferStepLabel(t, input.step, input.stepIndex, input.stepCount),
+      label: `2 ${t('add.ofWord')} 3 · ${t('add.step.place')}`,
     };
     bindings['adp_add_tablet:i4_0'] = {
       label: t('add.locationSearch'),
@@ -342,16 +325,7 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
         ? t('add.validationLocation')
         : input.locationLabel ?? t('add.locationUnavailable'),
     };
-    bindings['adp_add_tablet:i7_0'] = {
-      label: t('add.confirmLocation'),
-      disabled: !input.hasLocation || input.locationConfirmed,
-      onPress: actions.confirmLocation,
-    };
-    bindings['adp_add_tablet:i7_1'] = {
-      label: t('add.editLocation'),
-      disabled: !input.locationConfirmed,
-      onPress: actions.editLocation,
-    };
+    bindings['adp_add_tablet:i7_0'] = { label: t('add.useMyLocation'), onPress: actions.useMyLocation };
     bindings['adp_add_tablet:i8_0'] = { label: t('add.step.back'), onPress: actions.back };
     bindings['adp_add_tablet:i8_1'] = { label: t('add.step.next'), onPress: actions.next };
   }
@@ -362,7 +336,7 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
 /** Missing parts shown by `ad_add_validation`, each with its own message and step. */
 export interface AddOfferMissingPart {
   /** The item's field, so "Fix details" lands on its step (ADD.OFFER.UX.001-R11). */
-  key: 'photo' | 'description' | 'tag' | 'location';
+  key: 'photo' | 'title' | 'description' | 'tag' | 'location';
   /** The designed row label (`Add a photo`, ...). */
   label: string;
   /** The same message the item's own field carries (ADD.OFFER.UX.001-R2). */
@@ -371,11 +345,14 @@ export interface AddOfferMissingPart {
 
 export function addOfferMissingParts(
   t: (key: string) => string,
-  input: { hasImage: boolean; hasDescription: boolean; hasTag: boolean; hasLocation: boolean }
+  input: { hasImage: boolean; hasTitle?: boolean; hasDescription: boolean; hasTag: boolean; hasLocation: boolean }
 ): AddOfferMissingPart[] {
   const missing: AddOfferMissingPart[] = [];
   if (!input.hasImage) {
     missing.push({ key: 'photo', label: t('add.missing.photo'), message: t('add.photoRequired') });
+  }
+  if (input.hasTitle === false) {
+    missing.push({ key: 'title', label: t('add.missing.title'), message: t('add.validationTitle') });
   }
   if (!input.hasDescription) {
     missing.push({

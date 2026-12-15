@@ -269,3 +269,4 @@ Scenario: Coverage controls keep the touch floor at 200 percent font scale
 - `OFFERS.FEED.IMMERSIVE.001`
 - `APP.ACCESSIBILITY.UX.001`
 - `APP.ADAPTIVE.UX.002`
+- `APP.PERSISTENCE.001`

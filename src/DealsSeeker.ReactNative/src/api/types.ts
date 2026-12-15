@@ -35,6 +35,8 @@ export interface OfferItemDto {
   positiveAvailabilityCount: number;
   negativeAvailabilityCount: number;
   hasCurrentUserVoted: boolean;
+  /** Headline shown first in feed/list; absent on pre-title responses (fall back to description). */
+  title?: string;
 }
 
 export interface SearchOffersRequest {
@@ -143,6 +145,7 @@ export interface AddOfferRequest {
   tags: string[];
   images: OfferImageDto[];
   location?: OfferLocationDto | null;
+  title?: string;
 }
 
 export interface LocationSearchResultDto {

@@ -35,8 +35,8 @@ public sealed class InMemoryOfferService : IOfferService
             {
                 var distance = DistanceMeters(request.UserLocation, o.Location);
                 var isFavorite = IsFavorite(userId, o.OfferId);
-                var terms = BuildSearchTerms(o.Description, o.Tags);
-                var matches = EvaluateMatch(terms, queryTokens, synonymExpansions, out var relevance, out var strategies);
+                var (terms, termFieldTiers) = BuildSearchTerms(o.Title, o.Description, o.Tags);
+                var matches = EvaluateMatch(terms, termFieldTiers, queryTokens, synonymExpansions, out var relevance, out var strategies, out var fieldTier);
 
                 return new
                 {
@@ -45,7 +45,8 @@ public sealed class InMemoryOfferService : IOfferService
                     IsFavorite = isFavorite,
                     Matches = matches,
                     Relevance = relevance,
-                    Strategies = strategies
+                    Strategies = strategies,
+                    FieldTier = fieldTier
                 };
             })
             .Where(x => x.Distance <= request.RadiusMeters)
@@ -56,6 +57,7 @@ public sealed class InMemoryOfferService : IOfferService
             .OrderBy(x => x.Offer.ReportCount > 0 ? 1 : 0)
             .ThenByDescending(x => isPreSearch && x.Offer.IsPromoted)
             .ThenByDescending(x => !isPreSearch ? x.Relevance : 0d)
+            .ThenByDescending(x => isPreSearch ? 0 : x.FieldTier)
             .ThenBy(x => x.Distance)
             .ToArray();
 
@@ -78,7 +80,8 @@ public sealed class InMemoryOfferService : IOfferService
                 x.Distance,
                 x.Offer.PositiveAvailabilityCount,
                 x.Offer.NegativeAvailabilityCount,
-                HasUserVoted(x.Offer.OfferId, userId)))
+                HasUserVoted(x.Offer.OfferId, userId),
+                DisplayTitle(x.Offer.Title, x.Offer.Description)))
             .ToArray();
 
         var businesses = offerDtos
@@ -126,7 +129,8 @@ public sealed class InMemoryOfferService : IOfferService
                 0d,
                 offer.PositiveAvailabilityCount,
                 offer.NegativeAvailabilityCount,
-                false))
+                false,
+                DisplayTitle(offer.Title, offer.Description)))
             .ToArray();
 
         return Task.FromResult<IReadOnlyList<OfferItemDto>>(offers);
@@ -153,7 +157,8 @@ public sealed class InMemoryOfferService : IOfferService
                 Order: index,
                 FileName: null,
                 DataUrl: imageUrl)).ToArray(),
-            new OfferLocationDto("manual-confirmed", offer.BusinessName, offer.Location));
+            new OfferLocationDto("manual-confirmed", offer.BusinessName, offer.Location),
+            Title: DisplayTitle(offer.Title, offer.Description));
 
         return Task.FromResult<AddOfferRequest?>(draft);
     }
@@ -270,7 +275,8 @@ public sealed class InMemoryOfferService : IOfferService
             0,
             0,
             0,
-            userId);
+            userId,
+            Title: DisplayTitle(request.Title, request.Description));
 
         _offers[offerId] = record;
 
@@ -292,7 +298,8 @@ public sealed class InMemoryOfferService : IOfferService
             0,
             record.PositiveAvailabilityCount,
             record.NegativeAvailabilityCount,
-            false));
+            false,
+            DisplayTitle(record.Title, record.Description)));
     }
 
     public Task<OfferItemDto?> UpdateAsync(string offerId, AddOfferRequest request, string userId, CancellationToken cancellationToken)
@@ -331,6 +338,7 @@ public sealed class InMemoryOfferService : IOfferService
             {
                 BusinessName = string.IsNullOrWhiteSpace(request.Location?.Label) ? existing.BusinessName : request.Location!.Label!,
                 Description = request.Description,
+                Title = DisplayTitle(request.Title, request.Description),
                 Tags = normalizedTags,
                 ImageUrls = imageUrls,
                 Location = location
@@ -356,7 +364,8 @@ public sealed class InMemoryOfferService : IOfferService
                 0d,
                 updated.PositiveAvailabilityCount,
                 updated.NegativeAvailabilityCount,
-                false));
+                false,
+                DisplayTitle(updated.Title, updated.Description)));
         }
     }
 
@@ -399,76 +408,119 @@ public sealed class InMemoryOfferService : IOfferService
         string? locale) =>
         TagLexicon.ExpandQueryWithRelatedTerms(queryTokens, locale);
 
-    private static IReadOnlyList<string> BuildSearchTerms(string description, IReadOnlyList<string> tags)
+    // Searchable fields in ascending priority (OFFERS.SEARCH.SMART.001-R9), mirroring the database-backed service.
+    private const int DescriptionFieldTier = 1;
+    private const int TagFieldTier = 2;
+    private const int TitleFieldTier = 3;
+    private const int MaxSearchTerms = 48;
+
+    private static (IReadOnlyList<string> Terms, IReadOnlyList<int> Tiers) BuildSearchTerms(
+        string? title,
+        string description,
+        IReadOnlyList<string> tags)
     {
-        var terms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var fieldByTerm = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        void AddTerm(string normalizedTerm, int tier)
+        {
+            if (normalizedTerm.Length > 0 &&
+                (!fieldByTerm.TryGetValue(normalizedTerm, out var existing) || tier > existing))
+            {
+                fieldByTerm[normalizedTerm] = tier;
+            }
+        }
+
         foreach (var tag in tags)
         {
-            var normalizedTag = NormalizeSearchTerm(tag);
-            if (normalizedTag.Length > 0)
-            {
-                terms.Add(normalizedTag);
-            }
+            AddTerm(NormalizeSearchTerm(tag), TagFieldTier);
         }
 
         foreach (Match match in Regex.Matches(description ?? string.Empty, "[\\p{L}\\p{Nd}%]+"))
         {
-            var normalizedWord = NormalizeSearchTerm(match.Value);
-            if (normalizedWord.Length > 0)
-            {
-                terms.Add(normalizedWord);
-            }
+            AddTerm(NormalizeSearchTerm(match.Value), DescriptionFieldTier);
         }
 
-        return terms.ToArray();
+        foreach (Match match in Regex.Matches(title ?? string.Empty, "[\\p{L}\\p{Nd}%]+"))
+        {
+            AddTerm(NormalizeSearchTerm(match.Value), TitleFieldTier);
+        }
+
+        var ordered = fieldByTerm
+            .OrderByDescending(entry => entry.Value)
+            .ThenBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+            .Take(MaxSearchTerms)
+            .ToList();
+
+        return (
+            ordered.Select(entry => entry.Key).ToArray(),
+            ordered.Select(entry => entry.Value).ToArray());
     }
 
     private static bool EvaluateMatch(
         IReadOnlyList<string> terms,
+        IReadOnlyList<int> termFieldTiers,
         IReadOnlyList<string> queryTokens,
         IReadOnlyDictionary<string, IReadOnlyList<string>> synonymExpansions,
         out double relevanceScore,
-        out IReadOnlyList<string> strategies)
+        out IReadOnlyList<string> strategies,
+        out int bestFieldTier)
     {
         if (queryTokens.Count == 0)
         {
             relevanceScore = 0d;
             strategies = ["exact"];
+            bestFieldTier = 0;
             return true;
         }
 
         var matchedStrategies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var scoreSum = 0d;
+        bestFieldTier = 0;
 
         foreach (var token in queryTokens)
         {
             var tokenScore = 0d;
             string? tokenStrategy = null;
+            var tokenTier = 0;
 
-            if (terms.Any(term => term.Contains(token, StringComparison.OrdinalIgnoreCase)))
+            for (var i = 0; i < terms.Count; i++)
             {
-                tokenScore = 1d;
-                tokenStrategy = "exact";
+                if (terms[i].Contains(token, StringComparison.OrdinalIgnoreCase))
+                {
+                    tokenScore = 1d;
+                    tokenStrategy = "exact";
+                    tokenTier = Math.Max(tokenTier, termFieldTiers[i]);
+                }
             }
 
             if (synonymExpansions.TryGetValue(token, out var synonyms) && synonyms.Count > 0)
             {
-                var hasSynonymMatch = synonyms.Any(synonym =>
-                    terms.Any(term => term.Contains(synonym, StringComparison.OrdinalIgnoreCase)));
-                if (hasSynonymMatch && tokenScore < 0.88d)
+                var synonymTier = 0;
+                for (var i = 0; i < terms.Count; i++)
+                {
+                    if (synonyms.Any(synonym => terms[i].Contains(synonym, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        synonymTier = Math.Max(synonymTier, termFieldTiers[i]);
+                    }
+                }
+
+                if (synonymTier > 0 && tokenScore < 0.88d)
                 {
                     tokenScore = 0.88d;
                     tokenStrategy = "synonym";
+                    tokenTier = synonymTier;
                 }
             }
 
             var bestFuzzy = 0d;
-            foreach (var term in terms)
+            var fuzzyTier = 0;
+            for (var i = 0; i < terms.Count; i++)
             {
-                var ratio = SimilarityRatio(token, term);
-                if (ratio > bestFuzzy)
+                var ratio = SimilarityRatio(token, terms[i]);
+                if (ratio > bestFuzzy || (ratio == bestFuzzy && termFieldTiers[i] > fuzzyTier))
                 {
                     bestFuzzy = ratio;
+                    fuzzyTier = termFieldTiers[i];
                 }
             }
 
@@ -479,6 +531,7 @@ public sealed class InMemoryOfferService : IOfferService
                 {
                     tokenScore = fuzzyScore;
                     tokenStrategy = "fuzzy";
+                    tokenTier = fuzzyTier;
                 }
             }
 
@@ -486,11 +539,13 @@ public sealed class InMemoryOfferService : IOfferService
             {
                 relevanceScore = 0d;
                 strategies = [];
+                bestFieldTier = 0;
                 return false;
             }
 
             matchedStrategies.Add(tokenStrategy);
             scoreSum += tokenScore;
+            bestFieldTier = Math.Max(bestFieldTier, tokenTier);
         }
 
         relevanceScore = Math.Round(scoreSum / queryTokens.Count, 4, MidpointRounding.AwayFromZero);
@@ -559,6 +614,9 @@ public sealed class InMemoryOfferService : IOfferService
     }
 
     private static double DegreesToRadians(double degrees) => degrees * Math.PI / 180;
+
+    private static string DisplayTitle(string? title, string description) =>
+        string.IsNullOrWhiteSpace(title) ? description : title.Trim();
 
     private static string NormalizeTag(string value) => TagLexicon.NormalizeTag(value);
 
@@ -656,5 +714,6 @@ public sealed class InMemoryOfferService : IOfferService
         int PositiveAvailabilityCount,
         int NegativeAvailabilityCount,
         int ReportCount,
-        string? CreatedByUserId);
+        string? CreatedByUserId,
+        string Title = "");
 }

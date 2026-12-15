@@ -1,5 +1,5 @@
+using System.Data.Common;
 using Dapper;
-using System.Text.RegularExpressions;
 
 namespace DealsSeeker.Api.Persistence;
 
@@ -7,18 +7,16 @@ namespace DealsSeeker.Api.Persistence;
 /// Applies pending SQL migrations in filename order, exactly once.
 /// </summary>
 /// <remarks>
-/// Each migration is applied inside an <c>IMMEDIATE</c> transaction so that the database write lock is
-/// taken before the "already applied?" check. Without this, two instances starting concurrently could
-/// both observe a migration as pending and apply it twice.
+/// Each migration runs in a transaction that first takes a PostgreSQL advisory lock, so two
+/// instances starting concurrently cannot both observe a migration as pending and apply it
+/// twice (APP.PERSISTENCE.001-R2).
 /// </remarks>
-public sealed class SqliteMigrationRunner(
+public sealed class PostgresMigrationRunner(
     IDbConnectionFactory connectionFactory,
     IHostEnvironment environment,
-    ILogger<SqliteMigrationRunner> logger) : IDatabaseMigrationRunner
+    ILogger<PostgresMigrationRunner> logger) : IDatabaseMigrationRunner
 {
-    private static readonly Regex ExplicitTransactionRegex = new(
-        @"\b(BEGIN(\s+TRANSACTION)?|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private const long MigrationAdvisoryLockKey = 728_194_637;
 
     public async Task ApplyMigrationsAsync(CancellationToken cancellationToken)
     {
@@ -29,7 +27,7 @@ public sealed class SqliteMigrationRunner(
             """
             CREATE TABLE IF NOT EXISTS schema_migrations (
                 id TEXT PRIMARY KEY,
-                applied_at_utc TEXT NOT NULL
+                applied_at_utc TIMESTAMPTZ NOT NULL
             );
             """);
 
@@ -51,34 +49,29 @@ public sealed class SqliteMigrationRunner(
         foreach (var migrationFile in migrationFiles)
         {
             var migrationId = Path.GetFileName(migrationFile);
-
-            if (await IsAppliedAsync(connection, migrationId).ConfigureAwait(false))
-            {
-                continue;
-            }
-
             var sql = await File.ReadAllTextAsync(migrationFile, cancellationToken);
-            if (UsesExplicitTransactionControl(sql))
-            {
-                // The migration manages its own transaction, so it cannot be wrapped in one.
-                await connection.ExecuteAsync(sql);
-                await RecordAppliedAsync(connection, migrationId, null);
-                logger.LogInformation("Applied database migration {MigrationId}", migrationId);
-                continue;
-            }
 
-            await using var transaction = connection.BeginTransaction(deferred: false);
+            await using var transaction = connection.BeginTransaction();
             try
             {
-                // Re-check under the write lock: another instance may have applied it in the meantime.
-                if (await IsAppliedAsync(connection, migrationId, transaction).ConfigureAwait(false))
+                await connection.ExecuteAsync(
+                    "SELECT pg_advisory_xact_lock(@LockKey);",
+                    new { LockKey = MigrationAdvisoryLockKey },
+                    transaction);
+
+                // Re-check under the advisory lock: another instance may have applied it meanwhile.
+                if (await IsAppliedAsync(connection, migrationId, transaction))
                 {
                     await transaction.RollbackAsync(cancellationToken);
                     continue;
                 }
 
                 await connection.ExecuteAsync(sql, transaction: transaction);
-                await RecordAppliedAsync(connection, migrationId, transaction);
+                await connection.ExecuteAsync(
+                    "INSERT INTO schema_migrations (id, applied_at_utc) VALUES (@Id, @AppliedAtUtc);",
+                    new { Id = migrationId, AppliedAtUtc = DateTimeOffset.UtcNow },
+                    transaction);
+
                 await transaction.CommitAsync(cancellationToken);
                 logger.LogInformation("Applied database migration {MigrationId}", migrationId);
             }
@@ -91,32 +84,16 @@ public sealed class SqliteMigrationRunner(
     }
 
     private static async Task<bool> IsAppliedAsync(
-        Microsoft.Data.Sqlite.SqliteConnection connection,
+        DbConnection connection,
         string migrationId,
-        Microsoft.Data.Sqlite.SqliteTransaction? transaction = null)
+        System.Data.IDbTransaction transaction)
     {
         var applied = await connection.ExecuteScalarAsync<long>(
             "SELECT COUNT(1) FROM schema_migrations WHERE id = @Id;",
             new { Id = migrationId },
-            transaction).ConfigureAwait(false);
+            transaction);
 
         return applied > 0;
-    }
-
-    private static Task RecordAppliedAsync(
-        Microsoft.Data.Sqlite.SqliteConnection connection,
-        string migrationId,
-        Microsoft.Data.Sqlite.SqliteTransaction? transaction)
-    {
-        return connection.ExecuteAsync(
-            "INSERT INTO schema_migrations (id, applied_at_utc) VALUES (@Id, @AppliedAtUtc);",
-            new { Id = migrationId, AppliedAtUtc = Timestamp.NowUtc() },
-            transaction);
-    }
-
-    private static bool UsesExplicitTransactionControl(string sql)
-    {
-        return ExplicitTransactionRegex.IsMatch(sql);
     }
 
     private string? ResolveMigrationDirectory()

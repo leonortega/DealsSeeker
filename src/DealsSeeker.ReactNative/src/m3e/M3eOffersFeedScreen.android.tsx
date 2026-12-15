@@ -329,6 +329,10 @@ export function M3eOffersFeedScreen({
   }
 
   const offer = offers[Math.min(index, Math.max(0, offers.length - 1))];
+  // The overlay's first line is the offer title when one stands, falling
+  // back to the description for offers saved before titles existed.
+  const headline = offer?.title?.trim() || offer?.description || '';
+  const hasDistinctTitle = Boolean(offer?.title?.trim()) && headline !== offer.description.trim();
   const images = useMemo(() => {
     if (!offer) {
       return [];
@@ -782,6 +786,11 @@ export function M3eOffersFeedScreen({
           <Box contentAlignment="bottomStart" modifiers={[fillMaxSize()]}>
             {textSurface(
               <>
+                {hasDistinctTitle ? (
+                  <M3eText color={immersiveInk} size={18} bold testID="m3e-feed-title">
+                    {headline}
+                  </M3eText>
+                ) : null}
                 <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
                   <M3eText color={immersiveInk} size={18} testID="m3e-feed-description">
                     {offer.description}
@@ -814,7 +823,7 @@ export function M3eOffersFeedScreen({
               <>
                 <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
                   <M3eText color={immersiveInk} maxLines={2} size={18} testID="m3e-feed-description">
-                    {offer.description}
+                    {headline}
                   </M3eText>
                 </Box>
                 {/* The more control sits on the line under the two-line preview,

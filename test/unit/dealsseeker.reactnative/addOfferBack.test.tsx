@@ -62,7 +62,7 @@ async function goToPlace() {
 
 async function goToDetails() {
   await goToPlace();
-  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i9_1'));
+  await fireEvent.press(screen.getByTestId('m3e-ad_step_place:i8_1'));
 }
 
 describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
@@ -118,6 +118,36 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
     expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
     expect(screen.getByText('add.discardTitle')).toBeTruthy();
     expect(mockCloseOverlay).not.toHaveBeenCalled();
+  });
+
+  it('guards the route removal itself so a system Back cannot bypass the confirmation', async () => {
+    const { usePreventRemove } = require('expo-router');
+    const lastGuardCall = () => {
+      const calls = (usePreventRemove as jest.Mock).mock.calls;
+      return calls[calls.length - 1];
+    };
+
+    await render(<AddOfferScreen />);
+    await screen.findByText('add.currentLocationUnavailable');
+
+    // An empty draft leaves the view freely.
+    expect(lastGuardCall()[0]).toBe(false);
+
+    await goToDetails();
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'fresh coffee');
+
+    const [preventRemove, onRemove] = lastGuardCall();
+    expect(preventRemove).toBe(true);
+
+    await act(async () => {
+      onRemove({ data: { action: {} } });
+    });
+    expect(screen.getByTestId('m3e-add-discard:confirm')).toBeTruthy();
+    expect(mockCloseOverlay).not.toHaveBeenCalled();
+
+    // Confirming the discard stands the guard down for the actual removal.
+    await fireEvent.press(screen.getByTestId('m3e-add-discard:confirm'));
+    expect(lastGuardCall()[0]).toBe(false);
   });
 
   it('treats Back as Cancel and confirms before discarding a draft with content', async () => {
