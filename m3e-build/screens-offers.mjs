@@ -274,7 +274,7 @@ export const offersScreens = [
 
     name: 'O9 · No results (filtered)',
 
-    note: 'Filtered-empty surface states the reason in text with Clear filters and Widen search below the top controls; the radius is kept (OFFERS.UX.001-R1/R2, OFFERS.UX.003-R9).',
+    note: 'Filtered-empty surface states the reason in text with Clear filters and Widen search below the top controls; the radius is kept (OFFERS.UX.001-R1/R2, OFFERS.UX.003-R9). Presents the approved reference design (APP.M3E.001-R14): the search illustration over the authored backdrop above the title and hint, identically in both appearances.',
 
     parts: [
       ['nav', 0],
@@ -285,6 +285,7 @@ export const offersScreens = [
 
       ['txt', 'Try a wider radius or clear your filters.', 14],
 
+      ['at', 340],
       ['btn', 'Clear filters', 'filter_alt_off'],
 
       ['btn', 'Widen search', 'near_me', 'tonal'],
@@ -301,7 +302,7 @@ export const offersScreens = [
 
     name: 'O10 · No offers (empty)',
 
-    note: 'Guided unfiltered empty state with two recovery actions in both presentations (OFFERS.EMPTY.001, OFFERS.UX.001-R3).',
+    note: 'Guided unfiltered empty state with two recovery actions in both presentations (OFFERS.EMPTY.001, OFFERS.UX.001-R3). Presents the approved reference design (APP.M3E.001-R14): the offers illustration over the authored backdrop above the title and hints, identically in both appearances.',
 
     parts: [
       ['nav', 0],
@@ -314,6 +315,7 @@ export const offersScreens = [
 
       ['txt', 'Add the first one or widen the search.', 14],
 
+      ['at', 340],
       ['btn', 'Add the first offer', 'add'],
 
       ['btn', 'Widen search area', 'near_me', 'tonal'],
@@ -328,7 +330,7 @@ export const offersScreens = [
 
     name: 'O11 · Location unavailable',
 
-    note: 'Shared no-position state: no substitute area, one retry action and contextual help (APP.LOCATION.UNAVAILABLE.001, APP.LOCATION.FALLBACK.001).',
+    note: 'Shared no-position state: no substitute area, one retry action and contextual help (APP.LOCATION.UNAVAILABLE.001, APP.LOCATION.FALLBACK.001). Presents the approved reference design (APP.M3E.001-R14): the no-position illustration over the authored backdrop above the title and hints, identically in both appearances.',
 
     parts: [
       ['nav', 0],
@@ -341,7 +343,8 @@ export const offersScreens = [
 
       ['txt', 'No sample area is used.', 14],
 
-            ['btn', 'Try again', 'refresh'],
+      ['at', 340],
+      ['btn', 'Try again', 'refresh'],
 
       ['snack', 'Retrying…'],
 
@@ -415,7 +418,7 @@ export const offersScreens = [
 
     name: 'O13 · Offline',
 
-    note: 'Recoverable offline state with Retry; filters and query are kept (APP.RESILIENCE.UX.001, APP.API.CONNECTIVITY.001).',
+    note: 'Recoverable offline state with Retry; filters and query are kept (APP.RESILIENCE.UX.001, APP.API.CONNECTIVITY.001). Presents the approved reference design (APP.M3E.001-R14): the offline illustration over the authored backdrop above the title and hints, identically in both appearances.',
 
     parts: [
       ['nav', 0],
@@ -428,6 +431,7 @@ export const offersScreens = [
 
       ['txt', 'Your filters are kept.', 14],
 
+      ['at', 340],
       ['btn', 'Retry', 'refresh'],
 
       ['snack', 'Retrying…'],
@@ -442,7 +446,7 @@ export const offersScreens = [
 
     name: 'O14 · Load error',
 
-    note: 'Visible failure that preserves the user work and offers retry (APP.RESILIENCE.UX.001-R1, OFFERS.UX.003-R9).',
+    note: 'Visible failure that preserves the user work and offers retry (APP.RESILIENCE.UX.001-R1, OFFERS.UX.003-R9). Presents the approved reference design (APP.M3E.001-R14): the error illustration over the authored backdrop above the title and hints, identically in both appearances.',
 
     parts: [
       ['nav', 0],
@@ -455,7 +459,8 @@ export const offersScreens = [
 
       ['txt', 'Your search and filters are kept.', 14],
 
-            ['btn', 'Try again', 'refresh'],
+      ['at', 340],
+      ['btn', 'Try again', 'refresh'],
 
       ['snack', 'Retrying…'],
 
@@ -579,6 +584,30 @@ export const offersScreens = [
 
       ['at', 440],
       ['btn', 'Browse offers', 'explore'],
+
+    ],
+
+  },
+
+  {
+
+    id: 'sh_fav_error',
+
+    name: 'H3b · Favorites error',
+
+    note: 'Recoverable load failure presenting the approved reference design (APP.M3E.001-R14): the bandaged-heart illustration over the authored backdrop above the failure title and hint, with the retry action; a failed load never presents as the empty state (OFFERS.FAVORITES.001-R23).',
+
+    parts: [
+      ['nav', 1],
+
+      ['bar', 'Favorites', 'arrow_back'],
+
+      ['txt', "Your saved offers couldn't load", 20, true],
+
+      ['txt', 'Check your connection and try again.', 14],
+
+      ['at', 440],
+      ['btn', 'Try again', 'refresh'],
 
     ],
 

@@ -115,3 +115,13 @@ Feature: Offer comments
     Given the user's own comment is shown
     When the user selects Remove
     Then the comment is deleted and dropped from the list
+
+  Scenario: Comments loading, empty and failed states are presented in the sheet
+    Given the user opens the comments of an offer
+    When the comments are still loading
+    Then skeleton rows preview the list and no blank band is presented
+    When the load completes with no comments
+    Then the illustrated empty state is presented
+    When a load fails
+    Then the failure is stated in the sheet with a retry action
+    And activating retry loads the comments

@@ -240,12 +240,13 @@ export const accountScreens = [
   {
     id: 'ac_my_offers_empty',
     name: 'C8b · My offers empty',
-    note: 'Empty state with a useful next action (per-screen checklist, OFFERS.EMPTY.001 pattern).',
+    note: 'Empty state with a useful next action (per-screen checklist, OFFERS.EMPTY.001 pattern). Presents the approved reference design (APP.M3E.001-R14): the storefront illustration over the authored backdrop above the title and hint, identically in both appearances.',
     parts: [
       ['nav', 4],
       ['bar', 'My offers', 'arrow_back'],
       ['txt', 'You have not added an offer yet', 20, true],
       ['txt', 'Add the first deal near you so others can find it.', 14],
+      ['at', 340],
       ['btn', 'Add offer', 'add'],
     ],
   },

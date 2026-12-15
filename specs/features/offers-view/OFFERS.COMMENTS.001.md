@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Comments
-- **Version**: `v1.8`
+- **Version**: `v1.9`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed and offer detail view)
 - **Priority**: Medium
@@ -41,6 +41,7 @@ Allow authenticated users to read and publish plain-text comments attached to an
 - `OFFERS.COMMENTS.001-R21`: Editing an own comment shall load its body into the composer, and sending shall replace that comment's body in place, keeping the 120-character cap and the non-empty rule (R8, R15), without adding a second comment; selecting `Edit` again on the comment being edited shall cancel editing and clear the composer.
 - `OFFERS.COMMENTS.001-R22`: Removing an own comment shall delete it and drop it from the list; when removal fails, the comment shall stay and a recoverable status shall be shown.
 - `OFFERS.COMMENTS.001-R23`: Dragging the top app bar down shall move the surface with the gesture; releasing past the dismissal threshold, or with enough downward speed, shall close the surface with the exit animation (R16) and keep the offer open, while a shorter drag shall return the surface to rest.
+- `OFFERS.COMMENTS.001-R24`: While comments load, the sheet shall preview the list as skeleton rows and shall not present a blank band; with no comments it shall present the illustrated empty state; when a load fails it shall state the failure in the sheet with a retry action that reloads the comments, never a silent empty list (`APP.M3E.001-R14`).
 
 ## Acceptance Criteria (BDD)
 ```gherkin

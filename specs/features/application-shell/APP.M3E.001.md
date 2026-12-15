@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: M3E Android Source-of-Truth Presentation
-- **Version**: `v1.28`
+- **Version**: `v1.29`
 - **Status**: Approved
 - **Context/View**: Application Shell / all Android views
 - **Priority**: High
@@ -27,7 +27,7 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 - `APP.M3E.001-R5`: No listed Android view shall expose raw `lat`/`lng`, raw coordinates, raw user identifiers, raw offer identifiers as input, secrets, or provider identifiers; location shall use resolved user-facing descriptions; coordinate privacy in `OFFERS.FEED.IMMERSIVE.001`, `ADD.OFFER.LOCATION.001`, and `ADD.OFFER.LOCATION.003` remains in force.
 - `APP.M3E.001-R6`: System back, gesture back, sheet dismissal, dialog cancel, focus return, status announcements, TalkBack labels, roles, states, contrast, dark mode, dynamic color, Remove animations, and spring motion shall be preserved or improved; nothing in exact presentation may weaken an approved accessibility requirement.
 - `APP.M3E.001-R7`: When older approved wording conflicts with `m3e-build/design.json`, `m3e-build/design.json` wins for Android presentation; related behavioral requirements remain unless superseded by an approved spec update.
-- `APP.M3E.001-R8`: The 47 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
+- `APP.M3E.001-R8`: The 48 frames listed below are the complete Android M3E view set for this change; screens sharing a name are one responsive screen at multiple widths; adaptive phone landscape and tablet frames shall not create separate functionality.
 - `APP.M3E.001-R9`: Functionality that an approved behavioral requirement demands but the frame does not depict shall remain available on that frame's view; it shall be placed after the listed parts it belongs to, using the same Material 3 structure, and shall not insert, reorder, remove or rename a listed part. When the affordance's own approved requirement fixes its position, that position shall govern and no listed part shall be moved to accommodate it.
 - `APP.M3E.001-R10`: The shared bottom navigation shall remain the app's own chrome: where a view already presents the app's shared footer, the matching frame's designed bottom navigation part shall not be drawn, and no view shall show two footers.
 - `APP.M3E.001-R11`: The `ac_login` frame is the first approved reference view of the desired M3E UI/UX and its true design: its authored backdrop, reference lockup, filled fields, action order and fixed colors in `design.json` shall be preserved exactly on Login, as defined by `APP.THEME.001-R21` and `APP.BRAND.001-R11`; there is no separate login validation frame — a failed sign-in is presented in place on `ac_login` (`ACCOUNT.AUTH.LOGIN.001-R16`). The `of_map` frame adopts the same reference design for the standard Offers presentation (authored backdrop, filled filter pills, tinted offer cards with the existing position indicator and no favorite heart on the card, and the orange create action), with amp-stories/location-pin icons on the Feed/Map segments, no settings icon in the filter row, and the header help control in a filled circular chip. The immersive `of_feed` frame adopts the same reference controls over its full-bleed photo: the segmented switch, the pale-blue help chip, cream filter pills, the pale rail buttons and the orange create action. The `sh_fav_empty` frame adopts the same reference design over the Favorites panel: authored backdrop, heart and bag illustrations with sparkle marks, centered title/hint and encouragement texts, the keep-exploring divider and the orange browse action. The `sh_favorites` list adopts the same standard Offers card design with its scroll-edge indicator pills. The offer detail adopts the same reference design over its panel: authored backdrop colors, peach description and comments cards, mint availability card, peach favorite pill and the orange directions action. The `ad_step_photo` frame adopts the same reference design over the Add Offer panel: authored backdrop, the rose back chip, the orange progress segment, the stacked-photo illustration placeholder with its camera badge and empty-state text, and the orange/mint photo actions. The `ad_step_place` and `ad_step_details` frames adopt the same reference design: rose back chip, orange progress segment, and the Back and primary actions side by side in one action row, and on Details the title field, description counter, tags, and the visible-to-others notice above the create action. The shared components first presented in these views are the final design app-wide: wherever the floating pill bottom menu (`APP.SHELL.001-R44`), the circular help chip, or the Feed/Map segmented switch appears, it shall use that same design. The circular buttons at the top of every window use the same alternating chip fills: the help control in pale blue and the back and close controls in rose. Every other view presents the same authored backdrop behind its canvas — the account, add-offer, search, comments, help-search, suggestions, reports and shared state views included — except the immersive feed frames (`of_feed`, `st_loading_immersive`), whose full-bleed offer photo is the background, and the scrim-overlay frames (`sh_help`, `sh_onboarding`, `of_sign_in_guard`, `ac_avatar_picker`), the status surfaces (`of_detail_status`, `of_undo_status`) and the views that already draw the authored backdrop themselves (`ac_login`, `ac_register`, `of_map`, `sh_favorites`, `sh_fav_empty`), which keep showing the view beneath or their own authored backdrop. The help surface presents on the shared rising panel like suggestions and search, with a scrollable topic list inside it; the `sh_help` and `sh_help_search` frames' content is carried into that panel rather than drawn as separate full-window surfaces, and the panel carries no search entry point.
@@ -36,7 +36,9 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 
 - `APP.M3E.001-R13`: Transitions between views shall animate: the sign-in/create-account pair shall slide directionally with the navigation direction (push forward to create-account, pop back to sign-in), tab destination changes shall cross-fade with the shared panel spring motion, and modal presentation shall animate; no view change shall be an unanimated cut. Within-view content changes that replace the presented content — the Feed/Map presentation, the feed offer, the Add Offer step, and the account destination — shall cross-fade with the same motion, honoring reduced-motion preferences by presenting without animation.
 
-## Android M3E frames (47)
+- `APP.M3E.001-R14`: No standing state shall be blank. Every empty, filtered-empty, no-position, offline, error, loading, validation, guest, reported and completion scenario shall present its designed content over the authored backdrop with a hero illustration or a skeleton preview of the content it stands in for, a title and hint where the design carries them, and its recovery action, identically in the light and dark system appearances; a text-only standing state shall not be presented. Hero illustrations are drawn as frame extras in the `sh_fav_empty` pattern of R11 from the authored state illustration set and are decorative for accessibility. Loading scenarios preview their result layout as skeletons, never a blank band; a failed load shall state the failure in its own surface with a retry and shall never present as the empty state. Transient outcomes remain snackbars: the `of_undo_status` surface is bound into the standing frame's designed snackbar. The dialog frames (`ad_draft_recovery`, `ad_exit_confirm`, `fb_report_confirm`) are executed through the shared Material 3 dialog carrying their designed copy, title and actions.
+
+## Android M3E frames (48)
 | Frame `id` | `name` | View |
 |---|---|---|
 | `of_feed` | `O1 · Feed (immersive)` | Offers |
@@ -58,6 +60,7 @@ One-line intent. Android views reproduce the approved M3E Canvas design in `m3e-
 | `of_detail_status` | `S6 · Detail status` | Offers |
 | `sh_favorites` | `H2 · Favorites` | Favorites |
 | `sh_fav_empty` | `H3 · Favorites empty` | Favorites |
+| `sh_fav_error` | `H3b · Favorites error` | Favorites |
 | `sh_onboarding` | `H1 · First run` | Shell |
 | `sh_help` | `H4 · Help` | Shell |
 | `sh_help_search` | `H5 · Help search` | Shell |
@@ -118,6 +121,7 @@ Scenario Outline: Android view matches M3E source frame
     | `of_detail_status` | `S6 · Detail status` |
     | `sh_favorites` | `H2 · Favorites` |
     | `sh_fav_empty` | `H3 · Favorites empty` |
+    | `sh_fav_error` | `H3b · Favorites error` |
     | `sh_onboarding` | `H1 · First run` |
     | `sh_help` | `H4 · Help` |
     | `sh_help_search` | `H5 · Help search` |

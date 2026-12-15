@@ -104,3 +104,10 @@ Feature: Offer favorites and My Favorites section
     Then each saved offer is presented as a photo card with position indicator, address, distance, tags and availability
     And the authored backdrop colors show around the cards without the empty-state illustrations`n    And a scroll-edge indicator pill shows at the band edge toward the hidden offers
     And selecting a row keeps its checked indicator until another row is selected
+  Scenario: A failed favorites load presents the illustrated error state
+    Given an authenticated user opens My Favorites
+    When loading the saved set fails
+    Then the illustrated error state is presented over the authored backdrop with a retry action
+    And the empty state is not presented
+    When the user retries and the load completes
+    Then the saved offers are listed
