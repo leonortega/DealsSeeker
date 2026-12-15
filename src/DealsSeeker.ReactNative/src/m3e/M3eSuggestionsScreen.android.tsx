@@ -15,6 +15,7 @@ import { M3eFrame } from './frame.android';
 import type { M3eFrameBinding, M3eFrameExtra } from './frame.android';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
 import { Box, M3eButton, M3eSheetFooter, M3eSnackbar, M3eTextField, fillMaxWidth } from './kit.android';
+import { referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
 import type { SuggestionFrameId } from '../screens/feedbackBindings';
 
 /** The design canvas of `fb_suggest` and `fb_suggest_done`. */
@@ -83,13 +84,18 @@ export function M3eSuggestionsScreen(props: M3eSuggestionsScreenProps) {
       ...MESSAGE_FIELD,
       render: () => (
         <M3eTextField
+          colors={referenceFieldColors}
+          icon="chat"
           label={t('suggestions.message')}
+          leadingChip={referenceLeadingChip}
           maxLength={messageMaxLength}
           minLines={3}
           multiline
           onValueChange={onMessageChange}
+          shape={referenceFieldShape}
           supporting={`${message.length}/${messageMaxLength}`}
           value={message}
+          variant="filled"
           testID="m3e-suggestion-message"
         />
       ),
@@ -99,11 +105,16 @@ export function M3eSuggestionsScreen(props: M3eSuggestionsScreenProps) {
       ...CONTACT_FIELD,
       render: () => (
         <M3eTextField
+          colors={referenceFieldColors}
+          icon="person"
           label={t('suggestions.contact')}
+          leadingChip={referenceLeadingChip}
           maxLength={contactMaxLength}
           onValueChange={onContactChange}
+          shape={referenceFieldShape}
           supporting={`${contact.length}/${contactMaxLength}`}
           value={contact}
+          variant="filled"
           testID="m3e-suggestion-contact"
         />
       ),

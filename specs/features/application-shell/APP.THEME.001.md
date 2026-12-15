@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: System-Aware Material 3 Theme with Verified Appearances
-- **Version**: `v1.8`
+- **Version**: `v1.9`
 - **Status**: Approved
 - **Context/View**: Application Shell (all screens)
 - **Priority**: High
@@ -25,7 +25,7 @@ Make Material 3 color roles the app's colors, with light and dark appearances tr
 - `APP.THEME.001-R5`: The user shall be able to reset theme behavior back to the system default.
 - `APP.THEME.001-R6`: The My Account view shall include a theme-change control.
 - `APP.THEME.001-R7`: When the user changes theme from the My Account control, the selected appearance shall apply instantly in the current view without requiring app restart.
-- `APP.THEME.001-R8`: All app surfaces, including the immersive presentation, navigation and the Offers views, shall use the active Material 3 scheme's color roles and the shared Material 3 component styles; subject to R21 on the Login view, no authored surface shall sit outside the scheme.
+- `APP.THEME.001-R8`: All app surfaces, including the immersive presentation, navigation and the Offers views, shall use the active Material 3 scheme's color roles and the shared Material 3 component styles; subject to R21 on the Login view and R22 on text fields, no authored surface shall sit outside the scheme.
 - `APP.THEME.001-R9`: Immersive overlay text and controls shall use the active scheme's on-surface roles so they remain legible in both appearances, without a fixed authored backdrop or a separate foreground token.
 - `APP.THEME.001-R10`: Every visible chrome color — including navigation icons, immersive text, badges and action counters — shall come from the active Material 3 color roles; no raw hex value or fixed-backdrop token shall be used for chrome, as defined by `APP.PLATFORM.CHROME.001`.
 - `APP.THEME.001-R11`: The status bar shall follow the active theme and presentation so its content stays legible in light, dark and immersive surfaces; the resulting style shall be verified on device per route, as defined by `APP.PLATFORM.CHROME.001`.
@@ -39,6 +39,7 @@ Make Material 3 color roles the app's colors, with light and dark appearances tr
 - `APP.THEME.001-R19`: Every generated role set for all three seeds in both appearances — six sets in total — shall have text and essential control-glyph contrast verified against its surface roles, with the measurements recorded as part of the audit evidence of R16 and R17.
 - `APP.THEME.001-R20`: Material 3 roles are the app colors and constitute the single accent language; no second accent, no authored night-footer surface, no fixed immersive backdrop and no other brand override shall replace a generated role, other than the approved Login reference design of R21. This is a replacement of the prior brand palette authority, not a refinement; behavior, copy and coordinate privacy remain unchanged, as defined by `APP.BRAND.001`.
 - `APP.THEME.001-R21`: The `Login` view, the first view of the flow, the account surfaces opened from it (Create User and the password recovery surface), the standard (map) `Offers` presentation, the offer detail, and the Favorites views shall present the approved reference design as their true appearance: the authored backdrop with its soft color shapes, the authored brand lockup on Login, filled fields and filter pills, tinted offer cards and authored action colors, identical in the light and dark system appearances and independent of seed and dynamic color. The same authored backdrop shall be the background of every other view as well — the account, add-offer, search, comments, help, suggestions, reports and shared state views included — except the immersive (feed) `Offers` presentation, whose full-bleed offer photo remains its background, and the scrim overlays that keep showing the view beneath them. This design is the canonical first implementation of the desired M3E UI/UX, and its backdrop now spans every view but the immersive feed; the active scheme's remaining roles are unchanged on every surface.
+- `APP.THEME.001-R22`: Every text field in the app — including the offer title, description and tag entry, the location and offer search bars, the suggestion and report messages, the contact field, and the comments composer — shall use the Login view's filled field treatment: the authored cream filled pill container with pill shape and no resting indicator, and a leading icon drawn inside a colored circle chip, identical in the light and dark system appearances and independent of seed and dynamic color. The bare search input inside a designed pill takes the same treatment through its pill surface (filled container and circled leading icon) rather than a second chrome of its own.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

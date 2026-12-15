@@ -50,7 +50,7 @@ import {
   type M3eAndroidIconName,
 } from './kit.android';
 import { zIndex as zIndexModifier } from '@expo/ui/jetpack-compose/modifiers';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS, ROSE_CHIP_COLOR, mapBackdropUri } from './referenceDesign';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS, ROSE_CHIP_COLOR, mapBackdropUri, referenceLeadingChip } from './referenceDesign';
 import designDocument from './design.json';
 import { withAlpha } from '../utils/theme';
 
@@ -675,8 +675,8 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       const { inputValue, onInputChange, onInputSubmit } = binding ?? {};
       return (
         <Surface
-          color="transparent"
-          border={{ width: 1, color: binding?.isError ? palette.danger : withAlpha(palette.ink, '22') }}
+          color={REFERENCE_COLORS.fieldFill}
+          border={binding?.isError ? { width: 1, color: palette.danger } : undefined}
           shape={Shape.RoundedCorner({ cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 } })}
           modifiers={[fillMaxSize()]}
         >
@@ -685,7 +685,16 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
             verticalAlignment="center"
             horizontalArrangement={{ spacedBy: 12 }}
           >
-            <Icon source={m3eAndroidIconSource('search')} />
+            <Surface
+              color={referenceLeadingChip.container}
+              contentColor={referenceLeadingChip.content}
+              shape={Shape.Circle({ radius: 1 })}
+              modifiers={[size(44, 44)]}
+            >
+              <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                <Icon source={m3eAndroidIconSource('search')} />
+              </Box>
+            </Surface>
             {onInputChange ? (
               <M3eSearchInput
                 autoFocus={binding?.autoFocus}

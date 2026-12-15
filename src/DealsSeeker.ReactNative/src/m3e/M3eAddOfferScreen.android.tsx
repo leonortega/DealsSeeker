@@ -47,7 +47,7 @@ import {
   size,
   weight,
 } from './kit.android';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS } from './referenceDesign';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
 
 /** The design canvas of every `ad_*` frame: full height, no designed footer drawn. */
 const CANVAS_HEIGHT = 892;
@@ -410,18 +410,18 @@ function planFrame(
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'title'}
+          colors={referenceFieldColors}
           icon="sell"
           isError={input.titleError}
           label={t('add.offerTitle')}
+          leadingChip={referenceLeadingChip}
           maxLength={80}
           onValueChange={input.onTitleChange}
           placeholder={t('add.offerTitlePlaceholder')}
-          shape={Shape.RoundedCorner({
-            cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
-          })}
+          shape={referenceFieldShape}
           supporting={input.titleError ? t('add.validationTitle') : undefined}
           value={input.title}
-          variant="outlined"
+          variant="filled"
           testID="m3e-add-title-input"
         />
       ),
@@ -432,18 +432,19 @@ function planFrame(
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'description'}
+          colors={referenceFieldColors}
           icon="notes"
           isError={input.descriptionError}
           label={t('add.description')}
+          leadingChip={referenceLeadingChip}
           maxLength={input.descriptionMaxLength}
           minLines={2}
           multiline
           onBlur={input.onDescriptionBlur}
           onValueChange={input.onDescriptionChange}
           placeholder={t('add.descriptionPlaceholder')}
-          shape={Shape.RoundedCorner({
-            cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
-          })}
+          shape={referenceFieldShape}
+          variant="filled"
           supporting={
             input.descriptionError
               ? t('add.validationDescription')
@@ -531,21 +532,22 @@ function planFrame(
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'tags'}
+          colors={referenceFieldColors}
           icon="add"
           imeAction="done"
           isError={Boolean(input.tagError)}
           label={t('add.addTag')}
+          leadingChip={referenceLeadingChip}
           onImeAction={() => {
             input.onCommitTag(tagDraft);
             setTagDraft('');
           }}
           onValueChange={setTagDraft}
           placeholder={t('add.addTagPlaceholder')}
-          shape={Shape.RoundedCorner({
-            cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
-          })}
+          shape={referenceFieldShape}
           supporting={input.tagError ?? undefined}
           value={tagDraft}
+          variant="filled"
           testID="m3e-add-tag-input"
         />
       ),

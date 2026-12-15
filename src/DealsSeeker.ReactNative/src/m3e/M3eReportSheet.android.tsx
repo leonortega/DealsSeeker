@@ -31,7 +31,7 @@ import {
   fillMaxWidth,
   size,
 } from './kit.android';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS } from './referenceDesign';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
 import type { ReportFrameId } from '../screens/feedbackBindings';
 
 /** The design canvas of the report frames. */
@@ -115,12 +115,17 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
       ...MESSAGE_FIELD,
       render: () => (
         <M3eTextField
+          colors={referenceFieldColors}
+          icon="report"
           isError={messageError}
           label={t('reports.message')}
+          leadingChip={referenceLeadingChip}
           maxLength={messageMaxLength}
           minLines={3}
           multiline
           onValueChange={onMessageChange}
+          shape={referenceFieldShape}
+          variant="filled"
           supporting={
             guidance
               ? `${guidance}\n${message.length}/${messageMaxLength}`

@@ -71,7 +71,7 @@ import type { ModifierConfig } from '@expo/ui/jetpack-compose/modifiers';
 import type { ColorSchemeName } from 'react-native';
 import type { M3eAndroidIconName } from './m3eAndroidIcons.android';
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
-import { REFERENCE_COLORS } from './referenceDesign';
+import { REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
 
 export type M3eVariant = 'filled' | 'tonal' | 'text' | 'outlined';
 
@@ -1036,11 +1036,12 @@ export function M3eCommentComposer({
           verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
         >
           <M3eTextField
+            colors={referenceFieldColors}
+            icon="edit"
+            leadingChip={referenceLeadingChip}
             placeholder={placeholder}
             variant="filled"
-            shape={Shape.RoundedCorner({
-              cornerRadii: { topStart: 20, topEnd: 20, bottomStart: 20, bottomEnd: 20 },
-            })}
+            shape={referenceFieldShape}
             maxLength={maxLength}
             minLines={1}
             multiline
