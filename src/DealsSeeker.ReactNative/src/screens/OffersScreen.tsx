@@ -36,7 +36,7 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 const searchDebounceMs = 300;
 
 export function OffersScreen() {
-  const { activeTab, api, avatarId, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setOffersChromeHidden, setReportDraft, showLogin, t } =
+  const { activeTab, api, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setOffersChromeHidden, setReportDraft, showLogin, t } =
     useApp();
   const { isPending } = useAppStatus();
   const {
@@ -546,7 +546,6 @@ export function OffersScreen() {
       offer={commentsOffer}
       palette={palette}
       t={t}
-      avatarId={avatarId}
       language={preferences.language}
       currentUserId={session?.userId ?? ''}
       createComment={(offerId, body) => api.createOfferComment(offerId, { body })}

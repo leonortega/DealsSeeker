@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Offer Comments
-- **Version**: `v1.9`
+- **Version**: `v1.10`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed and offer detail view)
 - **Priority**: Medium
@@ -35,7 +35,7 @@ Allow authenticated users to read and publish plain-text comments attached to an
 - `OFFERS.COMMENTS.001-R15`: The comment body input shall display a live counter in `<current>/120` form and shall accept at most 120 characters, as specified in `APP.TEXTCOUNTER.001`.
 - `OFFERS.COMMENTS.001-R16`: The comments section shall rise from the bottom of the window with an entrance animation and stop just below the top of the window as a surface with rounded top corners and a grabber line centered at its top edge, showing the section title and a close action in its top app bar.
 - `OFFERS.COMMENTS.001-R17`: The empty state shall be centered in the comments list area when the offer has no comments.
-- `OFFERS.COMMENTS.001-R18`: The comment composer shall show the signed-in user's avatar beside the input, keep the live counter at the left below the input, grow the input as the body wraps, and stay flush above the keyboard while the input is focused.
+- `OFFERS.COMMENTS.001-R18`: The comment composer shall present a growing rounded input on a coloured filled background with no avatar beside it, shall keep the live counter at the left below the input, grow the input as the body wraps, and stay flush above the keyboard while the input is focused.
 - `OFFERS.COMMENTS.001-R19`: The comment input shall request the keyboard's send action, and activating it shall publish the comment when the body is not empty (R8); the composer shall not add a separate publish button.
 - `OFFERS.COMMENTS.001-R20`: A comment authored by the signed-in user shall offer `Edit` and `Remove` text actions; a comment by another user shall offer neither.
 - `OFFERS.COMMENTS.001-R21`: Editing an own comment shall load its body into the composer, and sending shall replace that comment's body in place, keeping the 120-character cap and the non-empty rule (R8, R15), without adding a second comment; selecting `Edit` again on the comment being edited shall cancel editing and clear the composer.
@@ -135,7 +135,7 @@ Scenario: The empty state is centered
 
 Scenario: The composer grows and stays above the keyboard
   Given an authenticated user has the comments section open for an offer
-  Then the composer shows the signed-in user's avatar beside the input
+  Then the composer presents the input on a coloured filled background with no avatar beside it
   And the live counter is at the left below the input
   When the user focuses the input and the keyboard opens
   Then the composer stays flush above the keyboard

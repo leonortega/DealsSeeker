@@ -85,7 +85,7 @@ Feature: Offer comments
 
   Scenario: The composer grows and stays above the keyboard
     Given an authenticated user has the comments section open for an offer
-    Then the composer shows the signed-in user's avatar beside the input
+    Then the composer presents the input on a coloured filled background with no avatar beside it
     And the live counter is at the left below the input
     When the user focuses the input and the keyboard opens
     Then the composer stays flush above the keyboard

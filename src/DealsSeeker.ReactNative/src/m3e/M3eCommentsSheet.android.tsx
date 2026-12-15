@@ -41,7 +41,6 @@ export interface M3eCommentsSheetProps {
   t: (key: string) => string;
   /** Locale used for the author's "time ago" label (R5). */
   language: string;
-  avatarId?: string;
   /** The signed-in user; only their own comments offer Edit and Remove (R20). */
   currentUserId: string;
   getComments: (offerId: string, limit?: number, after?: string | null) => Promise<{
@@ -60,7 +59,6 @@ export function M3eCommentsSheet({
   palette,
   t,
   language,
-  avatarId,
   currentUserId,
   getComments,
   createComment,
@@ -324,7 +322,6 @@ export function M3eCommentsSheet({
         // The composer is the panel's footer, so the keyboard leaves it flush
         // above itself (OFFERS.COMMENTS.001-R18).
         <M3eCommentComposer
-          avatar={avatarEmoji(avatarId)}
           body={body}
           maxLength={COMMENT_MAX_LENGTH}
           onChange={setBody}

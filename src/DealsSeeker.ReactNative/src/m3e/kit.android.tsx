@@ -987,7 +987,6 @@ export function M3eListItem({ title, supporting, icon, leading, leadingNumber, t
 
 export interface M3eCommentComposerProps {
   palette: M3ePalette;
-  avatar: string;
   body: string;
   maxLength: number;
   placeholder: string;
@@ -995,14 +994,24 @@ export interface M3eCommentComposerProps {
   onPublish: () => void;
 }
 
+/** Peach filled container for the comment input, matching the detail comments card tint. */
+const COMMENT_FIELD_COLORS = {
+  focusedContainerColor: REFERENCE_COLORS.accentSoft,
+  unfocusedContainerColor: REFERENCE_COLORS.accentSoft,
+  errorContainerColor: REFERENCE_COLORS.accentSoft,
+  focusedIndicatorColor: REFERENCE_COLORS.accentSoft,
+  unfocusedIndicatorColor: REFERENCE_COLORS.accentSoft,
+  disabledIndicatorColor: REFERENCE_COLORS.accentSoft,
+  cursorColor: REFERENCE_COLORS.accent,
+};
+
 /**
- * The comment composer (OFFERS.COMMENTS.001-R18/R19): the signed-in avatar, an
- * input that grows with its body, the live counter at the left, and publish on
- * the keyboard's send action, on the host's own Material 3 roles.
+ * The comment composer (OFFERS.COMMENTS.001-R18/R19): a growing input on a
+ * coloured filled background with no avatar beside it, the live counter at
+ * the left below, and publish on the keyboard's send action.
  */
 export function M3eCommentComposer({
   palette,
-  avatar,
   body,
   maxLength,
   placeholder,
@@ -1021,22 +1030,9 @@ export function M3eCommentComposer({
         modifiers={[fillMaxWidth(), padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
         verticalAlignment="center"
       >
-        <Surface
-          color={palette.accentMuted}
-          contentColor={palette.accentText}
-          shape={Shape.Circle({ radius: 1 })}
-          modifiers={[size(40, 40)]}
-        >
-          <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
-            <Text>{avatar}</Text>
-          </Box>
-        </Surface>
-        <Column
-          modifiers={[weight(1), padding(M3E_SPACE.md, 0, 0, 0)]}
-          verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
-        >
+        <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>
           <M3eTextField
-            colors={referenceFieldColors}
+            colors={COMMENT_FIELD_COLORS}
             icon="edit"
             leadingChip={referenceLeadingChip}
             placeholder={placeholder}
