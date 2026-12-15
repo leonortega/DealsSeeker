@@ -29,6 +29,7 @@ export const REFERENCE_COLORS = {
   iconGreen: '#14663c',
   sageLine: '#9db8a8',
   sageInk: '#5f7a6a',
+  promotedRed: '#d92d20',
 } as const;
 
 /** Rose fill of the circular back/close top chips (APP.M3E.001-R11). */

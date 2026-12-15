@@ -9,7 +9,7 @@ import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import { clickable } from '@expo/ui/jetpack-compose/modifiers';
+import { clickable, defaultMinSize } from '@expo/ui/jetpack-compose/modifiers';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
 import {
@@ -33,6 +33,7 @@ import {
   Box,
   Column,
   CreateAction,
+  Icon,
   Image,
   M3eButton,
   M3ePill,
@@ -54,7 +55,8 @@ import {
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { stateHeroExtras, type StateHeroHeading } from './stateHero';
-import { referencePalette } from './referenceDesign';
+import { REFERENCE_COLORS, referencePalette } from './referenceDesign';
+import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
 
@@ -703,12 +705,9 @@ export function M3eOffersFeedScreen({
       label: t('offers.action.report'),
       onPress: () => onReport(offer),
     },
-    'of_feed:i13_0': {
-      label: t('offers.promoted'),
-      // The expanded reading area covers this slot, so the mark gives way to it.
-      hidden: !offer.isPromoted || textExpanded,
-      onPress: () => onOpenDetail(offer),
-    },
+    // The promoted marker is drawn as a red pill extra over the text overlay
+    // (below), so the designed chip stays hidden.
+    'of_feed:i13_0': { hidden: true },
     // The lower-left text overlay is drawn as one bounded extra (below), so the
     // designed text slots and the more control stay hidden.
     'of_feed:i15_0': { hidden: true },
@@ -756,6 +755,45 @@ export function M3eOffersFeedScreen({
   );
 
   const textOverlayExtras: M3eFrameExtra[] = [
+    // The promoted marker: a red pill in the filter-pill design sitting over
+    // the text overlay with a small gap above it (APP.M3E.001-R11); it keeps
+    // the designed chip's press behavior (opens the detail).
+    ...(offer.isPromoted && !textExpanded
+      ? [
+          {
+            id: 'of_feed:promoted',
+            x: 16,
+            y: 612,
+            width: 170,
+            height: 48,
+            render: () => (
+              <Surface
+                color={REFERENCE_COLORS.promotedRed}
+                contentColor={REFERENCE_COLORS.background}
+                shape={Shape.Pill({})}
+                modifiers={[
+                  defaultMinSize({ minWidth: 48, minHeight: 48 }),
+                  clickable(() => onOpenDetail(offer)),
+                  testIdModifier('m3e-of_feed:i13_0'),
+                ]}
+              >
+                <Row
+                  modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
+                  verticalAlignment="center"
+                  horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+                >
+                  <Box modifiers={[size(24, 24)]}>
+                    <Icon source={m3eAndroidIconSource('star')} />
+                  </Box>
+                  <M3eText size={14} bold>
+                    {t('offers.promoted')}
+                  </M3eText>
+                </Row>
+              </Surface>
+            ),
+          },
+        ]
+      : []),
     // One point per photo, centered 15 dp above the text overlay
     // (OFFERS.FEED.IMMERSIVE.001-R37/R52). It is an indicator: the photo
     // changes by swipe or arrow keys, and each point is smaller than the
