@@ -157,6 +157,27 @@ export function OfferMapCard({
                 </Box>
               </Surface>
             </Box>
+            {/* The promoted marker: the feed's red pill, at the photo's bottom corner. */}
+            {offer.isPromoted ? (
+              <Box modifiers={[align('bottomStart'), offset(6, -6)]}>
+                <Surface
+                  color={REFERENCE_COLORS.promotedRed}
+                  contentColor={REFERENCE_COLORS.background}
+                  shape={Shape.Pill({})}
+                >
+                  <Row
+                    modifiers={[padding(8, 3, 8, 3)]}
+                    verticalAlignment="center"
+                    horizontalArrangement={{ spacedBy: 4 }}
+                  >
+                    <Icon source={m3eAndroidIconSource('star')} modifiers={[size(12, 12)]} />
+                    <M3eText size={11} bold>
+                      {t('offers.promoted')}
+                    </M3eText>
+                  </Row>
+                </Surface>
+              </Box>
+            ) : null}
           </Box>
 
           <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Promoted Offers on Initial Home Feed
-- **Version**: `v0.1`
+- **Version**: `v0.2`
 - **Status**: Approved
 - **Context/View**: Offers View (Home Feed)
 - **Priority**: High
@@ -22,6 +22,7 @@ Enable monetization by showing sponsored offers before user search actions.
 - `OFFERS.FEED.PROMOTED.001-R3`: Promoted offers shall include clear sponsored/promoted visual labeling.
 - `OFFERS.FEED.PROMOTED.001-R4`: Promotion support shall be treated as the primary monetization mechanism for Offers feed exposure.
 - `OFFERS.FEED.PROMOTED.001-R5`: If promoted data is unavailable, the system shall continue rendering the non-promoted feed without blocking.
+- `OFFERS.FEED.PROMOTED.001-R6`: In the standard (map) presentation, promoted offers shall keep the first positions under the Promoted heading (R2), shall carry the same red pill marker as the feed on their cards, and their businesses' map pins shall be red, so the labeling of R3 holds in both presentations.
 
 ## Acceptance Criteria (BDD)
 ```gherkin

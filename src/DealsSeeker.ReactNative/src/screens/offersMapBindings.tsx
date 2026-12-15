@@ -322,6 +322,7 @@ export interface OffersMapFrameArgs {
 }
 
 export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string, M3eFrameBinding> {
+  const promotedBusinessIds = args.offers.filter((offer) => offer.isPromoted).map((offer) => offer.businessId);
   const bindings: Record<string, M3eFrameBinding> = {
     // APP.HELP.001-R1: the header help control the frame does not depict
     // (APP.M3E.001-R9), offered in the app bar's action slot.
@@ -390,6 +391,7 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
                 businesses={args.businesses}
                 center={args.userLocation as GeoPoint}
                 onSelectMarker={args.onSelectMarker}
+                promotedBusinessIds={promotedBusinessIds}
                 radiusMeters={args.radiusMeters}
                 showCoverage
                 showUserMarker
