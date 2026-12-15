@@ -190,10 +190,11 @@ function myOffersBindings(input: AccountFrameInput): AccountFrameResult {
       bindings: {
         'ac_my_offers_empty:i0_0': accountNavBinding(t),
         'ac_my_offers_empty:i1_0': backBinding(t, actions.toProfile),
-        'ac_my_offers_empty:i2_0': {
-          label: loadFailed ? t('account.offersLoadFailed') : loading ? t('account.loading') : t('account.noOffers'),
-        },
-        'ac_my_offers_empty:i3_0': { label: loading || loadFailed ? '' : t('account.noOffersHint') },
+        // Once settled empty, the hero heading draws title and hint under the illustration (APP.M3E.001-R14).
+        'ac_my_offers_empty:i2_0': loading || loadFailed
+          ? { label: loadFailed ? t('account.offersLoadFailed') : t('account.loading') }
+          : { hidden: true },
+        'ac_my_offers_empty:i3_0': loading || loadFailed ? { label: '' } : { hidden: true },
         'ac_my_offers_empty:i4_0': loading
           ? { hidden: true }
           : loadFailed

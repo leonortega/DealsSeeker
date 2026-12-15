@@ -137,7 +137,7 @@ describe('Add Offer lifecycle on the designed frames', () => {
     await fireEvent(screen.getByTestId('m3e-ad_step_place:i4_0'), 'valueChange', 'main');
     await waitFor(() => expect(mockSearchLocations).toHaveBeenCalled());
 
-    expect(await screen.findByText('add.searchingLocations')).toBeTruthy();
+    expect(await screen.findByTestId('m3e-add-searching')).toBeTruthy();
   });
 
   it('shows a no-results message when a lookup returns nothing', async () => {

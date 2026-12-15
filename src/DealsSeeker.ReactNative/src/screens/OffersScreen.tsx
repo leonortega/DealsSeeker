@@ -654,7 +654,7 @@ export function OffersScreen() {
           radiusMeters={radiusMeters}
           t={t}
           onCreate={() => {
-            if (isAuthenticated) {
+            if (requireSession()) {
               openAddOffer();
             }
           }}

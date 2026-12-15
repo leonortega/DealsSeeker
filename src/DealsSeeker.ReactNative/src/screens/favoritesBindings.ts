@@ -24,7 +24,7 @@ import type { HelpTopic } from '../utils/helpTopics';
 /** The designed rows; a longer list scrolls inside the same area. */
 export const FAVORITES_ROW_SLOTS = 2;
 
-export type FavoritesFrameId = 'sh_favorites' | 'sh_fav_empty' | 'of_no_position';
+export type FavoritesFrameId = 'sh_favorites' | 'sh_fav_empty' | 'sh_fav_error' | 'of_no_position';
 
 export interface FavoritesStatusNotice {
   message: string;
@@ -34,6 +34,7 @@ export interface FavoritesStatusNotice {
 
 export interface FavoritesFrameActions {
   browseOffers: () => void;
+  retryLoad: () => void;
   retryLocation: () => void;
   toggleSelection: (offerId: string) => void;
   removeSelected: () => void;
@@ -47,6 +48,8 @@ export interface FavoritesFrameInput {
   notice?: FavoritesStatusNotice;
   /** True while this visit's saved set is still loading; gates the empty frame (OFFERS.FAVORITES.001-R22). */
   loading?: boolean;
+  /** True when this visit's load failed; presents the error frame, never the empty one (R23). */
+  loadFailed?: boolean;
   actions: FavoritesFrameActions;
 }
 
@@ -104,6 +107,21 @@ function emptyFrame(input: FavoritesFrameInput): FavoritesFrameResult {
   };
 }
 
+function errorFrame(input: FavoritesFrameInput): FavoritesFrameResult {
+  const { actions, t } = input;
+  return {
+    frameId: 'sh_fav_error',
+    bindings: {
+      // No back control on this footer destination, in any of its states (R18/R19 pattern).
+      'sh_fav_error:i1_0': { icon: null, label: '' },
+      // Title and hint are drawn centered under the illustration by the screen's hero extras (R14).
+      'sh_fav_error:i2_0': { label: t('favorites.loadFailedTitle'), hidden: true },
+      'sh_fav_error:i3_0': { label: t('favorites.loadFailedHint'), hidden: true },
+      'sh_fav_error:i4_0': { label: t('offers.retry'), onPress: actions.retryLoad },
+    },
+  };
+}
+
 export function favoritesFrame(input: FavoritesFrameInput): FavoritesFrameResult {
   const { actions, loading, notice, offers, selectedOfferId, t } = input;
   // While loading, the saved set is not known yet: present the list frame (the
@@ -119,6 +137,11 @@ export function favoritesFrame(input: FavoritesFrameInput): FavoritesFrameResult
       bindings[`sh_favorites:i2_${slot}`] = { hidden: true };
     }
     return { frameId: 'sh_favorites', bindings };
+  }
+
+  // A failed load presents the error frame, never the empty one (R23).
+  if (input.loadFailed) {
+    return errorFrame(input);
   }
 
   if (offers.length === 0) {

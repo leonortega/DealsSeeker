@@ -14,7 +14,10 @@ describe('predictive Back (APP.SHELL.002-R13)', () => {
     const handler = readSource('components/BackNavigationHandler.tsx');
     expect(handler).toMatch(/addEventListener\(\s*['"]hardwareBackPress/);
     expect(handler).toMatch(/app\.exitTitle/);
-    // Only the explicit exit control leaves the app.
-    expect(handler).toMatch(/onPress:\s*\(\)\s*=>\s*BackHandler\.exitApp\(\)/);
+    // The confirmation is the shared Material 3 dialog, and only its exit control leaves the app.
+    expect(handler).toMatch(/M3eDialog/);
+    expect(handler).toMatch(/app-exit-confirm/);
+    expect(handler).toMatch(/BackHandler\.exitApp\(\)/);
+    expect(handler).not.toMatch(/Alert\.alert/);
   });
 });

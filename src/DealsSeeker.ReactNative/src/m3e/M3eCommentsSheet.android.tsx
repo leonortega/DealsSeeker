@@ -12,6 +12,8 @@ import { OfferCommentDto, OfferItemDto } from '../api/types';
 import { avatarEmoji } from '../utils/avatars';
 import { relativeTime } from '../utils/relativeTime';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
+import { stateCommentsUri } from './referenceDesign';
+import { StateHeroImage, StateSkeletonRows } from './stateHero';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra, type M3eFramePalette } from './frame.android';
 import {
   Box,
@@ -189,13 +191,41 @@ export function M3eCommentsSheet({
       x: 16,
       y: LIST_TOP,
       render: () => {
-        if (!loading && comments.length === 0 && !failed) {
+        // Loading previews the list as skeleton rows, never a blank band (R24).
+        if (loading) {
           return (
-            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
-              <M3eText color={palette.inkMuted} size={16}>
+            <Box modifiers={[fillMaxSize(), paddingModifier(0, M3E_SPACE.md, 0, M3E_SPACE.md)]}>
+              <StateSkeletonRows color={palette.panelAlt} rows={3} rowHeight={72} />
+            </Box>
+          );
+        }
+        if (comments.length === 0 && failed) {
+          return (
+            <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
+              <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
+              <M3eText color={palette.inkMuted} size={16} align="center">
+                {t('comments.loadFailed')}
+              </M3eText>
+              <M3eButton
+                label={t('offers.retry')}
+                onClick={() => {
+                  setLoading(true);
+                  void load(null);
+                }}
+                testID="m3e-comments-retry"
+                width="auto"
+              />
+            </Column>
+          );
+        }
+        if (comments.length === 0) {
+          return (
+            <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
+              <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
+              <M3eText color={palette.inkMuted} size={16} align="center">
                 {t('comments.empty')}
               </M3eText>
-            </Box>
+            </Column>
           );
         }
         return (
@@ -255,11 +285,23 @@ export function M3eCommentsSheet({
               />
             ) : null}
             {failed ? (
-              <M3eListItem
-                icon="warning"
-                supporting={t('comments.loadFailed')}
-                title={t('offers.offlineTitle')}
-              />
+              <Column>
+                <M3eListItem
+                  icon="warning"
+                  supporting={t('comments.loadFailed')}
+                  title={t('offers.offlineTitle')}
+                />
+                <M3eButton
+                  label={t('offers.retry')}
+                  onClick={() => {
+                    setLoading(true);
+                    void load(null);
+                  }}
+                  testID="m3e-comments-retry"
+                  variant="text"
+                  width="auto"
+                />
+              </Column>
             ) : null}
           </Column>
         );

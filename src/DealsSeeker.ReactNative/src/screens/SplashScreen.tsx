@@ -1,6 +1,7 @@
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { spacing } from '../theme';
 import { useApp } from '../hooks/useApp';
+import { referenceBackdropStyle, referenceBackdropUri } from '../m3e/referenceDesign';
 
 // APP.BRAND.001-R4/R10: the stacked lockup is the single startup identity; the dark
 // appearance swaps in its inverse so the mark keeps contrast on the dark surface.
@@ -21,6 +22,13 @@ export function SplashScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: palette.background }]} testID="splash-surface">
+      {/* The authored backdrop carries the startup surface like every reference view (R14). */}
+      <Image
+        accessible={false}
+        resizeMode="stretch"
+        source={{ uri: referenceBackdropUri }}
+        style={referenceBackdropStyle}
+      />
       <Image
         accessibilityLabel={t('app.title')}
         accessibilityRole="image"

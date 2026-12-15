@@ -122,6 +122,7 @@ const BACKDROP_SKIP_FRAMES = new Set([
   'of_sign_in_guard',
   'of_undo_status',
   'sh_fav_empty',
+  'sh_fav_error',
   'sh_favorites',
   'sh_help',
   'sh_onboarding',

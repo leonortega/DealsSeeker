@@ -225,7 +225,9 @@ describe('APP.M3E.001 of_map state frames (Android)', () => {
     const state = offersMapStateFrame(stateArgs({ locationUnavailable: true, onOpenHelp, onRetryLocation }));
 
     expect(state?.frameId).toBe('of_no_position');
-    expect(state?.bindings['of_no_position:i2_0'].label).toBe('offers.locationUnavailable');
+    // Title and hint move to the hero heading under the illustration (APP.M3E.001-R14).
+    expect(state?.bindings['of_no_position:i2_0'].hidden).toBe(true);
+    expect(state?.hero?.title).toBe('offers.locationUnavailable');
     state?.bindings['of_no_position:i5_0'].onPress?.();
     expect(onRetryLocation).toHaveBeenCalled();
     state?.bindings['of_no_position:i1_0'].onActionPress?.();
@@ -235,7 +237,8 @@ describe('APP.M3E.001 of_map state frames (Android)', () => {
   it('swaps the body for offline and load-error states', () => {
     const offline = offersMapStateFrame(stateArgs({ stateKind: 'offline' }));
     expect(offline?.frameId).toBe('st_offline');
-    expect(offline?.bindings['st_offline:i2_0'].label).toBe('offers.offlineTitle');
+    expect(offline?.bindings['st_offline:i2_0'].hidden).toBe(true);
+    expect(offline?.hero?.title).toBe('offers.offlineTitle');
 
     const onRetry = jest.fn();
     const onOpenHelp = jest.fn();

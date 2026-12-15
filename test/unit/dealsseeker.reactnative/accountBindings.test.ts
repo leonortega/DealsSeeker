@@ -228,8 +228,9 @@ describe('APP.M3E.001 account frames (Android)', () => {
     const { actions: acts, frameId, bindings } = frameFor('my-offers', { offers: [] });
 
     expect(frameId).toBe('ac_my_offers_empty');
-    expect(bindings['ac_my_offers_empty:i2_0'].label).toBe('account.noOffers');
-    expect(bindings['ac_my_offers_empty:i3_0'].label).toBe('account.noOffersHint');
+    // Title and hint move to the hero heading under the illustration (APP.M3E.001-R14).
+    expect(bindings['ac_my_offers_empty:i2_0'].hidden).toBe(true);
+    expect(bindings['ac_my_offers_empty:i3_0'].hidden).toBe(true);
 
     bindings['ac_my_offers_empty:i4_0'].onPress();
     expect(acts.addOffer).toHaveBeenCalledTimes(1);

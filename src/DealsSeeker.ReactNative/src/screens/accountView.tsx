@@ -23,6 +23,7 @@ import {
   semantics,
   testIdModifier,
 } from '../m3e/kit.android';
+import { stateHeroExtras } from '../m3e/stateHero';
 import { AVATAR_OPTIONS, avatarEmoji } from '../utils/avatars';
 import { registerBackHandler } from '../utils/backHandlers';
 import { accountFrame, type AccountDestination, type AccountFrameActions } from './accountBindings';
@@ -117,7 +118,8 @@ export function AccountView(props: M3eAccountViewProps) {
       businessName: offer.businessName,
     })),
     selectedOfferId,
-    status,
+    // While the avatar sheet states a failed save inside it, the frame snackbar stays silent.
+    status: avatarSheet && status === t('account.avatarSaveFailed') ? null : status,
     systemTheme: props.systemTheme,
     t,
     themeWorld: props.themeWorld,
@@ -128,13 +130,13 @@ export function AccountView(props: M3eAccountViewProps) {
   /** The design draws the avatar as an image; the app's avatars are emoji presets. */
   const avatarSurface = (
     <Surface
-      color={palette.accentMuted}
+      color={props.loading ? palette.panelAlt : palette.accentMuted}
       contentColor={palette.accentText}
       shape={Shape.Circle({ radius: 1 })}
       modifiers={[fillMaxSize(), semantics({ contentDescription: t('settings.avatar') })]}
     >
       <Column modifiers={[fillMaxSize()]} horizontalAlignment="center" verticalArrangement="center">
-        <M3eText size={56}>{avatar}</M3eText>
+        {props.loading ? null : <M3eText size={56}>{avatar}</M3eText>}
       </Column>
     </Surface>
   );
@@ -155,6 +157,14 @@ export function AccountView(props: M3eAccountViewProps) {
     >
       <M3eFrame
         bindings={frame.bindings}
+        extras={
+          frame.frameId === 'ac_my_offers_empty' && !props.loading && !props.loadFailed
+            ? stateHeroExtras('ac_my_offers_empty', {
+                title: t('account.noOffers'),
+                hints: [t('account.noOffersHint')],
+              })
+            : []
+        }
         footer="native"
         frameId={frame.frameId}
         palette={palette}
@@ -176,6 +186,11 @@ export function AccountView(props: M3eAccountViewProps) {
           <M3eText size={20} bold>
             {t('settings.avatar')}
           </M3eText>
+          {status === t('account.avatarSaveFailed') ? (
+            <M3eText color={palette.danger} size={14} testID="account-avatar-error">
+              {status}
+            </M3eText>
+          ) : null}
           {/* Every face avatar in wrapped rows, centered; the emoji is the avatar id. */}
           <FlowRow
             modifiers={[fillMaxWidth()]}

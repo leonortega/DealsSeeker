@@ -93,12 +93,14 @@ function stateNotice(args: OffersMapStateArgs): M3eFrameBinding {
 export function offersMapStateFrame(args: OffersMapStateArgs): {
   frameId: string;
   bindings: Record<string, M3eFrameBinding>;
+  hero?: { title: string; hints: string[] };
 } | null {
   const navBinding = offersMapNavBinding(args.t, args.onNavigate);
 
   if (args.locationUnavailable) {
     return {
       frameId: 'of_no_position',
+      hero: { title: args.t('offers.locationUnavailable'), hints: [args.t('offers.locationUnavailableHint')] },
       bindings: {
         'of_no_position:i0_0': navBinding,
         // The frame's own help action opens finding deals first
@@ -107,8 +109,9 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           actionLabel: args.t('common.help'),
           onActionPress: () => args.onOpenHelp('help.find'),
         },
-        'of_no_position:i2_0': { label: args.t('offers.locationUnavailable') },
-        'of_no_position:i3_0': { label: args.t('offers.locationUnavailableHint') },
+        // The hero heading draws title and hint centered under the illustration (APP.M3E.001-R14).
+        'of_no_position:i2_0': { hidden: true },
+        'of_no_position:i3_0': { hidden: true },
         'of_no_position:i4_0': { hidden: true },
         'of_no_position:i5_0': { label: args.t('offers.retryLocation'), onPress: args.onRetryLocation },
         'of_no_position:i6_0': stateNotice(args),
@@ -119,10 +122,11 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   if (args.stateKind === 'offline') {
     return {
       frameId: 'st_offline',
+      hero: { title: args.t('offers.offlineTitle'), hints: [args.t('offers.offlineHint')] },
       bindings: {
         'st_offline:i0_0': navBinding,
-        'st_offline:i2_0': { label: args.t('offers.offlineTitle') },
-        'st_offline:i3_0': { label: args.t('offers.offlineHint') },
+        'st_offline:i2_0': { hidden: true },
+        'st_offline:i3_0': { hidden: true },
         'st_offline:i4_0': { hidden: true },
         'st_offline:i5_0': { label: args.t('offers.retry'), onPress: args.onRetry },
         'st_offline:i6_0': stateNotice(args),
@@ -133,6 +137,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   if (args.stateKind === 'search-error') {
     return {
       frameId: 'st_error',
+      hero: { title: args.t('offers.searchFailed'), hints: [args.t('offers.searchFailedHint')] },
       bindings: {
         'st_error:i0_0': navBinding,
         'st_error:i1_0': {
@@ -140,8 +145,8 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           actionLabel: args.t('common.help'),
           onActionPress: () => args.onOpenHelp(),
         },
-        'st_error:i2_0': { label: args.t('offers.searchFailed') },
-        'st_error:i3_0': { label: args.t('offers.searchFailedHint') },
+        'st_error:i2_0': { hidden: true },
+        'st_error:i3_0': { hidden: true },
         'st_error:i4_0': { hidden: true },
         'st_error:i5_0': { label: args.t('offers.retry'), onPress: args.onRetry },
         'st_error:i6_0': stateNotice(args),
@@ -152,6 +157,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   if (args.stateKind === 'no-results-filtered') {
     return {
       frameId: 'of_no_results',
+      hero: { title: args.t('offers.noResults'), hints: [args.t('offers.noResultsHint')] },
       bindings: {
         'of_no_results:i0_0': navBinding,
         'of_no_results:i1_0': {
@@ -159,8 +165,8 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           actionLabel: args.t('common.help'),
           onActionPress: () => args.onOpenHelp('help.find'),
         },
-        'of_no_results:i2_0': { label: args.t('offers.noResults') },
-        'of_no_results:i3_0': { label: args.t('offers.noResultsHint') },
+        'of_no_results:i2_0': { hidden: true },
+        'of_no_results:i3_0': { hidden: true },
         'of_no_results:i4_0': { label: args.t('offers.clearFilters'), onPress: args.onClearFilters },
         'of_no_results:i5_0': { label: args.t('offers.widenSearch'), onPress: args.onWidenSearch },
         'of_no_results:i6_0': stateNotice(args),
@@ -209,6 +215,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   if (args.stateKind === 'empty' || args.offerCount === 0) {
     return {
       frameId: 'of_empty',
+      hero: { title: args.t('offers.emptyTitle'), hints: [args.t('offers.emptyHint')] },
       bindings: {
         'of_empty:i0_0': navBinding,
         // The frame's own help action opens finding deals first (APP.HELP.001-R1).
@@ -217,8 +224,8 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           actionLabel: args.t('common.help'),
           onActionPress: () => args.onOpenHelp('help.find'),
         },
-        'of_empty:i2_0': { label: args.t('offers.emptyTitle') },
-        'of_empty:i3_0': { label: args.t('offers.emptyHint') },
+        'of_empty:i2_0': { hidden: true },
+        'of_empty:i3_0': { hidden: true },
         'of_empty:i4_0': { hidden: true },
         'of_empty:i5_0': { label: args.t('offers.createFirstOffer'), onPress: args.onCreate },
         'of_empty:i6_0': { label: args.t('offers.widenSearch'), onPress: args.onWidenSearch },

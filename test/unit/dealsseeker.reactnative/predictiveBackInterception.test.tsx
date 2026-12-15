@@ -1,5 +1,6 @@
-import { Alert, Platform } from 'react-native';
-import { act, render } from '@testing-library/react-native';
+import { Platform } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 const mockListeners: Array<() => void> = [];
 const mockSetEnabled = jest.fn();
@@ -26,6 +27,7 @@ let mockState = {
   immersiveOffers: false,
   isAuthenticated: true,
   overlayRoute: null as { name: string } | null,
+  palette: resolveTheme('system', 'light', 'tangerine'),
   reportDraft: null as object | null,
   closeImmersiveOffers: jest.fn(),
   closeOverlay: jest.fn(),
@@ -56,6 +58,7 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
       immersiveOffers: false,
       isAuthenticated: true,
       overlayRoute: null,
+      palette: resolveTheme('system', 'light', 'tangerine'),
       reportDraft: null,
       closeImmersiveOffers: jest.fn(),
       closeOverlay: jest.fn(),
@@ -64,7 +67,6 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
     };
     mockPathname = '/(tabs)/offers';
     jest.replaceProperty(Platform, 'OS', 'android');
-    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -83,11 +85,8 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
       mockListeners.forEach((listener) => listener());
     });
 
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'app.exitTitle',
-      'app.exitBody',
-      expect.arrayContaining([expect.objectContaining({ text: 'app.exit' })])
-    );
+    // The exit confirmation is the shared Material 3 dialog (APP.M3E.001-R14).
+    expect(screen.getByTestId('app-exit-confirm')).toBeTruthy();
   });
 
   it('returns the immersive feed to the standard view on platform Back', async () => {
@@ -99,7 +98,7 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
     });
 
     expect(mockState.closeImmersiveOffers).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('app-exit-confirm')).toBeNull();
   });
 
   it('keeps answering Back in JS while an overlay route is open, so the platform cannot pop the root route', async () => {
@@ -113,6 +112,6 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
     });
 
     expect(mockState.closeOverlay).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('app-exit-confirm')).toBeNull();
   });
 });

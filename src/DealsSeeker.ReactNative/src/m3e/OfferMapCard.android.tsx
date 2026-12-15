@@ -193,6 +193,14 @@ export function OfferMapCard({
                 {available ? t('offers.availableNow') : t('offers.action.unavailable')}
               </M3eText>
             </Row>
+            {offer.isReported ? (
+              <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}>
+                <Icon source={m3eAndroidIconSource('report')} modifiers={[size(16, 16)]} />
+                <M3eText color={palette.danger} size={12}>
+                  {t('offers.reported')}
+                </M3eText>
+              </Row>
+            ) : null}
           </Column>
 
           {trailingIcon || secondaryTrailingIcon ? (

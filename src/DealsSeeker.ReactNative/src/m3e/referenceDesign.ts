@@ -27,6 +27,8 @@ export const REFERENCE_COLORS = {
   dividerText: '#97897b',
   guestText: '#453c31',
   iconGreen: '#14663c',
+  sageLine: '#9db8a8',
+  sageInk: '#5f7a6a',
 } as const;
 
 /** Rose fill of the circular back/close top chips (APP.M3E.001-R11). */
@@ -86,6 +88,34 @@ export const favBagUri =
 
 export const referenceHeroUri =
   RNImage.resolveAssetSource(require('../../assets/brand/login-hero.png'))?.uri ?? 'login-hero';
+
+/** State illustrations in the fav-empty style (APP.M3E.001-R14); sources in `m3e-build/illustrations/`. */
+export const stateOffersEmptyUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-offers-empty.png'))?.uri ?? 'state-offers-empty';
+
+export const stateNoResultsUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-no-results.png'))?.uri ?? 'state-no-results';
+
+export const stateNoPositionUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-no-position.png'))?.uri ?? 'state-no-position';
+
+export const stateOfflineUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-offline.png'))?.uri ?? 'state-offline';
+
+export const stateErrorUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-error.png'))?.uri ?? 'state-error';
+
+export const stateCommentsUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-comments.png'))?.uri ?? 'state-comments';
+
+export const stateMyOffersUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-my-offers.png'))?.uri ?? 'state-my-offers';
+
+export const stateLocationSearchUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-location-search.png'))?.uri ?? 'state-location-search';
+
+export const stateFavoritesErrorUri =
+  RNImage.resolveAssetSource(require('../../assets/brand/state-favorites-error.png'))?.uri ?? 'state-favorites-error';
 
 /**
  * Bleeds past the screen padding that hosts the frame so the authored backdrop reaches the

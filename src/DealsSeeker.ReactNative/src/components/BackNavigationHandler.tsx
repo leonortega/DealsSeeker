@@ -1,7 +1,8 @@
-import { useCallback, useEffect } from 'react';
-import { Alert, BackHandler, Platform } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useApp } from '../hooks/useApp';
+import { M3eDialog, M3eTheme } from '../m3e/kit.android';
 import { dispatchBack, registerBackHandler } from '../utils/backHandlers';
 import {
   addBackInvokedListener,
@@ -23,9 +24,10 @@ import {
  * the tabs route, not stack routes of their own).
  */
 export function BackNavigationHandler() {
-  const { activeTab, clearReportDraft, closeImmersiveOffers, closeOverlay, immersiveOffers, isAuthenticated, overlayRoute, reportDraft, t } = useApp();
+  const { activeTab, clearReportDraft, closeImmersiveOffers, closeOverlay, immersiveOffers, isAuthenticated, overlayRoute, palette, reportDraft, t } = useApp();
   const router = useRouter();
   const pathname = usePathname();
+  const [exitVisible, setExitVisible] = useState(false);
 
   const handleBack = useCallback((): boolean => {
     if (reportDraft) {
@@ -50,10 +52,8 @@ export function BackNavigationHandler() {
       return false;
     }
 
-    Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('app.exit'), style: 'destructive', onPress: () => BackHandler.exitApp() },
-    ]);
+    // The exit confirmation is the shared Material 3 dialog, not a system alert (APP.M3E.001-R14).
+    setExitVisible(true);
     return true;
   }, [activeTab, clearReportDraft, closeImmersiveOffers, closeOverlay, immersiveOffers, isAuthenticated, overlayRoute, pathname, reportDraft, t]);
 
@@ -90,5 +90,41 @@ export function BackNavigationHandler() {
     };
   }, [router]);
 
-  return null;
+  if (!exitVisible) {
+    return null;
+  }
+
+  return (
+    <View pointerEvents="box-none" style={styles.overlay}>
+      <M3eTheme palette={palette} style={styles.host}>
+        <M3eDialog
+          confirmLabel={t('app.exit')}
+          confirmTestID="app-exit-confirm"
+          dismissLabel={t('common.cancel')}
+          dismissTestID="app-exit-cancel"
+          onConfirm={() => {
+            setExitVisible(false);
+            BackHandler.exitApp();
+          }}
+          onDismiss={() => setExitVisible(false)}
+          supporting={t('app.exitBody')}
+          title={t('app.exitTitle')}
+        />
+      </M3eTheme>
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  host: { flex: 1 },
+  overlay: {
+    alignItems: 'center',
+    bottom: 0,
+    justifyContent: 'center',
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 50,
+  },
+});

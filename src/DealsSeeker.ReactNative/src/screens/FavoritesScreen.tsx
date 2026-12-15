@@ -23,6 +23,7 @@ export function FavoritesScreen() {
   // `offers` cannot present the empty state before the saved set arrives
   // (OFFERS.FAVORITES.001-R22); the Offers/comments screens use the same gate.
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [helpVisible, setHelpVisible] = useState(false);
@@ -69,6 +70,7 @@ export function FavoritesScreen() {
     // loading state until it settles (APP.LOCATION.UNAVAILABLE.001-R13); a
     // failed attempt below restores that state.
     setLocationUnavailable(false);
+    setLoadFailed(false);
     try {
       const userLocation = await resolveLocation();
       if (!userLocation) {
@@ -91,7 +93,9 @@ export function FavoritesScreen() {
         });
         setOffers(response.offers);
       } catch {
-        reportStatus(t('favorites.loadFailed'));
+        // A failed load presents the error state with retry, never the empty one (R23).
+        setLoadFailed(true);
+        announceStatus(t('favorites.loadFailed'));
       }
     } finally {
       setLoading(false);
@@ -193,8 +197,10 @@ export function FavoritesScreen() {
         onClose={() => openTab('offers')}
       >
         <M3eFavoritesScreen
+          loadFailed={loadFailed}
           loading={loading}
           locationUnavailable={locationUnavailable}
+          onRetryLoad={() => void load(true)}
           notice={notice}
           offers={offers}
           palette={referencePalette(palette)}

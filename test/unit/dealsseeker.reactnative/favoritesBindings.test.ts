@@ -51,6 +51,7 @@ function frameInput(overrides: Partial<FavoritesFrameInput> = {}): {
     openOverflow: jest.fn(),
     removeFavorite: jest.fn(),
     removeSelected: jest.fn(),
+    retryLoad: jest.fn(),
     retryLocation: jest.fn(),
     toggleSelection: jest.fn(),
   };
@@ -151,6 +152,22 @@ describe('sh_fav_empty', () => {
 
     frame.bindings['sh_fav_empty:i4_0']?.onPress?.();
     expect(actions.browseOffers).toHaveBeenCalled();
+  });
+});
+
+describe('sh_fav_error', () => {
+  it('presents the error frame with retry when the load failed, never the empty frame (OFFERS.FAVORITES.001-R23)', () => {
+    const { actions, input } = frameInput({ loadFailed: true, offers: [] });
+    const frame = favoritesFrame(input);
+
+    expect(frame.frameId).toBe('sh_fav_error');
+    expect(frame.frameId).not.toBe('sh_fav_empty');
+    expect(frame.bindings['sh_fav_error:i1_0']?.icon).toBeNull();
+    expect(frame.bindings['sh_fav_error:i2_0']?.hidden).toBe(true);
+    expect(frame.bindings['sh_fav_error:i4_0']?.label).toBe('offers.retry');
+
+    frame.bindings['sh_fav_error:i4_0']?.onPress?.();
+    expect(actions.retryLoad).toHaveBeenCalled();
   });
 });
 

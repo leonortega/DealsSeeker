@@ -1,13 +1,21 @@
 import { StyleSheet, View } from 'react-native';
-import { radius, spacing } from '../theme';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
-import { M3eLoading, M3eText, M3eTheme, Row } from '../m3e/kit.android';
+import {
+  M3E_SHAPE,
+  M3eLoading,
+  M3eText,
+  M3eTheme,
+  Row,
+  Surface,
+  m3eShape,
+  padding,
+} from '../m3e/kit.android';
 
 /**
  * The shell's one loading surface (APP.FEEDBACK.001-R10): a Material loading
- * indicator on the card role, drawn with the same Compose primitives as the
- * screens so it follows the dynamic palette.
+ * indicator on the card role, drawn entirely with Compose primitives inside
+ * the Material theme host so it follows the dynamic palette (APP.M3E.001-R14).
  */
 export function LoadingOverlay({ visible = false }: { visible?: boolean }) {
   const { palette, t } = useApp();
@@ -19,21 +27,21 @@ export function LoadingOverlay({ visible = false }: { visible?: boolean }) {
 
   return (
     <View style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
-      <View
-        style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}
-        testID="loading-overlay-panel"
-      >
-        {/* The Compose host sits inside the card: the RN panel cannot come
-            between the host and its Compose children. */}
-        <M3eTheme palette={palette} style={styles.host}>
+      <M3eTheme palette={palette} style={styles.host}>
+        <Surface
+          color={palette.card}
+          contentColor={palette.ink}
+          shape={m3eShape(M3E_SHAPE.card)}
+          modifiers={[padding(20, 14, 20, 14)]}
+        >
           <Row horizontalArrangement={{ spacedBy: 12 }} verticalAlignment="center">
             <M3eLoading testID="loading-indicator" />
             <M3eText color={palette.ink} size={16}>
               {t('app.loading')}
             </M3eText>
           </Row>
-        </M3eTheme>
-      </View>
+        </Surface>
+      </M3eTheme>
     </View>
   );
 }
@@ -51,15 +59,7 @@ const styles = StyleSheet.create({
   },
   host: {
     flex: 0,
-    height: 48,
-    width: 220,
-  },
-  panel: {
-    alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    height: 56,
+    width: 240,
   },
 });

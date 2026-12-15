@@ -50,6 +50,7 @@ import {
   favoritesNoPositionFrame,
   type FavoritesStatusNotice,
 } from '../screens/favoritesBindings';
+import { stateHeroExtras } from './stateHero';
 
 /** The saved-list band: standard offer cards below the panel header, above the remove action. */
 const LIST_BAND = { x: 16, y: 100, width: 380, height: 560 };
@@ -73,8 +74,11 @@ export interface M3eFavoritesScreenProps {
   notice?: FavoritesStatusNotice;
   /** True while this visit's saved set loads; skeleton cards stand in for the list (OFFERS.FAVORITES.001-R22). */
   loading?: boolean;
+  /** True when this visit's load failed; the error frame stands in for the list (R23). */
+  loadFailed?: boolean;
   locationUnavailable?: boolean;
   onBrowseOffers: () => void;
+  onRetryLoad: () => void;
   onDirections: (offer: OfferItemDto) => void;
   onOpenDetail: (offer: OfferItemDto) => void;
   onOpenHelp: (topic?: HelpTopic) => void;
@@ -90,8 +94,10 @@ export function M3eFavoritesScreen({
   selectedOfferId,
   notice,
   loading = false,
+  loadFailed = false,
   locationUnavailable = false,
   onBrowseOffers,
+  onRetryLoad,
   onDirections,
   onOpenDetail,
   onOpenHelp,
@@ -106,6 +112,7 @@ export function M3eFavoritesScreen({
           browseOffers: onBrowseOffers,
           openHelp: onOpenHelp,
           removeSelected: onRemoveSelected,
+          retryLoad: onRetryLoad,
           retryLocation: onRetryLocation,
           toggleSelection: onToggleSelection,
         },
@@ -119,9 +126,11 @@ export function M3eFavoritesScreen({
           browseOffers: onBrowseOffers,
           openHelp: onOpenHelp,
           removeSelected: onRemoveSelected,
+          retryLoad: onRetryLoad,
           retryLocation: onRetryLocation,
           toggleSelection: onToggleSelection,
         },
+        loadFailed,
         loading,
         notice,
         offers,
@@ -149,12 +158,13 @@ export function M3eFavoritesScreen({
     );
   }
   const isEmpty = frame.frameId === 'sh_fav_empty';
+  const isError = frame.frameId === 'sh_fav_error';
   // The list state shares the empty state's authored backdrop colors, without
   // its illustrations (OFFERS.FAVORITES.001-R21).
-  const showBackdrop = isEmpty || frame.frameId === 'sh_favorites';
-  // The empty state presents the approved reference design (APP.M3E.001-R11):
+  const showBackdrop = isEmpty || isError || frame.frameId === 'sh_favorites';
+  // The empty and error states present the approved reference design (APP.M3E.001-R11/R14):
   // authored backdrop and illustrations over the reference palette.
-  const surfacePalette: Palette = isEmpty ? referencePalette(palette) : palette;
+  const surfacePalette: Palette = isEmpty || isError ? referencePalette(palette) : palette;
   const extras: M3eFrameExtra[] = [];
   if (isEmpty) {
     extras.push(
@@ -233,6 +243,14 @@ export function M3eFavoritesScreen({
           </Box>
         ),
       }
+    );
+  }
+  if (isError) {
+    extras.push(
+      ...stateHeroExtras('sh_fav_error', {
+        title: t('favorites.loadFailedTitle'),
+        hints: [t('favorites.loadFailedHint')],
+      })
     );
   }
   if (frame.frameId === 'sh_favorites') {

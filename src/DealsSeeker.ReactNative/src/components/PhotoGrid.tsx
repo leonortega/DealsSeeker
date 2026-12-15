@@ -301,14 +301,14 @@ const styles = StyleSheet.create({
     backgroundColor: REFERENCE_COLORS.accent,
   },
   checkText: {
-    color: '#ffffff',
+    color: REFERENCE_COLORS.background,
     fontSize: 13,
     fontWeight: '700',
   },
   removeBadge: {
     top: 8,
     right: 8,
-    backgroundColor: '#ffffff',
+    backgroundColor: REFERENCE_COLORS.background,
     shadowColor: '#000000',
     shadowOpacity: 0.18,
     shadowRadius: 4,
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#9db8a8',
+    borderColor: REFERENCE_COLORS.sageLine,
     backgroundColor: REFERENCE_COLORS.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   addIcon: {
     width: 24,
     height: 24,
-    tintColor: '#5f7a6a',
+    tintColor: REFERENCE_COLORS.sageInk,
   },
   addText: {
     color: REFERENCE_COLORS.inkMuted,
@@ -380,10 +380,10 @@ const styles = StyleSheet.create({
   counterIcon: {
     width: 14,
     height: 14,
-    tintColor: '#ffffff',
+    tintColor: REFERENCE_COLORS.background,
   },
   counterText: {
-    color: '#ffffff',
+    color: REFERENCE_COLORS.background,
     fontSize: 13,
     fontWeight: '600',
   },

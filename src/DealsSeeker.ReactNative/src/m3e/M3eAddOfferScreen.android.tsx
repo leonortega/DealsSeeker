@@ -33,7 +33,6 @@ import {
   M3eDialog,
   M3eIconButton,
   M3eListItem,
-  M3eLoading,
   M3eSnackbar,
   M3eText,
   M3eTextField,
@@ -47,7 +46,8 @@ import {
   size,
   weight,
 } from './kit.android';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
+import { HELP_CHIP_COLOR, REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip, stateLocationSearchUri } from './referenceDesign';
+import { StateHeroImage, StateSkeletonRows } from './stateHero';
 
 /** The design canvas of every `ad_*` frame: full height, no designed footer drawn. */
 const CANVAS_HEIGHT = 892;
@@ -379,6 +379,7 @@ function planFrame(
           >
             <Column modifiers={[paddingModifier(12, 8, 12, 8)]}>
               <SearchArea
+                skeletonColor={palette.panelAlt}
                 state={input.searchState}
                 results={input.locationResults}
                 t={t}
@@ -635,6 +636,7 @@ function planFrame(
 }
 
 interface SearchAreaProps {
+  skeletonColor: string;
   state: AddOfferSearchState;
   results: AddOfferLocationResult[];
   t: (key: string) => string;
@@ -642,28 +644,30 @@ interface SearchAreaProps {
   onSelect: (result: AddOfferLocationResult) => void;
 }
 
-/** The address suggestions and their loading/empty/failure states. */
-function SearchArea({ state, results, t, onRetry, onSelect }: SearchAreaProps) {
+/** The address suggestions and their loading/empty/failure states (APP.M3E.001-R14). */
+function SearchArea({ skeletonColor, state, results, t, onRetry, onSelect }: SearchAreaProps) {
   if (state === 'searching') {
-    return (
-      <Row horizontalArrangement={{ spacedBy: 12 }} verticalAlignment="center">
-        <M3eLoading testID="m3e-add-searching" />
-        <M3eText size={14}>{t('add.searchingLocations')}</M3eText>
-      </Row>
-    );
+    return <StateSkeletonRows color={skeletonColor} rows={3} rowHeight={40} testID="m3e-add-searching" />;
   }
 
   if (state === 'failed') {
     return (
       <Column verticalArrangement={{ spacedBy: 8 }}>
         <M3eText size={14}>{t('add.locationSearchFailed')}</M3eText>
-        <M3eButton label={t('add.retry')} onClick={onRetry} testID="m3e-add-search-retry" variant="text" />
+        <M3eButton label={t('add.retry')} onClick={onRetry} testID="m3e-add-search-retry" />
       </Column>
     );
   }
 
   if (state === 'empty') {
-    return <M3eText size={14}>{t('add.noLocationResults')}</M3eText>;
+    return (
+      <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 8 }}>
+        <StateHeroImage uri={stateLocationSearchUri} imageHeight={110} />
+        <M3eText size={14} align="center">
+          {t('add.noLocationResults')}
+        </M3eText>
+      </Column>
+    );
   }
 
   return (

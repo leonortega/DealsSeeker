@@ -51,6 +51,7 @@ import {
   referencePalette,
 } from './referenceDesign';
 import { offersStateSwitchExtra } from './offersStateSwitch';
+import { stateHeroExtras } from './stateHero';
 import {
   offersMapFrameBindings,
   offersMapStateFrame,
@@ -177,7 +178,10 @@ export function M3eOffersMapScreen({
     const extras =
       state.frameId === 'st_loading_map'
         ? []
-        : [offersStateSwitchExtra({ frameId: state.frameId, presentation: 'map', t, onOpenFeed, onOpenMap: () => undefined })];
+        : [
+            ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
+            offersStateSwitchExtra({ frameId: state.frameId, presentation: 'map', t, onOpenFeed, onOpenMap: () => undefined }),
+          ];
     return (
       <M3eFrame
         extras={extras}

@@ -56,6 +56,7 @@ export function LoginView({
   password,
   showPassword,
   status,
+  sessionMessage,
   rejected = false,
   onChangeEmail,
   onChangePassword,
@@ -101,7 +102,7 @@ export function LoginView({
       onValueChange={onChangePassword}
       secure={!showPassword}
       shape={referenceFieldShape}
-      supporting={rejected && status ? status : t('auth.passwordSupporting')}
+      supporting={rejected && status ? status : sessionMessage ?? t('auth.passwordSupporting')}
       testID="login-password"
       trailingIcon={showPassword ? 'visibility_off' : 'visibility'}
       trailingLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}

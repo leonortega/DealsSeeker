@@ -147,6 +147,8 @@ export function M3eOfferDetail({
   const [photoIndex, setPhotoIndex] = useState(0);
   const [comments, setComments] = useState<OfferCommentDto[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState(false);
+  const [commentsRetryNonce, setCommentsRetryNonce] = useState(0);
   const activePhoto = Math.min(photoIndex, Math.max(0, images.length - 1));
   const imageUri = useOfferImageUri(images[activePhoto]);
 
@@ -162,6 +164,7 @@ export function M3eOfferDetail({
     }
     let active = true;
     setCommentsLoading(true);
+    setCommentsError(false);
     getComments(offer.offerId, 1)
       .then((response) => {
         if (active) {
@@ -171,6 +174,7 @@ export function M3eOfferDetail({
       .catch(() => {
         if (active) {
           setComments([]);
+          setCommentsError(true);
         }
       })
       .finally(() => {
@@ -181,7 +185,7 @@ export function M3eOfferDetail({
     return () => {
       active = false;
     };
-  }, [getComments, offer.offerId]);
+  }, [getComments, offer.offerId, commentsRetryNonce]);
 
   function movePhoto(delta: number) {
     if (images.length < 2) {
@@ -449,9 +453,24 @@ export function M3eOfferDetail({
                 }
               >
                 {commentsLoading ? (
-                  <M3eText color={surfacePalette.inkMuted} size={12}>
-                    {t('comments.loading')}
-                  </M3eText>
+                  <Surface
+                    color={surfacePalette.panelAlt}
+                    shape={m3eShape(M3E_SHAPE.card)}
+                    modifiers={[fillMaxWidth(), height(52)]}
+                  />
+                ) : commentsError ? (
+                  <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
+                    <M3eText color={surfacePalette.inkMuted} size={13}>
+                      {t('comments.loadFailed')}
+                    </M3eText>
+                    <M3eButton
+                      label={t('offers.retry')}
+                      onClick={() => setCommentsRetryNonce((nonce) => nonce + 1)}
+                      testID="m3e-detail-comments-retry"
+                      variant="text"
+                      width="auto"
+                    />
+                  </Row>
                 ) : preview ? (
                   <Row verticalAlignment="top" horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
                     <M3eAvatar avatar={avatarEmoji(preview.avatarId)} diameter={34} />
@@ -467,7 +486,11 @@ export function M3eOfferDetail({
                       <M3eText size={14}>{shorten(preview.body, 140)}</M3eText>
                     </Column>
                   </Row>
-                ) : null}
+                ) : (
+                  <M3eText color={surfacePalette.inkMuted} size={13}>
+                    {t('comments.empty')}
+                  </M3eText>
+                )}
               </SectionCard>
             </Column>
 

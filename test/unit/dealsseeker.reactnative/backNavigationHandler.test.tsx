@@ -1,12 +1,14 @@
-import { Alert, BackHandler } from 'react-native';
-import { act, render } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BackNavigationHandler } from '../../../src/DealsSeeker.ReactNative/src/components/BackNavigationHandler';
+import { resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 let mockState = {
   activeTab: 'offers' as 'offers' | 'suggestions' | 'account',
   immersiveOffers: false,
   isAuthenticated: true,
   overlayRoute: null as { name: string } | null,
+  palette: resolveTheme('system', 'light', 'tangerine'),
   reportDraft: null as object | null,
   closeImmersiveOffers: jest.fn(),
   closeOverlay: jest.fn(),
@@ -45,6 +47,7 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
       immersiveOffers: false,
       isAuthenticated: true,
       overlayRoute: null,
+      palette: resolveTheme('system', 'light', 'tangerine'),
       reportDraft: null,
       closeImmersiveOffers: jest.fn(),
       closeOverlay: jest.fn(),
@@ -57,7 +60,6 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
       handler = next as () => boolean;
       return { remove: jest.fn() };
     });
-    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined);
   });
 
@@ -68,19 +70,12 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
 
     expect(addEventListener).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
     expect(await back()).toBe(true);
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'app.exitTitle',
-      'app.exitBody',
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'common.cancel' }),
-        expect.objectContaining({ text: 'app.exit' }),
-      ])
-    );
+    // The exit confirmation is the shared Material 3 dialog (APP.M3E.001-R14).
+    expect(screen.getByTestId('app-exit-confirm')).toBeTruthy();
+    expect(screen.getByTestId('app-exit-cancel')).toBeTruthy();
     expect(BackHandler.exitApp).not.toHaveBeenCalled();
 
-    const buttons = (Alert.alert as jest.Mock).mock.calls[0][2] as Array<{ text: string; onPress?: () => void }>;
-    const exit = buttons.find((button) => button.text === 'app.exit');
-    await act(async () => exit?.onPress?.());
+    await fireEvent.press(screen.getByTestId('app-exit-confirm'));
     expect(BackHandler.exitApp).toHaveBeenCalledTimes(1);
   });
 
@@ -90,7 +85,7 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
 
     expect(await back()).toBe(true);
     expect(mockState.closeImmersiveOffers).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('app-exit-confirm')).toBeNull();
   });
 
   it('closes an open overlay or report draft instead of leaving them to the platform', async () => {
@@ -98,7 +93,7 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
     const overlayView = await render(<BackNavigationHandler />);
     expect(await back()).toBe(true);
     expect(mockState.closeOverlay).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('app-exit-confirm')).toBeNull();
     await overlayView.unmount();
 
     mockState.overlayRoute = null;
@@ -113,7 +108,7 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
     await render(<BackNavigationHandler />);
     expect(await back()).toBe(false);
 
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('app-exit-confirm')).toBeNull();
   });
 
   it('renders no competing chrome', async () => {

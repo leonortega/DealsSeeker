@@ -53,6 +53,7 @@ import {
   verticalScroll,
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
+import { stateHeroExtras, type StateHeroHeading } from './stateHero';
 import { referencePalette } from './referenceDesign';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
@@ -210,17 +211,19 @@ export function M3eOffersFeedScreen({
       ? { label: notice.message, supporting: notice.actionLabel, onPress: notice.onAction }
       : { hidden: true };
   }
-  function stateFrame(): { frameId: string; bindings: Record<string, M3eFrameBinding> } | null {
+  function stateFrame(): { frameId: string; bindings: Record<string, M3eFrameBinding>; hero?: StateHeroHeading } | null {
     if (locationUnavailable) {
       return {
         frameId: 'of_no_position',
+        hero: { title: t('offers.locationUnavailable'), hints: [t('offers.locationUnavailableHint')] },
         bindings: {
           'of_no_position:i0_0': navBinding,
           // The frame's own help action opens finding deals first
           // (APP.HELP.CONTEXTUAL.001-R3).
           'of_no_position:i1_0': { actionLabel: t('common.help'), onActionPress: () => onOpenHelp('help.find') },
-          'of_no_position:i2_0': { label: t('offers.locationUnavailable') },
-          'of_no_position:i3_0': { label: t('offers.locationUnavailableHint') },
+          // The hero heading draws title and hint centered under the illustration (R14).
+          'of_no_position:i2_0': { hidden: true },
+          'of_no_position:i3_0': { hidden: true },
           'of_no_position:i4_0': { hidden: true },
           'of_no_position:i5_0': { label: t('offers.retryLocation'), onPress: onRetryLocation },
           'of_no_position:i6_0': stateNotice(),
@@ -231,10 +234,11 @@ export function M3eOffersFeedScreen({
     if (stateKind === 'offline') {
       return {
         frameId: 'st_offline',
+        hero: { title: t('offers.offlineTitle'), hints: [t('offers.offlineHint')] },
         bindings: {
           'st_offline:i0_0': navBinding,
-          'st_offline:i2_0': { label: t('offers.offlineTitle') },
-          'st_offline:i3_0': { label: t('offers.offlineHint') },
+          'st_offline:i2_0': { hidden: true },
+          'st_offline:i3_0': { hidden: true },
           'st_offline:i4_0': { hidden: true },
           'st_offline:i5_0': { label: t('offers.retry'), onPress: onRetry },
           'st_offline:i6_0': stateNotice(),
@@ -245,11 +249,12 @@ export function M3eOffersFeedScreen({
     if (stateKind === 'search-error') {
       return {
         frameId: 'st_error',
+        hero: { title: t('offers.searchFailed'), hints: [t('offers.searchFailedHint')] },
         bindings: {
           'st_error:i0_0': navBinding,
           'st_error:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
-          'st_error:i2_0': { label: t('offers.searchFailed') },
-          'st_error:i3_0': { label: t('offers.searchFailedHint') },
+          'st_error:i2_0': { hidden: true },
+          'st_error:i3_0': { hidden: true },
           'st_error:i4_0': { hidden: true },
           'st_error:i5_0': { label: t('offers.retry'), onPress: onRetry },
           'st_error:i6_0': stateNotice(),
@@ -260,11 +265,12 @@ export function M3eOffersFeedScreen({
     if (stateKind === 'no-results-filtered') {
       return {
         frameId: 'of_no_results',
+        hero: { title: t('offers.noResults'), hints: [t('offers.noResultsHint')] },
         bindings: {
           'of_no_results:i0_0': navBinding,
           'of_no_results:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp('help.find') },
-          'of_no_results:i2_0': { label: t('offers.noResults') },
-          'of_no_results:i3_0': { label: t('offers.noResultsHint') },
+          'of_no_results:i2_0': { hidden: true },
+          'of_no_results:i3_0': { hidden: true },
           'of_no_results:i4_0': { label: t('offers.clearFilters'), onPress: onClearFilters },
           'of_no_results:i5_0': { label: t('offers.widenSearch'), onPress: onWidenSearch },
           'of_no_results:i6_0': stateNotice(),
@@ -312,12 +318,13 @@ export function M3eOffersFeedScreen({
     if (stateKind === 'empty' || offers.length === 0) {
       return {
         frameId: 'of_empty',
+        hero: { title: t('offers.emptyTitle'), hints: [t('offers.emptyHint')] },
         bindings: {
           'of_empty:i0_0': navBinding,
           // The frame's own help action opens finding deals first (APP.HELP.001-R1).
           'of_empty:i1_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp('help.find') },
-          'of_empty:i2_0': { label: t('offers.emptyTitle') },
-          'of_empty:i3_0': { label: t('offers.emptyHint') },
+          'of_empty:i2_0': { hidden: true },
+          'of_empty:i3_0': { hidden: true },
           'of_empty:i4_0': { hidden: true },
           'of_empty:i5_0': { label: t('offers.createFirstOffer'), onPress: onCreate },
           'of_empty:i6_0': { label: t('offers.widenSearch'), onPress: onWidenSearch },
@@ -406,7 +413,10 @@ export function M3eOffersFeedScreen({
     const extras =
       state.frameId === 'st_loading_immersive'
         ? []
-        : [offersStateSwitchExtra({ frameId: state.frameId, presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap })];
+        : [
+            ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
+            offersStateSwitchExtra({ frameId: state.frameId, presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap }),
+          ];
     return (
       <M3eFrame
         extras={extras}

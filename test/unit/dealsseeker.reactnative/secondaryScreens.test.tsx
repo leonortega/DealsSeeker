@@ -170,10 +170,12 @@ describe('FavoritesScreen', () => {
     expect(await screen.findByTestId('m3e-fav-empty-notice')).toBeTruthy();
   });
 
-  it('shows a failure message when loading fails', async () => {
+  it('shows the illustrated error state with retry when loading fails (R23)', async () => {
     mockSearchOffers.mockRejectedValue(new Error('offline'));
     await render(<FavoritesScreen />);
-    expect(await screen.findByText('favorites.loadFailed')).toBeTruthy();
+    expect(await screen.findByText('favorites.loadFailedTitle')).toBeTruthy();
+    expect(screen.getByTestId('m3e-sh_fav_error:i4_0')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-screen-sh_fav_empty')).toBeNull();
   });
 
   it('keeps every saved offer reachable when the list outgrows the designed rows (APP.M3E.001)', async () => {

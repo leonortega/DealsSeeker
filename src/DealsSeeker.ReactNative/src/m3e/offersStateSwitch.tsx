@@ -13,11 +13,11 @@ import { ModeSwitch } from './kit.android';
 
 /** First free band under each state's content, in design dp. */
 const STATE_SWITCH_Y: Record<string, number> = {
-  of_no_position: 252,
-  st_error: 252,
-  st_offline: 252,
-  of_no_results: 296,
-  of_empty: 320,
+  of_no_position: 410,
+  st_error: 410,
+  st_offline: 410,
+  of_no_results: 490,
+  of_empty: 490,
   st_reported: 501,
 };
 
