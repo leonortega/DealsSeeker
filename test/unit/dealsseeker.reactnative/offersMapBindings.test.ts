@@ -267,11 +267,16 @@ describe('APP.M3E.001 of_map state frames (Android)', () => {
     expect(onWidenSearch).toHaveBeenCalled();
   });
 
-  it('shows the map skeleton while the first results load', () => {
+  it('shows the loaded map controls over a skeleton map slot while loading (APP.M3E.001-R4)', () => {
     const state = offersMapStateFrame(stateArgs({ loading: true }));
-    expect(state?.frameId).toBe('st_loading_map');
-    expect(state?.bindings['st_loading_map:i2_0'].selected).toBe(1);
-    expect(state?.bindings['st_loading_map:i3_0'].label).toBe('offers.withinDistance 1.5 km');
+    expect(state?.frameId).toBe('of_map');
+    expect(state?.loading).toBe(true);
+    expect(state?.bindings['of_map:i2_0'].selected).toBe(1);
+    // The filter pills are the loaded rounded pills, not skeleton chips.
+    expect(typeof state?.bindings['of_map:i3_0'].render).toBe('function');
+    expect(typeof state?.bindings['of_map:i3_1'].render).toBe('function');
+    expect(state?.bindings['of_map:i5_0'].hidden).toBe(true);
+    expect(state?.bindings['of_map:i8_0'].hidden).toBe(true);
   });
 
   it('returns no state frame while the map presents results', () => {

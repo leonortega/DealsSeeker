@@ -65,6 +65,8 @@ export interface OffersMapStateArgs {
   loading: boolean;
   /** Offers in the current result set; none means the designed empty frame. */
   offerCount: number;
+  /** Current favorites-only filter, so the loading pills match the loaded ones. */
+  favoritesOnly?: boolean;
   radiusMeters: number;
   t: (key: string) => string;
   onNavigate: (tab: MainTab) => void;
@@ -94,6 +96,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   frameId: string;
   bindings: Record<string, M3eFrameBinding>;
   hero?: { title: string; hints: string[] };
+  loading?: boolean;
 } | null {
   const navBinding = offersMapNavBinding(args.t, args.onNavigate);
 
@@ -175,12 +178,22 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   }
 
   if (args.loading) {
+    // Loading reuses the loaded map frame and its real controls at their
+    // designed positions (R4): only the map slot is a skeleton placeholder
+    // and the list/promoted/snackbar items stay hidden.
     return {
-      frameId: 'st_loading_map',
+      frameId: 'of_map',
+      loading: true,
       bindings: {
-        'st_loading_map:i0_0': navBinding,
-        'st_loading_map:i2_0': {
+        'of_map:i0_0': navBinding,
+        'of_map:i1_0': {
+          icon2: 'help',
+          actionLabel: args.t('common.help'),
+          onActionPress: () => args.onOpenHelp(),
+        },
+        'of_map:i2_0': {
           selected: 1,
+          trackColor: REFERENCE_COLORS.mintSoft,
           tabs: [
             { icon: 'check', label: args.t('offers.mode.feed') },
             { icon: 'location_on', label: args.t('offers.mode.map') },
@@ -193,7 +206,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           render: () => (
             <ModeSwitch
               selected={1}
-              testIDPrefix="m3e-st_loading_map:i2_0"
+              testIDPrefix="m3e-of_map:i2_0"
               feedLabel={args.t('offers.mode.feed')}
               mapLabel={args.t('offers.mode.map')}
               onSelect={(tabIndex) => {
@@ -204,10 +217,51 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
             />
           ),
         },
-        'st_loading_map:i3_0': {
-          label: `${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`,
+        'of_map:i3_0': {
+          render: () => (
+            <M3ePill
+              icon="near_me"
+              selectedIcon="near_me_filled"
+              label={`${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`}
+              selected={args.radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
+              testID="m3e-of_map:i3_0"
+            />
+          ),
         },
-        'st_loading_map:i3_1': { label: args.t('offers.favoritesOnly') },
+        'of_map:i3_1': {
+          render: () => (
+            <M3ePill
+              icon="favorite"
+              selectedIcon="favorite_filled"
+              label={args.t(args.favoritesOnly ? 'offers.favoritesOnlyActive' : 'offers.favoritesOnly')}
+              selected={args.favoritesOnly ?? false}
+              testID="m3e-of_map:i3_1"
+            />
+          ),
+        },
+        'of_map:i4_0': {
+          render: () => (
+            <Surface
+              color={REFERENCE_COLORS.mintSoft}
+              shape={Shape.RoundedCorner({
+                cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 },
+              })}
+              modifiers={[fillMaxSize()]}
+            />
+          ),
+        },
+        'of_map:i5_0': { hidden: true },
+        'of_map:i6_0': { hidden: true },
+        'of_map:i6_1': { hidden: true },
+        'of_map:i6_2': { hidden: true },
+        'of_map:i7_0': {
+          label: args.t('nav.createOffer'),
+          onPress: args.onCreate,
+          render: () => (
+            <CreateAction label={args.t('nav.createOffer')} onCreate={args.onCreate} testID="m3e-of_map:i7_0" />
+          ),
+        },
+        'of_map:i8_0': { hidden: true },
       },
     };
   }

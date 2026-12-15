@@ -155,6 +155,7 @@ export function M3eOffersMapScreen({
   const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: REFERENCE_COLORS.accentSoft };
 
   const state = offersMapStateFrame({
+    favoritesOnly,
     locationUnavailable,
     notice,
     offerCount: offers.length,
@@ -178,7 +179,7 @@ export function M3eOffersMapScreen({
     // which carries none (OFFERS.MODE.SWITCH.001-R3).
     const stateSwitch = offersStateSwitchExtra({ frameId: state.frameId, presentation: 'map', t, onOpenFeed, onOpenMap: () => undefined });
     const extras =
-      state.frameId === 'st_loading_map'
+      state.loading
         ? []
         : [
             ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),

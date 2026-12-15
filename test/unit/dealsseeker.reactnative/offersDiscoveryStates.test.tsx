@@ -240,7 +240,8 @@ describe('Offers discovery states', () => {
     expect(await screen.findByTestId('m3e-of_no_position:i5_0')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('m3e-of_no_position:i5_0'));
 
-    expect(await screen.findByText('offers.loading')).toBeTruthy();
+    // Loading presents the loaded frame's real controls (APP.M3E.001-R4), not a separate skeleton frame.
+    expect(await screen.findByTestId('m3e-of_feed:i4_0')).toBeTruthy();
     expect(screen.queryByText('offers.locationUnavailable')).toBeNull();
 
     await act(async () => {
@@ -270,7 +271,8 @@ describe('Offers discovery states', () => {
       mockUpdateSearch({});
     });
 
-    expect(await screen.findByText('offers.loading')).toBeTruthy();
+    // Loading presents the loaded frame's real controls (APP.M3E.001-R4), not a separate skeleton frame.
+    expect(await screen.findByTestId('m3e-of_feed:i4_0')).toBeTruthy();
     expect(screen.queryByText('offers.emptyTitle')).toBeNull();
 
     await act(async () => {

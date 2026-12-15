@@ -203,6 +203,63 @@ export function M3eOffersFeedScreen({
     onSelect: (selectedIndex) => onNavigate(NAV[selectedIndex]?.tab ?? 'offers'),
   };
 
+  // The loaded header controls, shared with the loading presentation so the
+  // switch and pills never move or change shape when offers arrive (R4).
+  const helpBinding: M3eFrameBinding = {
+    icon2: 'help',
+    actionLabel: t('common.help'),
+    onActionPress: () => onOpenHelp(),
+  };
+  const feedTabsBinding: M3eFrameBinding = {
+    selected: 0,
+    tabs: [
+      { icon: 'check', label: t('offers.mode.feed') },
+      { icon: 'location_on', label: t('offers.mode.map') },
+    ],
+    onSelect: (tabIndex) => {
+      if (tabIndex === 1) {
+        onOpenMap();
+      }
+    },
+    render: () => (
+      <ModeSwitch
+        selected={0}
+        testIDPrefix="m3e-of_feed:i3_0"
+        feedLabel={t('offers.mode.feed')}
+        mapLabel={t('offers.mode.map')}
+        onSelect={(tabIndex) => {
+          if (tabIndex === 1) {
+            onOpenMap();
+          }
+        }}
+      />
+    ),
+  };
+  const distancePillBinding = (interactive: boolean): M3eFrameBinding => ({
+    render: () => (
+      <M3ePill
+        icon="near_me"
+        selectedIcon="near_me_filled"
+        label={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
+        selected={radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
+        {...(interactive ? { onClick: onToggleDistanceMax } : {})}
+        testID="m3e-of_feed:i4_0"
+      />
+    ),
+  });
+  const favoritesPillBinding = (interactive: boolean): M3eFrameBinding => ({
+    render: () => (
+      <M3ePill
+        icon="favorite"
+        selectedIcon="favorite_filled"
+        label={t(favoritesOnly ? 'offers.favoritesOnlyActive' : 'offers.favoritesOnly')}
+        selected={favoritesOnly}
+        {...(interactive ? { onClick: onToggleFavoritesOnly } : {})}
+        testID="m3e-of_feed:i4_1"
+      />
+    ),
+  });
+
   // Design frames O9-O14: each state keeps the shared chrome and swaps the body.
   // Their designed snackbar carries the view's transient status and stays hidden
   // while no notice stands (APP.M3E.001).
@@ -211,7 +268,7 @@ export function M3eOffersFeedScreen({
       ? { label: notice.message, supporting: notice.actionLabel, onPress: notice.onAction }
       : { hidden: true };
   }
-  function stateFrame(): { frameId: string; bindings: Record<string, M3eFrameBinding>; hero?: StateHeroHeading } | null {
+  function stateFrame(): { frameId: string; bindings: Record<string, M3eFrameBinding>; hero?: StateHeroHeading; loading?: boolean } | null {
     if (locationUnavailable) {
       return {
         frameId: 'of_no_position',
@@ -279,38 +336,43 @@ export function M3eOffersFeedScreen({
     }
 
     if (loading) {
+      // Loading reuses the loaded feed frame and its real controls at their
+      // designed positions (R4): only the photo area is a skeleton (no image
+      // URI) and the offer-dependent rail, overlay and dots stay hidden.
       return {
-        frameId: 'st_loading_immersive',
+        frameId: 'of_feed',
+        loading: true,
         bindings: {
-          'st_loading_immersive:i0_0': { label: t('offers.loading') },
-          'st_loading_immersive:i2_0': {
-            selected: 0,
-            tabs: [
-              { icon: 'check', label: t('offers.mode.feed') },
-              { icon: 'location_on', label: t('offers.mode.map') },
-            ],
-            onSelect: (tabIndex) => {
-              if (tabIndex === 1) {
-                onOpenMap();
-              }
-            },
+          'of_feed:i0_0': { label: '' },
+          'of_feed:i1_0': navBinding,
+          'of_feed:i2_0': helpBinding,
+          'of_feed:i3_0': feedTabsBinding,
+          'of_feed:i4_0': distancePillBinding(false),
+          'of_feed:i4_1': favoritesPillBinding(false),
+          'of_feed:i5_0': { hidden: true },
+          'of_feed:i6_0': { hidden: true },
+          'of_feed:i7_0': { hidden: true },
+          'of_feed:i8_0': { hidden: true },
+          'of_feed:i9_0': { hidden: true },
+          'of_feed:i10_0': { hidden: true },
+          'of_feed:i11_0': { hidden: true },
+          'of_feed:i12_0': { hidden: true },
+          'of_feed:i13_0': { hidden: true },
+          'of_feed:i14_0': { hidden: true },
+          'of_feed:i14_1': { hidden: true },
+          'of_feed:i14_2': { hidden: true },
+          'of_feed:i15_0': { hidden: true },
+          'of_feed:i16_0': { hidden: true },
+          'of_feed:i17_0': { hidden: true },
+          'of_feed:i18_0': { hidden: true },
+          'of_feed:i19_0': {
+            label: t('nav.createOffer'),
+            onPress: onCreate,
             render: () => (
-              <ModeSwitch
-                selected={0}
-                testIDPrefix="m3e-st_loading_immersive:i2_0"
-                feedLabel={t('offers.mode.feed')}
-                mapLabel={t('offers.mode.map')}
-                onSelect={(tabIndex) => {
-                  if (tabIndex === 1) {
-                    onOpenMap();
-                  }
-                }}
-              />
+              <CreateAction label={t('nav.createOffer')} onCreate={onCreate} testID="m3e-of_feed:i19_0" />
             ),
           },
-          'st_loading_immersive:i3_0': { label: `${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}` },
-          'st_loading_immersive:i3_1': { label: t('offers.favoritesOnly') },
-          'st_loading_immersive:i15_0': navBinding,
+          'of_feed:i20_0': { hidden: true },
         },
       };
     }
@@ -413,7 +475,7 @@ export function M3eOffersFeedScreen({
     // which carries none (OFFERS.MODE.SWITCH.001-R3).
     const stateSwitch = offersStateSwitchExtra({ frameId: state.frameId, presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap });
     const extras =
-      state.frameId === 'st_loading_immersive'
+      state.loading
         ? []
         : [
             ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
@@ -598,58 +660,12 @@ export function M3eOffersFeedScreen({
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict
     // (APP.M3E.001-R9), offered in the app bar's action slot.
-    'of_feed:i2_0': { icon2: 'help', actionLabel: t('common.help'), onActionPress: () => onOpenHelp() },
-    'of_feed:i3_0': {
-      selected: 0,
-      tabs: [
-        { icon: 'check', label: t('offers.mode.feed') },
-        { icon: 'location_on', label: t('offers.mode.map') },
-      ],
-      onSelect: (tabIndex) => {
-        if (tabIndex === 1) {
-          onOpenMap();
-        }
-      },
-      render: () => (
-        <ModeSwitch
-          selected={0}
-          testIDPrefix="m3e-of_feed:i3_0"
-          feedLabel={t('offers.mode.feed')}
-          mapLabel={t('offers.mode.map')}
-          onSelect={(tabIndex) => {
-            if (tabIndex === 1) {
-              onOpenMap();
-            }
-          }}
-        />
-      ),
-    },
+    'of_feed:i2_0': helpBinding,
+    'of_feed:i3_0': feedTabsBinding,
     // The filter row under the Feed/Map switch draws rounded pills that keep
     // their actions (OFFERS.MAP.001-R26 pattern).
-    'of_feed:i4_0': {
-      render: () => (
-        <M3ePill
-          icon="near_me"
-          selectedIcon="near_me_filled"
-          label={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
-          selected={radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
-          onClick={onToggleDistanceMax}
-          testID="m3e-of_feed:i4_0"
-        />
-      ),
-    },
-    'of_feed:i4_1': {
-      render: () => (
-        <M3ePill
-          icon="favorite"
-          selectedIcon="favorite_filled"
-          label={t(favoritesOnly ? 'offers.favoritesOnlyActive' : 'offers.favoritesOnly')}
-          selected={favoritesOnly}
-          onClick={onToggleFavoritesOnly}
-          testID="m3e-of_feed:i4_1"
-        />
-      ),
-    },
+    'of_feed:i4_0': distancePillBinding(true),
+    'of_feed:i4_1': favoritesPillBinding(true),
     'of_feed:i5_0': {
       icon: 'chat',
       label: t('comments.title'),
