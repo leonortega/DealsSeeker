@@ -41,7 +41,10 @@ const DRAG_ZONE_WITH_ACTIONS_INSET = 152;
 /** A translation that is guaranteed to be below any window. */
 const OFF_SCREEN = 2000;
 
-const SPRING = { damping: 22, stiffness: 200, mass: 0.9 } as const;
+// Near-critically damped (zeta > 1 for this stiffness/mass): the surface
+// settles without overshooting past its resting place, so the strip of the
+// underlying app visible above the sheet never bounces or tilts.
+const SPRING = { damping: 32, stiffness: 200, mass: 0.9 } as const;
 
 export interface M3eRisingSheetProps {
   /** Top app bar title, already localized by the caller. */

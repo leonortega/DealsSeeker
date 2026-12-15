@@ -126,6 +126,7 @@ const BACKDROP_SKIP_FRAMES = new Set([
   'sh_favorites',
   'sh_help',
   'sh_onboarding',
+  'st_comments',
   'st_loading_immersive',
 ]);
 

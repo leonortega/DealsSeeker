@@ -2,17 +2,19 @@
  * APP.M3E.001 `st_comments` (O5 · Comments) for Android. The surface is the
  * shared rising panel (M3eRisingSheet: grabber, title, close, entrance and exit
  * animation, drag-to-dismiss) holding the comment list whose rows lead with the
- * author avatar, and a composer (avatar, growing rounded input, left counter)
+ * author avatar, and a composer (growing rounded input, left counter)
  * pinned above the keyboard (OFFERS.COMMENTS.001,
- * OFFERS.COMMENTS.PAGINATION.001, APP.TEXTCOUNTER.001).
+ * OFFERS.COMMENTS.PAGINATION.001, APP.TEXTCOUNTER.001). The sheet presents
+ * the authored backdrop behind its canvas like every other reference view.
  */
 import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { useCallback, useEffect, useState } from 'react';
+import { Image as RNImage, View } from 'react-native';
 import { OfferCommentDto, OfferItemDto } from '../api/types';
 import { avatarEmoji } from '../utils/avatars';
 import { relativeTime } from '../utils/relativeTime';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
-import { stateCommentsUri } from './referenceDesign';
+import { mapBackdropUri, referenceBackdropStyle, stateCommentsUri } from './referenceDesign';
 import { StateHeroImage, StateSkeletonRows } from './stateHero';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra, type M3eFramePalette } from './frame.android';
 import {
@@ -331,14 +333,23 @@ export function M3eCommentsSheet({
         />
       }
     >
-      <M3eFrame
-        bindings={bindings}
-        canvasBackground={palette.background}
-        extras={extras}
-        footer="frame"
-        frameId="st_comments"
-        palette={palette}
-      />
+      <View style={{ flex: 1 }}>
+        <RNImage
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          source={{ uri: mapBackdropUri }}
+          resizeMode="stretch"
+          style={referenceBackdropStyle}
+        />
+        <M3eFrame
+          bindings={bindings}
+          canvasBackground="transparent"
+          extras={extras}
+          footer="frame"
+          frameId="st_comments"
+          palette={palette}
+        />
+      </View>
     </M3eRisingSheet>
   );
 }

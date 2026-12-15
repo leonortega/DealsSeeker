@@ -994,16 +994,7 @@ export interface M3eCommentComposerProps {
   onPublish: () => void;
 }
 
-/** Peach filled container for the comment input, matching the detail comments card tint. */
-const COMMENT_FIELD_COLORS = {
-  focusedContainerColor: REFERENCE_COLORS.accentSoft,
-  unfocusedContainerColor: REFERENCE_COLORS.accentSoft,
-  errorContainerColor: REFERENCE_COLORS.accentSoft,
-  focusedIndicatorColor: REFERENCE_COLORS.accentSoft,
-  unfocusedIndicatorColor: REFERENCE_COLORS.accentSoft,
-  disabledIndicatorColor: REFERENCE_COLORS.accentSoft,
-  cursorColor: REFERENCE_COLORS.accent,
-};
+
 
 /**
  * The comment composer (OFFERS.COMMENTS.001-R18/R19): a growing input on a
@@ -1032,7 +1023,7 @@ export function M3eCommentComposer({
       >
         <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>
           <M3eTextField
-            colors={COMMENT_FIELD_COLORS}
+            colors={referenceFieldColors}
             icon="edit"
             leadingChip={referenceLeadingChip}
             placeholder={placeholder}
