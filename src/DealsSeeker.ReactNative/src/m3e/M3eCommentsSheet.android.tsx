@@ -9,17 +9,17 @@
  */
 import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { useCallback, useEffect, useState } from 'react';
-import { Image as RNImage, View } from 'react-native';
 import { OfferCommentDto, OfferItemDto } from '../api/types';
 import { avatarEmoji } from '../utils/avatars';
 import { relativeTime } from '../utils/relativeTime';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
-import { mapBackdropUri, referenceBackdropStyle, stateCommentsUri } from './referenceDesign';
+import { mapBackdropUri, stateCommentsUri } from './referenceDesign';
 import { StateHeroImage, StateSkeletonRows } from './stateHero';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra, type M3eFramePalette } from './frame.android';
 import {
   Box,
   Column,
+  Image,
   M3eAvatar,
   M3eButton,
   M3eCommentComposer,
@@ -183,6 +183,18 @@ export function M3eCommentsSheet({
 
   const extras: M3eFrameExtra[] = [
     {
+      // The authored backdrop (APP.M3E.001-R14): the semicircles sit inside the
+      // frame canvas, behind the rows, so the sheet surface cannot hide them.
+      id: 'st_comments:backdrop',
+      x: 0,
+      y: 0,
+      width: 412,
+      height: 812,
+      render: () => (
+        <Image source={{ uri: mapBackdropUri }} contentScale="crop" modifiers={[fillMaxSize()]} />
+      ),
+    },
+    {
       id: 'st_comments:rows',
       // The band runs from below the bar to the frame's content bottom, which
       // is what keeps the empty state and the scroll area above the composer.
@@ -333,23 +345,14 @@ export function M3eCommentsSheet({
         />
       }
     >
-      <View style={{ flex: 1 }}>
-        <RNImage
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          source={{ uri: mapBackdropUri }}
-          resizeMode="stretch"
-          style={referenceBackdropStyle}
-        />
-        <M3eFrame
-          bindings={bindings}
-          canvasBackground="transparent"
-          extras={extras}
-          footer="frame"
-          frameId="st_comments"
-          palette={palette}
-        />
-      </View>
+      <M3eFrame
+        bindings={bindings}
+        canvasBackground="transparent"
+        extras={extras}
+        footer="frame"
+        frameId="st_comments"
+        palette={palette}
+      />
     </M3eRisingSheet>
   );
 }
