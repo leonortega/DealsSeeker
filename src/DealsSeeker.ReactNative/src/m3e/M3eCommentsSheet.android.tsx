@@ -201,31 +201,35 @@ export function M3eCommentsSheet({
         }
         if (comments.length === 0 && failed) {
           return (
-            <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
-              <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
-              <M3eText color={palette.inkMuted} size={16} align="center">
-                {t('comments.loadFailed')}
-              </M3eText>
-              <M3eButton
-                label={t('offers.retry')}
-                onClick={() => {
-                  setLoading(true);
-                  void load(null);
-                }}
-                testID="m3e-comments-retry"
-                width="auto"
-              />
-            </Column>
+            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+              <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
+                <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
+                <M3eText color={palette.inkMuted} size={16} align="center">
+                  {t('comments.loadFailed')}
+                </M3eText>
+                <M3eButton
+                  label={t('offers.retry')}
+                  onClick={() => {
+                    setLoading(true);
+                    void load(null);
+                  }}
+                  testID="m3e-comments-retry"
+                  width="auto"
+                />
+              </Column>
+            </Box>
           );
         }
         if (comments.length === 0) {
           return (
-            <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
-              <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
-              <M3eText color={palette.inkMuted} size={16} align="center">
-                {t('comments.empty')}
-              </M3eText>
-            </Column>
+            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+              <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
+                <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
+                <M3eText color={palette.inkMuted} size={16} align="center">
+                  {t('comments.empty')}
+                </M3eText>
+              </Column>
+            </Box>
           );
         }
         return (
