@@ -160,6 +160,7 @@ Per-screen checklist:
 
 ## MCP Servers
 - Enabled: `expo-mcp` (`https://mcp.expo.dev/mcp`) for simulator screenshots, tapping elements, and DevTools; `context7` for current library docs (Reanimated, Expo Router, Expo UI). Check Context7 before using an unfamiliar API.
+- **Version rule:** when adding anything versioned (NuGet/npm package, library, component), check Context7 first for the latest version and pin that. Context7 indexes documentation, not registries: if it lists no versions (or only third-party wrappers), verify the latest stable on the official registry (NuGet.org / npm) before pinning, and re-check on upgrades instead of copying a version from an old snippet.
 - Optional and disabled by default: Figma MCP, enabled only when working from Figma frames.
 - Keep the enabled set small; every server adds tokens to every turn. Prefer per-agent enablement over global.
 - Expo MCP local capabilities need the Metro dev server. After any Metro start or stop, reconnect or restart the Expo MCP connection.

@@ -28,11 +28,21 @@ let mockState = {
   overlayRoute: null as { name: string } | null,
   reportDraft: null as object | null,
   closeImmersiveOffers: jest.fn(),
+  closeOverlay: jest.fn(),
+  clearReportDraft: jest.fn(),
   t: (key: string) => key,
 };
 
+let mockPathname = '/(tabs)/offers';
+const mockRouter = { canGoBack: jest.fn(() => false), back: jest.fn() };
+
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => mockState,
+}));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  usePathname: () => mockPathname,
 }));
 
 import { BackNavigationHandler } from '../../../src/DealsSeeker.ReactNative/src/components/BackNavigationHandler';
@@ -48,8 +58,11 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
       overlayRoute: null,
       reportDraft: null,
       closeImmersiveOffers: jest.fn(),
+      closeOverlay: jest.fn(),
+      clearReportDraft: jest.fn(),
       t: (key: string) => key,
     };
+    mockPathname = '/(tabs)/offers';
     jest.replaceProperty(Platform, 'OS', 'android');
     jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
@@ -89,10 +102,17 @@ describe('predictive Back through OnBackInvokedCallback (APP.SHELL.001-R18)', ()
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  it('hands Back back to the platform while an overlay route is open', async () => {
+  it('keeps answering Back in JS while an overlay route is open, so the platform cannot pop the root route', async () => {
     mockState.overlayRoute = { name: 'add-offer' };
     await render(<BackNavigationHandler />);
 
-    expect(mockSetEnabled).toHaveBeenLastCalledWith(false);
+    expect(mockSetEnabled).toHaveBeenLastCalledWith(true);
+
+    await act(async () => {
+      mockListeners.forEach((listener) => listener());
+    });
+
+    expect(mockState.closeOverlay).toHaveBeenCalledTimes(1);
+    expect(Alert.alert).not.toHaveBeenCalled();
   });
 });

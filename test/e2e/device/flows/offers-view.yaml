@@ -15,23 +15,20 @@ appId: com.anonymous.dealsseekerreactnative
 - assertVisible: { id: "m3e-of_feed:i4_1" }
 - takeScreenshot: "offers-02-rail.png"
 
-# Detail, then the comments sheet over the same Offers context.
-- tapOn: { id: "m3e-of_feed:i18_0" }
+# The comments rail action opens the comments sheet over the same Offers context.
+- tapOn: { id: "m3e-of_feed:i5_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-detail-comments-all" }
+    visible: { id: "m3e-comments-sheet" }
     timeout: 15000
-- tapOn: { id: "m3e-detail-comments-all" }
-- extendedWaitUntil:
-    visible: "Comments"
-    timeout: 15000
+- assertVisible: "Comments"
 - takeScreenshot: "offers-03-comments.png"
 - back
 - assertVisible: "Feed"
 
-# A favorite toggle answers on the designed status surface, with one Undo.
+# A favorite toggle flips the rail action to its Remove favorite state.
 - tapOn: { id: "m3e-of_feed:i6_0" }
 - extendedWaitUntil:
-    visible: { id: "m3e-of_feed:i20_0" }
+    visible: { text: "Remove favorite" }
     timeout: 10000
 - takeScreenshot: "offers-04-favorite.png"
 
@@ -44,25 +41,28 @@ appId: com.anonymous.dealsseekerreactnative
 - inputText: "zzzznotreal"
 - pressKey: Enter
 - hideKeyboard
-# The panel's close action returns to the Offers context (OFFERS.SEARCH.001-R26).
-- tapOn: { id: "m3e-search-panel-close" }
+# Executing the search dismisses the panel itself (OFFERS.SEARCH.001-R26) and the
+# filtered-empty state offers Clear filters.
 - extendedWaitUntil:
-    visible: { id: "m3e-of_no_results:i4_0" }
+    visible: { text: "Clear filters" }
     timeout: 25000
 - takeScreenshot: "offers-05-no-results.png"
-- tapOn: { id: "m3e-of_no_results:i4_0" }
+- tapOn: { text: "Clear filters" }
+# Clearing filters lands on the Map frame; return to Feed for the remaining steps.
+- tapOn: { text: "Feed" }
 # The feed frame's own top bar is the signal that the cleared filter reloaded;
 # the Feed/Map switch label is present on the state frame too and would match early.
 - extendedWaitUntil:
     visible: { id: "m3e-of_feed:i2_0-action" }
     timeout: 25000
 
-# Help is reachable from the Offers top bar and dismisses with Back.
-- tapOn: { id: "m3e-of_feed:i2_0-action" }
+# Help is reachable from the Offers top bar and dismisses with Back. Tap off-center:
+# the Expo dev-menu trigger overlays the button's center in dev builds.
+- tapOn: { id: "m3e-of_feed:i2_0-action", point: "15%,20%" }
 - extendedWaitUntil:
-    visible: { id: "m3e-help-sheet" }
+    visible: { id: "m3e-help-sheet-sheet" }
     timeout: 15000
 - takeScreenshot: "offers-06-help.png"
 - back
-- assertNotVisible: { id: "m3e-help-sheet" }
+- assertNotVisible: { id: "m3e-help-sheet-sheet" }
 - assertVisible: "Feed"

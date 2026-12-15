@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Linking, useWindowDimensions } from 'react-native';
+import { Keyboard, Linking, useWindowDimensions } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { usePreventRemove } from 'expo-router';
@@ -10,6 +10,7 @@ import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useStatusNotice } from '../hooks/useStatusNotice';
+import { registerBackHandler } from '../utils/backHandlers';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { HelpSheet } from '../components/HelpSheet';
@@ -413,30 +414,14 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     });
   }, [isVisible, images, title, description, tags, location]);
 
-  // System Back on the modal route is consumed by the native stack before any
-  // BackHandler listener runs, so the draft guard is armed on the removal
-  // itself (ADD.OFFER.EXIT.001-R8): the confirmation stands until the user
-  // chooses, and a created offer (or an approved discard) leaves freely.
+  // System Back is answered in JS through the predictive-back registry (the
+  // platform never pops this route directly while the shell intercepts), and
+  // the draft guard additionally arms on any programmatic removal
+  // (ADD.OFFER.EXIT.001-R8): the confirmation stands until the user chooses,
+  // and a created offer (or an approved discard) leaves freely.
   usePreventRemove(isVisible && hasDraftContent && !submitted && !leaveApproved, () => {
-    console.warn('[back-diag] preventRemove fired');
     setDiscardDialog((current) => current ?? 'cancel');
   });
-
-  useEffect(() => {
-    if (!isVisible) {
-      return;
-    }
-
-    console.warn('[back-diag] listener registered, draft=', hasDraftContent, 'visible=', isVisible);
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      console.warn('[back-diag] back handled in js');
-      handleCancel();
-      return true;
-    });
-
-    return () => subscription.remove();
-  }, [isVisible, hasDraftContent, t]);
 
   useEffect(() => {
     if (isVisible) {
@@ -630,6 +615,20 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
     setDiscardDialog('cancel');
   }
+
+  // System Back acts as Cancel while this view is visible (ADD.OFFER.EXIT.001-R8):
+  // the shell registry runs this handler before its own fallback because it is
+  // registered after the shell's.
+  useEffect(() => {
+    if (!isVisible) {
+      return;
+    }
+
+    return registerBackHandler(() => {
+      handleCancel();
+      return true;
+    });
+  }, [isVisible, discardDialog, hasDraftContent]);
 
   function confirmDiscard() {
     const target = discardDialog;

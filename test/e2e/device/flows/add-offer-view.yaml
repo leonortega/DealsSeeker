@@ -26,7 +26,9 @@ appId: com.anonymous.dealsseekerreactnative
 - hideKeyboard
 - takeScreenshot: "add-offer-02-details.png"
 
-# Publishing without a photo is explained on the validation frame.
+# Publishing without a photo is explained on the validation frame. The publish
+# action sits below the fold on the details step, so scroll to it first.
+- swipe: { start: "50%,75%", end: "50%,25%" }
 - tapOn: { id: "m3e-ad_step_details:i20_1" }
 - extendedWaitUntil:
     visible: { id: "m3e-ad_add_validation" }
@@ -42,13 +44,66 @@ appId: com.anonymous.dealsseekerreactnative
     timeout: 10000
 - assertVisible: "At least one photo is required."
 
-# Leaving a draft asks before discarding it.
-- back
+# Pick an image from the device library: open the gallery uploader and tap a
+# thumbnail in the system picker (the runner seeds one device image; whichever
+# image the picker shows first is the one picked).
+- tapOn: { id: "m3e-ad_step_photo:i6_0" }
+- waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: { id: "m3e-add-discard:confirm" }
+    visible: { text: "Photos" }
+    timeout: 15000
+- tapOn: { point: "20%,35%" }
+- tapOn: { text: "Add \\(1\\)" }
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "m3e-add-photo-preview" }
+    timeout: 15000
+- takeScreenshot: "add-offer-03-photo-picked.png"
+
+# Advance through place to details again; the draft text is preserved.
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
     timeout: 10000
-- takeScreenshot: "add-offer-04-discard.png"
-- tapOn: { id: "m3e-add-discard:confirm" }
+- tapOn: { id: "m3e-ad_step_place:i8_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 10000
+
+# Set a title, add a custom tag, then remove an auto-created tag. No hideKeyboard
+# here: with the IME closed it degenerates into a system Back (discard dialog).
+- tapOn: { id: "m3e-add-title-input" }
+- inputText: "E2E Garden Chair"
+- tapOn: { id: "m3e-add-tag-input" }
+- inputText: "balcony"
+- pressKey: Enter
+- swipe: { start: "50%,75%", end: "50%,25%" }
+- assertVisible: { id: "m3e-add-tag-balcony" }
+- tapOn: { id: "m3e-add-tag-unsaved" }
+- assertNotVisible: { id: "m3e-add-tag-unsaved" }
+- takeScreenshot: "add-offer-04-details-complete.png"
+
+# Publishing now succeeds on the live frame; Done returns to the feed, and a
+# search for the title finds the created offer there.
+- tapOn: { id: "m3e-ad_step_details:i20_1" }
+- extendedWaitUntil:
+    visible: "Your offer is live"
+    timeout: 25000
+- assertVisible: "Your offer is live"
+- takeScreenshot: "add-offer-05-created.png"
+- tapOn: { text: "Done" }
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 15000
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: { id: "m3e-of_search:i1_0" }
+    timeout: 15000
+- tapOn: { id: "m3e-of_search:i1_0" }
+- inputText: "Garden Chair"
+- pressKey: Enter
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { text: "E2E Garden Chair" }
+    timeout: 25000
+- assertVisible: "E2E Garden Chair"

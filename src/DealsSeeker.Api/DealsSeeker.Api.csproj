@@ -20,6 +20,9 @@
     <PackageReference Include="Serilog.Settings.Configuration" Version="11.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <!-- Direct override of the transitive 11.0.0 pulled via Serilog.Settings.Configuration ->
+         Microsoft.Extensions.DependencyModel: 11.0.0 is NU1903-vulnerable, 11.0.1 is the latest stable. -->
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

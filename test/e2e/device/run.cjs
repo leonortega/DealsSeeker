@@ -181,6 +181,20 @@ async function main() {
   // location so seeded offers fall inside the default search radius.
   spawnSync(adbPath, ['-s', DEVICE_SERIAL, 'shell', 'geo', 'fix', '-74.006', '40.7128'], { stdio: 'ignore' });
 
+  // Seed one gallery image (a screencap of whatever the device currently shows,
+  // so the Add Offer flow picks a real device image) for the photo picker.
+  const screencap = spawnSync(adbPath, ['-s', DEVICE_SERIAL, 'exec-out', 'screencap', '-p']);
+  if (screencap.status === 0 && screencap.stdout && screencap.stdout.length > 0) {
+    const seedImagePath = path.join(os.tmpdir(), 'dealsseeker-e2e-seed.png');
+    fs.writeFileSync(seedImagePath, screencap.stdout);
+    spawnSync(adbPath, ['-s', DEVICE_SERIAL, 'push', seedImagePath, '/sdcard/Pictures/e2e-seed.png'], { stdio: 'ignore' });
+    spawnSync(
+      adbPath,
+      ['-s', DEVICE_SERIAL, 'shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Pictures/e2e-seed.png'],
+      { stdio: 'ignore' }
+    );
+  }
+
   let generated;
   try {
     generated = buildSharedSession(flows);

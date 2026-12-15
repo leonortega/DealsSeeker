@@ -4,8 +4,8 @@ appId: com.anonymous.dealsseekerreactnative
 - assertVisible: "Feed"
 - takeScreenshot: "shell-01-offers.png"
 
-# Suggestions destination: submit from the designed sheet.
-- tapOn: "Suggestions"
+# Suggestions destination: submit from the designed sheet. The footer label is "Suggest".
+- tapOn: "Suggest"
 - extendedWaitUntil:
     visible: { id: "m3e-suggestion-message" }
     timeout: 15000
@@ -31,7 +31,7 @@ appId: com.anonymous.dealsseekerreactnative
     visible: { id: "m3e-ac_profile:i1_0-action" }
     timeout: 15000
 - takeScreenshot: "shell-04-account.png"
-- tapOn: { id: "m3e-ac_profile:i1_0-action" }
+- tapOn: { id: "m3e-ac_profile:i1_0-action", point: "15%,20%" }
 - extendedWaitUntil:
     visible: { id: "m3e-screen-ac_settings" }
     timeout: 15000

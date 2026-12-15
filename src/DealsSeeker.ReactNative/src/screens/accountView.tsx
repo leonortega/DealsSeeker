@@ -3,7 +3,7 @@
  * The frame/data mapping lives in `accountBindings`; this view renders it and owns
  * only the Compose-only parts (the avatar surface and the overlays).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { Shape } from '@expo/ui/jetpack-compose';
@@ -24,6 +24,7 @@ import {
   testIdModifier,
 } from '../m3e/kit.android';
 import { AVATAR_OPTIONS, avatarEmoji } from '../utils/avatars';
+import { registerBackHandler } from '../utils/backHandlers';
 import { accountFrame, type AccountDestination, type AccountFrameActions } from './accountBindings';
 import type { M3eAccountViewProps } from './accountViewProps';
 
@@ -54,6 +55,29 @@ export function AccountView(props: M3eAccountViewProps) {
   const [destination, setDestination] = useState<AccountDestination>('profile');
   const [selectedOfferId, setSelectedOfferId] = useState<string>();
   const [avatarSheet, setAvatarSheet] = useState(false);
+
+  // System Back walks the account destinations back instead of leaving the app:
+  // sheet first, then the removal confirmation, then owned-actions -> my-offers
+  // -> profile (APP.SHELL.001-R19). Registered after the shell handler, so it
+  // runs before the shell fallback.
+  useEffect(() => {
+    if (destination === 'profile' && !avatarSheet && !pendingRemoval) {
+      return;
+    }
+
+    return registerBackHandler(() => {
+      if (avatarSheet) {
+        setAvatarSheet(false);
+        return true;
+      }
+      if (pendingRemoval) {
+        onDismissRemove();
+        return true;
+      }
+      setDestination(destination === 'owned-actions' ? 'my-offers' : 'profile');
+      return true;
+    });
+  }, [avatarSheet, destination, onDismissRemove, pendingRemoval]);
 
   const actions: AccountFrameActions = {
     toProfile: () => setDestination('profile'),

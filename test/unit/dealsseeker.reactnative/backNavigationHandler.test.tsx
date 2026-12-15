@@ -9,11 +9,21 @@ let mockState = {
   overlayRoute: null as { name: string } | null,
   reportDraft: null as object | null,
   closeImmersiveOffers: jest.fn(),
+  closeOverlay: jest.fn(),
+  clearReportDraft: jest.fn(),
   t: (key: string) => key,
 };
 
+let mockPathname = '/(tabs)/offers';
+const mockRouter = { canGoBack: jest.fn(() => false), back: jest.fn() };
+
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => mockState,
+}));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  usePathname: () => mockPathname,
 }));
 
 describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
@@ -37,8 +47,11 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
       overlayRoute: null,
       reportDraft: null,
       closeImmersiveOffers: jest.fn(),
+      closeOverlay: jest.fn(),
+      clearReportDraft: jest.fn(),
       t: (key: string) => key,
     };
+    mockPathname = '/(tabs)/offers';
     handler = undefined;
     addEventListener = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, next) => {
       handler = next as () => boolean;
@@ -80,15 +93,20 @@ describe('BackNavigationHandler (APP.SHELL.001-R18)', () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  it('leaves Back to overlays, drafts and the other destinations', async () => {
+  it('closes an open overlay or report draft instead of leaving them to the platform', async () => {
     mockState.overlayRoute = { name: 'add-offer' };
-    await render(<BackNavigationHandler />);
-    expect(await back()).toBe(false);
+    const overlayView = await render(<BackNavigationHandler />);
+    expect(await back()).toBe(true);
+    expect(mockState.closeOverlay).toHaveBeenCalledTimes(1);
+    expect(Alert.alert).not.toHaveBeenCalled();
+    await overlayView.unmount();
 
     mockState.overlayRoute = null;
     mockState.reportDraft = { offerId: 'o1' };
-    await render(<BackNavigationHandler />);
-    expect(await back()).toBe(false);
+    const reportView = await render(<BackNavigationHandler />);
+    expect(await back()).toBe(true);
+    expect(mockState.clearReportDraft).toHaveBeenCalledTimes(1);
+    await reportView.unmount();
 
     mockState.reportDraft = null;
     mockState.activeTab = 'suggestions';

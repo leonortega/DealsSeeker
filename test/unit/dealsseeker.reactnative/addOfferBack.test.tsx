@@ -1,10 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
 import { AddOfferScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AddOfferScreen';
+import { dispatchBack } from '../../../src/DealsSeeker.ReactNative/src/utils/backHandlers';
 
 const mockCloseOverlay = jest.fn();
 const mockGetMyOfferDraft = jest.fn();
-let backHandler: (() => boolean) | undefined;
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
@@ -74,12 +73,7 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    backHandler = undefined;
     mockGetMyOfferDraft.mockResolvedValue(null);
-    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-      backHandler = handler as () => boolean;
-      return { remove: jest.fn() };
-    });
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -90,7 +84,7 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
 
     let consumed = false;
     await act(async () => {
-      consumed = backHandler?.() ?? false;
+      consumed = dispatchBack();
     });
 
     expect(consumed).toBe(true);
@@ -158,7 +152,7 @@ describe('Add Offer system Back (ADD.OFFER.EXIT.001-R8)', () => {
 
     let consumed = false;
     await act(async () => {
-      consumed = backHandler?.() ?? false;
+      consumed = dispatchBack();
     });
 
     expect(consumed).toBe(true);

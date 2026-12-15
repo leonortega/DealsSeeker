@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { Alert, BackHandler, Platform } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
 import { useApp } from '../hooks/useApp';
-import { isPanelDestination } from '../navigation/tabs';
 import { dispatchBack, registerBackHandler } from '../utils/backHandlers';
 import {
   addBackInvokedListener,
@@ -9,19 +9,39 @@ import {
 } from '../utils/backInterception';
 
 /**
- * System Back at the app shell (APP.SHELL.001-R18).
+ * System Back at the app shell (APP.SHELL.001-R18, ADD.OFFER.EXIT.001-R8).
  *
- * Precedence: an open sheet or zoom overlay answers first (registered by the
- * screen that owns it), then the immersive presentation returns to the standard
- * one, and finally the app asks before leaving. Back on the other destinations
- * stays with the router history, and an open overlay route (Add Offer, a
- * report) keeps its own dismissal by turning this interception off.
+ * Predictive Back is enabled at the platform level, so the platform routes Back
+ * to the native `DealsSeekerBack` callback instead of the legacy `BackHandler`
+ * path. The shell therefore keeps interception enabled for its whole lifetime
+ * and answers Back in JS through the shared registry: screen handlers
+ * registered later (Add Offer discard guard, account destinations, sheets) run
+ * first, this shell handler is the fallback, and only an unconsumed Back falls
+ * through to router history. Disabling interception while an overlay is open
+ * would let the platform pop the single root route and leave the app, which is
+ * how Back used to exit from Add Offer and Settings (both are overlays inside
+ * the tabs route, not stack routes of their own).
  */
 export function BackNavigationHandler() {
-  const { activeTab, closeImmersiveOffers, immersiveOffers, isAuthenticated, overlayRoute, reportDraft, t } = useApp();
+  const { activeTab, clearReportDraft, closeImmersiveOffers, closeOverlay, immersiveOffers, isAuthenticated, overlayRoute, reportDraft, t } = useApp();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const handleBack = useCallback((): boolean => {
-    if (overlayRoute || reportDraft) {
+    if (reportDraft) {
+      clearReportDraft();
+      return true;
+    }
+    if (overlayRoute) {
+      closeOverlay();
+      return true;
+    }
+    if (immersiveOffers) {
+      closeImmersiveOffers();
+      return true;
+    }
+    // Register -> Login is a plain stack pop, not an exit confirmation.
+    if (pathname.startsWith('/register')) {
       return false;
     }
     // Only the Offers view (and the unauthenticated entry) asks before leaving;
@@ -29,17 +49,13 @@ export function BackNavigationHandler() {
     if (activeTab !== 'offers' && isAuthenticated) {
       return false;
     }
-    if (immersiveOffers) {
-      closeImmersiveOffers();
-      return true;
-    }
 
     Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('app.exit'), style: 'destructive', onPress: () => BackHandler.exitApp() },
     ]);
     return true;
-  }, [activeTab, closeImmersiveOffers, immersiveOffers, isAuthenticated, overlayRoute, reportDraft, t]);
+  }, [activeTab, clearReportDraft, closeImmersiveOffers, closeOverlay, immersiveOffers, isAuthenticated, overlayRoute, pathname, reportDraft, t]);
 
   // The legacy listener keeps Back working where the platform still uses it,
   // and both paths share the same registry order.
@@ -53,32 +69,26 @@ export function BackNavigationHandler() {
     };
   }, [handleBack]);
 
-  // Predictive back: ask the platform to send Back to the shell only while the
-  // shell answers it itself (no overlay route or draft, on the Offers view or
-  // the unauthenticated entry).
+  // Predictive Back: the platform sends Back to this shell for the whole
+  // session. Screen handlers consume first; an unconsumed Back falls back to
+  // router history (register -> login, tab history) instead of leaving.
   useEffect(() => {
     if (Platform.OS !== 'android') {
       return;
     }
 
-    // A panel destination keeps the Offers route behind its panel, so the shell
-    // still answers Back there (a completion surface can register its own).
-    const intercept =
-      !overlayRoute && !reportDraft && (activeTab === 'offers' || !isAuthenticated || isPanelDestination(activeTab));
-    setBackInterceptionEnabled(intercept);
-    if (!intercept) {
-      return;
-    }
-
+    setBackInterceptionEnabled(true);
     const unsubscribe = addBackInvokedListener(() => {
-      dispatchBack();
+      if (!dispatchBack() && router.canGoBack()) {
+        router.back();
+      }
     });
 
     return () => {
       unsubscribe();
       setBackInterceptionEnabled(false);
     };
-  }, [activeTab, isAuthenticated, overlayRoute, reportDraft]);
+  }, [router]);
 
   return null;
 }
