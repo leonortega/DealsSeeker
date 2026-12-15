@@ -106,7 +106,7 @@ function renderFeed(offers: OfferItemDto[]) {
       onRetry={jest.fn()}
       onRetryLocation={jest.fn()}
       onSignIn={jest.fn()}
-      onToggleDistanceMax={jest.fn()}
+      onCycleDistance={jest.fn()}
       onToggleFavoritesOnly={jest.fn()}
       onVote={jest.fn()}
       onWhySignIn={jest.fn()}

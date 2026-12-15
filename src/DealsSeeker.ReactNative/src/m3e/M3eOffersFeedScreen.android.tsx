@@ -88,7 +88,7 @@ export interface M3eOffersFeedScreenProps {
   onOpenDetail: (offer: OfferItemDto) => void;
   onCreate: () => void;
   onOpenSearch: () => void;
-  onToggleDistanceMax: () => void;
+  onCycleDistance: () => void;
   /** Reports the tap-to-hide chrome state so the shell can hide the footer. */
   onChromeHiddenChange?: (hidden: boolean) => void;
   onOpenMap: () => void;
@@ -152,7 +152,7 @@ export function M3eOffersFeedScreen({
   onOpenDetail,
   onCreate,
   onOpenSearch,
-  onToggleDistanceMax,
+  onCycleDistance,
   onChromeHiddenChange,
   onOpenMap,
   onOpenHelp,
@@ -243,7 +243,7 @@ export function M3eOffersFeedScreen({
         selectedIcon="near_me_filled"
         label={`${t('offers.withinDistance')} ${formatCoverageDistance(radiusMeters)}`}
         selected={radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
-        {...(interactive ? { onClick: onToggleDistanceMax } : {})}
+        {...(interactive ? { onClick: onCycleDistance } : {})}
         testID="m3e-of_feed:i4_0"
       />
     ),

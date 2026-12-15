@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Single Coverage-Distance Control
-- **Version**: `v1.5`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: Offers View (standard map presentation and immersive top bar)
 - **Priority**: Medium
@@ -21,7 +21,7 @@ Provide one glanceable coverage-distance control on the Search destination and a
 - `OFFERS.FILTER.SIMPLIFICATION.001-R1`: The coverage distance shall be shown as one visible control on the Search panel displaying the current value; the complete set of supported distances shall be reachable from that control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R2`: Selecting a distance shall apply it to the search immediately and keep the chosen value visible in the control.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R3`: The favorites-only control shall remain directly visible on the Offers view — as a chip beside the distance pill in both the standard and the immersive header, with no separate favorites/view-all tab pair — labeled `Favorites` while inactive and `Favorites only` while active, in the active color with the filled heart icon while active — and the query input shall remain directly visible on the Search destination.
-- `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The complete distance-selection control shall appear only on the Search destination; the standard Offers view and the immersive header shall show the current distance as a pill that toggles between the current distance and the 5 km maximum, applying immediately without opening the Search destination. While the maximum is applied the pill shall use the active color with the filled navigation icon; toggling again shall restore the distance held before the maximum was applied (the 1.5 km default when none was held). Selecting the pill shall never open another view.
+- `OFFERS.FILTER.SIMPLIFICATION.001-R4`: The complete distance-selection control shall appear only on the Search destination; the standard Offers view and the immersive header shall show the current distance as a pill that advances to the next supported distance on each selection — 500 m, 1 km, 1.5 km, 2.5 km, 5 km — wrapping from the maximum back to the minimum, applying immediately without opening the Search destination. While the maximum is applied the pill shall use the active color with the filled navigation icon. Selecting the pill shall never open another view.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R5`: The control shall use Material 3 shape and color roles, meet the touch floor, and expose its current value and selected state to assistive technology.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R6`: Search behavior, result ordering and the supported distance values shall not change.
 - `OFFERS.FILTER.SIMPLIFICATION.001-R7`: The offers list and the immersive feed shall display the offers distance in meters as defined by `OFFERS.LIST.ITEM.001` and `OFFERS.FEED.IMMERSIVE.001`; no distance chip shall be added to the Offers filter row.
@@ -34,18 +34,21 @@ Scenario: One coverage control on the Search destination
   Then one control shows the current coverage distance
   And the five supported distances are not shown simultaneously
 
-Scenario: Offers header distance pill toggles the maximum inline
+Scenario: Offers header distance pill cycles through the supported distances inline
   Given the Offers view is displayed in either presentation at 1500 m
   When the filter row is rendered
   Then the current coverage distance is shown on the distance pill
   And no distance-selection control is rendered on the Offers header
   When the user selects the distance pill
-  Then the pill shows the 5 km maximum in the active color with the filled icon
-  And offers are searched with the maximum distance
+  Then the pill shows 2.5 km in the inactive color
+  And offers are searched with 2.5 km
   And the Search destination is not opened
   When the user selects the distance pill again
-  Then the pill shows 1500 m in the inactive color
-  And offers are searched with 1500 m
+  Then the pill shows the 5 km maximum in the active color with the filled icon
+  And offers are searched with the maximum distance
+  When the user selects the distance pill at the maximum
+  Then the pill shows 500 m in the inactive color
+  And offers are searched with 500 m
 
 Scenario: Favorites chip labels its active state
   Given the Offers view is displayed in either presentation

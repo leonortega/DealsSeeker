@@ -44,7 +44,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
   args: OffersMapFrameArgs;
   onOpenDetail: jest.Mock;
   onDirections: jest.Mock;
-  onToggleDistanceMax: jest.Mock;
+  onCycleDistance: jest.Mock;
   onToggleFavoritesOnly: jest.Mock;
   onOpenFeed: jest.Mock;
   onOpenHelp: jest.Mock;
@@ -52,7 +52,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
 } {
   const onOpenDetail = jest.fn();
   const onDirections = jest.fn();
-  const onToggleDistanceMax = jest.fn();
+  const onCycleDistance = jest.fn();
   const onToggleFavoritesOnly = jest.fn();
   const onOpenFeed = jest.fn();
   const onOpenHelp = jest.fn();
@@ -65,7 +65,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
     onOpenDetail,
     onOpenFeed,
     onOpenHelp,
-    onToggleDistanceMax,
+    onCycleDistance,
     onCreate,
     onToggleFavoritesOnly,
     onSelectMarker: jest.fn(),
@@ -75,7 +75,7 @@ function frameArgs(overrides: Partial<OffersMapFrameArgs> = {}): {
     userLocation: { lat: 48.2, lng: 16.3 },
     ...overrides,
   };
-  return { args, onOpenDetail, onDirections, onToggleDistanceMax, onToggleFavoritesOnly, onOpenFeed, onOpenHelp, onCreate };
+  return { args, onOpenDetail, onDirections, onCycleDistance, onToggleFavoritesOnly, onOpenFeed, onOpenHelp, onCreate };
 }
 
 function stateArgs(overrides: Partial<OffersMapStateArgs> = {}): OffersMapStateArgs {
@@ -97,7 +97,7 @@ function stateArgs(overrides: Partial<OffersMapStateArgs> = {}): OffersMapStateA
 
 describe('APP.M3E.001 of_map frame (Android)', () => {
   it('binds the shared chrome onto the approved frame', () => {
-    const { args, onToggleDistanceMax, onToggleFavoritesOnly } = frameArgs();
+    const { args, onCycleDistance, onToggleFavoritesOnly } = frameArgs();
     const bindings = offersMapFrameBindings(args);
 
     expect(bindings['of_map:i2_0'].selected).toBe(1);
@@ -113,7 +113,7 @@ describe('APP.M3E.001 of_map frame (Android)', () => {
     expect(coverage.props.selectedIcon).toBe('near_me_filled');
     expect(coverage.props.selected).toBe(false);
     coverage.props.onClick?.();
-    expect(onToggleDistanceMax).toHaveBeenCalledTimes(1);
+    expect(onCycleDistance).toHaveBeenCalledTimes(1);
 
     const favorites = bindings['of_map:i3_1'].render?.() as {
       props: { label?: string; icon?: string; selectedIcon?: string; selected?: boolean; onClick?: () => void };

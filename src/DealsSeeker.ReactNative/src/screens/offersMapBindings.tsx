@@ -311,7 +311,7 @@ export interface OffersMapFrameArgs {
   favoritesOnly: boolean;
   t: (key: string) => string;
   notice?: { message: string; actionLabel?: string; onAction?: () => void };
-  onToggleDistanceMax: () => void;
+  onCycleDistance: () => void;
   onToggleFavoritesOnly: () => void;
   onOpenFeed: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
@@ -364,7 +364,7 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
           selectedIcon="near_me_filled"
           label={`${args.t('offers.withinDistance')} ${formatCoverageDistance(args.radiusMeters)}`}
           selected={args.radiusMeters >= MAX_COVERAGE_DISTANCE_METERS}
-          onClick={args.onToggleDistanceMax}
+          onClick={args.onCycleDistance}
           testID="m3e-of_map:i3_0"
         />
       ),

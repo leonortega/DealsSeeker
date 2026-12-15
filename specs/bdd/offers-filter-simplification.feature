@@ -9,18 +9,21 @@ Feature: Single coverage-distance control
     Then one control shows the current coverage distance
     And the five supported distances are not shown simultaneously
 
-  Scenario: Offers header distance pill toggles the maximum inline
+  Scenario: Offers header distance pill cycles through the supported distances inline
     Given the Offers view is displayed in either presentation at 1500 m
     When the filter row is rendered
     Then the current coverage distance is shown on the distance pill
     And no distance-selection control is rendered on the Offers header
     When the user selects the distance pill
-    Then the pill shows the 5 km maximum in the active color with the filled icon
-    And offers are searched with the maximum distance
+    Then the pill shows 2.5 km in the inactive color
+    And offers are searched with 2.5 km
     And the Search destination is not opened
     When the user selects the distance pill again
-    Then the pill shows 1500 m in the inactive color
-    And offers are searched with 1500 m
+    Then the pill shows the 5 km maximum in the active color with the filled icon
+    And offers are searched with the maximum distance
+    When the user selects the distance pill at the maximum
+    Then the pill shows 500 m in the inactive color
+    And offers are searched with 500 m
 
   Scenario: Favorites chip labels its active state
     Given the Offers view is displayed in either presentation

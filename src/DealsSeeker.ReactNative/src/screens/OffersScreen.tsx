@@ -4,11 +4,7 @@ import * as Location from 'expo-location';
 import { isRequestAborted } from '../api/client';
 import { type DevicePosition, getDevicePositionAsync } from '../utils/deviceLocation';
 import { OfferAvailabilityVoteType, OfferItemDto, SearchOffersResponse } from '../api/types';
-import {
-  COVERAGE_DISTANCE_OPTIONS,
-  DEFAULT_COVERAGE_DISTANCE_METERS,
-  MAX_COVERAGE_DISTANCE_METERS,
-} from '../components/CoverageDistanceControl';
+import { COVERAGE_DISTANCE_OPTIONS } from '../components/CoverageDistanceControl';
 import { M3eOffersFeedScreen } from '../m3e/M3eOffersFeedScreen.android';
 import { M3eOffersMapScreen } from '../m3e/M3eOffersMapScreen.android';
 import { M3eOfferDetail } from '../m3e/M3eOfferDetail.android';
@@ -154,9 +150,6 @@ export function OffersScreen() {
   // The revision is only consumed once the search actually runs, so applying from
   // another destination waits for the Offers tab (and a resolved location).
   const appliedSearchRevision = useRef(0);
-  // The distance held before the filter-row pill toggles to the maximum, so
-  // toggling again restores it (OFFERS.FILTER.SIMPLIFICATION.001-R4).
-  const radiusBeforeMax = useRef<number | null>(null);
   useEffect(() => {
     if (searchRevision === appliedSearchRevision.current) {
       return;
@@ -290,20 +283,18 @@ export function OffersScreen() {
     }
   }
 
-  // The filter-row distance pill toggles between the current distance and the
-  // 5 km maximum inline, applying immediately without opening Search
-  // (OFFERS.FILTER.SIMPLIFICATION.001-R4).
-  function toggleDistanceMax() {
-    if (radiusMeters < MAX_COVERAGE_DISTANCE_METERS) {
-      radiusBeforeMax.current = radiusMeters;
-      setRadiusMeters(MAX_COVERAGE_DISTANCE_METERS);
-      void search(query, MAX_COVERAGE_DISTANCE_METERS, favoritesOnly);
-    } else {
-      const previous = radiusBeforeMax.current ?? DEFAULT_COVERAGE_DISTANCE_METERS;
-      radiusBeforeMax.current = null;
-      setRadiusMeters(previous);
-      void search(query, previous, favoritesOnly);
-    }
+  // The filter-row distance pill steps through the supported distances in
+  // ascending order, wrapping from the maximum back to the minimum, applying
+  // immediately without opening Search (OFFERS.FILTER.SIMPLIFICATION.001-R4).
+  function cycleDistance() {
+    const currentIndex = COVERAGE_DISTANCE_OPTIONS.indexOf(radiusMeters);
+    const first = COVERAGE_DISTANCE_OPTIONS[0] ?? radiusMeters;
+    const next =
+      currentIndex >= 0
+        ? (COVERAGE_DISTANCE_OPTIONS[(currentIndex + 1) % COVERAGE_DISTANCE_OPTIONS.length] ?? first)
+        : (COVERAGE_DISTANCE_OPTIONS.find((option) => option > radiusMeters) ?? first);
+    setRadiusMeters(next);
+    void search(query, next, favoritesOnly);
   }
 
   useEffect(() => {
@@ -683,7 +674,7 @@ export function OffersScreen() {
           onOpenDetail={setDetailOffer}
           onOpenMap={() => changePresentationMode('map')}
           onOpenSearch={() => openTab('search')}
-          onToggleDistanceMax={toggleDistanceMax}
+          onCycleDistance={cycleDistance}
           onChromeHiddenChange={setOffersChromeHidden}
           onOpenHelp={openContextHelp}
           onReport={(offer) => {
@@ -729,7 +720,7 @@ export function OffersScreen() {
         onOpenDetail={setDetailOffer}
         onOpenFeed={() => changePresentationMode('feed')}
         onOpenHelp={openContextHelp}
-        onToggleDistanceMax={toggleDistanceMax}
+        onCycleDistance={cycleDistance}
         onRetry={() => void search()}
         onRetryLocation={() => void retryLocation()}
         onSelectMarker={(marker) => {
