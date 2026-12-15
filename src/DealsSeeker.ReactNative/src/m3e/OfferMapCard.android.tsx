@@ -181,11 +181,7 @@ export function OfferMapCard({
                 ))}
               </FlowRow>
             ) : null}
-            <FlowRow
-              horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}
-              verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
-              modifiers={[fillMaxWidth()]}
-            >
+            <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
               <M3eText color={palette.inkMuted} size={12}>
                 {formatDistanceMeters(offer.distanceMeters ?? 0)}
               </M3eText>
@@ -197,9 +193,10 @@ export function OfferMapCard({
               <M3eText color={available ? palette.success : palette.danger} size={12}>
                 {available ? t('offers.availableNow') : t('offers.action.unavailable')}
               </M3eText>
-              {/* The promoted marker beside the availability line, so the photo and card layout stay intact. */}
-              {offer.isPromoted ? <M3ePromotedPill compact label={t('offers.promoted')} /> : null}
-            </FlowRow>
+            </Row>
+            {/* The promoted marker under the distance and availability line, in the
+                card's own small space below it, so the photo and layout stay intact. */}
+            {offer.isPromoted ? <M3ePromotedPill compact label={t('offers.promoted')} /> : null}
             {offer.isReported ? (
               <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}>
                 <Icon source={m3eAndroidIconSource('report')} modifiers={[size(16, 16)]} />
