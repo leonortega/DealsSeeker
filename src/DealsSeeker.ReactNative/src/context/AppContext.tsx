@@ -313,14 +313,17 @@ export function AppProvider({ children }: PropsWithChildren) {
         runOperation(null, () => apiBase.getMyOfferDraft(offerId, requestOptions)),
       setMyAvatar: (requestBody, requestOptions) =>
         runOperation(null, () => apiBase.setMyAvatar(requestBody, requestOptions)),
+      // Scoped like 'offers-search': the comments sheet and the detail preview
+      // own their loading presentation (skeletons, OFFERS.COMMENTS.001-R24), so
+      // comment calls never raise the global blocking overlay over the offers.
       getOfferComments: (offerId, limit, after, requestOptions) =>
-        runOperation(null, () => apiBase.getOfferComments(offerId, limit, after, requestOptions)),
+        runOperation('offer-comments', () => apiBase.getOfferComments(offerId, limit, after, requestOptions)),
       createOfferComment: (offerId, requestBody, requestOptions) =>
-        runOperation(null, () => apiBase.createOfferComment(offerId, requestBody, requestOptions)),
+        runOperation('offer-comments', () => apiBase.createOfferComment(offerId, requestBody, requestOptions)),
       updateOfferComment: (offerId, commentId, requestBody, requestOptions) =>
-        runOperation(null, () => apiBase.updateOfferComment(offerId, commentId, requestBody, requestOptions)),
+        runOperation('offer-comments', () => apiBase.updateOfferComment(offerId, commentId, requestBody, requestOptions)),
       deleteOfferComment: (offerId, commentId, requestOptions) =>
-        runOperation(null, () => apiBase.deleteOfferComment(offerId, commentId, requestOptions)),
+        runOperation('offer-comments', () => apiBase.deleteOfferComment(offerId, commentId, requestOptions)),
       searchOffers: (requestBody, requestOptions) =>
         runOperation('offers-search', () => apiBase.searchOffers(requestBody, requestOptions)),
       voteOfferAvailability: (offerId, requestBody, requestOptions) =>
