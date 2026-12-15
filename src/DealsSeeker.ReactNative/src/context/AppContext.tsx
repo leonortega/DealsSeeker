@@ -225,7 +225,11 @@ export function AppProvider({ children }: PropsWithChildren) {
       return await task();
     } finally {
       if (operationKey) {
-        setPendingOperations((current) => current.filter((key) => key !== operationKey));
+        // Keep the same array identity when the key is already gone, so a
+        // completion never forces a rerender on its own (update-depth guard).
+        setPendingOperations((current) =>
+          current.includes(operationKey) ? current.filter((key) => key !== operationKey) : current
+        );
       } else {
         setLoadingCount((current) => Math.max(0, current - 1));
       }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, BackHandler, View } from 'react-native';
 import * as Location from 'expo-location';
 import { isRequestAborted } from '../api/client';
@@ -539,6 +539,26 @@ export function OffersScreen() {
     setCommentsOffer(offer);
   }
 
+  // Stable comment callbacks: inline arrows would change identity on every
+  // OffersScreen render (itself triggered by pending-operation state), which
+  // refires the sheet's load effect in a loop (maximum update depth).
+  const getOfferComments = useCallback(
+    (offerId: string, limit?: number, after?: string | null) => api.getOfferComments(offerId, limit, after),
+    [api]
+  );
+  const createOfferComment = useCallback(
+    (offerId: string, body: string) => api.createOfferComment(offerId, { body }),
+    [api]
+  );
+  const updateOfferComment = useCallback(
+    (offerId: string, commentId: string, body: string) => api.updateOfferComment(offerId, commentId, { body }),
+    [api]
+  );
+  const removeOfferComment = useCallback(
+    (offerId: string, commentId: string) => api.deleteOfferComment(offerId, commentId),
+    [api]
+  );
+
   // APP.M3E.001 + OFFERS.COMMENTS.001: Android presents comments through the
   // approved st_comments sheet in every Offers presentation (immersive feed and map).
   const commentsSheet = commentsOffer ? (
@@ -548,10 +568,10 @@ export function OffersScreen() {
       t={t}
       language={preferences.language}
       currentUserId={session?.userId ?? ''}
-      createComment={(offerId, body) => api.createOfferComment(offerId, { body })}
-      getComments={(offerId, limit, after) => api.getOfferComments(offerId, limit, after)}
-      updateComment={(offerId, commentId, body) => api.updateOfferComment(offerId, commentId, { body })}
-      removeComment={(offerId, commentId) => api.deleteOfferComment(offerId, commentId)}
+      createComment={createOfferComment}
+      getComments={getOfferComments}
+      updateComment={updateOfferComment}
+      removeComment={removeOfferComment}
       onClose={() => setCommentsOffer(null)}
     />
   ) : null;
