@@ -51,20 +51,9 @@ export const typeScale = {
   labelSmall: role(11, 16, '500'),
 } as const;
 
-export type TypeRole = keyof typeof typeScale;
-
 /** Spring physics and named durations for the whole app. */
 export const motion = {
   springStandard: { damping: 20, stiffness: 180, mass: 1 },
   springExpressive: { damping: 14, stiffness: 220, mass: 1 },
   duration: { fast: 150, base: 250, slow: 400 },
 } as const;
-
-/** Tonal elevation is a role choice, not a numeric elevation or shadow. */
-export const elevationRoles = [
-  'surface',
-  'surfaceContainerLow',
-  'surfaceContainer',
-  'surfaceContainerHigh',
-  'surfaceContainerHighest',
-] as const;

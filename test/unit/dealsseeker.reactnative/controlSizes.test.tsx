@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
 import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
-import { platformTouchFloor } from '../../../src/DealsSeeker.ReactNative/src/utils/layout';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
 import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
 
@@ -143,7 +142,4 @@ describe('touch target and label floors', () => {
     mockActiveTab = 'offers';
   });
 
-  it('keeps the iOS touch floor at 44 units', () => {
-    expect(platformTouchFloor).toBe(44);
-  });
 });

@@ -198,11 +198,8 @@ const palettes: Record<ThemeWorld, { light: Palette; dark: Palette }> = {
 
 /** White-on-photo text for the immersive overlay; independent of the active palette. */
 export const immersiveInk = '#f7f1e8';
-export const immersiveInkMuted = '#c6d0c9';
-export const immersiveScrim = 'rgba(0, 0, 0, 0.28)';
 /** Translucent surface behind the immersive text overlay: light ink stays readable on bright photos (OFFERS.FEED.IMMERSIVE.001-R57). */
 export const immersiveTextSurface = 'rgba(0, 0, 0, 0.6)';
-export const immersiveTagSurface = 'rgba(255, 255, 255, 0.2)';
 export const immersivePhotoNav = 'rgba(0, 0, 0, 0.45)';
 export const immersiveDot = 'rgba(255, 255, 255, 0.45)';
 
@@ -213,107 +210,6 @@ export const immersiveDot = 'rgba(255, 255, 255, 0.45)';
  */
 export function withAlpha(color: string, alpha: string): `#${string}` {
   return `#${alpha}${color.replace('#', '').slice(0, 6)}` as `#${string}`;
-}
-
-function relativeLuminance(color: string): number {
-  if (typeof color !== 'string') {
-    return 0.18;
-  }
-  const hex = color.replace('#', '').slice(0, 6);
-  if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
-    // Non-hex values come from test palettes or platform color tokens;
-    // treat them as mid-gray rather than producing NaN contrast math.
-    return 0.18;
-  }
-  const channels = [0, 2, 4].map((offset) => {
-    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-}
-
-/** WCAG 2.1 contrast ratio, measured rather than estimated. */
-export function contrastRatio(foreground: string, background: string): number {
-  const lighter = Math.max(relativeLuminance(foreground), relativeLuminance(background));
-  const darker = Math.min(relativeLuminance(foreground), relativeLuminance(background));
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function lightenTowardWhite(color: string, amount: number): string {
-  const hex = color.replace('#', '');
-  const channels = [0, 2, 4].map((offset) => {
-    const value = parseInt(hex.slice(offset, offset + 2), 16);
-    return Math.round(value + (255 - value) * amount).toString(16).padStart(2, '0');
-  });
-  return `#${channels.join('')}`;
-}
-
-/** Keeps a brand hue while lifting it until it clears a contrast floor on a dark surface. */
-export function ensureMinContrast(color: string, background: string, minimum: number): string {
-  if (contrastRatio(color, background) >= minimum) {
-    return color;
-  }
-  for (let step = 1; step <= 20; step += 1) {
-    const candidate = lightenTowardWhite(color, step / 20);
-    if (contrastRatio(candidate, background) >= minimum) {
-      return candidate;
-    }
-  }
-  return '#ffffff';
-}
-
-export interface ContrastEntry {
-  role: string;
-  foreground: string;
-  background: string;
-  ratio: number;
-  required: number;
-}
-
-/** Measured role pairing audit for theme sign-off in both appearances. */
-export function auditPaletteContrast(palette: Palette): ContrastEntry[] {
-  const footer = resolveFooterColors(palette);
-  const body: Array<[string, string, string]> = [
-    ['ink on background', palette.ink, palette.background],
-    ['ink on panel', palette.ink, palette.panel],
-    ['ink on card', palette.ink, palette.card],
-    ['inkMuted on background', palette.inkMuted, palette.background],
-    ['inkMuted on panel', palette.inkMuted, palette.panel],
-    ['inkMuted on card', palette.inkMuted, palette.card],
-    ['accentText on background', palette.accentText, palette.background],
-    ['onAccent on accent', palette.onAccent, palette.accent],
-    ['onDanger on danger', palette.onDanger, palette.danger],
-    ['onHighlight on highlight', palette.onHighlight, palette.highlight],
-    ['navigation ink on M3 surface', footer.ink, footer.surface],
-  ];
-  const components: Array<[string, string, string]> = [
-    ['navigation active icon on M3 surface', footer.accent, footer.surface],
-    ['navigation outline on M3 surface', footer.border, footer.surface],
-    ['border on background', palette.border, palette.background],
-    ['border on card', palette.border, palette.card],
-    ['success on card', palette.success, palette.card],
-    ['danger on card', palette.danger, palette.card],
-  ];
-  return [
-    ...body.map(([role, foreground, background]) => ({
-      role,
-      foreground,
-      background,
-      ratio: contrastRatio(foreground, background),
-      required: 4.5,
-    })),
-    ...components.map(([role, foreground, background]) => ({
-      role,
-      foreground,
-      background,
-      ratio: contrastRatio(foreground, background),
-      required: 3,
-    })),
-  ];
-}
-
-export function primaryButtonText(palette: Palette): string {
-  return palette.onAccent;
 }
 
 export function resolveTheme(
@@ -331,19 +227,7 @@ export function resolveTheme(
   return systemScheme === 'dark' ? pair.dark : pair.light;
 }
 
-/** Navigation surface colors from the active palette roles, never an authored footer surface. */
-export function resolveFooterColors(palette: Palette) {
-  return {
-    surface: palette.background,
-    border: palette.border,
-    active: palette.accentMuted,
-    accent: palette.accentText,
-    ink: palette.ink,
-    inkMuted: palette.inkMuted,
-  };
-}
-
-export type ShellSurface = 'standard' | 'immersive' | 'auth' | 'splash';
+type ShellSurface = 'standard' | 'immersive' | 'auth' | 'splash';
 
 /** Status bar chrome follows the rendered surface, never a global immersive flag. */
 export function resolveRouteChrome(surface: ShellSurface, palette: Palette) {

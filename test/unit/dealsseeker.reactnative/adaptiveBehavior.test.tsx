@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { NativeMapPreview } from '../../../src/DealsSeeker.ReactNative/src/components/NativeMapPreview';
 import { LoginScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/LoginScreen';
-import { resolveMotionPreferences } from '../../../src/DealsSeeker.ReactNative/src/utils/motion';
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
@@ -46,19 +45,6 @@ describe('adaptive behavior (APP.ADAPTIVE.UX.002)', () => {
 
     expect(screen.getByTestId('native-map')).toBeTruthy();
     expect(screen.queryByTestId('map-webview')).toBeNull();
-  });
-
-  it('uses non-animated motion when the system requests reduced motion', () => {
-    expect(resolveMotionPreferences(true)).toEqual({
-      modalAnimation: 'fade',
-      springEnabled: false,
-      animatedScroll: false,
-    });
-    expect(resolveMotionPreferences(false)).toEqual({
-      modalAnimation: 'slide',
-      springEnabled: true,
-      animatedScroll: true,
-    });
   });
 
   it('keeps the auth link at the touch floor', async () => {

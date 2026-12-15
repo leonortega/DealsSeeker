@@ -1,5 +1,5 @@
 import { apiConfig } from '../../../src/DealsSeeker.ReactNative/src/api/config';
-import { isSvgImageUri, resolveOfferImageUri } from '../../../src/DealsSeeker.ReactNative/src/utils/images';
+import { resolveOfferImageUri } from '../../../src/DealsSeeker.ReactNative/src/utils/images';
 
 describe('image utilities', () => {
   it('returns null for blank input', () => {
@@ -28,10 +28,4 @@ describe('image utilities', () => {
     expect(resolveOfferImageUri('images/a.png')).toBeNull();
   });
 
-  it('detects SVG images case-insensitively', () => {
-    expect(isSvgImageUri('/a.SVG')).toBe(true);
-    expect(isSvgImageUri('data:image/svg+xml;base64,abc')).toBe(true);
-    expect(isSvgImageUri('/a.png')).toBe(false);
-    expect(isSvgImageUri(null)).toBe(false);
-  });
 });

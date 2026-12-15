@@ -1,4 +1,4 @@
-import { elevationRoles, motion, radius, spacing, typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
+import { motion, radius, spacing, typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
 
 describe('M3 Expressive theme tokens', () => {
   it('keeps spacing on a 4dp baseline', () => {
@@ -28,8 +28,4 @@ describe('M3 Expressive theme tokens', () => {
     expect(motion.duration.fast).toBeLessThan(motion.duration.slow);
   });
 
-  it('names tonal elevation roles instead of hardcoding elevation values', () => {
-    expect(elevationRoles).toContain('surfaceContainerLow');
-    expect(elevationRoles).toContain('surfaceContainerHighest');
-  });
 });

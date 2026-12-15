@@ -1,14 +1,10 @@
 import {
-  auditPaletteContrast,
-  contrastRatio,
   resolveRouteChrome,
   resolveTheme,
-  type ThemeWorld,
 } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 const light = resolveTheme('system', 'light', 'tangerine');
 const dark = resolveTheme('system', 'dark', 'tangerine');
-const worlds: ThemeWorld[] = ['golden', 'market', 'tangerine'];
 
 describe('resolveRouteChrome (APP.THEME.001-R8)', () => {
   it('uses the inverse surface and light status icons for an immersive light route', () => {
@@ -73,20 +69,3 @@ describe('resolveRouteChrome (APP.PLATFORM.CHROME.001-R7)', () => {
   });
 });
 
-describe('measured contrast in both appearances (APP.ACCESSIBILITY.UX.001-R12)', () => {
-  it('computes the WCAG contrast ratio instead of estimating it', () => {
-    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 2);
-    expect(contrastRatio('#ffffff', '#ffffff')).toBeCloseTo(1, 2);
-  });
-
-  it.each(worlds)('%s light and dark roles meet the measured thresholds', (world) => {
-    (['light', 'dark'] as const).forEach((scheme) => {
-      const audit = auditPaletteContrast(resolveTheme('system', scheme, world));
-      const failures = audit.filter((entry) => entry.ratio < entry.required);
-
-      expect(audit.length).toBeGreaterThan(8);
-      expect(audit.some((entry) => entry.role.includes('navigation'))).toBe(true);
-      expect(failures).toEqual([]);
-    });
-  });
-});

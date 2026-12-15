@@ -76,7 +76,7 @@ export type M3eAndroidIconName =
   | 'wifi_off';
 
 /** Fallbacks where the installed @expo/material-symbols package has no exact XML. */
-export const M3E_ANDROID_ICON_FALLBACKS: Partial<Record<M3eAndroidIconName, string>> = {
+const M3E_ANDROID_ICON_FALLBACKS: Partial<Record<M3eAndroidIconName, string>> = {
   done: 'check',
   expand_more: 'keyboard_arrow_down',
   favorite_border: 'favorite',

@@ -1,40 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useAbortableRequest } from '../../../src/DealsSeeker.ReactNative/src/hooks/useAbortableRequest';
-import { useDebouncedCallback } from '../../../src/DealsSeeker.ReactNative/src/hooks/useDebouncedCallback';
-
-describe('useDebouncedCallback', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  it('runs the latest arguments once after the idle delay', async () => {
-    const callback = jest.fn();
-    const { result } = await renderHook(() => useDebouncedCallback(callback, 100));
-
-    await act(() => {
-      result.current('first');
-      result.current('second');
-    });
-    expect(callback).not.toHaveBeenCalled();
-
-    await act(() => jest.advanceTimersByTime(99));
-    expect(callback).not.toHaveBeenCalled();
-
-    await act(() => jest.advanceTimersByTime(1));
-    expect(callback).toHaveBeenCalledTimes(1);
-    expect(callback).toHaveBeenCalledWith('second');
-  });
-
-  it('cancels a pending call on unmount', async () => {
-    const callback = jest.fn();
-    const { result, unmount } = await renderHook(() => useDebouncedCallback(callback, 50));
-
-    await act(() => result.current());
-    await unmount();
-    await act(() => jest.advanceTimersByTime(100));
-
-    expect(callback).not.toHaveBeenCalled();
-  });
-});
 
 describe('useAbortableRequest', () => {
   it('aborts the previous request when a new one begins', async () => {

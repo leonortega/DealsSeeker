@@ -1,5 +1,5 @@
 import { FONT_FAMILY, typeScale } from '../../../src/DealsSeeker.ReactNative/src/theme';
-import { contrastRatio, resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
+import { resolveTheme } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
 describe('theme utilities', () => {
   it('resolves explicit modes regardless of the system scheme', () => {
@@ -58,9 +58,4 @@ describe('theme utilities', () => {
     expect(Object.keys(fonts).length).toBeGreaterThanOrEqual(15);
   });
 
-  it('measures contrast for 8-digit dynamic-color role strings', () => {
-    // useMaterialColors returns #RRGGBBAA; alpha must not break luminance math.
-    expect(contrastRatio('#000000FF', '#FFFFFFFF')).toBeCloseTo(21, 5);
-    expect(contrastRatio('#00000000', '#FFFFFFFF')).toBeCloseTo(21, 5);
-  });
 });

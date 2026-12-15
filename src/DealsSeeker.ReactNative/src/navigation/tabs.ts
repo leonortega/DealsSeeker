@@ -1,5 +1,21 @@
 import type { MainTab } from '../api/types';
-import type { PlatformTabIconName } from '../components/PlatformTabIcon';
+
+/** Icon roles for the footer destinations, in the shared Material Symbols vocabulary. */
+export type PlatformTabIconName =
+  | 'account'
+  | 'suggestions'
+  | 'offers'
+  | 'explore'
+  | 'create'
+  | 'search'
+  | 'help'
+  | 'favorites'
+  | 'report'
+  | 'chat'
+  | 'thumbUp'
+  | 'eventAvailable'
+  | 'chevronForward'
+  | 'chevronBackward';
 
 export interface TabDestination {
   name: MainTab;

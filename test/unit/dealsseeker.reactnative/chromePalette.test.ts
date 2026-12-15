@@ -36,15 +36,6 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     expect(splash).toMatch(/t\('app\.title'\)/);
   });
 
-  it('uses one Material Community Icons vocabulary for Paper and PlatformTabIcon on Android', () => {
-    const source = read('components/PlatformTabIcon.tsx');
-    expect(source).toMatch(/MaterialCommunityIcons/);
-    expect(source).not.toMatch(/\bMaterialIcons\b/);
-    for (const name of ['plus', 'magnify', 'help', 'compass', 'heart', 'flag', 'chat', 'thumb-up', 'calendar-check']) {
-      expect(source).toContain(`'${name}'`);
-    }
-  });
-
   it('keeps the authored type scale without a serif landmark override', () => {
     const source = read('utils/theme.ts');
     expect(source).not.toMatch(/landmarkFontFamily/);
