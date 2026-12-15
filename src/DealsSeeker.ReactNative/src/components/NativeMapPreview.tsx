@@ -5,6 +5,8 @@ import MapView, { Circle, Marker } from 'react-native-maps';
 import { BusinessMarkerDto, GeoPoint } from '../api/types';
 import { useApp } from '../hooks/useApp';
 
+const promotedPinSource = require('../../assets/brand/promoted-pin.png');
+
 export interface NativeMapPreviewProps {
   center: GeoPoint;
   businesses: BusinessMarkerDto[];
@@ -101,13 +103,11 @@ export function NativeMapPreview({
               testID={`native-map-marker-${marker.businessId}`}
               coordinate={{ latitude: marker.location.lat, longitude: marker.location.lng }}
               title={marker.name}
+              pinColor={REFERENCE_COLORS.promotedRed}
+              image={promotedPinSource}
               zIndex={1}
               onPress={() => onSelectMarker?.(marker)}
-            >
-              <View style={styles.promotedPin}>
-                <Text style={styles.promotedStar}>★</Text>
-              </View>
-            </Marker>
+            />
           ) : (
             <Marker
               key={marker.businessId}
@@ -144,27 +144,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
-  },
-  promotedPin: {
-    alignItems: 'center',
-    backgroundColor: REFERENCE_COLORS.promotedRed,
-    borderColor: REFERENCE_COLORS.background,
-    borderRadius: 18,
-    borderWidth: 2,
-    elevation: 4,
-    height: 36,
-    justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    width: 36,
-  },
-  promotedStar: {
-    ...typeScale.titleMedium,
-    // The system sans carries the ★ glyph the bundled face lacks.
-    color: REFERENCE_COLORS.background,
-    fontFamily: 'sans-serif',
-    textAlign: 'center',
   },
 });
