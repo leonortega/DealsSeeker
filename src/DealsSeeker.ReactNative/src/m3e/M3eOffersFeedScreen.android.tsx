@@ -9,7 +9,7 @@ import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import { clickable, defaultMinSize } from '@expo/ui/jetpack-compose/modifiers';
+import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
 import {
@@ -33,10 +33,10 @@ import {
   Box,
   Column,
   CreateAction,
-  Icon,
   Image,
   M3eButton,
   M3ePill,
+  M3ePromotedPill,
   ModeSwitch,
   M3eSnackbar,
   M3eText,
@@ -55,8 +55,7 @@ import {
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { stateHeroExtras, type StateHeroHeading } from './stateHero';
-import { REFERENCE_COLORS, referencePalette } from './referenceDesign';
-import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
+import { referencePalette } from './referenceDesign';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
 
@@ -767,29 +766,11 @@ export function M3eOffersFeedScreen({
             width: 170,
             height: 48,
             render: () => (
-              <Surface
-                color={REFERENCE_COLORS.promotedRed}
-                contentColor={REFERENCE_COLORS.background}
-                shape={Shape.Pill({})}
-                modifiers={[
-                  defaultMinSize({ minWidth: 48, minHeight: 48 }),
-                  clickable(() => onOpenDetail(offer)),
-                  testIdModifier('m3e-of_feed:i13_0'),
-                ]}
-              >
-                <Row
-                  modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
-                  verticalAlignment="center"
-                  horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
-                >
-                  <Box modifiers={[size(24, 24)]}>
-                    <Icon source={m3eAndroidIconSource('star')} />
-                  </Box>
-                  <M3eText size={14} bold>
-                    {t('offers.promoted')}
-                  </M3eText>
-                </Row>
-              </Surface>
+              <M3ePromotedPill
+                label={t('offers.promoted')}
+                onClick={() => onOpenDetail(offer)}
+                testID="m3e-of_feed:i13_0"
+              />
             ),
           },
         ]

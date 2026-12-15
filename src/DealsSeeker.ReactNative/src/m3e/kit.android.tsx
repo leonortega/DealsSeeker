@@ -985,6 +985,57 @@ export function M3eListItem({ title, supporting, icon, leading, leadingNumber, t
   );
 }
 
+export interface M3ePromotedPillProps {
+  label: string;
+  /** Compact tag form for offer cards; the full form matches the filter pills. */
+  compact?: boolean;
+  onClick?: () => void;
+  testID?: string;
+}
+
+/**
+ * The promoted marker (APP.M3E.001-R11): a red pill in the filter-pill design
+ * with a star glyph, shared by the feed overlay, the map cards (compact) and
+ * the offer detail.
+ */
+export function M3ePromotedPill({ label, compact = false, onClick, testID }: M3ePromotedPillProps) {
+  return (
+    <Surface
+      color={REFERENCE_COLORS.promotedRed}
+      contentColor={REFERENCE_COLORS.background}
+      shape={Shape.Pill({})}
+      modifiers={[
+        defaultMinSize({ minWidth: 48, minHeight: compact ? 24 : 48 }),
+        ...(onClick ? [clickable(onClick)] : []),
+        ...(testID ? [testIdModifier(testID)] : []),
+      ]}
+    >
+      <Row
+        modifiers={[
+          padding(
+            compact ? 6 : M3E_SPACE.lg,
+            compact ? 2 : M3E_SPACE.sm,
+            compact ? 6 : M3E_SPACE.lg,
+            compact ? 2 : M3E_SPACE.sm
+          ),
+        ]}
+        verticalAlignment="center"
+        horizontalArrangement={{ spacedBy: compact ? 4 : M3E_SPACE.sm }}
+      >
+        <Box modifiers={[size(compact ? 11 : 24, compact ? 11 : 24)]}>
+          <Icon
+            source={m3eAndroidIconSource('star')}
+            {...(compact ? { modifiers: [size(11, 11)] } : {})}
+          />
+        </Box>
+        <M3eText size={compact ? 10 : 14} bold>
+          {label}
+        </M3eText>
+      </Row>
+    </Surface>
+  );
+}
+
 export interface M3eCommentComposerProps {
   palette: M3ePalette;
   body: string;

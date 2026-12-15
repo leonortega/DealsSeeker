@@ -30,6 +30,7 @@ import {
   M3eButton,
   M3eChip,
   M3eIconButton,
+  M3ePromotedPill,
   M3eTag,
   M3eText,
   M3eTheme,
@@ -336,11 +337,10 @@ export function M3eOfferDetail({
                 {offer.isPromoted || offer.isReported ? (
                   <Row horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
                     {offer.isPromoted ? (
-                      <M3eChip
-                        icon="star"
+                      <M3ePromotedPill
                         label={t('offers.promoted')}
                         onClick={() => onOpenStatusSheet?.(offer)}
-                        variant="tonal"
+                        testID="m3e-detail-promoted"
                       />
                     ) : null}
                     {offer.isReported ? (

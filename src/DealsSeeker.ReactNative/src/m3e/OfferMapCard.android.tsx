@@ -18,6 +18,7 @@ import {
   Icon,
   Image,
   M3eIconButton,
+  M3ePromotedPill,
   M3eTag,
   M3eText,
   M3E_SHAPE,
@@ -157,27 +158,6 @@ export function OfferMapCard({
                 </Box>
               </Surface>
             </Box>
-            {/* The promoted marker: the feed's red pill, at the photo's bottom corner. */}
-            {offer.isPromoted ? (
-              <Box modifiers={[align('bottomStart'), offset(6, -6)]}>
-                <Surface
-                  color={REFERENCE_COLORS.promotedRed}
-                  contentColor={REFERENCE_COLORS.background}
-                  shape={Shape.Pill({})}
-                >
-                  <Row
-                    modifiers={[padding(8, 3, 8, 3)]}
-                    verticalAlignment="center"
-                    horizontalArrangement={{ spacedBy: 4 }}
-                  >
-                    <Icon source={m3eAndroidIconSource('star')} modifiers={[size(12, 12)]} />
-                    <M3eText size={11} bold>
-                      {t('offers.promoted')}
-                    </M3eText>
-                  </Row>
-                </Surface>
-              </Box>
-            ) : null}
           </Box>
 
           <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>
@@ -201,7 +181,11 @@ export function OfferMapCard({
                 ))}
               </FlowRow>
             ) : null}
-            <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
+            <FlowRow
+              horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}
+              verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
+              modifiers={[fillMaxWidth()]}
+            >
               <M3eText color={palette.inkMuted} size={12}>
                 {formatDistanceMeters(offer.distanceMeters ?? 0)}
               </M3eText>
@@ -213,7 +197,9 @@ export function OfferMapCard({
               <M3eText color={available ? palette.success : palette.danger} size={12}>
                 {available ? t('offers.availableNow') : t('offers.action.unavailable')}
               </M3eText>
-            </Row>
+              {/* The promoted marker beside the availability line, so the photo and card layout stay intact. */}
+              {offer.isPromoted ? <M3ePromotedPill compact label={t('offers.promoted')} /> : null}
+            </FlowRow>
             {offer.isReported ? (
               <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.xs }}>
                 <Icon source={m3eAndroidIconSource('report')} modifiers={[size(16, 16)]} />
