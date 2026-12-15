@@ -409,13 +409,15 @@ export function M3eOffersFeedScreen({
   const state = stateFrame();
   if (state) {
     // The loading frames draw the switch themselves; every other state keeps it
-    // after its own parts (APP.M3E.001-R9).
+    // after its own parts (APP.M3E.001-R9) — except the filtered-empty state,
+    // which carries none (OFFERS.MODE.SWITCH.001-R3).
+    const stateSwitch = offersStateSwitchExtra({ frameId: state.frameId, presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap });
     const extras =
       state.frameId === 'st_loading_immersive'
         ? []
         : [
             ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
-            offersStateSwitchExtra({ frameId: state.frameId, presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap }),
+            ...(stateSwitch ? [stateSwitch] : []),
           ];
     return (
       <M3eFrame
@@ -575,10 +577,11 @@ export function M3eOffersFeedScreen({
 
     // Swiping between offers still works here: the state keeps the feed operable
     // (APP.M3E.001-R9, OFFERS.FEED.IMMERSIVE.001).
+    const reportedSwitch = offersStateSwitchExtra({ frameId: 'st_reported', presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap });
     return (
       <GestureDetector gesture={gesture}>
         <View style={{ flex: 1 }} testID="m3e-offers-reported">
-          <M3eFrame bindings={reportedBindings} extras={[offersStateSwitchExtra({ frameId: 'st_reported', presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap })]} footer="native" frameId="st_reported" palette={palette} />
+          <M3eFrame bindings={reportedBindings} extras={reportedSwitch ? [reportedSwitch] : []} footer="native" frameId="st_reported" palette={palette} />
         </View>
       </GestureDetector>
     );

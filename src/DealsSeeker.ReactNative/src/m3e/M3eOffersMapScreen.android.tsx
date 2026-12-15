@@ -174,13 +174,15 @@ export function M3eOffersMapScreen({
 
   if (state) {
     // The loading frames draw the switch themselves; every other state keeps it
-    // after its own parts (APP.M3E.001-R9).
+    // after its own parts (APP.M3E.001-R9) — except the filtered-empty state,
+    // which carries none (OFFERS.MODE.SWITCH.001-R3).
+    const stateSwitch = offersStateSwitchExtra({ frameId: state.frameId, presentation: 'map', t, onOpenFeed, onOpenMap: () => undefined });
     const extras =
       state.frameId === 'st_loading_map'
         ? []
         : [
             ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
-            offersStateSwitchExtra({ frameId: state.frameId, presentation: 'map', t, onOpenFeed, onOpenMap: () => undefined }),
+            ...(stateSwitch ? [stateSwitch] : []),
           ];
     return (
       <M3eFrame

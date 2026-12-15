@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Explicit Feed/Map presentation switch
-- **Version**: `v1.5`
+- **Version**: `v1.6`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations)
 - **Priority**: High
@@ -20,7 +20,7 @@ Let the user choose the offers presentation explicitly from the Offers header, i
 ## Requirements
 - `OFFERS.MODE.SWITCH.001-R1`: The Offers header shall present a mode control with exactly two options, `Feed` and `Map`.
 - `OFFERS.MODE.SWITCH.001-R2`: Selecting `Feed` shall display the immersive full-screen offer feed; selecting `Map` shall display the standard offers view with the map for the current context.
-- `OFFERS.MODE.SWITCH.001-R3`: In both presentations, their loading states and the Offers state frames, the mode control shall present the reference segmented design of `APP.M3E.001-R11`: a mint track narrower than the content column, the selected segment filled orange, an amp stories icon for `Feed` and a location pin icon for `Map` beside their labels.
+- `OFFERS.MODE.SWITCH.001-R3`: In both presentations, their loading states and the Offers state frames — except the filtered-empty (no-results) state, which shall carry no mode control — the mode control shall present the reference segmented design of `APP.M3E.001-R11`: a mint track narrower than the content column, the selected segment filled orange, an amp stories icon for `Feed` and a location pin icon for `Map` beside their labels.
 - `OFFERS.MODE.SWITCH.001-R4`: The presentation chosen as the default view in Settings shall persist across restarts and shall be selected on cold start (`Feed` when never chosen); the header switch shall change the presentation for the current session only, without changing the saved default.
 - `OFFERS.MODE.SWITCH.001-R8`: The Settings view shall offer a Default view control with exactly the `Feed` and `Map` options; selecting one shall save it as the default view and switch the current Offers presentation immediately.
 - `OFFERS.MODE.SWITCH.001-R5`: Switching mode shall preserve the active query, coverage radius, and favorites filter.
