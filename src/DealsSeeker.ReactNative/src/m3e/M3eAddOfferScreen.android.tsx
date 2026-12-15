@@ -142,12 +142,13 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
   // 412dp form column instead of stretching (ADD.OFFER.TABLET.LAYOUT.001-R6).
   const frameWidth = viewport.width >= 840 && frameId !== 'adp_add_tablet' ? 412 : undefined;
   // The help action sits at the right end of the frame's own bar (APP.M3E.001-R9),
-  // so its canvas x follows the designed canvas width.
+  // so its canvas x follows the designed canvas width. Its center aligns with
+  // the back chip's rendered center on the bar line (chip center canvas y48).
   const canvasWidth = frameId === 'adp_add_tablet' ? TABLET_CANVAS_WIDTH : PHONE_CANVAS_WIDTH;
   plan.extras.push({
     id: 'ad:help',
     x: canvasWidth - 60,
-    y: 8,
+    y: 24,
     width: 48,
     height: 48,
     render: () => (
