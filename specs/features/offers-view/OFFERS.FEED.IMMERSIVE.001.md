@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive Vertical Full-Screen Main Page Feed
-- **Version**: `v2.16`
+- **Version**: `v2.17`
 - **Status**: Approved
 - **Context/View**: Offers View (Main Page)
 - **Priority**: High
@@ -89,8 +89,8 @@ Define a new main-page browsing experience that presents offers as a vertical, f
 - `OFFERS.FEED.IMMERSIVE.001-R60`: While the immersive feed is displayed, the safe-area background and the status-bar treatment shall use the fixed plum presentation for the band above the photo, in both themes.
 - `OFFERS.FEED.IMMERSIVE.001-R61`: At increased text sizes, every offer action in the side rail shall remain visible and independently tappable, with no overlapping labels or clipped controls; decorative captions may be omitted when the controls carry accessible names.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The text overlay, expanded or not, shall stay clear of the Create action: the expanded content shall be bounded above it and shall scroll within that bound when it does not fit, never running under or covering the Create action.
-- `OFFERS.FEED.IMMERSIVE.001-R63`: A short tap on the feed photo shall toggle the page chrome as defined by R64. Holding the photo shall clear the page down to the image alone - every control, label and the shared footer hidden - and releasing shall restore the page exactly as it was, without changing the offer or photo.
-- `OFFERS.FEED.IMMERSIVE.001-R64`: A short tap on the feed photo shall hide every control, label and the shared footer, leaving only the offer image, without changing the offer or photo; a second short tap shall restore the full page. The hidden state shall reset when the page changes to another offer, and holding the photo (R63) shall preview the image alone and restore the tap state on release. Swiping between offers and photos shall keep working in both states.
+- `OFFERS.FEED.IMMERSIVE.001-R63`: A short press on the feed photo shall toggle the page chrome as defined by R64 immediately on release; a deliberate press with slight finger drift shall still count as a short press, and only a press that becomes a swipe shall not toggle. Holding the photo beyond a short press shall clear the page down to the image alone - every control, label and the shared footer hidden - and releasing shall restore the page exactly as it was, without changing the offer or photo.
+- `OFFERS.FEED.IMMERSIVE.001-R64`: A short press on the feed photo shall hide every control, label and the shared footer, leaving only the offer image, without changing the offer or photo; a second short press shall restore the full page. The hidden state shall reset when the page changes to another offer, and holding the photo (R63) shall preview the image alone and restore the tap state on release. Swiping between offers and photos shall keep working in both states.
 - `OFFERS.FEED.IMMERSIVE.001-R62`: The immersive action rail shall use Material 3 button and icon-button components for its offer actions; no authored-view exception shall keep an action as a custom touchable control.
 - `OFFERS.FEED.IMMERSIVE.001-R63`: Each rail action shall keep the canonical label, announced name, announced role and announced state defined by `OFFERS.ACTIONS.LABELS.001`, shall remain independently tappable with a 48 by 48 dp target, and shall stay visible at 200 percent font scale as defined by `APP.ADAPTIVE.UX.002`.
 - `OFFERS.FEED.IMMERSIVE.001-R65`: The text overlay's first line shall be the offer title when one is present, falling back to the description otherwise (`ADD.OFFER.INPUT.BOUNDS.001-R7`); the description follows below it.
@@ -150,6 +150,15 @@ Scenario: Tapping the offer photo hides and restores the controls
   When the user taps the photo again
   Then the full page shall be restored exactly as it was
   And the offer and displayed photo shall not change
+
+Scenario: A short press with slight finger drift still toggles the controls
+  Given an offer page is displayed in the immersive feed
+  When the user presses the offer photo briefly with slight finger movement and releases
+  Then every control and label, including the shared footer, shall disappear
+  And only the offer image shall remain
+  When the user presses the photo briefly again and releases
+  Then the full page shall be restored exactly as it was
+  And taps landing on the rail controls keep their own actions without toggling the chrome
 
 Scenario: Offer with multiple photos supports photo navigation
   Given an offer page with more than one photo

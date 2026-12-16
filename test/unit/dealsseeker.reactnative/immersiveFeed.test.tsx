@@ -10,38 +10,84 @@ import type { OfferItemDto } from '../../../src/DealsSeeker.ReactNative/src/api/
 import { M3eOffersFeedScreen } from '../../../src/DealsSeeker.ReactNative/src/m3e/M3eOffersFeedScreen.android';
 import { immersiveDot, immersiveInk, immersiveTextSurface, type Palette } from '../../../src/DealsSeeker.ReactNative/src/utils/theme';
 
-type PanEvent = { translationX: number; translationY: number };
+type PanEvent = { translationX: number; translationY: number; absoluteX: number; absoluteY: number };
 
-const panHandlers: { onEnd?: (event: PanEvent) => void } = {};
+const panHandlers: { onBegin?: () => void; onEnd?: (event: PanEvent) => void } = {};
 const holdHandlers: { onStart?: () => void; onFinalize?: () => void } = {};
+const gestureConfigs: {
+  longPress?: { minDuration?: number; maxDistance?: number };
+  pan?: { activeOffsetX?: unknown; activeOffsetY?: unknown };
+} = {};
 
 jest.mock('react-native-gesture-handler', () => {
   const React = require('react');
   const { View } = require('react-native');
-  const chain = {
-    enabled: () => chain,
-    minDuration: () => chain,
-    activeOffsetX: () => chain,
-    activeOffsetY: () => chain,
-    runOnJS: () => chain,
-    onStart: (handler: () => void) => {
-      holdHandlers.onStart = handler;
-      return chain;
-    },
-    onUpdate: () => chain,
-    onEnd: (handler: (event: PanEvent) => void) => {
-      panHandlers.onEnd = handler;
-      return chain;
-    },
-    onFinalize: (handler: () => void) => {
-      holdHandlers.onFinalize = handler;
-      return chain;
-    },
-  };
+  function makeChain(kind: 'pan' | 'longPress' | 'tap') {
+    const chain = {
+      enabled: () => chain,
+      minDuration: (value: number) => {
+        if (kind === 'longPress') {
+          (gestureConfigs.longPress ??= {}).minDuration = value;
+        }
+        return chain;
+      },
+      maxDuration: () => chain,
+      maxDistance: (value: number) => {
+        if (kind === 'longPress') {
+          (gestureConfigs.longPress ??= {}).maxDistance = value;
+        }
+        return chain;
+      },
+      onBegin: (handler: () => void) => {
+        if (kind === 'pan') {
+          panHandlers.onBegin = handler;
+        }
+        return chain;
+      },
+      activeOffsetX: (value: unknown) => {
+        if (kind === 'pan') {
+          (gestureConfigs.pan ??= {}).activeOffsetX = value;
+        }
+        return chain;
+      },
+      activeOffsetY: (value: unknown) => {
+        if (kind === 'pan') {
+          (gestureConfigs.pan ??= {}).activeOffsetY = value;
+        }
+        return chain;
+      },
+      runOnJS: () => chain,
+      onStart: (handler: () => void) => {
+        if (kind === 'longPress') {
+          holdHandlers.onStart = handler;
+        }
+        return chain;
+      },
+      onUpdate: () => chain,
+      onEnd: (handler: unknown) => {
+        if (kind === 'pan') {
+          panHandlers.onEnd = handler as typeof panHandlers.onEnd;
+        }
+        return chain;
+      },
+      onFinalize: (handler: () => void) => {
+        if (kind === 'longPress') {
+          holdHandlers.onFinalize = handler;
+        }
+        return chain;
+      },
+    };
+    return chain;
+  }
   return {
     GestureHandlerRootView: View,
     GestureDetector: ({ children }: { children: unknown }) => React.createElement(View, null, children),
-    Gesture: { Pan: () => chain, LongPress: () => chain, Tap: () => chain, Race: () => chain },
+    Gesture: {
+      Pan: () => makeChain('pan'),
+      LongPress: () => makeChain('longPress'),
+      Tap: () => makeChain('tap'),
+      Race: () => ({}),
+    },
   };
 });
 
@@ -142,18 +188,19 @@ describe('of_feed photo indicator', () => {
     await renderFeed([offer]);
 
     await act(async () => {
-      panHandlers.onEnd?.({ translationX: -120, translationY: 0 });
+      panHandlers.onEnd?.({ translationX: -120, translationY: 0, absoluteX: 200, absoluteY: 400 });
     });
     expect(activeDot()).toBe(1);
 
     await act(async () => {
-      panHandlers.onEnd?.({ translationX: 120, translationY: 0 });
+      panHandlers.onEnd?.({ translationX: 120, translationY: 0, absoluteX: 200, absoluteY: 400 });
     });
     expect(activeDot()).toBe(0);
 
-    // A swipe shorter than the threshold keeps the photo.
+    // A swipe shorter than the threshold keeps the photo, and a press that
+    // moved this far is a swipe attempt, not a short press.
     await act(async () => {
-      panHandlers.onEnd?.({ translationX: -20, translationY: 0 });
+      panHandlers.onEnd?.({ translationX: -20, translationY: 0, absoluteX: 200, absoluteY: 400 });
     });
     expect(activeDot()).toBe(0);
   });
@@ -171,6 +218,69 @@ describe('of_feed photo indicator', () => {
     });
     expect(screen.getByTestId('m3e-feed-text-surface').props.color).toBe(immersiveTextSurface);
     expect(screen.getByText('Cafe · 100 m')).toBeTruthy();
+  });
+
+  // A press with slight finger drift: the pan takes over from the photo's own
+  // press (which the drift cancels), and its release is the short press.
+  async function shortDriftPress(absoluteX: number, absoluteY: number) {
+    await act(async () => {
+      panHandlers.onBegin?.();
+      panHandlers.onEnd?.({ translationX: 15, translationY: 10, absoluteX, absoluteY });
+    });
+  }
+
+  it('toggles the chrome on a short press of the photo and back on a second press', async () => {
+    await renderFeed([offer]);
+    expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
+
+    const nowSpy = jest.spyOn(Date, 'now');
+    let now = 100000;
+    nowSpy.mockImplementation(() => now);
+    try {
+      await shortDriftPress(200, 400);
+      expect(screen.queryByTestId('m3e-feed-text-surface')).toBeNull();
+
+      now += 1000;
+      await shortDriftPress(200, 400);
+      expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('does not toggle the chrome for a press landing on the rail', async () => {
+    await renderFeed([offer]);
+
+    await shortDriftPress(720, 600);
+    expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
+  });
+
+  it('does not toggle the chrome when a drifted press is held past the short-press window', async () => {
+    await renderFeed([offer]);
+
+    const nowSpy = jest.spyOn(Date, 'now');
+    let now = 100000;
+    nowSpy.mockImplementation(() => now);
+    try {
+      await act(async () => {
+        panHandlers.onBegin?.();
+        now += 1500;
+        panHandlers.onEnd?.({ translationX: 15, translationY: 10, absoluteX: 200, absoluteY: 400 });
+      });
+      expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('lets a deliberate short press toggle before the hold preview starts', async () => {
+    await renderFeed([offer]);
+
+    // The hold preview only starts after a deliberate press has had time to
+    // release as a short press (OFFERS.FEED.IMMERSIVE.001-R63/R64).
+    expect(gestureConfigs.longPress?.minDuration).toBeGreaterThan(400);
+    expect(gestureConfigs.pan?.activeOffsetX).toEqual([-8, 8]);
+    expect(gestureConfigs.pan?.activeOffsetY).toEqual([-8, 8]);
   });
 
   it('clears the page to the photo while held and restores it on release', async () => {

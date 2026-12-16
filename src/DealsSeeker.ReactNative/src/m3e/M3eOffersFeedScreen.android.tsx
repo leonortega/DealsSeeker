@@ -4,7 +4,7 @@
  * The frame comes straight from design.json; this screen only binds the real
  * offer data and the existing Offers actions to the designed items.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -103,6 +103,16 @@ export interface M3eOffersFeedScreenProps {
   onWidenSearch: () => void;
 }
 
+// A press released within this window (with this much finger drift) is a
+// short press that toggles the chrome; holding past it previews the clean
+// photo instead (OFFERS.FEED.IMMERSIVE.001-R63/R64). The window is generous
+// so a deliberate press still toggles on release rather than only previewing
+// while held. Past the platform touch slop the photo's own press is
+// cancelled, so the pan takes over from there and reports the short press.
+const PHOTO_PRESS_MS = 800;
+const PHOTO_PRESS_DRIFT = 20;
+const TOUCH_SLOP = 8;
+
 const NAV: Array<{ icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person'; labelKey: string; tab: MainTab }> = [
   { icon: 'explore', labelKey: 'nav.offers', tab: 'offers' },
   { icon: 'favorite', labelKey: 'nav.favorites.short', tab: 'favorites' },
@@ -176,6 +186,13 @@ export function M3eOffersFeedScreen({
   // A short tap on the photo toggles the chrome off until tapped again
   // (OFFERS.FEED.IMMERSIVE.001-R64).
   const [controlsHidden, setControlsHidden] = useState(false);
+  // The photo's own press and the pan's short-press report can both fire for
+  // the same press; a second report within this window is that press, not a
+  // re-toggle.
+  const lastChromeToggleAt = useRef(0);
+  // Touch-down time of the current pan, so its release can tell a short
+  // press (toggle) from a sustained hold or a swipe.
+  const panStartedAt = useRef(0);
 
   useEffect(() => {
     onChromeHiddenChange?.(controlsHidden);
@@ -572,29 +589,64 @@ export function M3eOffersFeedScreen({
     });
   }
 
-  // A short tap on the photo itself (its own press, so taps landing on the
-  // controls above it keep working) toggles the chrome off until tapped again
-  // (OFFERS.FEED.IMMERSIVE.001-R64).
+  // A short press on the photo toggles the chrome off until pressed again
+  // (OFFERS.FEED.IMMERSIVE.001-R64). The photo's own press reports taps that
+  // land on it directly; the pan below reports the same press when a
+  // deliberate press drifts past the touch slop (which cancels the photo's
+  // own press) — both used to lose to the hold preview and do nothing.
   function toggleChrome() {
+    const now = Date.now();
+    if (now - lastChromeToggleAt.current < 300) {
+      return;
+    }
+    lastChromeToggleAt.current = now;
     const next = !controlsHidden;
     setControlsHidden(next);
     announceStatus(t(next ? 'offers.controlsHidden' : 'offers.controlsShown'));
   }
 
   const gesture = Gesture.Race(
-    // Holding the offer clears the page to the photo alone; the release ends it
-    // (OFFERS.FEED.IMMERSIVE.001-R63).
+    // Holding the offer past a short press clears the page to the photo
+    // alone; the release ends it (OFFERS.FEED.IMMERSIVE.001-R63).
     Gesture.LongPress()
-      .minDuration(400)
+      .minDuration(PHOTO_PRESS_MS)
+      .maxDistance(PHOTO_PRESS_DRIFT)
       .runOnJS(true)
       .onStart(() => setCleanPhoto(true))
       .onFinalize(() => setCleanPhoto(false)),
     Gesture.Pan()
       .runOnJS(true)
+      .activeOffsetX([-TOUCH_SLOP, TOUCH_SLOP])
+      .activeOffsetY([-TOUCH_SLOP, TOUCH_SLOP])
       // While the text is expanded the page does not change: a vertical drag
       // scrolls the text instead (OFFERS.FEED.IMMERSIVE.001-R10).
       .enabled(!textExpanded)
+      .onBegin(() => {
+        panStartedAt.current = Date.now();
+      })
       .onEnd((event) => {
+        // A short press that drifted past the touch slop reaches the pan
+        // instead of the photo's own press: released within the short-press
+        // window and distance on the photo — not the top chrome, the right
+        // rail or the lower text overlay — it toggles the chrome (R64).
+        // Pure taps never activate the pan, so the controls above the photo
+        // keep receiving theirs.
+        const startedAt = panStartedAt.current;
+        const isShortPress =
+          startedAt > 0 &&
+          Date.now() - startedAt <= PHOTO_PRESS_MS &&
+          Math.max(Math.abs(event.translationX), Math.abs(event.translationY)) <= PHOTO_PRESS_DRIFT;
+        if (isShortPress && !offer.isReported && (!textExpanded || controlsHidden)) {
+          const { width, height } = viewport;
+          const onPhoto =
+            event.absoluteY > height * 0.22 &&
+            event.absoluteY < height * 0.68 &&
+            event.absoluteX < width * 0.87;
+          if (onPhoto) {
+            toggleChrome();
+            return;
+          }
+        }
         if (Math.abs(event.translationX) > Math.abs(event.translationY)) {
           if (Math.abs(event.translationX) > 48) {
             movePhoto(event.translationX < 0 ? 1 : -1);

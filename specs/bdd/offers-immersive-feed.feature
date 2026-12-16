@@ -57,6 +57,15 @@ Feature: Immersive vertical full-screen main page feed
     Then the full page is restored exactly as it was
     And the offer and displayed photo do not change
 
+  Scenario: A short press with slight finger drift still toggles the controls
+    Given an offer page is displayed in the immersive feed
+    When the user presses the offer photo briefly with slight finger movement and releases
+    Then every control and label, including the shared footer, disappears
+    And only the offer image remains
+    When the user presses the photo briefly again and releases
+    Then the full page is restored exactly as it was
+    And taps landing on the rail controls keep their own actions without toggling the chrome
+
   Scenario: Offer with multiple photos supports photo navigation
     Given an offer page with more than one photo
     When the user presses the left or right arrow keys or swipes horizontally over the page or uses the photo navigation control
