@@ -50,7 +50,7 @@ import {
   type M3eAndroidIconName,
 } from './kit.android';
 import { zIndex as zIndexModifier } from '@expo/ui/jetpack-compose/modifiers';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS, ROSE_CHIP_COLOR, mapBackdropUri, referenceLeadingChip } from './referenceDesign';
+import { mapBackdropUriFor, referenceColorsForMode, referenceLeadingChipForMode, topChipColorsForMode } from './referenceDesign';
 import designDocument from './design.json';
 import { withAlpha } from '../utils/theme';
 
@@ -196,6 +196,8 @@ export interface M3eFrameExtra {
   y: number;
   width?: number;
   height?: number;
+  /** Stacking order above designed groups; status surfaces use 2 to cover floating actions (zIndex 1). */
+  zIndex?: number;
   render: () => ReactNode;
 }
 
@@ -475,6 +477,8 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
         offsetModifier(dp(extra.x), dpY(extra.y)),
         ...(extra.width !== undefined ? [widthModifier(dp(extra.width))] : []),
         ...(extra.height !== undefined ? [heightModifier(dpY(extra.height))] : []),
+        testIdModifier(extra.id),
+        ...(extra.zIndex !== undefined ? [zIndexModifier(extra.zIndex)] : []),
       ]}
     >
       {extra.render()}
@@ -507,7 +511,7 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
         <RNImage
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          source={{ uri: mapBackdropUri }}
+          source={{ uri: mapBackdropUriFor(palette.mode) }}
           resizeMode="stretch"
           style={backdropStyles.backdrop}
           testID={`${frameId}-backdrop`}
@@ -582,10 +586,11 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       // Help controls wear the pale-blue filled circular chip and back/close
       // controls the rose one (APP.M3E.001-R11), in both slots.
       const actionIcon = binding?.icon2 !== undefined ? binding.icon2 : item.icon2;
+      const topChips = topChipColorsForMode(palette.mode);
       const withTopChip = (button: ReactNode, iconName: M3eAndroidIconName): ReactNode => (
         <Surface
-          color={iconName === 'help' ? HELP_CHIP_COLOR : ROSE_CHIP_COLOR}
-          contentColor={REFERENCE_COLORS.ink}
+          color={iconName === 'help' ? topChips.help.container : topChips.rose.container}
+          contentColor={iconName === 'help' ? topChips.help.content : topChips.rose.content}
           shape={Shape.Circle({ radius: 1 })}
           modifiers={[size(iconName === 'help' ? 48 : 40, iconName === 'help' ? 48 : 40), offsetModifier(0, 6)]}
         >
@@ -677,7 +682,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
       const { inputValue, onInputChange, onInputSubmit } = binding ?? {};
       return (
         <Surface
-          color={REFERENCE_COLORS.fieldFill}
+          color={referenceColorsForMode(palette.mode).fieldFill}
           border={binding?.isError ? { width: 1, color: palette.danger } : undefined}
           shape={Shape.RoundedCorner({ cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 } })}
           modifiers={[fillMaxSize()]}
@@ -688,8 +693,8 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
             horizontalArrangement={{ spacedBy: 12 }}
           >
             <Surface
-              color={referenceLeadingChip.container}
-              contentColor={referenceLeadingChip.content}
+              color={referenceLeadingChipForMode(palette.mode).container}
+              contentColor={referenceLeadingChipForMode(palette.mode).content}
               shape={Shape.Circle({ radius: 1 })}
               modifiers={[size(44, 44)]}
             >
@@ -942,7 +947,7 @@ function renderItem({ item, binding, onPress, scale, availWidth, palette }: Rend
         accent: palette.accent,
         mint: palette.panelAlt,
         peach: palette.accentMuted,
-        sky: HELP_CHIP_COLOR,
+        sky: referenceColorsForMode(palette.mode).helpChip,
         track: palette.border,
       };
       return (

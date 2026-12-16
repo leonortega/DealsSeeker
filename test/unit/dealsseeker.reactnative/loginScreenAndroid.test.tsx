@@ -180,6 +180,7 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     Image: box('Image'),
     Snackbar: box('Snackbar'),
     LoadingIndicator: box('LoadingIndicator'),
+    ContainedLoadingIndicator: box('ContainedLoadingIndicator'),
     LinearProgressIndicator: box('LinearProgressIndicator'),
     CircularProgressIndicator: box('CircularProgressIndicator'),
     HorizontalDivider: box('HorizontalDivider'),

@@ -21,7 +21,9 @@ jest.mock('expo-location', () => ({
 }));
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
-  useApp: () => ({
+  useApp: () => {
+    const [immersiveOffers, setImmersiveOffers] = require('react').useState(true);
+    return {
     search: (() => {
       const { useState } = require('react');
       const [query, setQuery] = useState('');
@@ -54,15 +56,15 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       voteOfferAvailability: mockVote,
     },
     clearReportDraft: jest.fn(),
-    closeImmersiveOffers: jest.fn(),
-    immersiveOffers: true,
+    closeImmersiveOffers: () => setImmersiveOffers(false),
+    immersiveOffers,
     isAuthenticated: mockIsAuthenticated,
     session: { userId: 'usr-1', accessToken: 'tok' },
     closeSheet: jest.fn(),
     isPending: () => false,
     openSheet: jest.fn(),
     openAddOffer: jest.fn(),
-    openImmersiveOffers: jest.fn(),
+    openImmersiveOffers: () => setImmersiveOffers(true),
     openTab: jest.fn(),
     palette: {
       accent: '#b85c38',
@@ -90,7 +92,8 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     setReportDraft: jest.fn(),
     showLogin: jest.fn(),
     t: (key: string) => key,
-  }),
+    };
+  },
 }));
 
 const offer = {
@@ -216,16 +219,62 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     expect(screen.getByText('offers.favoriteUpdated')).toBeTruthy();
   });
 
-  it('offers a guest the designed sign-in entry instead of contribution actions (OFFERS.GUEST.001-R4/R5)', async () => {
+  it('presents a guest the standard feed with the guest mark, gating favorites (OFFERS.GUEST.001-R4/R5/R14)', async () => {
     mockIsAuthenticated = false;
     await render(<OffersScreen />);
-    await screen.findByTestId('m3e-offers-guest');
 
+    // No separate guest-only view: the standard immersive feed is presented (R14).
+    expect(await screen.findByTestId('m3e-offers-feed')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-offers-guest')).toBeNull();
     expect(screen.getByText('offers.guest.browsing')).toBeTruthy();
-    expect(screen.queryByTestId('m3e-of_feed:i6_0')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('m3e-of_guest:i5_0'));
+    // R8: the guest mark sits centered in the header row, not at the left edge.
+    const chip = screen.getByTestId('of_feed:guest-chip');
+    const offset = (chip.props.composeModifiers ?? []).find(
+      (modifier: any) => modifier?.type === 'offset'
+    );
+    expect(offset.args[0]).toBeGreaterThan(50);
 
+    await fireEvent.press(favoriteAction());
+    // R5: a status message without undo, not the guard sheet.
+    expect(await screen.findByText('offers.guest.favorite')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-sign-in-guard')).toBeNull();
+    expect(mockSetFavorite).not.toHaveBeenCalled();
+  });
+
+  it('marks the standard presentation as guest browsing and gates Create and the Favorites filter (OFFERS.GUEST.001-R5/R8)', async () => {
+    mockIsAuthenticated = false;
+    await render(<OffersScreen />);
+    await screen.findByTestId('m3e-offers-feed');
+
+    await fireEvent.press(screen.getByTestId('m3e-of_feed:i3_0:1'));
+    expect(await screen.findByTestId('m3e-offers-map')).toBeTruthy();
+    // R8: the guest mark is plainly indicated in the standard presentation too.
+    expect(screen.getByTestId('of_map:guest-chip')).toBeTruthy();
+    expect(screen.getAllByText('offers.guest.browsing').length).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByTestId('m3e-of_map:i7_0'));
+    expect(await screen.findByTestId('m3e-sign-in-guard')).toBeTruthy();
+    // R16: the invitation carries no subtitle about the preserved context.
+    expect(screen.queryByText('offers.guard.body')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('m3e-of_map:i3_1'));
+    expect(screen.getByTestId('m3e-sign-in-guard')).toBeTruthy();
+  });
+
+  it('gates a guest favorite from the offer detail behind sign-in (OFFERS.GUEST.001-R5)', async () => {
+    mockIsAuthenticated = false;
+    await render(<OffersScreen />);
+    await screen.findByTestId('m3e-offers-feed');
+
+    await fireEvent.press(screen.getByTestId('m3e-of_feed:i3_0:1'));
+    expect(await screen.findByTestId('m3e-offers-map-row-0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-offers-map-row-0'));
+    expect(await screen.findByTestId('m3e-detail-favorite')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-detail-favorite'));
+    expect(await screen.findByText('offers.guest.favorite')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-sign-in-guard')).toBeNull();
     expect(mockSetFavorite).not.toHaveBeenCalled();
   });
 
@@ -247,5 +296,12 @@ describe('immersive action feedback (OFFERS.UX.002)', () => {
     expect(await screen.findByText('offers.feedbackRegistered')).toBeTruthy();
 
     expect(screen.getAllByTestId('m3e-feed-notice')).toHaveLength(1);
+    // The status surface floats above the create action (designed snackbar
+    // group g20 over the FAB group g19), so its Undo action stays fully
+    // visible and pressable where the two overlap.
+    expect(screen.getByTestId('of_feed:notice').props.composeModifiers).toContainEqual({
+      type: 'zIndex',
+      args: [2],
+    });
   });
 });

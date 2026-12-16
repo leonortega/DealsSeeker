@@ -1,7 +1,7 @@
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { spacing } from '../theme';
 import { useApp } from '../hooks/useApp';
-import { referenceBackdropStyle, referenceBackdropUri } from '../m3e/referenceDesign';
+import { referenceBackdropStyle, referenceBackdropUriFor } from '../m3e/referenceDesign';
 
 // APP.BRAND.001-R4/R10: the stacked lockup is the single startup identity; the dark
 // appearance swaps in its inverse so the mark keeps contrast on the dark surface.
@@ -26,7 +26,7 @@ export function SplashScreen() {
       <Image
         accessible={false}
         resizeMode="stretch"
-        source={{ uri: referenceBackdropUri }}
+        source={{ uri: referenceBackdropUriFor(palette.mode) }}
         style={referenceBackdropStyle}
       />
       <Image

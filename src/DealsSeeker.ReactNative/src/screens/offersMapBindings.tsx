@@ -28,7 +28,7 @@ import {
   testIdModifier,
 } from '../m3e/kit.android';
 import { m3eAndroidIconSource } from '../m3e/m3eAndroidIcons.android';
-import { REFERENCE_COLORS } from '../m3e/referenceDesign';
+import { referenceColorsForMode, type ReferenceMode } from '../m3e/referenceDesign';
 import { formatDistanceMeters } from '../utils/format';
 
 /** The designed list rows; the app draws the offer cards in its own scrolling band. */
@@ -60,6 +60,8 @@ export function offersMapNavBinding(
 export type OffersMapStateKind = 'none' | 'empty' | 'offline' | 'search-error' | 'no-results-filtered';
 
 export interface OffersMapStateArgs {
+  /** Appearance of the host view, so the segmented track and placeholders resolve dark colors. */
+  mode?: ReferenceMode;
   locationUnavailable: boolean;
   stateKind: OffersMapStateKind;
   loading: boolean;
@@ -98,6 +100,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
   hero?: { title: string; hints: string[] };
   loading?: boolean;
 } | null {
+  const refColors = referenceColorsForMode(args.mode ?? 'light');
   const navBinding = offersMapNavBinding(args.t, args.onNavigate);
 
   if (args.locationUnavailable) {
@@ -193,7 +196,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         },
         'of_map:i2_0': {
           selected: 1,
-          trackColor: REFERENCE_COLORS.mintSoft,
+          trackColor: refColors.mintSoft,
           tabs: [
             { icon: 'check', label: args.t('offers.mode.feed') },
             { icon: 'location_on', label: args.t('offers.mode.map') },
@@ -242,7 +245,7 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
         'of_map:i4_0': {
           render: () => (
             <Surface
-              color={REFERENCE_COLORS.mintSoft}
+              color={refColors.mintSoft}
               shape={Shape.RoundedCorner({
                 cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 },
               })}
@@ -304,6 +307,8 @@ export function markerOffer(offers: OfferItemDto[], marker: BusinessMarkerDto): 
 }
 
 export interface OffersMapFrameArgs {
+  /** Appearance of the host view, so the segmented track resolves dark colors. */
+  mode?: ReferenceMode;
   offers: OfferItemDto[];
   userLocation: GeoPoint | null;
   businesses: BusinessMarkerDto[];
@@ -322,6 +327,7 @@ export interface OffersMapFrameArgs {
 }
 
 export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string, M3eFrameBinding> {
+  const refColors = referenceColorsForMode(args.mode ?? 'light');
   const promotedBusinessIds = args.offers.filter((offer) => offer.isPromoted).map((offer) => offer.businessId);
   const bindings: Record<string, M3eFrameBinding> = {
     // APP.HELP.001-R1: the header help control the frame does not depict
@@ -333,7 +339,7 @@ export function offersMapFrameBindings(args: OffersMapFrameArgs): Record<string,
     },
     'of_map:i2_0': {
       selected: 1,
-      trackColor: REFERENCE_COLORS.mintSoft,
+      trackColor: refColors.mintSoft,
       tabs: [
         { icon: 'check', label: args.t('offers.mode.feed') },
         { icon: 'location_on', label: args.t('offers.mode.map') },

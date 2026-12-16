@@ -46,7 +46,7 @@ Feature: Material 3 default application identity
     And no authored mark tile or mark-beside-switch placement is required
 
   Scenario: Identity survives seed and appearance changes
-    Given any of the three palette seeds in light or dark appearance
+    Given the Tangerine & Mint palette in light or dark appearance
     When identity text and artwork are rendered
     Then they use the active Material 3 roles
     And no second accent or second typeface is introduced

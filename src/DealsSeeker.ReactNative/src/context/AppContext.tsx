@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -20,7 +21,6 @@ import {
   OfferReportDraft,
   DefaultOffersView,
   ThemeMode,
-  ThemeWorld,
   UserPreferences,
   UserProfileDto,
 } from '../api/types';
@@ -28,8 +28,10 @@ import {
   DEFAULT_PREFERENCES,
   clearSession,
   loadPreferences,
+  loadSearchAccelerators,
   loadSession,
   savePreferences,
+  saveSearchAccelerators,
   saveSession,
 } from '../utils/storage';
 import { translate } from '../utils/translations';
@@ -98,9 +100,6 @@ interface AppContextValue {
   openImmersiveOffers: () => void;
   closeImmersiveOffers: () => void;
   closeOverlay: () => void;
-  /** True while the immersive feed photo hides the app chrome on tap. */
-  offersChromeHidden: boolean;
-  setOffersChromeHidden: (hidden: boolean) => void;
   /** Pending offer-detail request from another surface (for example Favorites' eye action). */
   detailOfferId: string | null;
   openDetail: (offerId: string) => void;
@@ -108,7 +107,6 @@ interface AppContextValue {
   setReportDraft: (offer: OfferItemDto | null) => void;
   clearReportDraft: () => void;
   setThemeMode: (themeMode: ThemeMode) => Promise<void>;
-  setThemeWorld: (themeWorld: ThemeWorld) => Promise<void>;
   setLanguage: (language: Language) => Promise<void>;
   setNavigationMode: (mode: UserPreferences['navigationMode']) => Promise<void>;
   setDefaultPresentation: (mode: DefaultOffersView) => Promise<void>;
@@ -150,7 +148,6 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [detailOfferId, setDetailOfferId] = useState<string | null>(null);
   // Approved default per OFFERS.MODE.SWITCH.001-R4 and OFFERS.FEED.IMMERSIVE.001-R43.
   const [immersiveOffers, setImmersiveOffers] = useState(true);
-  const [offersChromeHidden, setOffersChromeHidden] = useState(false);
   const [sheetCount, setSheetCount] = useState(0);
   const openSheet = useCallback(() => setSheetCount((count) => count + 1), []);
   const closeSheet = useCallback(() => setSheetCount((count) => Math.max(0, count - 1)), []);
@@ -181,13 +178,35 @@ export function AppProvider({ children }: PropsWithChildren) {
     },
     [searchQuery]
   );
-  const activeUserId = session?.userId ?? 'guest';
+  // Recent searches and presets persist per account in the same secure
+  // storage as preferences (OFFERS.SEARCH.RECENTS.001-R7/R12).
+  const acceleratorUserId = session?.userId ?? null;
+  const acceleratorsLoadedFor = useRef<string | null>(null);
 
-  // Recent searches and presets are per account (OFFERS.SEARCH.RECENTS.001).
   useEffect(() => {
-    setSearchRecentSearches([]);
-    setSearchPresets([]);
-  }, [activeUserId]);
+    let active = true;
+    void loadSearchAccelerators(acceleratorUserId).then(({ recentSearches, presets }) => {
+      if (!active) {
+        return;
+      }
+      setSearchRecentSearches(recentSearches);
+      setSearchPresets(presets);
+      acceleratorsLoadedFor.current = acceleratorUserId ?? 'global';
+    });
+    return () => {
+      active = false;
+    };
+  }, [acceleratorUserId]);
+
+  useEffect(() => {
+    if (acceleratorsLoadedFor.current !== (acceleratorUserId ?? 'global')) {
+      return;
+    }
+    void saveSearchAccelerators(
+      { recentSearches: searchRecentSearches, presets: searchPresets },
+      acceleratorUserId
+    );
+  }, [acceleratorUserId, searchRecentSearches, searchPresets]);
 
   const persistPreferences = useCallback(
     async (nextPreferences: UserPreferences, nextUserId?: string | null) => {
@@ -513,8 +532,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     },
     palette: resolveTheme(
       preferences.themeMode,
-      systemScheme === 'light' ? 'light' : systemScheme === 'dark' ? 'dark' : null,
-      preferences.themeWorld
+      systemScheme === 'light' ? 'light' : systemScheme === 'dark' ? 'dark' : null
     ),
     reportDraft,
     openSheet,
@@ -538,8 +556,6 @@ export function AppProvider({ children }: PropsWithChildren) {
       setActiveTab(tab);
     },
     immersiveOffers,
-    offersChromeHidden,
-    setOffersChromeHidden,
     openImmersiveOffers: () => setImmersiveOffers(true),
     closeImmersiveOffers: () => setImmersiveOffers(false),
     openAddOffer: (offerId) =>
@@ -555,10 +571,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     clearReportDraft: () => setReportDraftState(null),
     setThemeMode: async (themeMode) => {
       const nextPreferences = { ...preferences, themeMode };
-      await persistPreferences(nextPreferences);
-    },
-    setThemeWorld: async (themeWorld) => {
-      const nextPreferences = { ...preferences, themeWorld };
       await persistPreferences(nextPreferences);
     },
     setLanguage: async (language) => {
@@ -607,7 +619,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     api,
     translateKey,
     immersiveOffers,
-    offersChromeHidden,
     setReportDraft,
     persistPreferences,
     avatarId,

@@ -16,6 +16,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Palette } from '../utils/theme';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
+import { completionTextExtras } from './stateHero';
 import {
   Box,
   M3eButton,
@@ -31,7 +32,7 @@ import {
   fillMaxWidth,
   size,
 } from './kit.android';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
+import { referenceFieldColorsForMode, referenceFieldShape, referenceLeadingChipForMode, topChipColorsForMode } from './referenceDesign';
 import type { ReportFrameId } from '../screens/feedbackBindings';
 
 /** The design canvas of the report frames. */
@@ -101,6 +102,10 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
         <M3eFrame
           bindings={bindings}
           contentHeight={CANVAS_HEIGHT}
+          extras={completionTextExtras('fb_report_done', 'report', {
+            title: t('reports.doneTitle'),
+            hints: [t('reports.doneBody'), t('reports.doneHint')],
+          }, palette.mode)}
           footer="native"
           frameId={frameId}
           palette={palette}
@@ -115,11 +120,11 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
       ...MESSAGE_FIELD,
       render: () => (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="report"
           isError={messageError}
           label={t('reports.message')}
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           maxLength={messageMaxLength}
           minLines={3}
           multiline
@@ -167,7 +172,7 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
       // Contextual help sits beside the close action, the same bar the comments
       // panel uses for its own actions (REPORTS.SHEET.001-R7).
       barActions={
-        <Surface color={HELP_CHIP_COLOR} contentColor={REFERENCE_COLORS.ink} shape={Shape.Circle({ radius: 1 })} modifiers={[size(48, 48)]}>
+        <Surface color={topChipColorsForMode(palette.mode).help.container} contentColor={topChipColorsForMode(palette.mode).help.content} shape={Shape.Circle({ radius: 1 })} modifiers={[size(48, 48)]}>
           <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
             <M3eIconButton
               icon="help"

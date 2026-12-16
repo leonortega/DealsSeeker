@@ -294,8 +294,9 @@ export function addOfferBindings(input: AddOfferBindingsInput): Record<string, M
     }
 
     case 'ad_created': {
-      bindings['ad_created:i2_0'] = { label: t('add.created') };
-      bindings['ad_created:i3_0'] = { label: input.description.trim() };
+      // The completion text stands inside the colored container on screen (APP.M3E.001-R15).
+      bindings['ad_created:i2_0'] = { hidden: true };
+      bindings['ad_created:i3_0'] = { hidden: true };
       bindings['ad_created:i4_0'] = { label: t('add.viewOffer'), onPress: actions.viewOffer };
       bindings['ad_created:i4_1'] = { label: t('common.done'), onPress: actions.done };
       return bindings;

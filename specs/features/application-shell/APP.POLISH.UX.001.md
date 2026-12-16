@@ -157,7 +157,7 @@ Scenario: Component defaults do not duplicate the status surface
 ```
 
 ## Example Inputs/Outputs
-- Example input: a map pin in the light appearance of a seed variant.
+- Example input: a map pin in the light appearance.
 - Expected output: pin and markers use M3 role colors, not a separate authored red.
 - Example input: an embedded map inside an already shaped Material surface.
 - Expected output: no second boundary is added and the map content is clipped to the M3 shape.

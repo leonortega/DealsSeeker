@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Feedback Lifecycle: Pending, Outcome, Persistence and Undo
-- **Version**: `v1.3`
+- **Version**: `v1.4`
 - **Status**: Approved
 - **Context/View**: Application Shell, all views
 - **Priority**: Medium
@@ -31,7 +31,7 @@ Make every mutation visibly pending before it resolves to one clear outcome, kee
 - `APP.FEEDBACK.001-R11`: Each mutation shall resolve to exactly one terminal status message, either success or failure; a failure shall be described in plain language and shall not be presented as a success.
 - `APP.FEEDBACK.001-R12`: A status message may be designated persistent; a persistent message shall remain visible until the user explicitly dismisses it, shall not auto-dismiss, and shall carry a visible, labelled dismiss control.
 - `APP.FEEDBACK.001-R13`: A persistent message shall not be removed by a later transient message; a new persistent message shall replace the previous persistent message, and leaving the view shall clear all messages as defined by R4.
-- `APP.FEEDBACK.001-R14`: Every reversible action shall expose one undo action on its success message, as defined by its owning spec (`OFFERS.ACTION.UNDO.001` for favorite toggles and availability votes, `OFFERS.FAVORITES.001` for removing a favorite in My Favorites); an action whose prior state cannot be restored shall not offer undo.
+- `APP.FEEDBACK.001-R14`: Every reversible action shall expose one undo action on its success message, as defined by its owning spec (`OFFERS.ACTION.UNDO.001` for favorite toggles and availability votes, `OFFERS.FAVORITES.001` for removing a favorite in My Favorites, `ACCOUNT.PROFILE.AVATAR.001` for avatar changes, the account settings for appearance, language, navigation mode and default presentation changes, `OFFERS.COMMENTS.001` for publishing, editing and removing a comment, and `ADD.OFFER.LAYOUT.001` for creating an offer - undo deletes the created offer - and for updating an offer - undo restores the previous values); an action whose prior state cannot be restored shall not offer undo.
 - `APP.FEEDBACK.001-R15`: The unified status surface shall follow a Material 3 snackbar pattern: a non-interrupting message that appears in the current view without blocking it or taking focus, showing the message and at most one action together on that one surface.
 - `APP.FEEDBACK.001-R16`: A transient status message shall use the temporary form of that pattern and shall auto-dismiss after the dwell defined by R1 and R2; a persistent status message shall use the persistent-until-action form and shall remain until the user dismisses it or acts on it, as defined by R12 and R13.
 - `APP.FEEDBACK.001-R17`: Adopting the Material 3 snackbar pattern shall not change undo availability, dwell durations, message replacement, announcement, pending indication or terminal-outcome behavior defined by R1–R14.
@@ -142,6 +142,8 @@ Scenario: A long localized snackbar message with an action stays on one surface
 ## Example Inputs/Outputs
 - Example input: favorite an offer, see "Favorite state updated." with an `Undo` action.
 - Expected output: selecting `Undo` restores the previous favorite state; otherwise the message and `Undo` disappear after the dwell and the offer stays favorited.
+- Example input: change the avatar, see "Avatar saved." with an `Undo` action.
+- Expected output: selecting `Undo` saves and shows the previous avatar again; otherwise the message and `Undo` disappear after the dwell and the new avatar stays saved.
 - Example input: a save request is still in flight.
 - Expected output: a pending indication is visible and announced; when the request resolves, exactly one success or failure message replaces it.
 - Example input: a persistent message is displayed and a different action succeeds.
@@ -178,3 +180,6 @@ Scenario: A long localized snackbar message with an action stays on one surface
 - `OFFERS.LIST.ACTIONS.001`
 - `OFFERS.FAVORITES.001`
 - `REPORTS.SUBMIT.001`
+- `ACCOUNT.PROFILE.AVATAR.001`
+- `OFFERS.COMMENTS.001`
+- `ADD.OFFER.LAYOUT.001`

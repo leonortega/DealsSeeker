@@ -10,6 +10,14 @@ Feature: Read-only guest discovery in Offers
     Then the offers feed is visible read-only
     And the offers map is reachable and viewable
 
+  Scenario: Guest uses the standard feed and map presentations
+    Given a guest has chosen to browse nearby without an account
+    When the Offers view opens
+    Then the immersive feed is displayed with the guest indication in its header row
+    And no separate guest-only offers view is displayed
+    When the guest switches to the map presentation
+    Then the map is displayed with the guest indication in its header row
+
   Scenario: Guest searches and widens the coverage area
     Given a guest is on the Offers view
     When the guest enters a search query and changes the coverage radius
@@ -22,23 +30,43 @@ Feature: Read-only guest discovery in Offers
     Then the details and photos are displayed
     And no sign-in is required to view them
 
-  Scenario: Guest attempt to favorite prompts sign-in without losing context
+  Scenario: Guest attempt to favorite shows a sign-in message without losing context
     Given a guest is viewing offers with query "coffee" and a 1000 meter radius
     When the guest attempts to favorite an offer
     Then no favorite change is made
-    And a sign-in prompt is shown
+    And a sign-in message is shown on the status surface without an undo action
     And the query, radius, presentation mode, and open offer are preserved
 
-  Scenario: Guest vote, comment, or report is gated behind sign-in
+  Scenario: Guest vote or report shows a sign-in message
     Given a guest is on an offer detail view
-    When the guest attempts a vote, a comment, or a report
+    When the guest attempts a vote or a report
     Then the action does not take effect
-    And a sign-in prompt is shown
+    And a sign-in message is shown on the status surface without an undo action
 
-  Scenario: Guest add-offer action is gated behind sign-in
+  Scenario: Guest add-offer action shows the sign-in invitation without a subtitle
     Given a guest is on the Offers view
     When the guest selects the add-offer action
     Then a sign-in prompt is shown instead of the Add Offer view
+    And the prompt carries no subtitle about the preserved context
+
+  Scenario: Guest reads comments without a composer
+    Given a guest is on an offer detail view with published comments
+    When the guest opens the comments
+    Then the comments are displayed without signing in
+    And no comment composer is shown
+
+  Scenario: Guest favorites destination and filter prompt sign-in without a subtitle
+    Given a guest is on the Offers view
+    When the guest selects the Favorites destination or the Favorites-only filter
+    Then a sign-in prompt is shown instead of an empty saved or filtered state
+    And the prompt carries no subtitle about the preserved context
+    And no favorites data is accessed
+
+  Scenario: Guest Account destination presents configuration instead of sign-in
+    Given a guest is browsing offers
+    When the guest opens the Account destination
+    Then the configuration view with a settings icon is displayed
+    And no sign-in form, profile, saved favorites, or owned offers are displayed
 
   Scenario: Guest signs in and returns to the prior context
     Given a guest was prompted to sign in while viewing offer "off-100" with query "coffee" and a 1000 meter radius in the immersive feed
@@ -63,6 +91,7 @@ Feature: Read-only guest discovery in Offers
     Given a guest is in the Offers view
     When the standard view or the immersive feed is rendered
     Then a plain indication shows that browsing is read-only
+    And the indication is centered in the header row, aligned with the help control
     And no raw latitude or longitude value is displayed
 
   Scenario: Guest with no offers sees the unfiltered empty guidance

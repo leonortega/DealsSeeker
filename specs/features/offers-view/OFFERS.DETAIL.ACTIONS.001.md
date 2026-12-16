@@ -24,7 +24,7 @@ Keep detail interactions consistent with the offer card while mirroring status a
 - User selects an action on the offer detail surface, or opens it from an offer row or marker.
 
 ## Requirements
-- `OFFERS.DETAIL.ACTIONS.001-R1`: The offer detail surface shall show the offer image as a static visual: tapping it shall open nothing, and no image viewer shall be presented from that surface. The immersive feed page is not that surface either: there a tap opens nothing and holding the photo clears the page, as defined by `OFFERS.FEED.IMMERSIVE.001-R63`.
+- `OFFERS.DETAIL.ACTIONS.001-R1`: The offer detail surface shall show the offer image as a static visual: tapping it shall open nothing, and no image viewer shall be presented from that surface. The immersive feed page is not that surface either: there a tap opens nothing and pressing with two fingers clears the page while both fingers remain, as defined by `OFFERS.FEED.IMMERSIVE.001-R63`.
 - `OFFERS.DETAIL.ACTIONS.001-R3`: Offer detail view shall include a directions button.
 - `OFFERS.DETAIL.ACTIONS.001-R4`: Directions button text shall reflect the user-selected travel mode.
 - `OFFERS.DETAIL.ACTIONS.001-R5`: Selecting the directions button shall launch the device default maps application with the configured travel mode and offer destination preloaded.

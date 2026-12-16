@@ -3,7 +3,6 @@
  * approved frames, checked without rendering any Compose view.
  */
 import { accountFrame, type AccountDestination, type AccountFrameActions } from '../../../src/DealsSeeker.ReactNative/src/screens/accountBindings';
-import type { M3eThemeWorld } from '../../../src/DealsSeeker.ReactNative/src/screens/accountViewProps';
 import { m3eDesign } from '../../../src/DealsSeeker.ReactNative/src/m3e/frame.android';
 
 const OFFERS = [
@@ -17,7 +16,6 @@ function actions(): AccountFrameActions {
     toSettings: jest.fn(),
     toMyOffers: jest.fn(),
     toOwnedActions: jest.fn(),
-    selectWorld: jest.fn(),
     toggleSystemTheme: jest.fn(),
     selectAppearance: jest.fn(),
     toggleNavigationMode: jest.fn(),
@@ -50,7 +48,6 @@ function frameFor(
     status: null,
     systemTheme: false,
     t: (key: string) => key,
-    themeWorld: 'tangerine' as M3eThemeWorld,
     ...overrides,
   });
   return { actions: acts, frameId: result.frameId, bindings: result.bindings };
@@ -134,21 +131,17 @@ describe('APP.M3E.001 account frames (Android)', () => {
     expect(bindings['ac_profile:i7_0'].label).toBe('account.avatarSaveFailed');
   });
 
-  it('lists the three theme worlds with the current one marked', () => {
+  it('offers no palette selection, only directions, language, default view and appearance', () => {
     const { bindings } = frameFor('settings');
 
-    expect(bindings['ac_settings:i2_0'].label).toBe('settings.world');
-    expect(bindings['ac_settings:i3_0'].label).toBe('theme.golden');
-    expect(bindings['ac_settings:i3_0'].trailingIcon).toBeNull();
-    expect(bindings['ac_settings:i3_2'].trailingIcon).toBe('check');
+    expect(bindings['ac_settings:i2_0'].label).toBe('nav.navigation');
+    expect(bindings['ac_settings:i3_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual(['nav.pedestrian', 'nav.car']);
     expect(bindings['ac_settings:i8_0'].checked).toBe(false);
   });
 
-  it('selects a world and toggles the system theme', () => {
+  it('toggles the system theme', () => {
     const { actions: acts, bindings } = frameFor('settings', { systemTheme: true });
 
-    bindings['ac_settings:i3_0'].onPress();
-    expect(acts.selectWorld).toHaveBeenCalledWith('golden');
     expect(bindings['ac_settings:i8_0'].checked).toBe(true);
     bindings['ac_settings:i8_0'].onCheckedChange?.(false);
     expect(acts.toggleSystemTheme).toHaveBeenCalledTimes(1);
@@ -156,71 +149,71 @@ describe('APP.M3E.001 account frames (Android)', () => {
 
   it('offers the Light/Dark choice only while the system option is off', () => {
     const system = frameFor('settings', { systemTheme: true, appearance: 'system' });
-    expect(system.bindings['ac_settings:i11_0'].hidden).toBe(true);
-    expect(system.bindings['ac_settings:i12_0'].hidden).toBe(true);
+    expect(system.bindings['ac_settings:i9_0'].hidden).toBe(true);
+    expect(system.bindings['ac_settings:i10_0'].hidden).toBe(true);
 
     const explicit = frameFor('settings', { systemTheme: false, appearance: 'dark' });
-    expect(explicit.bindings['ac_settings:i11_0'].hidden).toBe(false);
-    expect(explicit.bindings['ac_settings:i12_0'].hidden).toBe(false);
-    expect(explicit.bindings['ac_settings:i12_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+    expect(explicit.bindings['ac_settings:i9_0'].hidden).toBe(false);
+    expect(explicit.bindings['ac_settings:i10_0'].hidden).toBe(false);
+    expect(explicit.bindings['ac_settings:i10_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
       'settings.light',
       'settings.dark',
     ]);
-    expect(explicit.bindings['ac_settings:i12_0'].selected).toBe(1);
+    expect(explicit.bindings['ac_settings:i10_0'].selected).toBe(1);
 
-    explicit.bindings['ac_settings:i12_0'].onSelect(0);
+    explicit.bindings['ac_settings:i10_0'].onSelect(0);
     expect(explicit.actions.selectAppearance).toHaveBeenCalledWith('light');
-    explicit.bindings['ac_settings:i12_0'].onSelect(1);
+    explicit.bindings['ac_settings:i10_0'].onSelect(1);
     expect(explicit.actions.selectAppearance).toHaveBeenCalledWith('dark');
   });
 
   it('offers the default offers view above the appearance choice (OFFERS.MODE.SWITCH.001-R8)', () => {
     const feedDefault = frameFor('settings', { defaultPresentation: 'feed' });
-    expect(feedDefault.bindings['ac_settings:i9_0'].label).toBe('settings.defaultView');
-    expect(feedDefault.bindings['ac_settings:i10_0'].selected).toBe(0);
-    expect(feedDefault.bindings['ac_settings:i10_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+    expect(feedDefault.bindings['ac_settings:i6_0'].label).toBe('settings.defaultView');
+    expect(feedDefault.bindings['ac_settings:i7_0'].selected).toBe(0);
+    expect(feedDefault.bindings['ac_settings:i7_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
       'offers.mode.feed',
       'offers.mode.map',
     ]);
 
     const mapDefault = frameFor('settings', { defaultPresentation: 'map' });
-    expect(mapDefault.bindings['ac_settings:i10_0'].selected).toBe(1);
-    mapDefault.bindings['ac_settings:i10_0'].onSelect(0);
+    expect(mapDefault.bindings['ac_settings:i7_0'].selected).toBe(1);
+    mapDefault.bindings['ac_settings:i7_0'].onSelect(0);
     expect(mapDefault.actions.selectDefaultPresentation).toHaveBeenCalledWith('feed');
-    mapDefault.bindings['ac_settings:i10_0'].onSelect(1);
+    mapDefault.bindings['ac_settings:i7_0'].onSelect(1);
     expect(mapDefault.actions.selectDefaultPresentation).toHaveBeenCalledWith('map');
   });
 
   it('keeps the language and travel mode on the settings screen', () => {
     const { actions: acts, bindings } = frameFor('settings', { carMode: true, language: 'es' });
 
-    expect(bindings['ac_settings:i4_0'].label).toBe('nav.navigation');
-    expect(bindings['ac_settings:i5_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+    expect(bindings['ac_settings:i2_0'].label).toBe('nav.navigation');
+    expect(bindings['ac_settings:i3_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
       'nav.pedestrian',
       'nav.car',
     ]);
-    expect(bindings['ac_settings:i5_0'].selected).toBe(1);
-    expect(bindings['ac_settings:i6_0'].label).toBe('nav.language');
-    expect(bindings['ac_settings:i7_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
+    expect(bindings['ac_settings:i3_0'].selected).toBe(1);
+    expect(bindings['ac_settings:i4_0'].label).toBe('nav.language');
+    expect(bindings['ac_settings:i5_0'].tabs.map((tab: { label: string }) => tab.label)).toEqual([
       'language.en',
       'language.es',
     ]);
-    expect(bindings['ac_settings:i7_0'].selected).toBe(1);
+    expect(bindings['ac_settings:i5_0'].selected).toBe(1);
 
-    bindings['ac_settings:i7_0'].onSelect(0);
+    bindings['ac_settings:i5_0'].onSelect(0);
     expect(acts.selectLanguage).toHaveBeenCalledWith('en');
-    bindings['ac_settings:i7_0'].onSelect(1);
+    bindings['ac_settings:i5_0'].onSelect(1);
     expect(acts.selectLanguage).toHaveBeenCalledWith('es');
   });
 
   it('applies the travel mode only when the segment actually changes', () => {
     const { actions: acts, bindings } = frameFor('settings');
-    expect(bindings['ac_settings:i5_0'].selected).toBe(0);
+    expect(bindings['ac_settings:i3_0'].selected).toBe(0);
 
-    bindings['ac_settings:i5_0'].onSelect(0);
+    bindings['ac_settings:i3_0'].onSelect(0);
     expect(acts.toggleNavigationMode).not.toHaveBeenCalled();
 
-    bindings['ac_settings:i5_0'].onSelect(1);
+    bindings['ac_settings:i3_0'].onSelect(1);
     expect(acts.toggleNavigationMode).toHaveBeenCalledTimes(1);
   });
 

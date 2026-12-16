@@ -206,6 +206,18 @@ function layout(s, w, h, x0) {
         y += 44;
         break;
 
+      // Centered chip row (for example the guest mark in the header row, OFFERS.GUEST.001-R8);
+      // widths are estimated from the labels, as for the extended FAB above.
+      case 'chipc': {
+        const list = a || [];
+        const widths = list.map((ch) => 48 + Math.round(6.5 * String(ch[0] || '').length));
+        const total = widths.reduce((sum, width) => sum + width, 0) + Math.max(0, list.length - 1) * 8;
+        push(Math.round((w - total) / 2), y, 'x', list.map((ch) =>
+          P({ kind: 'chip', label: ch[0], icon: ch[1] || null, variant: ch[2] || 'filled', checked: ch[3] === true })));
+        y += 44;
+        break;
+      }
+
       // Button captions with an icon need about 178 dp each: runs wrap every `cols` items (2 by default).
       case 'btns': {
         const list = a || [];

@@ -16,17 +16,11 @@ public static class CommentEndpoints
                 string offerId,
                 int? limit,
                 string? after,
-                ICurrentUser currentUser,
                 HttpContext httpContext,
                 ConditionalResponseService conditional,
                 ICommentService comments,
                 CancellationToken cancellationToken) =>
             {
-                var profile = currentUser.Profile;
-                if (profile is null)
-                {
-                    return Results.Unauthorized();
-                }
 
                 if (limit is < 1 or > RequestLimits.MaxCommentLimit)
                 {
@@ -57,7 +51,6 @@ public static class CommentEndpoints
 
                 return conditional.Respond(response, cacheKey, httpContext, TimeSpan.FromSeconds(15));
             })
-            .RequireAuthorization()
             .WithName("GetOfferComments")
             .WithSummary("OFFERS.COMMENTS.001 + OFFERS.COMMENTS.PAGINATION.001: List a page of the comments published for an offer.");
 

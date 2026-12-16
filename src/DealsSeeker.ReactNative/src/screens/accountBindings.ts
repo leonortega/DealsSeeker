@@ -3,8 +3,8 @@
  * account state. Kept free of rendering so the frame wiring can be checked on its own
  * and the Android view only draws what it gets.
  */
+import type { StatusAction } from '../hooks/useStatusNotice';
 import type { M3eFrameBinding } from '../m3e/frame.android';
-import type { M3eThemeWorld } from './accountViewProps';
 
 export interface AccountFrameOffer {
   offerId: string;
@@ -26,7 +26,6 @@ export interface AccountFrameActions {
   toSettings: () => void;
   toMyOffers: () => void;
   toOwnedActions: (offerId: string) => void;
-  selectWorld: (world: M3eThemeWorld) => void;
   toggleSystemTheme: () => void;
   selectAppearance: (appearance: 'light' | 'dark') => void;
   toggleNavigationMode: () => void;
@@ -45,7 +44,6 @@ export interface AccountFrameInput {
   t: (key: string) => string;
   displayName: string;
   email: string;
-  themeWorld: M3eThemeWorld;
   appearance: 'system' | 'light' | 'dark';
   systemTheme: boolean;
   carMode: boolean;
@@ -53,6 +51,7 @@ export interface AccountFrameInput {
   defaultPresentation: 'feed' | 'map';
   offers: AccountFrameOffer[];
   status: string | null;
+  statusAction?: StatusAction | null;
   selectedOfferId?: string;
   /** True only while no profile has arrived yet for this visit; gates fallback identity and the empty state (ACCOUNT.PROFILE.001-R17). */
   loading?: boolean;
@@ -86,15 +85,9 @@ function backBinding(t: (key: string) => string, onBack: () => void): M3eFrameBi
   return { label: '', actionLabel: t('common.back'), onPress: onBack };
 }
 
-function statusBinding(status: string | null): M3eFrameBinding {
-  return status ? { label: status } : { hidden: true };
+function statusBinding(status: string | null, action?: StatusAction | null): M3eFrameBinding {
+  return status ? { label: status, supporting: action?.label, onPress: action?.onPress } : { hidden: true };
 }
-
-const WORLDS: Array<{ world: M3eThemeWorld; labelKey: string; hintKey: string }> = [
-  { world: 'golden', labelKey: 'theme.golden', hintKey: 'settings.world.golden' },
-  { world: 'market', labelKey: 'theme.market', hintKey: 'settings.world.market' },
-  { world: 'tangerine', labelKey: 'theme.tangerine', hintKey: 'settings.world.tangerine' },
-];
 
 function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
   const { actions, loadFailed, loading, t } = input;
@@ -117,7 +110,7 @@ function profileBindings(input: AccountFrameInput): Record<string, M3eFrameBindi
       ? { label: t('account.refresh'), onPress: actions.retryLoad }
       : { label: t('account.offers'), onPress: actions.toMyOffers },
     'ac_profile:i6_0': { label: t('account.logout'), onPress: actions.logout },
-    'ac_profile:i7_0': statusBinding(input.status),
+    'ac_profile:i7_0': statusBinding(input.status, input.statusAction),
   };
 }
 
@@ -126,9 +119,8 @@ function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBind
   const bindings: Record<string, M3eFrameBinding> = {
     'ac_settings:i0_0': accountNavBinding(t),
     'ac_settings:i1_0': backBinding(t, actions.toProfile),
-    'ac_settings:i2_0': { label: t('settings.world') },
-    'ac_settings:i4_0': { label: t('nav.navigation') },
-    'ac_settings:i5_0': {
+    'ac_settings:i2_0': { label: t('nav.navigation') },
+    'ac_settings:i3_0': {
       selected: carMode ? 1 : 0,
       tabs: [{ label: t('nav.pedestrian') }, { label: t('nav.car') }],
       onSelect: (index: number) => {
@@ -137,45 +129,35 @@ function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBind
         }
       },
     },
-    'ac_settings:i6_0': { label: t('nav.language') },
-    'ac_settings:i7_0': {
+    'ac_settings:i4_0': { label: t('nav.language') },
+    'ac_settings:i5_0': {
       selected: language === 'es' ? 1 : 0,
       tabs: [{ label: t('language.en') }, { label: t('language.es') }],
       onSelect: (index: number) => actions.selectLanguage(index === 1 ? 'es' : 'en'),
     },
-    'ac_settings:i8_0': {
-      label: t('nav.systemTheme'),
-      checked: systemTheme,
-      onCheckedChange: actions.toggleSystemTheme,
-    },
+    'ac_settings:i6_0': { label: t('settings.defaultView') },
   };
 
-  // The default offers view (OFFERS.MODE.SWITCH.001-R8) sits above the
-  // appearance choice, which exists only while the system option is off and
-  // sits last so hiding it never leaves a hole in the designed layout.
-  bindings['ac_settings:i9_0'] = { label: t('settings.defaultView') };
-  bindings['ac_settings:i10_0'] = {
+  // The default offers view (OFFERS.MODE.SWITCH.001-R8) sits above the system
+  // theme switch; the appearance choice exists only while the system option
+  // is off and sits last so hiding it never leaves a hole in the layout.
+  bindings['ac_settings:i7_0'] = {
     selected: defaultPresentation === 'map' ? 1 : 0,
     tabs: [{ label: t('offers.mode.feed') }, { label: t('offers.mode.map') }],
     onSelect: (index: number) => actions.selectDefaultPresentation(index === 1 ? 'map' : 'feed'),
   };
-  bindings['ac_settings:i11_0'] = { label: t('settings.appearance'), hidden: systemTheme };
-  bindings['ac_settings:i12_0'] = {
+  bindings['ac_settings:i8_0'] = {
+    label: t('nav.systemTheme'),
+    checked: systemTheme,
+    onCheckedChange: actions.toggleSystemTheme,
+  };
+  bindings['ac_settings:i9_0'] = { label: t('settings.appearance'), hidden: systemTheme };
+  bindings['ac_settings:i10_0'] = {
     hidden: systemTheme,
     selected: appearance === 'dark' ? 1 : 0,
     tabs: [{ label: t('settings.light') }, { label: t('settings.dark') }],
     onSelect: (index: number) => actions.selectAppearance(index === 1 ? 'dark' : 'light'),
   };
-
-  WORLDS.forEach((entry, index) => {
-    bindings[`ac_settings:i3_${index}`] = {
-      label: t(entry.labelKey),
-      supporting: t(entry.hintKey),
-      icon: 'palette',
-      trailingIcon: entry.world === input.themeWorld ? 'check' : null,
-      onPress: () => actions.selectWorld(entry.world),
-    };
-  });
 
   return bindings;
 }
@@ -245,7 +227,7 @@ function ownedActionsBindings(input: AccountFrameInput): Record<string, M3eFrame
     },
     // The destructive confirmation is a real Compose dialog, not a drawn item.
     'ac_owned_actions:i4_0': { hidden: true },
-    'ac_owned_actions:i5_0': statusBinding(status),
+    'ac_owned_actions:i5_0': statusBinding(status, input.statusAction),
   };
 }
 

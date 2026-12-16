@@ -65,9 +65,10 @@ export function suggestionBindings(input: SuggestionBindingsInput): Record<strin
   // The designed close control leaves the completion the same way (no back on a
   // primary destination, APP.SHELL.001-R24/R40).
   bindings['fb_suggest_done:i1_0'] = { label: t('common.close'), onPress: actions.backToOffers };
-  bindings['fb_suggest_done:i2_0'] = { label: t('suggestions.success') };
-  bindings['fb_suggest_done:i3_0'] = { label: t('suggestions.doneBody') };
-  bindings['fb_suggest_done:i4_0'] = { label: t('suggestions.doneHint') };
+  // The completion text stands inside the colored container on screen (APP.M3E.001-R15).
+  bindings['fb_suggest_done:i2_0'] = { hidden: true };
+  bindings['fb_suggest_done:i3_0'] = { hidden: true };
+  bindings['fb_suggest_done:i4_0'] = { hidden: true };
   bindings['fb_suggest_done:i5_0'] = {
     label: t('suggestions.backToOffers'),
     onPress: actions.backToOffers,
@@ -128,9 +129,9 @@ export function reportBindings(input: ReportBindingsInput): Record<string, M3eFr
     return bindings;
   }
 
-  bindings['fb_report_done:i2_0'] = { label: t('reports.doneTitle') };
-  bindings['fb_report_done:i3_0'] = { label: t('reports.doneBody') };
-  bindings['fb_report_done:i4_0'] = { label: t('reports.doneHint') };
+  bindings['fb_report_done:i2_0'] = { hidden: true };
+  bindings['fb_report_done:i3_0'] = { hidden: true };
+  bindings['fb_report_done:i4_0'] = { hidden: true };
   bindings['fb_report_done:i5_0'] = {
     label: t('reports.backToOffers'),
     onPress: actions.backToOffers,

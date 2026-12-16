@@ -2,17 +2,17 @@
 
 ## Metadata
 - **Title**: Offer Comments
-- **Version**: `v1.10`
+- **Version**: `v1.13`
 - **Status**: Approved
 - **Context/View**: Offers View (immersive feed and offer detail view)
 - **Priority**: Medium
 
 ## Purpose
-Allow authenticated users to read and publish plain-text comments attached to an offer, each comment shown with the author identity and avatar.
+Allow users to read plain-text comments attached to an offer and authenticated users to publish them, each comment shown with the author identity and avatar.
 
 ## Preconditions
-- User is authenticated.
 - An offer is being viewed.
+- Publishing additionally requires an authenticated user.
 
 ## Trigger
 - User selects the comments action for an offer.
@@ -23,12 +23,12 @@ Allow authenticated users to read and publish plain-text comments attached to an
 - `OFFERS.COMMENTS.001-R3`: Selecting the comments action shall open a comments section for the selected offer.
 - `OFFERS.COMMENTS.001-R4`: The comments section shall list the comments published for the selected offer, ordered from oldest to newest.
 - `OFFERS.COMMENTS.001-R5`: Each comment shall display the author display name, the author avatar, the plain-text body, and the publication timestamp.
-- `OFFERS.COMMENTS.001-R6`: The comments section shall provide a text input and a publish action.
+- `OFFERS.COMMENTS.001-R6`: The comments section shall provide a text input and a publish action for authenticated users; a guest sees the comments without a composer as defined in `OFFERS.GUEST.001-R13`.
 - `OFFERS.COMMENTS.001-R7`: Publishing a comment shall associate the comment with the authenticated user and the selected offer, and the new comment shall be persisted and displayed.
 - `OFFERS.COMMENTS.001-R8`: The system shall reject a comment whose body is empty or consists only of whitespace, and shall not publish it.
 - `OFFERS.COMMENTS.001-R9`: The comments section shall show a non-error empty state when the offer has no comments.
 - `OFFERS.COMMENTS.001-R10`: The comments section shall show a recoverable error state when comments cannot be loaded or published, keeping the user in the comments section.
-- `OFFERS.COMMENTS.001-R11`: Comments shall be visible to every authenticated user who can see the offer.
+- `OFFERS.COMMENTS.001-R11`: Comments shall be visible to every user who can see the offer, including a guest as defined in `OFFERS.GUEST.001-R13`; publishing requires authentication as defined in R7.
 - `OFFERS.COMMENTS.001-R12`: The comments section shall not expose offer coordinates.
 - `OFFERS.COMMENTS.001-R13`: The comments action shall use the same colors and button styling as the offer actions of the classic offers view.
 - `OFFERS.COMMENTS.001-R14`: The comments section shall load comments progressively and expose the paging affordance defined in `OFFERS.COMMENTS.PAGINATION.001`.
@@ -42,6 +42,7 @@ Allow authenticated users to read and publish plain-text comments attached to an
 - `OFFERS.COMMENTS.001-R22`: Removing an own comment shall delete it and drop it from the list; when removal fails, the comment shall stay and a recoverable status shall be shown.
 - `OFFERS.COMMENTS.001-R23`: Dragging the top app bar down shall move the surface with the gesture; releasing past the dismissal threshold, or with enough downward speed, shall close the surface with the exit animation (R16) and keep the offer open, while a shorter drag shall return the surface to rest.
 - `OFFERS.COMMENTS.001-R24`: While comments load, the sheet shall preview the list as skeleton rows and shall not present a blank band; with no comments it shall present the illustrated empty state; when a load fails it shall state the failure in the sheet with a retry action that reloads the comments, never a silent empty list (`APP.M3E.001-R14`).
+- `OFFERS.COMMENTS.001-R25`: Publishing, editing and removing an own comment shall each show their success status message with one undo action as defined by `APP.FEEDBACK.001`; undoing a publish shall remove the published comment, undoing an edit shall restore the previous body, and undoing a removal shall post the removed body again.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -165,6 +166,22 @@ Scenario: The owner removes a comment
   Given the user's own comment is shown
   When the user selects Remove
   Then the comment is deleted and dropped from the list
+
+Scenario: Publishing a comment can be undone
+  Given an authenticated user has the comments section open for an offer
+  When the user publishes a comment
+  Then a published message with one undo action shall be shown
+  When the user selects undo
+  Then the published comment shall be removed from the list
+
+Scenario: Editing and removing a comment can be undone
+  Given the user's own comment is shown
+  When the user edits it and the save succeeds
+  Then an updated message with one undo action shall be shown
+  When the user selects undo
+  Then the previous body shall be shown again
+  When the user removes the comment and selects undo on the removed message
+  Then the comment body shall be posted again
 ```
 
 ## Example Inputs/Outputs
@@ -196,3 +213,4 @@ Scenario: The owner removes a comment
 - `APP.THEME.001`
 - `APP.ACCESSIBILITY.UX.003`
 - `OFFERS.UX.003`
+- `APP.FEEDBACK.001`

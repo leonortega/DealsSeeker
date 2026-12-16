@@ -14,8 +14,9 @@ import type { Palette } from '../utils/theme';
 import { M3eFrame } from './frame.android';
 import type { M3eFrameBinding, M3eFrameExtra } from './frame.android';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
+import { completionTextExtras } from './stateHero';
 import { Box, M3eButton, M3eSheetFooter, M3eSnackbar, M3eTextField, fillMaxWidth } from './kit.android';
-import { referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
+import { referenceFieldColorsForMode, referenceFieldShape, referenceLeadingChipForMode } from './referenceDesign';
 import type { SuggestionFrameId } from '../screens/feedbackBindings';
 
 /** The design canvas of `fb_suggest` and `fb_suggest_done`. */
@@ -70,6 +71,10 @@ export function M3eSuggestionsScreen(props: M3eSuggestionsScreenProps) {
         <M3eFrame
           bindings={bindings}
           contentHeight={CANVAS_HEIGHT}
+          extras={completionTextExtras('fb_suggest_done', 'lightbulb', {
+            title: t('suggestions.success'),
+            hints: [t('suggestions.doneBody'), t('suggestions.doneHint')],
+          }, palette.mode)}
           footer="native"
           frameId={frameId}
           palette={palette}
@@ -84,10 +89,10 @@ export function M3eSuggestionsScreen(props: M3eSuggestionsScreenProps) {
       ...MESSAGE_FIELD,
       render: () => (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="chat"
           label={t('suggestions.message')}
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           maxLength={messageMaxLength}
           minLines={3}
           multiline
@@ -105,10 +110,10 @@ export function M3eSuggestionsScreen(props: M3eSuggestionsScreenProps) {
       ...CONTACT_FIELD,
       render: () => (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="person"
           label={t('suggestions.contact')}
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           maxLength={contactMaxLength}
           onValueChange={onContactChange}
           shape={referenceFieldShape}

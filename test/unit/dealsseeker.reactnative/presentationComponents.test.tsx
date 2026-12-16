@@ -42,6 +42,14 @@ describe('LoadingOverlay', () => {
     expect(screen.getByText('app.loading')).toBeTruthy();
   });
 
+  it('shows the contained morphing loading indicator while an operation is pending', async () => {
+    mockLoadingCount = 1;
+    await render(<LoadingOverlay />);
+    const indicator = screen.getByTestId('loading-indicator');
+    expect(indicator.props.composeComponentName).toBe('ContainedLoadingIndicator');
+    expect(indicator.props.composeModifiers).toContainEqual({ type: 'size', args: [48, 96] });
+  });
+
   it('renders the pending message on the Material type scale, with no hand-picked typography', async () => {
     mockLoadingCount = 1;
     await render(<LoadingOverlay />);

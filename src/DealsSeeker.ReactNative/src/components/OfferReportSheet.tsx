@@ -118,6 +118,7 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
         reportedAtUtc,
       });
 
+      console.log('[report-debug] submit result', JSON.stringify(result));
       if (!result.success) {
         reportStatus(tRef.current('reports.failed'), 'error');
         return;
@@ -128,10 +129,15 @@ export function OfferReportSheet({ draft, visible, onClose, returnFocusRef }: Of
       setSubmitted(true);
       reportStatus(tRef.current('reports.success'), 'success');
       successFeedback();
-    } catch {
+    } catch (error) {
+      console.log('[report-debug] submit threw', String(error));
       reportStatus(tRef.current('reports.failed'), 'error');
     }
   }
+
+  useEffect(() => {
+    console.log('[report-debug] submitted state', submitted, 'frame', reportFrameId({ submitted }));
+  }, [submitted]);
 
   if (!draft || !visible) {
     return null;

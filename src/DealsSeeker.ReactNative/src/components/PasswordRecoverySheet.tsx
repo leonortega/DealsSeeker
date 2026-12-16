@@ -7,9 +7,10 @@
  */
 import { M3eButton, M3eSheet, M3eText, M3eTextField } from '../m3e/kit.android';
 import {
-  referenceFieldColors,
+  referenceFieldColorsForMode,
   referenceFieldShape,
-  referenceLeadingChip,
+  referenceLeadingChipForMode,
+  type ReferenceMode,
 } from '../m3e/referenceDesign';
 
 export interface PasswordRecoveryView {
@@ -25,6 +26,8 @@ export interface PasswordRecoveryView {
 
 export interface PasswordRecoverySheetProps extends PasswordRecoveryView {
   t: (key: string) => string;
+  /** Appearance of the host view, so the filled field resolves its dark counterpart. */
+  mode?: ReferenceMode;
 }
 
 export function PasswordRecoverySheet({
@@ -37,6 +40,7 @@ export function PasswordRecoverySheet({
   onSubmit,
   onClose,
   t,
+  mode = 'light',
 }: PasswordRecoverySheetProps) {
   return (
     <M3eSheet visible={visible} onDismiss={onClose}>
@@ -50,9 +54,9 @@ export function PasswordRecoverySheet({
         </M3eText>
       ) : (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(mode)}
           icon="mail"
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(mode)}
           imeAction="send"
           isError={error !== null}
           keyboardType="email"

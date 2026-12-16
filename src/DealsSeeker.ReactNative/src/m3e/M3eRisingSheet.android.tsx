@@ -23,7 +23,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { M3eFramePalette } from './frame.android';
-import { REFERENCE_COLORS, ROSE_CHIP_COLOR } from './referenceDesign';
+import { topChipColorsForMode } from './referenceDesign';
 import { Box, M3eIconButton, M3eText, M3eTheme, Row, Surface, fillMaxSize, size } from './kit.android';
 
 /** The surface stops this far below the top of the window (R16). */
@@ -202,8 +202,8 @@ export function M3eRisingSheet({
                   {barActions}
                   {/* The close action wears a tinted circular chip (APP.M3E.001-R11). */}
                   <Surface
-                    color={ROSE_CHIP_COLOR}
-                    contentColor={REFERENCE_COLORS.ink}
+                    color={topChipColorsForMode(palette.mode).rose.container}
+                    contentColor={topChipColorsForMode(palette.mode).rose.content}
                     shape={Shape.Circle({ radius: 1 })}
                     modifiers={[size(40, 40)]}
                   >

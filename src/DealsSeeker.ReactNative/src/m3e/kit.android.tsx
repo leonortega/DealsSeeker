@@ -14,8 +14,8 @@ import {
   Box,
   Button,
   Card,
-  CircularProgressIndicator,
   Column,
+  ContainedLoadingIndicator,
   ExtendedFloatingActionButton,
   FilledIconButton,
   FilledTonalButton,
@@ -71,13 +71,14 @@ import type { ModifierConfig } from '@expo/ui/jetpack-compose/modifiers';
 import type { ColorSchemeName } from 'react-native';
 import type { M3eAndroidIconName } from './m3eAndroidIcons.android';
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
-import { REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip } from './referenceDesign';
+import { REFERENCE_COLORS, referenceFieldColorsForMode, referenceFieldShape, referenceLeadingChipForMode } from './referenceDesign';
 
 export type M3eVariant = 'filled' | 'tonal' | 'text' | 'outlined';
 
 export interface M3ePalette {
   mode: 'light' | 'dark';
   background: string;
+  backgroundRaised?: string;
   panel: string;
   panelAlt: string;
   card: string;
@@ -93,6 +94,17 @@ export interface M3ePalette {
   onDanger: string;
   inverseSurface: string;
   inverseOnSurface: string;
+  /** Full M3 role set (APP.THEME.001-R18/R23); optional so partial palettes (tests) still resolve via fallbacks. */
+  secondary?: string;
+  onSecondary?: string;
+  tertiary?: string;
+  onTertiary?: string;
+  tertiaryContainer?: string;
+  onTertiaryContainer?: string;
+  errorContainer?: string;
+  onErrorContainer?: string;
+  scrim?: string;
+  surfaceTint?: string;
 }
 
 /** 4dp baseline from the design; screens never hardcode spacing. */
@@ -141,21 +153,33 @@ export interface M3eScreenProps {
   testID?: string;
 }
 
-/** The M3 color roles every Compose host applies; screens and the footer share them. */
+/**
+ * The M3 color roles every Compose host applies; screens and the footer share them.
+ * In dark appearance the container roles ascend the tonal ladder (APP.THEME.001-R24):
+ * backgroundRaised (low) → card → panel (high) → panelAlt (highest); light keeps its mapping.
+ */
 export function m3eColorOverrides(palette: M3ePalette) {
   const rgba = (value: string) => value as `#${string}`;
+  const dark = palette.mode === 'dark';
   return {
     primary: rgba(palette.accent),
     onPrimary: rgba(palette.onAccent),
     primaryContainer: rgba(palette.accentMuted),
     onPrimaryContainer: rgba(palette.accentText),
+    secondary: rgba(palette.secondary ?? palette.accentText),
+    onSecondary: rgba(palette.onSecondary ?? palette.onAccent),
     secondaryContainer: rgba(palette.panelAlt),
     onSecondaryContainer: rgba(palette.ink),
+    tertiary: rgba(palette.tertiary ?? palette.accentText),
+    onTertiary: rgba(palette.onTertiary ?? palette.background),
+    tertiaryContainer: rgba(palette.tertiaryContainer ?? palette.panelAlt),
+    onTertiaryContainer: rgba(palette.onTertiaryContainer ?? palette.ink),
     surface: rgba(palette.background),
     surfaceContainer: rgba(palette.card),
-    surfaceContainerHigh: rgba(palette.panelAlt),
-    surfaceContainerHighest: rgba(palette.panel),
-    surfaceContainerLow: rgba(palette.background),
+    surfaceContainerHigh: rgba(dark ? palette.panel : palette.panelAlt),
+    surfaceContainerHighest: rgba(dark ? palette.panelAlt : palette.panel),
+    surfaceContainerLow: rgba(dark ? (palette.backgroundRaised ?? palette.background) : palette.background),
+    surfaceContainerLowest: rgba(dark ? palette.background : palette.panel),
     surfaceVariant: rgba(palette.panelAlt),
     onSurface: rgba(palette.ink),
     onSurfaceVariant: rgba(palette.inkMuted),
@@ -165,8 +189,12 @@ export function m3eColorOverrides(palette: M3ePalette) {
     outlineVariant: rgba(palette.border),
     error: rgba(palette.danger),
     onError: rgba(palette.onDanger),
+    errorContainer: rgba(palette.errorContainer ?? palette.accentMuted),
+    onErrorContainer: rgba(palette.onErrorContainer ?? palette.accentText),
     inverseSurface: rgba(palette.inverseSurface),
     inverseOnSurface: rgba(palette.inverseOnSurface),
+    scrim: rgba(palette.scrim ?? '#000000'),
+    surfaceTint: rgba(palette.surfaceTint ?? palette.accent),
   };
 }
 
@@ -230,10 +258,12 @@ export interface M3eButtonProps {
   iconGap?: number;
   /** Extra layout modifiers, such as `weight` inside a row. */
   modifiers?: ModifierConfig[];
+  /** Caps the label to one line (with ellipsis) when its slot is narrow. */
+  maxLines?: number;
   testID?: string;
 }
 
-export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, width: controlWidth, iconGap, modifiers: extraModifiers, testID }: M3eButtonProps) {
+export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, width: controlWidth, iconGap, modifiers: extraModifiers, maxLines, testID }: M3eButtonProps) {
   const modifiers = [
     ...(extraModifiers ?? []),
     ...(controlWidth === 'auto'
@@ -253,7 +283,9 @@ export function M3eButton({ label, icon, variant = 'filled', onClick, disabled, 
           modifiers={[padding(0, 0, 8 + (iconGap ?? 0), 0)]}
         />
       ) : null}
-      <Text>{label}</Text>
+      <Text maxLines={maxLines} overflow={maxLines ? 'ellipsis' : undefined}>
+        {label}
+      </Text>
     </>
   );
   if (variant === 'tonal') {
@@ -360,6 +392,9 @@ export interface M3eChipProps {
   testID?: string;
 }
 export function M3eChip({ label, icon, variant = 'filled', selected, trailingIcon, trailingLabel, onTrailingClick, onClick, testID }: M3eChipProps) {
+  // Mint/peach chip colors come from the Host roles (secondary/primary containers), so the
+  // same chip design resolves its dark counterpart automatically (APP.THEME.001-R23).
+  const colors = useMaterialColors();
   // Chips keep their compact visual but never fall below the 48dp touch-target
   // floor (AGENTS.md minimum touch target; APP.M3E.001-R2).
   const modifiers = [defaultMinSize({ minWidth: 48, minHeight: 48 }), ...(testID ? [testIdModifier(testID)] : [])];
@@ -371,14 +406,14 @@ export function M3eChip({ label, icon, variant = 'filled', selected, trailingIco
         selected={selected ?? false}
         onClick={onClick}
         colors={{
-          containerColor: REFERENCE_COLORS.mintChip,
-          selectedContainerColor: REFERENCE_COLORS.mintChip,
-          labelColor: REFERENCE_COLORS.ink,
-          selectedLabelColor: REFERENCE_COLORS.ink,
-          trailingIconColor: REFERENCE_COLORS.ink,
-          selectedTrailingIconColor: REFERENCE_COLORS.ink,
+          containerColor: colors.secondaryContainer,
+          selectedContainerColor: colors.secondaryContainer,
+          labelColor: colors.onSecondaryContainer,
+          selectedLabelColor: colors.onSecondaryContainer,
+          trailingIconColor: colors.onSecondaryContainer,
+          selectedTrailingIconColor: colors.onSecondaryContainer,
         }}
-        border={{ width: 1, color: REFERENCE_COLORS.line }}
+        border={{ width: 1, color: colors.outlineVariant }}
         modifiers={modifiers}
       >
         <InputChip.Label>
@@ -406,12 +441,12 @@ export function M3eChip({ label, icon, variant = 'filled', selected, trailingIco
         selected={false}
         onClick={onClick}
         colors={{
-          containerColor: REFERENCE_COLORS.accentSoft,
-          selectedContainerColor: REFERENCE_COLORS.accentSoft,
-          labelColor: REFERENCE_COLORS.ink,
-          selectedLabelColor: REFERENCE_COLORS.ink,
-          iconColor: REFERENCE_COLORS.accentInk,
-          selectedLeadingIconColor: REFERENCE_COLORS.accentInk,
+          containerColor: colors.primaryContainer,
+          selectedContainerColor: colors.primaryContainer,
+          labelColor: colors.onPrimaryContainer,
+          selectedLabelColor: colors.onPrimaryContainer,
+          iconColor: colors.onPrimaryContainer,
+          selectedLeadingIconColor: colors.onPrimaryContainer,
         }}
         modifiers={modifiers}
       >
@@ -436,10 +471,10 @@ export function M3eChip({ label, icon, variant = 'filled', selected, trailingIco
         colors={
           variant === 'peach'
             ? {
-                containerColor: REFERENCE_COLORS.accentSoft,
-                labelColor: REFERENCE_COLORS.ink,
-                leadingIconContentColor: REFERENCE_COLORS.accentInk,
-                trailingIconContentColor: REFERENCE_COLORS.accentInk,
+                containerColor: colors.primaryContainer,
+                labelColor: colors.onPrimaryContainer,
+                leadingIconContentColor: colors.onPrimaryContainer,
+                trailingIconContentColor: colors.onPrimaryContainer,
               }
             : undefined
         }
@@ -462,12 +497,12 @@ export function M3eChip({ label, icon, variant = 'filled', selected, trailingIco
       selected={selected}
       onClick={onClick}
       colors={{
-        containerColor: REFERENCE_COLORS.mintChip,
-        selectedContainerColor: REFERENCE_COLORS.mintChip,
-        labelColor: REFERENCE_COLORS.ink,
-        selectedLabelColor: REFERENCE_COLORS.ink,
-        iconColor: REFERENCE_COLORS.iconGreen,
-        selectedLeadingIconColor: REFERENCE_COLORS.iconGreen,
+        containerColor: colors.secondaryContainer,
+        selectedContainerColor: colors.secondaryContainer,
+        labelColor: colors.onSecondaryContainer,
+        selectedLabelColor: colors.onSecondaryContainer,
+        iconColor: colors.tertiary,
+        selectedLeadingIconColor: colors.tertiary,
       }}
       modifiers={modifiers}
     >
@@ -505,8 +540,8 @@ export function M3ePill({ label, icon, selectedIcon, selected = false, onClick, 
   const colors = useMaterialColors();
   return (
     <Surface
-      color={selected ? REFERENCE_COLORS.mintChip : colors.surfaceContainerHigh}
-      contentColor={selected ? REFERENCE_COLORS.ink : colors.onSurface}
+      color={selected ? colors.tertiaryContainer : colors.surfaceContainerHigh}
+      contentColor={selected ? colors.onTertiaryContainer : colors.onSurface}
       shape={Shape.Pill({})}
       modifiers={[
         defaultMinSize({ minWidth: 48, minHeight: 48 }),
@@ -661,20 +696,21 @@ export interface ModeSwitchProps {
  * beside its label — check for Feed, location pin for Map.
  */
 export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPrefix }: ModeSwitchProps) {
+  const colors = useMaterialColors();
   const segments: Array<{ icon: M3eAndroidIconName; label: string; index: number }> = [
     { icon: 'amp_stories', label: feedLabel, index: 0 },
     { icon: 'location_on', label: mapLabel, index: 1 },
   ];
   return (
-    <Surface color={REFERENCE_COLORS.mintSoft} shape={Shape.Pill({})} modifiers={[width(300)]}>
+    <Surface color={colors.surfaceContainerHigh} shape={Shape.Pill({})} modifiers={[width(300)]}>
       <Row modifiers={[fillMaxWidth(), height(48)]} verticalAlignment="center">
         {segments.map((segment) => {
           const isSelected = segment.index === selected;
           return (
             <Box key={segment.index} modifiers={[weight(1), fillMaxSize()]}>
               <Surface
-                color={isSelected ? REFERENCE_COLORS.accent : 'transparent'}
-                contentColor={isSelected ? '#ffffff' : REFERENCE_COLORS.ink}
+                color={isSelected ? colors.primary : 'transparent'}
+                contentColor={isSelected ? colors.onPrimary : colors.onSurface}
                 shape={Shape.Pill({})}
                 modifiers={[
                   fillMaxSize(),
@@ -687,7 +723,7 @@ export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPref
                     <Box modifiers={[size(20, 20)]}>
                       <Icon source={m3eAndroidIconSource(segment.icon)} modifiers={[size(20, 20)]} />
                     </Box>
-                    <M3eText size={15} bold={isSelected} color={isSelected ? '#ffffff' : REFERENCE_COLORS.ink}>
+                    <M3eText size={15} bold={isSelected} color={isSelected ? colors.onPrimary : colors.onSurface}>
                       {segment.label}
                     </M3eText>
                   </Row>
@@ -711,10 +747,11 @@ export function CreateAction({
   onCreate: () => void;
   testID?: string;
 }) {
+  const colors = useMaterialColors();
   return (
     <Surface
-      color={REFERENCE_COLORS.accent}
-      contentColor="#ffffff"
+      color={colors.primary}
+      contentColor={colors.onPrimary}
       shape={Shape.Pill({})}
       modifiers={[clickable(onCreate), ...(testID ? [testIdModifier(testID)] : [])]}
     >
@@ -728,7 +765,7 @@ export function CreateAction({
         <Box modifiers={[size(24, 24)]}>
           <Icon source={m3eAndroidIconSource('add')} />
         </Box>
-        <M3eText size={15} bold color="#ffffff">
+        <M3eText size={15} bold color={colors.onPrimary}>
           {label}
         </M3eText>
       </Row>
@@ -1002,7 +1039,7 @@ export function M3ePromotedPill({ label, compact = false, onClick, testID }: M3e
   return (
     <Surface
       color={REFERENCE_COLORS.promotedRed}
-      contentColor={REFERENCE_COLORS.background}
+      contentColor="#ffffff"
       shape={Shape.Pill({})}
       modifiers={[
         defaultMinSize({ minWidth: 48, minHeight: compact ? 24 : 48 }),
@@ -1074,9 +1111,9 @@ export function M3eCommentComposer({
       >
         <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: M3E_SPACE.xs }}>
           <M3eTextField
-            colors={referenceFieldColors}
+            colors={referenceFieldColorsForMode(palette.mode)}
             icon="edit"
-            leadingChip={referenceLeadingChip}
+            leadingChip={referenceLeadingChipForMode(palette.mode)}
             placeholder={placeholder}
             variant="filled"
             shape={referenceFieldShape}
@@ -1354,8 +1391,16 @@ export function M3eProgress({ value, testID }: { value?: number; testID?: string
   );
 }
 
+/**
+ * The one loading indicator everywhere (APP.FEEDBACK.001-R10): the contained
+ * morphing variant, sized 48x96dp (the default square container at double height).
+ * Colors stay unset so the Host theme's primary-container roles (the palette's
+ * accentMuted/accentText) apply in both appearances.
+ */
 export function M3eLoading({ testID }: { testID?: string }) {
-  return <CircularProgressIndicator modifiers={testID ? [testIdModifier(testID)] : undefined} />;
+  return (
+    <ContainedLoadingIndicator modifiers={[size(48, 96), ...(testID ? [testIdModifier(testID)] : [])]} />
+  );
 }
 
 export interface M3eSnackbarProps {

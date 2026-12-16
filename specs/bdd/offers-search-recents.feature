@@ -38,6 +38,12 @@ Feature: Recent searches and saved radius/filter presets
     When a different user signs in and opens the search controls
     Then the first user's preset shall not be offered
 
+  Scenario: Entries persist across an app restart for the same user
+    Given the user saved a preset and searched for "coffee"
+    When the app is relaunched and the same user signs in
+    Then "coffee" shall be offered as a recent search
+    And the saved preset shall be offered with its saved values
+
   Scenario: Displaying entries does not trigger a lookup
     Given the search controls are open and recent searches are visible
     When the user scrolls through them without selecting one

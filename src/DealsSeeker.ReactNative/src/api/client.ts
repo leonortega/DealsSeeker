@@ -665,8 +665,9 @@ export function createDealsSeekerApi(options: ApiFactoryOptions) {
       const suffix = query.toString();
       const path = `/api/offers/${encodeURIComponent(offerId)}/comments${suffix ? `?${suffix}` : ''}`;
 
+      // Reading comments is public, guests included (OFFERS.COMMENTS.001-R11).
       return coalescedRead(`comments:${offerId}:${suffix}`, () =>
-        request<OfferCommentsResponseDto>(options, path, undefined, true, requestOptions)
+        request<OfferCommentsResponseDto>(options, path, undefined, false, requestOptions)
       );
     },
 

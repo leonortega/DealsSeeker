@@ -32,7 +32,7 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 const searchDebounceMs = 300;
 
 export function OffersScreen() {
-  const { activeTab, api, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setOffersChromeHidden, setReportDraft, showLogin, t } =
+  const { activeTab, api, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
     useApp();
   const { isPending } = useAppStatus();
   const {
@@ -49,8 +49,6 @@ export function OffersScreen() {
     setFavoritesOnly,
     setShowReported,
     setShowUnavailable,
-    setRecentSearches,
-    setPresets,
   } = searchState;
   const [results, setResults] = useState<SearchOffersResponse>({ offers: [], businesses: [] });
   const [detailOffer, setDetailOffer] = useState<OfferItemDto | null>(null);
@@ -102,13 +100,6 @@ export function OffersScreen() {
   // with a query that has since been replaced (OFFERS.SEARCH.001-R3/R9).
   const lastRequestedSearch = useRef({ query, radiusMeters, favoritesOnly, showReported, showUnavailable });
   const voteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const activeUserId = session?.userId ?? 'guest';
-
-  useEffect(() => {
-    setRecentSearches([]);
-    setPresets([]);
-  }, [activeUserId]);
-
   useEffect(() => {
     if (activeTab !== 'offers') {
       clearStatus();
@@ -401,14 +392,23 @@ export function OffersScreen() {
     if (isAuthenticated) {
       return true;
     }
-    // OFFERS.GUEST.001-R5: one persistent sign-in gate that keeps the query,
-    // radius, presentation mode and open offer (APP.M3E.001 `of_sign_in_guard`).
+    // OFFERS.GUEST.001-R16: creating an offer and viewing favorites invite
+    // sign-in with the guard sheet, keeping the discovery context.
     setSignInGuardVisible(true);
     return false;
   }
 
+  /** OFFERS.GUEST.001-R5: other contributions answer with a status message, no undo. */
+  function requireSessionForMessage(messageKey: string): boolean {
+    if (isAuthenticated) {
+      return true;
+    }
+    setActionStatus(t(messageKey));
+    return false;
+  }
+
   async function toggleFavorite(offer: OfferItemDto) {
-    if (!requireSession()) {
+    if (!requireSessionForMessage('offers.guest.favorite')) {
       return;
     }
     reportPending(t('common.saving'));
@@ -458,7 +458,7 @@ export function OffersScreen() {
   }
 
   async function vote(offer: OfferItemDto, voteType: OfferAvailabilityVoteType) {
-    if (!requireSession()) {
+    if (!requireSessionForMessage('offers.guest.vote')) {
       return;
     }
     reportPending(t('common.saving'));
@@ -523,9 +523,7 @@ export function OffersScreen() {
   }
 
   function openOfferComments(offer: OfferItemDto) {
-    if (!requireSession()) {
-      return;
-    }
+    // OFFERS.GUEST.001-R13: guests read comments; publishing is gated in the sheet.
     setDetailOffer(null);
     setCommentsOffer(offer);
   }
@@ -559,6 +557,7 @@ export function OffersScreen() {
       t={t}
       language={preferences.language}
       currentUserId={session?.userId ?? ''}
+      isGuest={!isAuthenticated}
       createComment={createOfferComment}
       getComments={getOfferComments}
       updateComment={updateOfferComment}
@@ -630,8 +629,7 @@ export function OffersScreen() {
           loading={showSkeleton}
           locationUnavailable={locationUnavailable}
           onComments={openOfferComments}
-          onSignIn={() => showLogin()}
-          onWhySignIn={() => openContextHelp('help.contribute')}
+
           stateKind={
             state.kind === 'empty' ||
             state.kind === 'offline' ||
@@ -675,14 +673,16 @@ export function OffersScreen() {
           onOpenMap={() => changePresentationMode('map')}
           onOpenSearch={() => openTab('search')}
           onCycleDistance={cycleDistance}
-          onChromeHiddenChange={setOffersChromeHidden}
           onOpenHelp={openContextHelp}
           onReport={(offer) => {
-            if (requireSession()) {
+            if (requireSessionForMessage('offers.guest.report')) {
               setReportDraft(offer);
             }
           }}
           onToggleFavoritesOnly={() => {
+            if (!requireSession()) {
+              return;
+            }
             const next = !favoritesOnly;
             setFavoritesOnly(next);
 
@@ -697,6 +697,7 @@ export function OffersScreen() {
       <M3eOffersMapScreen
         businesses={results.businesses}
         favoritesOnly={favoritesOnly}
+        isGuest={!isAuthenticated}
         loading={showSkeleton}
         locationUnavailable={locationUnavailable}
         notice={
@@ -712,7 +713,7 @@ export function OffersScreen() {
         onClearFilters={clearFilters}
         onDirections={openOfferDirections}
         onCreate={() => {
-          if (isAuthenticated) {
+          if (requireSession()) {
             openAddOffer();
           }
         }}
@@ -730,9 +731,12 @@ export function OffersScreen() {
           }
         }}
         onToggleFavoritesOnly={() => {
+          if (!requireSession()) {
+            return;
+          }
           const next = !favoritesOnly;
           setFavoritesOnly(next);
-      
+
           void search(query, radiusMeters, next);
         }}
         onWidenSearch={() => {
@@ -801,6 +805,7 @@ export function OffersScreen() {
             t={t}
             onClose={() => setDetailOffer(null)}
             onComments={openOfferComments}
+            isGuest={!isAuthenticated}
             onDirections={openOfferDirections}
             onFavorite={toggleFavorite}
             getComments={api.getOfferComments}

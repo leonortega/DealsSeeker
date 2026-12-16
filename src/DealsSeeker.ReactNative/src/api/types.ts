@@ -1,6 +1,5 @@
 export type Language = 'en' | 'es';
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type ThemeWorld = 'golden' | 'market' | 'tangerine';
 export type NavigationMode = 'pedestrian' | 'car';
 export type MainTab = 'account' | 'favorites' | 'offers' | 'search' | 'suggestions';
 
@@ -184,7 +183,6 @@ export type DefaultOffersView = 'feed' | 'map';
 
 export interface UserPreferences {
   themeMode: ThemeMode;
-  themeWorld: ThemeWorld;
   language: Language;
   navigationMode: NavigationMode;
   defaultPresentation: DefaultOffersView;

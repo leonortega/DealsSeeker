@@ -20,7 +20,7 @@ Feature: Contextual in-product help
     Given the user is on the Offers view
     When the user selects the help control
     Then a help surface is displayed over the current view
-    And it lists the sixteen topics grouped by view, from finding deals to sending a suggestion
+    And it lists the fifteen topics grouped by view, Account first, from why an account is needed to sending a suggestion
     And the Favorites topics cover viewing detail with the eye button and selecting several offers to remove them
     And every topic is reachable by scrolling the panel's topic list
     And the Offers view remains mounted underneath
@@ -46,7 +46,7 @@ Feature: Contextual in-product help
     When the help surface opens
     Then the same single dismissible surface is used
     And the relevant topic is shown first
-    And the sixteen essential topics remain listed
+    And the fifteen essential topics remain listed
     And the user has not navigated away
 
   Scenario: Dismissed contextual help returns focus and preserves context
@@ -70,6 +70,6 @@ Feature: Contextual in-product help
 
   Scenario: Contextual ordering does not change the topic set
     Given contextual help was opened with a relevant topic first
-    Then the same sixteen topics are listed
+    Then the same fifteen topics are listed
     And the relevant topic is shown first
     And no topic was added or renamed

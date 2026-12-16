@@ -38,11 +38,14 @@ import {
 } from './kit.android';
 import { ListEdgeIndicator, OfferMapCard } from './OfferMapCard.android';
 import {
-  REFERENCE_COLORS,
+  artUriForMode,
+  favBagDarkUri,
   favBagUri,
+  favHeartDarkUri,
   favHeartUri,
-  mapBackdropUri,
+  mapBackdropUriFor,
   referenceBackdropStyle,
+  referenceColorsForMode,
   referencePalette,
 } from './referenceDesign';
 import {
@@ -165,6 +168,7 @@ export function M3eFavoritesScreen({
   // The empty and error states present the approved reference design (APP.M3E.001-R11/R14):
   // authored backdrop and illustrations over the reference palette.
   const surfacePalette: Palette = isEmpty || isError ? referencePalette(palette) : palette;
+  const refColors = referenceColorsForMode(surfacePalette.mode);
   const extras: M3eFrameExtra[] = [];
   if (isEmpty) {
     extras.push(
@@ -175,7 +179,7 @@ export function M3eFavoritesScreen({
         width: 240,
         height: 140,
         render: () => (
-          <Image source={{ uri: favHeartUri }} contentScale="fit" modifiers={[fillMaxSize()]} />
+          <Image source={{ uri: artUriForMode(palette.mode, favHeartUri, favHeartDarkUri) }} contentScale="fit" modifiers={[fillMaxSize()]} />
         ),
       },
       {
@@ -187,12 +191,12 @@ export function M3eFavoritesScreen({
         render: () => (
           <Column verticalArrangement={{ spacedBy: 8 }}>
             <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
-              <M3eText size={24} bold color={REFERENCE_COLORS.ink}>
+              <M3eText size={24} bold color={refColors.ink}>
                 {t('favorites.emptyTitle')}
               </M3eText>
             </Box>
             <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
-              <M3eText size={14} color={REFERENCE_COLORS.inkMuted} align="center">
+              <M3eText size={14} color={refColors.inkMuted} align="center">
                 {t('favorites.emptyHint')}
               </M3eText>
             </Box>
@@ -211,11 +215,11 @@ export function M3eFavoritesScreen({
             verticalAlignment="center"
             horizontalArrangement={{ spacedBy: 12 }}
           >
-            <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
-            <M3eText size={13} color={REFERENCE_COLORS.inkMuted}>
+            <Box modifiers={[weight(1), height(1), background(refColors.line)]} />
+            <M3eText size={13} color={refColors.inkMuted}>
               {t('favorites.keepExploring')}
             </M3eText>
-            <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
+            <Box modifiers={[weight(1), height(1), background(refColors.line)]} />
           </Row>
         ),
       },
@@ -226,7 +230,7 @@ export function M3eFavoritesScreen({
         width: 220,
         height: 128,
         render: () => (
-          <Image source={{ uri: favBagUri }} contentScale="fit" modifiers={[fillMaxSize()]} />
+          <Image source={{ uri: artUriForMode(palette.mode, favBagUri, favBagDarkUri) }} contentScale="fit" modifiers={[fillMaxSize()]} />
         ),
       },
       {
@@ -237,7 +241,7 @@ export function M3eFavoritesScreen({
         height: 48,
         render: () => (
           <Box contentAlignment="center" modifiers={[fillMaxWidth()]}>
-            <M3eText size={15} color={REFERENCE_COLORS.inkMuted} align="center">
+            <M3eText size={15} color={refColors.inkMuted} align="center">
               {t('favorites.discoverHint')}
             </M3eText>
           </Box>
@@ -250,7 +254,7 @@ export function M3eFavoritesScreen({
       ...stateHeroExtras('sh_fav_error', {
         title: t('favorites.loadFailedTitle'),
         hints: [t('favorites.loadFailedHint')],
-      })
+      }, palette.mode)
     );
   }
   if (frame.frameId === 'sh_favorites') {
@@ -325,6 +329,7 @@ export function M3eFavoritesScreen({
       y: 758,
       width: 344,
       height: 48,
+      zIndex: 2,
       render: () => (
         <M3eSnackbar
           action={notice.actionLabel}
@@ -344,7 +349,7 @@ export function M3eFavoritesScreen({
         <RNImage
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          source={{ uri: mapBackdropUri }}
+          source={{ uri: mapBackdropUriFor(surfacePalette.mode) }}
           resizeMode="stretch"
           style={referenceBackdropStyle}
         />

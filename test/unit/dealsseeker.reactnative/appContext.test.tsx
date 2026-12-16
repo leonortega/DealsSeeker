@@ -9,6 +9,8 @@ const mockDefaultPreferences = { themeMode: 'system', language: 'en', navigation
 const mockLoadSession = jest.fn();
 const mockLoadPreferences = jest.fn();
 const mockSavePreferences = jest.fn();
+const mockLoadSearchAccelerators = jest.fn().mockResolvedValue({ recentSearches: [], presets: [] });
+const mockSaveSearchAccelerators = jest.fn().mockResolvedValue(undefined);
 const mockClearSession = jest.fn();
 const mockApi = {
   registerUser: jest.fn(),
@@ -42,6 +44,8 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/utils/storage', () => ({
   loadSession: (...args: unknown[]) => mockLoadSession(...args),
   loadPreferences: (...args: unknown[]) => mockLoadPreferences(...args),
   savePreferences: (...args: unknown[]) => mockSavePreferences(...args),
+  loadSearchAccelerators: (...args: unknown[]) => mockLoadSearchAccelerators(...args),
+  saveSearchAccelerators: (...args: unknown[]) => mockSaveSearchAccelerators(...args),
   saveSession: jest.fn(),
   clearSession: () => mockClearSession(),
 }));

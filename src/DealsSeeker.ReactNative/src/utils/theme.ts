@@ -1,4 +1,4 @@
-import { ThemeMode, ThemeWorld } from '../api/types';
+import { ThemeMode } from '../api/types';
 
 export interface Palette {
   mode: 'light' | 'dark';
@@ -26,115 +26,18 @@ export interface Palette {
   /** Inverse surface roles for elevated transient surfaces (snackbars). */
   inverseSurface: string;
   inverseOnSurface: string;
+  /** Remaining Material 3 roles (APP.THEME.001-R18/R23): chips, tertiary accents, error containers, scrim. */
+  secondary: string;
+  onSecondary: string;
+  tertiary: string;
+  onTertiary: string;
+  tertiaryContainer: string;
+  onTertiaryContainer: string;
+  errorContainer: string;
+  onErrorContainer: string;
+  scrim: string;
+  surfaceTint: string;
 }
-
-const goldenLight: Palette = {
-  mode: 'light',
-  background: '#fbf6ec',
-  backgroundRaised: '#f3ead9',
-  panel: '#fffcf5',
-  panelAlt: '#e4f1df',
-  card: '#fffdf9',
-  border: '#9c8461',
-  ink: '#1d3126',
-  inkMuted: '#5b6b5e',
-  accent: '#b0512c',
-  accentMuted: '#fbede3',
-  accentText: '#8a5a00',
-  onAccent: '#ffffff',
-  onDanger: '#ffffff',
-  footerActive: '#5c3525',
-  highlight: '#f0b447',
-  onHighlight: '#1d3126',
-  success: '#2e7d52',
-  danger: '#a33a32',
-  shadow: 'rgba(40, 28, 18, 0.16)',
-  overlay: 'rgba(22, 30, 28, 0.52)',
-  backdrop: '#1b2f28',
-  inverseSurface: '#392e2b',
-  inverseOnSurface: '#ffede7',
-};
-
-const goldenDark: Palette = {
-  mode: 'dark',
-  background: '#121d19',
-  backgroundRaised: '#1b2a24',
-  panel: '#20332b',
-  panelAlt: '#2a4236',
-  card: '#253b32',
-  border: '#6a8a75',
-  ink: '#fbf4e9',
-  inkMuted: '#c8d4c8',
-  accent: '#ff9e6b',
-  accentMuted: '#5c3525',
-  accentText: '#ff9e6b',
-  onAccent: '#1d3126',
-  onDanger: '#1d3126',
-  footerActive: '#5c3525',
-  highlight: '#f5c56b',
-  onHighlight: '#1d3126',
-  success: '#86d5a0',
-  danger: '#ff9b8e',
-  shadow: 'rgba(0, 0, 0, 0.3)',
-  overlay: 'rgba(4, 7, 6, 0.66)',
-  backdrop: '#1b2f28',
-  inverseSurface: '#f1dfd9',
-  inverseOnSurface: '#392e2b',
-};
-
-const marketLight: Palette = {
-  mode: 'light',
-  background: '#fff9ec',
-  backgroundRaised: '#fff1d9',
-  panel: '#fffdf7',
-  panelAlt: '#e7f4e8',
-  card: '#ffffff',
-  border: '#9c8461',
-  ink: '#2b1e2e',
-  inkMuted: '#6a5a6c',
-  accent: '#e8a13a',
-  accentMuted: '#fbe3b6',
-  accentText: '#8a5a00',
-  onAccent: '#2b1e2e',
-  onDanger: '#ffffff',
-  footerActive: '#5a4426',
-  highlight: '#f2725e',
-  onHighlight: '#2b1e2e',
-  success: '#2e7d52',
-  danger: '#c93160',
-  shadow: 'rgba(43, 30, 46, 0.16)',
-  overlay: 'rgba(24, 20, 33, 0.52)',
-  backdrop: '#181421',
-  inverseSurface: '#392f26',
-  inverseOnSurface: '#f8ecdf',
-};
-
-const marketDark: Palette = {
-  mode: 'dark',
-  background: '#181421',
-  backgroundRaised: '#221c2c',
-  panel: '#2a2030',
-  panelAlt: '#25362d',
-  card: '#2e2438',
-  border: '#8c7a93',
-  ink: '#f6e9f0',
-  inkMuted: '#cdbbcf',
-  accent: '#ffc15e',
-  accentMuted: '#5a4426',
-  accentText: '#ffc15e',
-  onAccent: '#2b1e2e',
-  onDanger: '#2b1e2e',
-  footerActive: '#5a4426',
-  highlight: '#ff8b78',
-  onHighlight: '#2b1e2e',
-  success: '#86d5a0',
-  danger: '#ff6f9c',
-  shadow: 'rgba(0, 0, 0, 0.3)',
-  overlay: 'rgba(12, 8, 18, 0.66)',
-  backdrop: '#181421',
-  inverseSurface: '#ede0d4',
-  inverseOnSurface: '#31281f',
-};
 
 const tangerineLight: Palette = {
   mode: 'light',
@@ -161,14 +64,24 @@ const tangerineLight: Palette = {
   backdrop: '#121417',
   inverseSurface: '#392d2a',
   inverseOnSurface: '#ffede9',
+  secondary: '#77574d',
+  onSecondary: '#ffffff',
+  tertiary: '#6b5e2f',
+  onTertiary: '#ffffff',
+  tertiaryContainer: '#f0e2b8',
+  onTertiaryContainer: '#4d3f00',
+  errorContainer: '#ffdad6',
+  onErrorContainer: '#93000a',
+  scrim: '#000000',
+  surfaceTint: '#ce4719',
 };
 
 const tangerineDark: Palette = {
   mode: 'dark',
   background: '#121417',
   backgroundRaised: '#191c21',
-  panel: '#1e2228',
-  panelAlt: '#17332a',
+  panel: '#232830',
+  panelAlt: '#24382f',
   card: '#1e2228',
   border: '#71717a',
   ink: '#f4f4f6',
@@ -188,13 +101,18 @@ const tangerineDark: Palette = {
   backdrop: '#121417',
   inverseSurface: '#f1dfda',
   inverseOnSurface: '#392d2a',
+  secondary: '#e7bdb1',
+  onSecondary: '#442a20',
+  tertiary: '#d8c68d',
+  onTertiary: '#3a3114',
+  tertiaryContainer: '#544a26',
+  onTertiaryContainer: '#f3e9c8',
+  errorContainer: '#7a1f1a',
+  onErrorContainer: '#ffb4ab',
+  scrim: '#000000',
+  surfaceTint: '#ff8a65',
 };
 
-const palettes: Record<ThemeWorld, { light: Palette; dark: Palette }> = {
-  golden: { light: goldenLight, dark: goldenDark },
-  market: { light: marketLight, dark: marketDark },
-  tangerine: { light: tangerineLight, dark: tangerineDark },
-};
 
 /** White-on-photo text for the immersive overlay; independent of the active palette. */
 export const immersiveInk = '#f7f1e8';
@@ -212,19 +130,18 @@ export function withAlpha(color: string, alpha: string): `#${string}` {
   return `#${alpha}${color.replace('#', '').slice(0, 6)}` as `#${string}`;
 }
 
+/** The single Tangerine & Mint palette: light and dark appearances of one seed (APP.THEME.005-R12). */
 export function resolveTheme(
   themeMode: ThemeMode,
-  systemScheme: 'light' | 'dark' | null | undefined,
-  themeWorld: ThemeWorld = 'tangerine'
+  systemScheme: 'light' | 'dark' | null | undefined
 ): Palette {
-  const pair = palettes[themeWorld] ?? palettes.tangerine;
   if (themeMode === 'dark') {
-    return pair.dark;
+    return tangerineDark;
   }
   if (themeMode === 'light') {
-    return pair.light;
+    return tangerineLight;
   }
-  return systemScheme === 'dark' ? pair.dark : pair.light;
+  return systemScheme === 'dark' ? tangerineDark : tangerineLight;
 }
 
 type ShellSurface = 'standard' | 'immersive' | 'auth' | 'splash';

@@ -5,16 +5,17 @@
  *
  * The view draws no footer navigation (R10) and never swaps to a separate validation view: over
  * the authored reference backdrop it composes, in one fixed order (R14), the leading help control
- * (R11), the reference lockup, the filled sign-in fields, Forgot password (R12), the primary
- * action, the or-continue-with divider, the Google entry, the create-account link and the guest
- * entry last. A failed sign-in is shown in place (R16): the fields carry the error styling and
- * the failure message stands beside the password field until a field is corrected.
+ * (R11), the reference lockup, the guest button immediately after it (R6) and the account line
+ * under it, the filled sign-in fields, Forgot password (R12), the primary action, the
+ * or-continue-with divider, the Google
+ * entry and the create-account link last. A failed sign-in is shown in place (R16): the fields
+ * carry the error styling and the failure message stands beside the password field until a field
+ * is corrected.
  */
 import {
   Image as ComposeImage,
   OutlinedButton,
   Text,
-  TextButton,
 } from '@expo/ui/jetpack-compose';
 import { Image as RNImage, View } from 'react-native';
 import { PasswordRecoverySheet } from '../components/PasswordRecoverySheet';
@@ -35,13 +36,13 @@ import {
   width,
 } from '../m3e/kit.android';
 import {
-  REFERENCE_COLORS,
   referenceBackdropStyle,
-  referenceBackdropUri,
-  referenceFieldColors,
+  referenceBackdropUriFor,
+  referenceColorsForMode,
+  referenceFieldColorsForMode,
   referenceFieldShape,
   referenceHeroUri,
-  referenceLeadingChip,
+  referenceLeadingChipForMode,
   referencePalette,
 } from '../m3e/referenceDesign';
 import type { LoginViewProps } from './loginViewProps';
@@ -70,12 +71,13 @@ export function LoginView({
   recovery,
 }: LoginViewProps) {
   const surfacePalette = referencePalette(palette);
+  const refColors = referenceColorsForMode(palette.mode);
 
   const emailField = () => (
     <M3eTextField
-      colors={referenceFieldColors}
+      colors={referenceFieldColorsForMode(palette.mode)}
       icon="mail"
-      leadingChip={referenceLeadingChip}
+      leadingChip={referenceLeadingChipForMode(palette.mode)}
       keyboardType="email"
       imeAction="next"
       isError={rejected}
@@ -91,9 +93,9 @@ export function LoginView({
 
   const passwordField = () => (
     <M3eTextField
-      colors={referenceFieldColors}
+      colors={referenceFieldColorsForMode(palette.mode)}
       icon="lock"
-      leadingChip={referenceLeadingChip}
+      leadingChip={referenceLeadingChipForMode(palette.mode)}
       imeAction="done"
       isError={rejected}
       label={t('auth.password')}
@@ -117,11 +119,11 @@ export function LoginView({
       verticalAlignment="center"
       horizontalArrangement={{ spacedBy: 14 }}
     >
-      <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
-      <M3eText size={12} color={REFERENCE_COLORS.dividerText}>
+      <Box modifiers={[weight(1), height(1), background(refColors.line)]} />
+      <M3eText size={12} color={refColors.dividerText}>
         {t('auth.orContinueWith')}
       </M3eText>
-      <Box modifiers={[weight(1), height(1), background(REFERENCE_COLORS.line)]} />
+      <Box modifiers={[weight(1), height(1), background(refColors.line)]} />
     </Row>
   );
 
@@ -133,20 +135,46 @@ export function LoginView({
     </OutlinedButton>
   );
 
+  // R6/R14: the guest entry is a button and the first element after the DS lockup,
+  // in the clear band between the lockup artwork and the email field.
   const guestExtra = {
     id: 'ac_login:guest',
     x: 16,
-    y: 816,
+    y: 240,
     width: 380,
     height: 48,
     render: () => (
-      <TextButton onClick={onGuest} modifiers={[fillMaxSize(), testIdModifier('login-guest')]}>
-        <Text color={REFERENCE_COLORS.guestText}>{t('auth.browseGuest')}</Text>
-      </TextButton>
+      <OutlinedButton onClick={onGuest} modifiers={[fillMaxSize(), testIdModifier('login-guest')]}>
+        <Text>{t('auth.browseGuest')}</Text>
+      </OutlinedButton>
     ),
   };
 
-  const recoverySheet = <PasswordRecoverySheet {...recovery} t={t} />;
+  // R14: the account line introduces the sign-in form directly under the guest button,
+  // in the band between the button and the email field, in the same divider style as
+  // the "or continue with" line below the primary action.
+  const guestHintExtra = {
+    id: 'ac_login:guest-hint',
+    x: 16,
+    y: 289,
+    width: 380,
+    height: 22,
+    render: () => (
+      <Row
+        modifiers={[fillMaxSize(), padding(2, 6, 2, 6)]}
+        verticalAlignment="center"
+        horizontalArrangement={{ spacedBy: 14 }}
+      >
+        <Box modifiers={[weight(1), height(1), background(refColors.line)]} />
+        <M3eText size={12} color={refColors.dividerText}>
+          {t('auth.haveAccount')}
+        </M3eText>
+        <Box modifiers={[weight(1), height(1), background(refColors.line)]} />
+      </Row>
+    ),
+  };
+
+  const recoverySheet = <PasswordRecoverySheet {...recovery} t={t} mode={palette.mode} />;
 
   const bindings: Record<string, M3eFrameBinding> = {
     // R11: the top app bar's trailing control explains why an account is needed,
@@ -176,7 +204,7 @@ export function LoginView({
       <RNImage
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        source={{ uri: referenceBackdropUri }}
+        source={{ uri: referenceBackdropUriFor(palette.mode) }}
         resizeMode="stretch"
         style={referenceBackdropStyle}
       />
@@ -185,7 +213,7 @@ export function LoginView({
         frameId="ac_login"
         palette={surfacePalette}
         bindings={bindings}
-        extras={[guestExtra]}
+        extras={[guestExtra, guestHintExtra]}
       >
         {recoverySheet}
       </M3eFrame>

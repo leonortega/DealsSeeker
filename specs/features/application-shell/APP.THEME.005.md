@@ -1,14 +1,14 @@
 # Spec: `APP.THEME.005`
 
 ## Metadata
-- **Title**: Tangerine & Mint Themes with Account Selection
-- **Version**: `v1.1`
+- **Title**: Tangerine & Mint Themes (the single palette)
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: My Account, all views
 - **Priority**: High
 
 ## Purpose
-Give users an explicit theme choice in My Account and apply the clean warm-light and cozy high-contrast-dark palettes across the app.
+Apply the single clean warm-light and cozy high-contrast-dark Tangerine & Mint palettes across the app, with the System/Light/Dark appearance choice in My Account; no palette or world selection is offered.
 
 ## Preconditions
 - The user is authenticated and on My Account.
@@ -28,6 +28,7 @@ Give users an explicit theme choice in My Account and apply the clean warm-light
 - `APP.THEME.005-R9`: Theme changes shall apply immediately without restarting the app and shall persist across launches.
 - `APP.THEME.005-R10`: The selector shall be operable with assistive technology and expose the active option.
 - `APP.THEME.005-R11`: While the system option is on, the Light and Dark options shall not be shown; turning it off shall select Light, and selecting Light or Dark shall set that explicit appearance.
+- `APP.THEME.005-R12`: The app shall offer only the Tangerine & Mint palette in light and dark; no palette/world selection shall be presented, persisted or applied.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -78,7 +79,5 @@ Scenario: Offer controls have safe touch targets
 
 ## Related Specs
 - `APP.THEME.001`
-- `APP.THEME.004`
-- `APP.THEME.006`
 - `ACCOUNT.PROFILE.001`
 - `APP.ACCESSIBILITY.UX.001`

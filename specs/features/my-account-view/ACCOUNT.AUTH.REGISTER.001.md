@@ -23,7 +23,7 @@ Allow a new user to create an account from a dedicated Create User view.
 - `ACCOUNT.AUTH.REGISTER.001-R4`: The system shall create a new user account when registration data is valid.
 - `ACCOUNT.AUTH.REGISTER.001-R5`: The system shall prevent duplicate account creation for the same unique identifier.
 - `ACCOUNT.AUTH.REGISTER.001-R6`: After successful user creation, the system shall authenticate the user and navigate to `Offers`.
-- `ACCOUNT.AUTH.REGISTER.001-R7`: The `Create User` view shall present the same approved reference design as `Login`, as defined by `APP.THEME.001-R21` — the authored backdrop, filled fields with leading icon chips and authored action colors, identical in both appearances — and shall not present the application footer navigation, as a pre-session surface like `Login` (`ACCOUNT.AUTH.LOGIN.001-R10`).
+- `ACCOUNT.AUTH.REGISTER.001-R7`: The `Create User` view shall present the same approved reference design as `Login`, as defined by `APP.THEME.001-R21` — the authored backdrop, filled fields with leading icon chips and authored action colors, with its light authored colors in light appearance and its dark authored counterpart (`APP.THEME.001-R23`) in dark appearance — and shall not present the application footer navigation, as a pre-session surface like `Login` (`ACCOUNT.AUTH.LOGIN.001-R10`).
 
 ## Acceptance Criteria (BDD)
 ```gherkin

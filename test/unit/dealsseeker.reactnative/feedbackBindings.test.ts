@@ -46,8 +46,10 @@ describe('suggestionBindings', () => {
       frameId: 'fb_suggest_done',
       actions: { backToOffers },
     });
-    expect(bindings['fb_suggest_done:i2_0']?.label).toBe('suggestions.success');
-    expect(bindings['fb_suggest_done:i3_0']?.label).toBe('suggestions.doneBody');
+    // The completion text stands inside the colored container on screen (APP.M3E.001-R15).
+    expect(bindings['fb_suggest_done:i2_0']?.hidden).toBe(true);
+    expect(bindings['fb_suggest_done:i3_0']?.hidden).toBe(true);
+    expect(bindings['fb_suggest_done:i4_0']?.hidden).toBe(true);
     expect(bindings['fb_suggest_done:i5_0']?.label).toBe('suggestions.backToOffers');
     expect(bindings['fb_suggest_done:i1_0']?.label).toBe('common.close');
     bindings['fb_suggest_done:i5_0']?.onPress?.();
@@ -112,9 +114,9 @@ describe('reportBindings', () => {
     const bindings = reportBindings(
       input({ frameId: 'fb_report_done', actions: { ...actions, backToOffers } })
     );
-    expect(bindings['fb_report_done:i2_0']?.label).toBe('reports.doneTitle');
-    expect(bindings['fb_report_done:i3_0']?.label).toBe('reports.doneBody');
-    expect(bindings['fb_report_done:i4_0']?.label).toBe('reports.doneHint');
+    expect(bindings['fb_report_done:i2_0']?.hidden).toBe(true);
+    expect(bindings['fb_report_done:i3_0']?.hidden).toBe(true);
+    expect(bindings['fb_report_done:i4_0']?.hidden).toBe(true);
     expect(bindings['fb_report_done:i6_0']?.label).toBe('reports.doneSnackbar');
     bindings['fb_report_done:i5_0']?.onPress?.();
     expect(backToOffers).toHaveBeenCalled();

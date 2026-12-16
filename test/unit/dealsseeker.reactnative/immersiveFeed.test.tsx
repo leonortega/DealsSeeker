@@ -15,7 +15,7 @@ type PanEvent = { translationX: number; translationY: number; absoluteX: number;
 const panHandlers: { onBegin?: () => void; onEnd?: (event: PanEvent) => void } = {};
 const holdHandlers: { onStart?: () => void; onFinalize?: () => void } = {};
 const gestureConfigs: {
-  longPress?: { minDuration?: number; maxDistance?: number };
+  longPress?: { minDuration?: number; maxDistance?: number; numberOfPointers?: number };
   pan?: { activeOffsetX?: unknown; activeOffsetY?: unknown };
 } = {};
 
@@ -35,6 +35,12 @@ jest.mock('react-native-gesture-handler', () => {
       maxDistance: (value: number) => {
         if (kind === 'longPress') {
           (gestureConfigs.longPress ??= {}).maxDistance = value;
+        }
+        return chain;
+      },
+      numberOfPointers: (value: number) => {
+        if (kind === 'longPress') {
+          (gestureConfigs.longPress ??= {}).numberOfPointers = value;
         }
         return chain;
       },
@@ -220,8 +226,8 @@ describe('of_feed photo indicator', () => {
     expect(screen.getByText('Cafe · 100 m')).toBeTruthy();
   });
 
-  // A press with slight finger drift: the pan takes over from the photo's own
-  // press (which the drift cancels), and its release is the short press.
+  // A single-finger press with slight finger drift, released quickly: under
+  // the two-finger rule this must leave the page untouched.
   async function shortDriftPress(absoluteX: number, absoluteY: number) {
     await act(async () => {
       panHandlers.onBegin?.();
@@ -229,61 +235,30 @@ describe('of_feed photo indicator', () => {
     });
   }
 
-  it('toggles the chrome on a short press of the photo and back on a second press', async () => {
+  it('does not clear the page on a single-finger tap or drifted short press', async () => {
     await renderFeed([offer]);
     expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
 
-    const nowSpy = jest.spyOn(Date, 'now');
-    let now = 100000;
-    nowSpy.mockImplementation(() => now);
-    try {
-      await shortDriftPress(200, 400);
-      expect(screen.queryByTestId('m3e-feed-text-surface')).toBeNull();
-
-      now += 1000;
-      await shortDriftPress(200, 400);
-      expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
-    } finally {
-      nowSpy.mockRestore();
-    }
-  });
-
-  it('does not toggle the chrome for a press landing on the rail', async () => {
-    await renderFeed([offer]);
+    await shortDriftPress(200, 400);
+    expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
 
     await shortDriftPress(720, 600);
     expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
   });
 
-  it('does not toggle the chrome when a drifted press is held past the short-press window', async () => {
+  it('activates the full-image preview immediately with two fingers', async () => {
     await renderFeed([offer]);
 
-    const nowSpy = jest.spyOn(Date, 'now');
-    let now = 100000;
-    nowSpy.mockImplementation(() => now);
-    try {
-      await act(async () => {
-        panHandlers.onBegin?.();
-        now += 1500;
-        panHandlers.onEnd?.({ translationX: 15, translationY: 10, absoluteX: 200, absoluteY: 400 });
-      });
-      expect(screen.getByTestId('m3e-feed-text-surface')).toBeTruthy();
-    } finally {
-      nowSpy.mockRestore();
-    }
-  });
-
-  it('lets a deliberate short press toggle before the hold preview starts', async () => {
-    await renderFeed([offer]);
-
-    // The hold preview only starts after a deliberate press has had time to
-    // release as a short press (OFFERS.FEED.IMMERSIVE.001-R63/R64).
-    expect(gestureConfigs.longPress?.minDuration).toBeGreaterThan(400);
+    // Two simultaneous pointers with no hold delay: the preview shows while
+    // both fingers are down and ends as soon as either lifts
+    // (OFFERS.FEED.IMMERSIVE.001-R63).
+    expect(gestureConfigs.longPress?.numberOfPointers).toBe(2);
+    expect(gestureConfigs.longPress?.minDuration).toBe(0);
     expect(gestureConfigs.pan?.activeOffsetX).toEqual([-8, 8]);
     expect(gestureConfigs.pan?.activeOffsetY).toEqual([-8, 8]);
   });
 
-  it('clears the page to the photo while held and restores it on release', async () => {
+  it('clears the page to the photo while two fingers are down and restores it when either lifts', async () => {
     await renderFeed([offer]);
 
     expect(screen.queryByTestId('m3e-feed-clean-photo')).toBeNull();

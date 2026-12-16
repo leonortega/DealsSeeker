@@ -44,13 +44,8 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-screen-ac_settings" }
     timeout: 15000
-- assertVisible: "Palette"
-
-# The three designed palettes are the theme worlds.
-- tapOn: { id: "m3e-ac_settings:i3_1" }
-- takeScreenshot: "account-settings-01-world.png"
-- tapOn: { id: "m3e-ac_settings:i3_2" }
-- waitForAnimationToEnd
+- assertVisible: "Directions mode"
+- takeScreenshot: "account-settings-01-settings.png"
 
 # The system switch starts on, so the explicit appearance choice stays hidden.
 - assertNotVisible: { id: "m3e-ac_settings:i10_0" }
@@ -65,14 +60,14 @@ appId: com.anonymous.dealsseekerreactnative
 - takeScreenshot: "account-settings-02-appearance.png"
 
 # Directions mode and language are segments on the same settings frame.
-- tapOn: { id: "m3e-ac_settings:i5_0:1" }
+- tapOn: { id: "m3e-ac_settings:i3_0:1" }
 - waitForAnimationToEnd
-- tapOn: { id: "m3e-ac_settings:i7_0:1" }
+- tapOn: { id: "m3e-ac_settings:i5_0:1" }
 - extendedWaitUntil:
     visible: "Idioma"
     timeout: 15000
 - takeScreenshot: "account-settings-03-language.png"
-- tapOn: { id: "m3e-ac_settings:i7_0:0" }
+- tapOn: { id: "m3e-ac_settings:i5_0:0" }
 - extendedWaitUntil:
     visible: "Language"
     timeout: 15000

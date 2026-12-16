@@ -7,6 +7,7 @@ const mockCloseOverlay = jest.fn();
 const mockOpenTab = jest.fn();
 const mockCreateOffer = jest.fn();
 const mockUpdateOffer = jest.fn();
+const mockDeleteOffer = jest.fn();
 const mockGetMyOfferDraft = jest.fn();
 const mockSearchLocations = jest.fn();
 const mockLaunchImageLibraryAsync = jest.fn();
@@ -16,6 +17,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     api: {
       createOffer: mockCreateOffer,
       updateOffer: mockUpdateOffer,
+      deleteOffer: mockDeleteOffer,
       getMyOfferDraft: mockGetMyOfferDraft,
       searchLocations: mockSearchLocations,
       reverseLocation: jest.fn(),
@@ -110,6 +112,7 @@ describe('Add Offer lifecycle on the designed frames', () => {
     mockIsPending = false;
     mockCreateOffer.mockResolvedValue({ success: true });
     mockUpdateOffer.mockResolvedValue({ success: true });
+    mockDeleteOffer.mockResolvedValue({ success: true });
     mockGetMyOfferDraft.mockResolvedValue(null);
     mockSearchLocations.mockResolvedValue([]);
   });
@@ -223,6 +226,8 @@ describe('Add Offer lifecycle on the designed frames', () => {
     const confirmation = await screen.findByText('add.created');
     expect(confirmation).toBeTruthy();
     expect(screen.getByTestId('m3e-ad_created')).toBeTruthy();
+    expect(screen.getByTestId('ad_created:completion')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-ad_created:i2_0')).toBeNull();
     expect(mockCloseOverlay).not.toHaveBeenCalled();
 
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -232,6 +237,61 @@ describe('Add Offer lifecycle on the designed frames', () => {
     await press('m3e-ad_created:i4_0');
     expect(mockCloseOverlay).toHaveBeenCalledTimes(1);
     expect(mockOpenTab).toHaveBeenCalledWith('offers');
+  });
+
+  it('undoes a creation by deleting the created offer (ADD.OFFER.LAYOUT.001-R21)', async () => {
+    mockCreateOffer.mockResolvedValue({ offerId: 'o-new' });
+
+    await render(<AddOfferScreen />);
+    await screen.findByText('add.currentLocationUnavailable');
+    await fillValidDraft();
+
+    await press('m3e-ad_step_details:i20_1');
+    expect(await screen.findByText('add.created')).toBeTruthy();
+
+    await press('m3e-add-status:action');
+
+    await waitFor(() => expect(mockDeleteOffer).toHaveBeenCalledWith('o-new'));
+    expect(await screen.findByText('add.createdUndone')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-ad_created')).toBeNull();
+  });
+
+  it('undoes an update by resubmitting the previous values (ADD.OFFER.LAYOUT.001-R22)', async () => {
+    mockOverlayRoute = { name: 'add-offer', offerId: 'o1' };
+    mockGetMyOfferDraft.mockResolvedValue({
+      title: 'Old title',
+      description: 'old description',
+      tags: ['coffee'],
+      images: [
+        {
+          source: 'remote',
+          mimeType: 'image/jpeg',
+          sizeBytes: 10,
+          order: 0,
+          dataUrl: 'https://example.test/1.jpg',
+        },
+      ],
+      location: { source: 'manual', label: 'Main Street', position: { lat: 1, lng: 2 } },
+    });
+
+    await render(<AddOfferScreen />);
+    await screen.findByTestId('m3e-ad_step_photo');
+    await goToDetails();
+    await fireEvent(screen.getByTestId('m3e-add-description'), 'valueChange', 'brand new description');
+
+    await press('m3e-ad_step_details:i20_1');
+    expect(await screen.findByText('add.updated')).toBeTruthy();
+    expect(mockUpdateOffer).toHaveBeenCalledTimes(1);
+
+    await press('m3e-add-status:action');
+
+    await waitFor(() =>
+      expect(mockUpdateOffer).toHaveBeenLastCalledWith(
+        'o1',
+        expect.objectContaining({ description: 'old description' })
+      )
+    );
+    expect(await screen.findByText('add.updatedUndone')).toBeTruthy();
   });
 
   it('closes the published offer on Done without opening the feed', async () => {

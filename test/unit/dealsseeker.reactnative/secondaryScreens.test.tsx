@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { BackHandler } from 'react-native';
 import * as Location from 'expo-location';
 import { LoadingOverlay } from '../../../src/DealsSeeker.ReactNative/src/components/LoadingOverlay';
+import { AccountScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AccountScreen';
 import { FavoritesScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/FavoritesScreen';
 import { OfferReportSheet } from '../../../src/DealsSeeker.ReactNative/src/components/OfferReportSheet';
 import { SuggestionsScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SuggestionsScreen';
@@ -19,6 +20,8 @@ const mockSubmitSuggestion = jest.fn();
 const mockSubmitReport = jest.fn();
 const mockSelectionFeedback = jest.fn();
 const mockSuccessFeedback = jest.fn();
+let mockIsAuthenticated = true;
+const mockShowLogin = jest.fn();
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/utils/haptics', () => ({
   selectionFeedback: (...args: unknown[]) => mockSelectionFeedback(...args),
@@ -86,6 +89,8 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     },
     preferences: { language: 'en', navigationMode: 'pedestrian' },
     reportDraft: mockReportDraft,
+    isAuthenticated: mockIsAuthenticated,
+    showLogin: mockShowLogin,
     session: { userId: 'u1' },
     t: (key: string) => key,
   }),
@@ -108,6 +113,8 @@ describe('FavoritesScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockIsAuthenticated = true;
+    mockActiveTab = 'favorites';
     mockOverlayRoute = { name: 'favorites' };
     requestPermission.mockResolvedValue({ granted: true });
     getPosition.mockResolvedValue({ coords: { latitude: 10.25, longitude: -20.5 } });
@@ -126,6 +133,30 @@ describe('FavoritesScreen', () => {
 
     expect(await screen.findByTestId('m3e-screen-sh_favorites')).toBeTruthy();
     expect(screen.getByTestId('m3e-sh_favorites:i3_0')).toBeTruthy();
+  });
+
+  it('prompts a guest to sign in instead of the empty saved state (OFFERS.GUEST.001-R4/R5)', async () => {
+    mockIsAuthenticated = false;
+    await render(<FavoritesScreen />);
+
+    expect(await screen.findByTestId('m3e-sign-in-guard')).toBeTruthy();
+    // R16: the invitation carries no subtitle about the preserved context.
+    expect(screen.queryByText('offers.guard.body')).toBeNull();
+    expect(screen.queryByTestId('m3e-screen-sh_fav_empty')).toBeNull();
+    // No saved-data load (or location request) runs for a guest.
+    expect(mockSearchOffers).not.toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('shows configuration instead of sign-in for a guest on the Account destination (OFFERS.GUEST.001-R15)', async () => {
+    mockIsAuthenticated = false;
+    mockActiveTab = 'account';
+
+    await render(<AccountScreen />);
+
+    expect(await screen.findByTestId('m3e-screen-ac_settings')).toBeTruthy();
+    expect(screen.queryByTestId('login-email')).toBeNull();
+    expect(screen.queryByTestId('m3e-screen-ac_profile')).toBeNull();
   });
 
   it('loads and lists favorite offers with a favorites-only search', async () => {
@@ -448,6 +479,9 @@ describe('SuggestionsScreen', () => {
       expect(mockSubmitSuggestion).toHaveBeenCalledWith({ message: 'More deals please', contact: null })
     );
     expect(await screen.findByText('suggestions.success')).toBeTruthy();
+    // The text stands inside the colored completion container, not as plain frame text (APP.M3E.001-R15).
+    expect(screen.getByTestId('fb_suggest_done:completion')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-fb_suggest_done:i2_0')).toBeNull();
     expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
     expect(mockOpenTab).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('m3e-fb_suggest_done:i5_0'));
@@ -706,6 +740,8 @@ describe('OfferReportSheet', () => {
     await waitFor(() => expect(mockSubmitReport).toHaveBeenCalled());
     expect(screen.getByTestId('m3e-fb_report_done')).toBeTruthy();
     expect(screen.getByText('reports.doneTitle')).toBeTruthy();
+    expect(screen.getByTestId('fb_report_done:completion')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-fb_report_done:i2_0')).toBeNull();
     expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
     expect(mockOpenTab).not.toHaveBeenCalled();
@@ -771,7 +807,7 @@ describe('OfferReportSheet', () => {
 });
 
 describe('LoadingOverlay', () => {
-  it('renders the pending message and spinner while visible', async () => {
+  it('renders the pending message and contained loading indicator while visible', async () => {
     await render(<LoadingOverlay visible />);
 
     expect(screen.getByText('app.loading')).toBeTruthy();

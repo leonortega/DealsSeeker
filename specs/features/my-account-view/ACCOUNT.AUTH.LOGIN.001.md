@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Login View and Authentication
-- **Version**: `v1.8`
+- **Version**: `v1.10`
 - **Status**: Approved
 - **Context/View**: Login View
 - **Priority**: High
@@ -23,7 +23,7 @@ Allow an existing user to authenticate from Login view and enter the app flow.
 - `ACCOUNT.AUTH.LOGIN.001-R3`: The system shall authenticate valid credentials and start a user session.
 - `ACCOUNT.AUTH.LOGIN.001-R4`: After successful login, the system shall navigate to `Offers`, or shall return to the prior Offers context when R7 applies.
 - `ACCOUNT.AUTH.LOGIN.001-R5`: The system shall reject invalid credentials with a clear error shown in place on the same `Login` view and keep the user on `Login` with the entered credentials preserved, as defined in R16.
-- `ACCOUNT.AUTH.LOGIN.001-R6`: The `Login` view shall provide an explicit `Browse nearby without an account` entry point that starts the read-only guest session defined in `OFFERS.GUEST.001` without creating an authenticated session.
+- `ACCOUNT.AUTH.LOGIN.001-R6`: The `Login` view shall provide an explicit `Browse nearby without an account` entry point, presented as a button immediately after the brand lockup as defined in R14, that starts the read-only guest session defined in `OFFERS.GUEST.001` without creating an authenticated session.
 - `ACCOUNT.AUTH.LOGIN.001-R7`: When sign-in was entered from a guest contribution prompt, successful login shall return the user to the prior Offers context, restoring the search query, coverage radius, presentation mode and any open offer as defined in `OFFERS.GUEST.001`.
 - `ACCOUNT.AUTH.LOGIN.001-R8`: If sign-in from that prompt is cancelled or fails, the system shall keep the guest session active and restore the preserved context.
 - `ACCOUNT.AUTH.LOGIN.001-R9`: The sign-in guard for a gated contribution shall offer a contextual help affordance that opens the same help surface with the topic for that action first, as defined in `APP.HELP.CONTEXTUAL.001`, without leaving the sign-in prompt or losing the preserved Offers context.
@@ -31,8 +31,8 @@ Allow an existing user to authenticate from Login view and enter the app flow.
 - `ACCOUNT.AUTH.LOGIN.001-R11`: The `Login` view shall present a trailing help control in the header action slot — the same position the help control holds on every other view — that opens the single help surface defined in `APP.HELP.001` with the `why an account is needed` topic shown first, without navigating away from `Login`.
 - `ACCOUNT.AUTH.LOGIN.001-R12`: The `Login` view shall expose a `Forgot password` entry that starts the password recovery request flow defined in `ACCOUNT.AUTH.PASSWORD.001` without leaving `Login`.
 - `ACCOUNT.AUTH.LOGIN.001-R13`: `Login` shall always expose the Google sign-in action defined in `ACCOUNT.AUTH.GOOGLE.001` as a secondary sign-in action below the divider, whether or not its client identifiers are configured.
-- `ACCOUNT.AUTH.LOGIN.001-R14`: `Login` shall present its controls in one fixed order: the brand lockup, the email and password fields, `Forgot password`, the primary sign-in action, a localized `or continue with` divider, the Google action, the create-account link, and last the guest entry anchored toward the bottom of the view.
-- `ACCOUNT.AUTH.LOGIN.001-R15`: `Login` shall present the approved reference design of `APP.THEME.001-R21`, `APP.BRAND.001-R11` and `APP.M3E.001-R11` as its true appearance — authored backdrop and lockup, filled fields and authored action colors — identically in the light and dark system appearances; the trailing help control of R11 remains available over that backdrop.
+- `ACCOUNT.AUTH.LOGIN.001-R14`: `Login` shall present its controls in one fixed order: the brand lockup, the guest entry presented as a button, a localized line introducing the sign-in form (in the default presentation, `or if you have an account`), the email and password fields, `Forgot password`, the primary sign-in action, a localized `or continue with` divider, the Google action, and last the create-account link.
+- `ACCOUNT.AUTH.LOGIN.001-R15`: `Login` shall present the approved reference design of `APP.THEME.001-R21`, `APP.BRAND.001-R11` and `APP.M3E.001-R11` as its true appearance — authored backdrop and lockup, filled fields and authored action colors — with its light authored colors in light appearance and its dark authored counterpart (`APP.THEME.001-R23`) in dark appearance; the trailing help control of R11 remains available over that backdrop.
 - `ACCOUNT.AUTH.LOGIN.001-R16`: A failed sign-in shall not replace the `Login` view or present a separate validation view: the fields shall carry the error styling in place, the failure message shall be shown on `Login` beside the password field, and correcting either field shall clear the error in place, as defined by `APP.VALIDATION.001-R12` through `R14`.
 
 ## Acceptance Criteria (BDD)
@@ -113,7 +113,9 @@ Scenario: Login presents the reference composition in one order
   Given the user is not authenticated and is on Login view
   When the view is rendered in either system appearance
   Then the approved reference design is presented identically in both
-  And the controls appear in the order lockup, email, password, Forgot password, Sign in, divider, Google, Create an account, guest entry
+  And the controls appear in the order lockup, guest button, account line, email, password, Forgot password, Sign in, divider, Google, Create an account
+  And the guest entry is presented as a button, not a text link
+  And the guest button is followed by the localized line "or if you have an account" introducing the sign-in form
   And the trailing help control remains available
 ```
 
@@ -135,7 +137,7 @@ Scenario: Login presents the reference composition in one order
 - Contextual help opened from the sign-in guard leaves the preserved Offers context unchanged on dismissal.
 - The trailing help control keeps its 48dp target and stays reachable at 200 percent text scaling and when the keyboard is open.
 - Password recovery opened from Login keeps the typed email and password when it is dismissed.
-- The approved reference design keeps every control and its text legible at 200 percent scaling; the guest entry remains reachable and is not clipped by the bottom inset.
+- The approved reference design keeps every control and its text legible at 200 percent scaling; the guest button and the account line under it remain reachable above the fields and are not clipped when the keyboard is open.
 
 ## Non-Functional Constraints
 - Login outcome should be returned promptly and not block the UI.

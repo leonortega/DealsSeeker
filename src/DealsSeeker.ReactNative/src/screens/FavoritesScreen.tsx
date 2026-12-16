@@ -10,6 +10,7 @@ import { openDirections } from '../utils/maps';
 import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 import { HelpSheet, type HelpTopic } from '../components/HelpSheet';
 import { M3eFavoritesScreen } from '../m3e/M3eFavoritesScreen.android';
+import { M3eSignInGuard } from '../m3e/M3eSignInGuard.android';
 import { M3eRisingSheet } from '../m3e/M3eRisingSheet.android';
 import { referencePalette } from '../m3e/referenceDesign';
 
@@ -17,7 +18,7 @@ type Tone = 'neutral' | 'error' | 'success';
 type StatusAction = { label: string; onPress: () => void };
 
 export function FavoritesScreen() {
-  const { activeTab, api, openDetail, openTab, palette, preferences, t } = useApp();
+  const { activeTab, api, isAuthenticated, openDetail, openTab, palette, preferences, showLogin, t } = useApp();
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
   // True from mount until this visit's load settles, so the initial empty
   // `offers` cannot present the empty state before the saved set arrives
@@ -65,6 +66,11 @@ export function FavoritesScreen() {
   }
 
   async function load(isRetry = false) {
+    // OFFERS.GUEST.001-R9: a guest never loads saved data (or asks for location).
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     // A fresh attempt replaces the standing no-position state with the
     // loading state until it settles (APP.LOCATION.UNAVAILABLE.001-R13); a
@@ -182,6 +188,26 @@ export function FavoritesScreen() {
   // stale open window mounted (the Search/Suggestions pattern).
   if (activeTab !== 'favorites') {
     return null;
+  }
+
+  // OFFERS.GUEST.001-R4/R5: the saved set is user-scoped, so a guest gets the
+  // sign-in gate instead of a misleading empty saved state.
+  if (!isAuthenticated) {
+    return (
+      <>
+        <M3eSignInGuard
+          palette={referencePalette(palette)}
+          t={t}
+          onSignIn={() => showLogin()}
+          onKeepBrowsing={() => openTab('offers')}
+          onHelp={() => {
+            setHelpTopic('help.contribute');
+            setHelpVisible(true);
+          }}
+        />
+        <HelpSheet onClose={() => setHelpVisible(false)} topic={helpTopic} visible={helpVisible} />
+      </>
+    );
   }
 
   return (

@@ -30,7 +30,7 @@ public class CommentsIntegrationTests(ApiFactory factory) : IntegrationTestBase(
     }
 
     [Fact]
-    public async Task Comments_RequireAuthentication()
+    public async Task Comments_ListIsPublicButPublishRequiresAuthentication()
     {
         using var client = CreateClient();
 
@@ -40,7 +40,7 @@ public class CommentsIntegrationTests(ApiFactory factory) : IntegrationTestBase(
             "/api/offers/off-100/comments",
             new CreateCommentRequest("hi")), TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, publish.StatusCode);
     }
 

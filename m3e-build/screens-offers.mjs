@@ -218,33 +218,6 @@ export const offersScreens = [
 
   {
 
-    id: 'of_guest',
-
-    name: 'O6 · Guest browsing',
-
-    note: 'Read-only discovery with a persistent guest status and a sign-in guard that keeps the query, radius and open offer (OFFERS.GUEST.001, APP.HELP.CONTEXTUAL.001).',
-
-    parts: [
-      ['nav', 0],
-
-      ['bar', 'Offers', null, 'help'],
-
-      ['chips', [['Browsing as guest', 'person_off', 'tonal', true]]],
-
-      ['card', 'Taco Tuesday · 30% off', '1200 m · Tacos', 'restaurant'],
-
-      ['txt', 'Sign in to add, favorite, vote or report.', 14],
-
-      ['btn', 'Sign in', 'login'],
-
-      ['btn', 'Why sign in?', '', 'text'],
-
-    ],
-
-  },
-
-  {
-
     id: 'of_sign_in_guard',
 
     name: 'O7 · Sign-in guard',

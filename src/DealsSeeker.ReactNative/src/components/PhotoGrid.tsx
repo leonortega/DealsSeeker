@@ -9,7 +9,7 @@ import { Image as RNImage, Pressable, StyleSheet, Text, View, type LayoutChangeE
 import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { REFERENCE_COLORS } from '../m3e/referenceDesign';
+import { referenceColorsForMode, type ReferenceMode } from '../m3e/referenceDesign';
 
 const GAP = 12;
 /** The grid shares the step's photo area with the step label above it, so its
@@ -39,7 +39,10 @@ interface TileProps {
   onSelect: (index: number) => void;
   onRemove: (index: number) => void;
   onReorder: (from: number, to: number) => void;
+  styles: PhotoGridStyles;
 }
+
+type PhotoGridStyles = ReturnType<typeof makeStyles>;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -54,7 +57,7 @@ function targetIndexFor(centerX: number, centerY: number, tileWidth: number, til
 }
 
 function PhotoTile(props: TileProps) {
-  const { image, index, tileWidth, tileHeight, originX, originY, count, selected } = props;
+  const { image, index, tileWidth, tileHeight, originX, originY, count, selected, styles } = props;
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -153,6 +156,8 @@ function PhotoTile(props: TileProps) {
 }
 
 export interface PhotoGridProps {
+  /** Appearance of the host view, so badges and the add tile resolve their dark counterpart. */
+  mode?: ReferenceMode;
   images: PhotoGridImage[];
   selectedIndex: number;
   maxPhotos: number;
@@ -169,6 +174,7 @@ export interface PhotoGridProps {
 
 /** Two-column drag-reorder grid with an add tile while slots remain. */
 export function PhotoGrid(props: PhotoGridProps) {
+  const styles = makeStyles(referenceColorsForMode(props.mode ?? 'light'));
   const [size, setSize] = useState({ width: 0, height: 0 });
   const hintHeight = props.images.length > 1 ? 24 : 0;
   const gridHeight = Math.max(0, size.height - hintHeight - TOP_INSET);
@@ -205,6 +211,7 @@ export function PhotoGrid(props: PhotoGridProps) {
               onSelect={props.onSelect}
               onRemove={props.onRemove}
               onReorder={props.onReorder}
+              styles={styles}
             />
           ))}
           {props.images.length < props.maxPhotos ? (
@@ -241,6 +248,8 @@ export function PhotoGrid(props: PhotoGridProps) {
 }
 
 export interface PhotoPreviewProps {
+  /** Appearance of the host view, so badges resolve their dark counterpart. */
+  mode?: ReferenceMode;
   image: PhotoGridImage;
   positionLabel: string;
   removeLabel: string;
@@ -249,6 +258,7 @@ export interface PhotoPreviewProps {
 
 /** The single-photo presentation: full-area preview, remove badge, counter pill. */
 export function PhotoPreview(props: PhotoPreviewProps) {
+  const styles = makeStyles(referenceColorsForMode(props.mode ?? 'light'));
   return (
     <View style={[styles.container, styles.previewFrame]} testID="m3e-add-photo-preview">
       <Image contentFit="cover" source={{ uri: props.image.uri }} style={styles.fill} />
@@ -269,7 +279,8 @@ export function PhotoPreview(props: PhotoPreviewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(c: ReturnType<typeof referenceColorsForMode>) {
+  return StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -285,7 +296,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 16,
     overflow: 'hidden',
-    borderColor: REFERENCE_COLORS.accent,
+    borderColor: c.accent,
   },
   badge: {
     position: 'absolute',
@@ -298,17 +309,17 @@ const styles = StyleSheet.create({
   checkBadge: {
     top: 8,
     left: 8,
-    backgroundColor: REFERENCE_COLORS.accent,
+    backgroundColor: c.accent,
   },
   checkText: {
-    color: REFERENCE_COLORS.background,
+    color: c.background,
     fontSize: 13,
     fontWeight: '700',
   },
   removeBadge: {
     top: 8,
     right: 8,
-    backgroundColor: REFERENCE_COLORS.background,
+    backgroundColor: c.background,
     shadowColor: '#000000',
     shadowOpacity: 0.18,
     shadowRadius: 4,
@@ -320,7 +331,7 @@ const styles = StyleSheet.create({
     right: 12,
   },
   removeText: {
-    color: REFERENCE_COLORS.ink,
+    color: c.ink,
     fontSize: 17,
     fontWeight: '600',
     lineHeight: 18,
@@ -329,8 +340,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: REFERENCE_COLORS.sageLine,
-    backgroundColor: REFERENCE_COLORS.mintSoft,
+    borderColor: c.sageLine,
+    backgroundColor: c.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
@@ -338,10 +349,10 @@ const styles = StyleSheet.create({
   addIcon: {
     width: 24,
     height: 24,
-    tintColor: REFERENCE_COLORS.sageInk,
+    tintColor: c.sageInk,
   },
   addText: {
-    color: REFERENCE_COLORS.inkMuted,
+    color: c.inkMuted,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -359,10 +370,10 @@ const styles = StyleSheet.create({
   hintIcon: {
     width: 16,
     height: 16,
-    tintColor: REFERENCE_COLORS.inkMuted,
+    tintColor: c.inkMuted,
   },
   hintText: {
-    color: REFERENCE_COLORS.inkMuted,
+    color: c.inkMuted,
     fontSize: 13,
   },
   counterPill: {
@@ -377,14 +388,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
+  // The counter pill keeps its dark photo scrim in both appearances, so its glyphs stay white.
   counterIcon: {
     width: 14,
     height: 14,
-    tintColor: REFERENCE_COLORS.background,
+    tintColor: '#ffffff',
   },
   counterText: {
-    color: REFERENCE_COLORS.background,
+    color: '#ffffff',
     fontSize: 13,
     fontWeight: '600',
   },
-});
+  });
+}

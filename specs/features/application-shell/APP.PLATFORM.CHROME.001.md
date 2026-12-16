@@ -230,7 +230,7 @@ Scenario: Replacement preserves behavior and privacy
 ```
 
 ## Example Inputs/Outputs
-- Example input: Android shell with Offers active at compact width in dark appearance of a seed variant.
+- Example input: Android shell with Offers active at compact width in dark appearance.
 - Expected output: a Material 3 navigation bar with the standard active indicator, a titleless Material 3 app bar with the Offers actions, and dark-appropriate status bar content; no night-footer surface or waypoint tile.
 - Example input: the same shell rotated to an expanded tablet width.
 - Expected output: a Material 3 navigation rail or drawer replaces the bar, with the same destinations, labels and active indicator.

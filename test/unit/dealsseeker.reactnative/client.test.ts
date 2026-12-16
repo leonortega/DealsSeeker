@@ -177,6 +177,33 @@ describe('API client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('reads comments without a token for guests (OFFERS.COMMENTS.001-R11)', async () => {
+    const { api } = loadApi(() => null);
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+      jsonResponse({
+        comments: [
+          {
+            commentId: 'c1',
+            offerId: 'off-1',
+            userId: 'u1',
+            displayName: 'Ana',
+            avatarId: 'cat',
+            body: 'Great',
+            createdAtUtc: '2026-01-01T00:00:00Z',
+          },
+        ],
+        hasMore: false,
+        nextCursor: null,
+      })
+    );
+
+    const result = await api.getOfferComments('off-1', 10);
+
+    expect(result.comments).toHaveLength(1);
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Headers).get('Authorization')).toBeNull();
+  });
+
   it('routes every remaining endpoint through the shared request pipeline', async () => {
     const { api } = loadApi();
     const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async () =>

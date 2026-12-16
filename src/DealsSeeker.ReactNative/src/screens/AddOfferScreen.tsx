@@ -5,11 +5,11 @@ import * as Location from 'expo-location';
 import { usePreventRemove } from 'expo-router';
 import { isRequestAborted } from '../api/client';
 import { apiConfig } from '../api/config';
-import type { GeoPoint, OfferImageDto, OfferLocationDto } from '../api/types';
+import type { AddOfferRequest, GeoPoint, OfferImageDto, OfferLocationDto } from '../api/types';
 import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
-import { useStatusNotice } from '../hooks/useStatusNotice';
+import { useStatusNotice, type StatusAction } from '../hooks/useStatusNotice';
 import { registerBackHandler } from '../utils/backHandlers';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -179,8 +179,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   // Set once the user confirmed discarding, so the route may be removed
   // (ADD.OFFER.EXIT.001-R8).
   const [leaveApproved, setLeaveApproved] = useState(false);
-  const { pending, pendingLabel, status, statusTone, reportPending, reportStatus: reportNotice } =
+  const { pending, pendingLabel, status, statusAction, statusTone, reportPending, reportStatus: reportNotice } =
     useStatusNotice();
+  // The values the offer had when its draft loaded, so an update can be undone
+  // by resubmitting them (ADD.OFFER.LAYOUT.001-R22).
+  const publishedSnapshot = useRef<{ snapshot: AddOfferDraftSnapshot; payload: AddOfferRequest } | null>(null);
   const reduceMotion = useReduceMotion();
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -286,8 +289,8 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     setActiveStep('photo');
   }
 
-  function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
-    reportNotice(message, tone);
+  function reportStatus(message: string | null, tone: StatusTone = 'neutral', action: StatusAction | null = null) {
+    reportNotice(message, tone, action);
     announceStatus(message);
   }
 
@@ -493,6 +496,25 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           setLocationConfirmed(Boolean(draft.location));
           setSuggestionsSuppressed(true);
           setMapCenter(draft.location?.position ?? fallbackMapCenter);
+          publishedSnapshot.current = {
+            snapshot: {
+              title: draft.title ?? '',
+              description: draft.description ?? '',
+              tags: draftTags,
+              images: (draft.images ?? []).map((image, index) => ({ ...image, order: index })),
+              location: draft.location ?? null,
+              locationQuery: draft.location?.label ?? '',
+              locationConfirmed: Boolean(draft.location),
+              mapCenter: draft.location?.position ?? fallbackMapCenter,
+            },
+            payload: {
+              title: (draft.title ?? '').trim(),
+              description: (draft.description ?? '').trim(),
+              tags: draftTags,
+              images: (draft.images ?? []).map((image, index) => ({ ...image, order: index })),
+              location: draft.location ?? null,
+            },
+          };
         } catch {
           setLoadFailed(true);
           reportStatus(t('add.loadFailed'), 'error');
@@ -501,6 +523,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         return;
       }
 
+      publishedSnapshot.current = null;
       setImages([]);
       setTitle('');
       setDescription('');
@@ -1061,20 +1084,63 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       }
 
       void clearAddOfferDraft();
-      reportStatus(t('add.updated'), 'success');
+      const previous = publishedSnapshot.current;
+      reportStatus(
+        t('add.updated'),
+        'success',
+        previous
+          ? {
+              label: t('common.undo'),
+              onPress: () => {
+                void (async () => {
+                  try {
+                    await api.updateOffer(editingOfferId, previous.payload);
+                  } catch {
+                    reportStatus(t('add.updateFailed'), 'error');
+                    return;
+                  }
+                  applySnapshot(previous.snapshot);
+                  setSubmitted(false);
+                  reportStatus(t('add.updatedUndone'));
+                })();
+              },
+            }
+          : null
+      );
       setSubmitted(true);
       return;
     }
 
+    let createdOfferId: string | undefined;
     try {
-      await api.createOffer(payload);
+      const created = await api.createOffer(payload);
+      createdOfferId = created.offerId;
     } catch (error) {
       reportStatus(formatSubmitError(error, t('add.createFailed')), 'error');
       return;
     }
 
     void clearAddOfferDraft();
-    reportStatus(t('add.created'), 'success');
+    reportStatus(
+      t('add.created'),
+      'success',
+      createdOfferId
+        ? {
+            label: t('common.undo'),
+            onPress: () => {
+              void (async () => {
+                const result = await api.deleteOffer(createdOfferId);
+                if (!result.success) {
+                  reportStatus(t('add.createFailed'), 'error');
+                  return;
+                }
+                setSubmitted(false);
+                reportStatus(t('add.createdUndone'));
+              })();
+            },
+          }
+        : null
+    );
     setSubmitted(true);
   }
 
@@ -1194,7 +1260,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
   // so the transient status band stays out of their way (APP.M3E.001-R9). A
   // pending indication (the locating notice) stands in the same band until
   // its outcome replaces it, as in Favorites.
-  const visibleStatus = submitted || loadFailed ? null : pending ? pendingLabel : status;
+  const visibleStatus = submitted || loadFailed ? (statusAction ? status : null) : pending ? pendingLabel : status;
 
   return (
     <>
@@ -1264,6 +1330,8 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
         searchState={searchState}
         status={visibleStatus}
         statusIsError={statusTone === 'error'}
+        statusActionLabel={statusAction?.label}
+        onStatusAction={statusAction?.onPress}
         tagError={fieldErrors.tags ?? null}
         tags={tags}
         t={t}

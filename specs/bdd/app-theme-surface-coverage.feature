@@ -25,3 +25,24 @@ Feature: Full surface coverage in dark theme
     When a no-results panel appears above the feed
     Then the area behind the panel uses the fixed plum presentation
     And no light navigator surface shows through
+
+  Scenario: Dark fields, chips and navigation carry no light surfaces
+    Given the dark theme is active
+    When Login, Offers, Add Offer or My Account is displayed
+    Then text fields use the tonal charcoal fill with a dark green mint leading chip
+    And chips, pills and the segmented track use dark green or dark peach containers with light text
+    And the footer pill is charcoal with an orange selected indicator
+    And no cream field fill, pale mint chip or white pill remains
+
+  Scenario: Dark map surface
+    Given the dark theme is active
+    When the standard Offers presentation shows its map
+    Then the map tiles and labels use the dark map style
+    And business pins are orange, promoted pins stay red and the user location marker is blue
+    And the offer cards below use dark surfaces with light text and dark-container tags
+
+  Scenario: Dark authored backdrop replaces the light artwork
+    Given the dark theme is active
+    When any view but the immersive feed is displayed
+    Then muted orange and green organic shapes show over the deep charcoal background
+    And the light cream backdrop artwork does not show through

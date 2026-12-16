@@ -7,6 +7,10 @@
 
 export const HELP_TOPIC_GROUPS = [
   {
+    category: 'help.category.account',
+    topics: ['help.account', 'help.settings', 'help.suggestions'],
+  },
+  {
     category: 'help.category.offers',
     topics: [
       'help.find',
@@ -21,10 +25,6 @@ export const HELP_TOPIC_GROUPS = [
   { category: 'help.category.search', topics: ['help.search'] },
   { category: 'help.category.favorites', topics: ['help.favorites', 'help.favoritesManage'] },
   { category: 'help.category.addOffer', topics: ['help.contribute', 'help.addOffer'] },
-  {
-    category: 'help.category.account',
-    topics: ['help.account', 'help.guest', 'help.settings', 'help.suggestions'],
-  },
 ] as const;
 
 export type HelpTopic = (typeof HELP_TOPIC_GROUPS)[number]['topics'][number];

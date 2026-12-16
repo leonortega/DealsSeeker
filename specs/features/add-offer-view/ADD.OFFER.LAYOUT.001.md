@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Add Offer View Layout Composition
-- **Version**: `v3.0`
+- **Version**: `v3.1`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
@@ -37,6 +37,8 @@ Define required UI blocks for add-offer data entry in both create and edit modes
 - `ADD.OFFER.LAYOUT.001-R18`: The view shall expose an explicit `Cancel` action following `ADD.OFFER.EXIT.001`.
 - `ADD.OFFER.LAYOUT.001-R19`: The view shall offer a contextual help affordance that opens the same help surface with the contributing-an-offer topic first, as defined in `APP.HELP.CONTEXTUAL.001`, without leaving Add Offer, discarding the in-progress draft, or exposing raw coordinates.
 - `ADD.OFFER.LAYOUT.001-R20`: The Details step shall present its blocks in reading order: step progress and label, offer title, description, the tag section (heading, custom tag entry field, suggested tags, selected tag list), the visible-to-others notice, and a single action row carrying `Back` and the primary save action side by side.
+- `ADD.OFFER.LAYOUT.001-R21`: On the create completion surface, the created message shall carry one undo action as defined by `APP.FEEDBACK.001`; selecting undo shall delete the created offer and return to the form with its values intact.
+- `ADD.OFFER.LAYOUT.001-R22`: On the edit completion surface, the updated message shall carry one undo action as defined by `APP.FEEDBACK.001`; selecting undo shall restore the values the offer had before the edit and return to the form showing them.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -69,6 +71,20 @@ Scenario: Successful edit-offer submission waits for explicit completion
   And the edit-offer response is successful with no errors
   Then View offer and Done controls are shown
   And no redirect occurs until one of them is selected
+
+Scenario: Creating an offer can be undone from the completion surface
+  Given the user submitted a new offer successfully
+  When the created message with its undo action is shown
+  And the user selects undo
+  Then the created offer shall be deleted
+  And the form shall be shown again with its values intact
+
+Scenario: Updating an offer can be undone from the completion surface
+  Given the user submitted an edit successfully
+  When the updated message with its undo action is shown
+  And the user selects undo
+  Then the values from before the edit shall be saved again
+  And the form shall be shown again with those values
 
 Scenario: Add Offer submission is blocked when required content is missing
   Given the user is in Add Offer view
@@ -141,6 +157,7 @@ Scenario: Contextual help opens from Add Offer
 - `APP.ACCESSIBILITY.UX.003`
 - `ADD.OFFER.LOCATION.003`
 - `APP.POLISH.UX.001`
+- `APP.FEEDBACK.001`
 - `ADD.OFFER.UX.001`
 - `ADD.OFFER.EXIT.001`
 - `ADD.OFFER.KEYBOARD.001`

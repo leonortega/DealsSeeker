@@ -58,8 +58,9 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   host: {
+    // Indicator (48x96dp) plus the card's vertical padding (14dp x2).
     flex: 0,
-    height: 56,
+    height: 124,
     width: 240,
   },
 });

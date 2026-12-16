@@ -10,10 +10,11 @@
 import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { useCallback, useEffect, useState } from 'react';
 import { OfferCommentDto, OfferItemDto } from '../api/types';
+import type { StatusAction } from '../hooks/useStatusNotice';
 import { avatarEmoji } from '../utils/avatars';
 import { relativeTime } from '../utils/relativeTime';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
-import { mapBackdropUri, stateCommentsUri } from './referenceDesign';
+import { artUriForMode, mapBackdropUriFor, stateCommentsDarkUri, stateCommentsUri } from './referenceDesign';
 import { StateHeroImage, StateSkeletonRows } from './stateHero';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra, type M3eFramePalette } from './frame.android';
 import {
@@ -45,6 +46,8 @@ export interface M3eCommentsSheetProps {
   language: string;
   /** The signed-in user; only their own comments offer Edit and Remove (R20). */
   currentUserId: string;
+  /** Guests read comments but cannot publish (OFFERS.GUEST.001-R5/R13). */
+  isGuest?: boolean;
   getComments: (offerId: string, limit?: number, after?: string | null) => Promise<{
     comments: OfferCommentDto[];
     hasMore?: boolean;
@@ -62,6 +65,7 @@ export function M3eCommentsSheet({
   t,
   language,
   currentUserId,
+  isGuest = false,
   getComments,
   createComment,
   updateComment,
@@ -76,6 +80,12 @@ export function M3eCommentsSheet({
   const [body, setBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [statusAction, setStatusAction] = useState<StatusAction | null>(null);
+
+  function showStatus(message: string, action: StatusAction | null = null) {
+    setStatus(message);
+    setStatusAction(action);
+  }
 
   const load = useCallback(
     async (after?: string | null) => {
@@ -107,16 +117,33 @@ export function M3eCommentsSheet({
     // While editing, sending replaces that comment instead of adding another
     // (OFFERS.COMMENTS.001-R21).
     if (editingId) {
+      const targetId = editingId;
+      const previousBody = comments.find((comment) => comment.commentId === targetId)?.body ?? '';
       try {
-        const updated = await updateComment(offer.offerId, editingId, text);
+        const updated = await updateComment(offer.offerId, targetId, text);
         setComments((previous) =>
           previous.map((comment) => (comment.commentId === updated.commentId ? updated : comment))
         );
         setEditingId(null);
         setBody('');
-        setStatus(t('comments.updated'));
+        showStatus(t('comments.updated'), {
+          label: t('common.undo'),
+          onPress: () => {
+            void (async () => {
+              try {
+                const restored = await updateComment(offer.offerId, targetId, previousBody);
+                setComments((previous) =>
+                  previous.map((comment) => (comment.commentId === restored.commentId ? restored : comment))
+                );
+                showStatus(t('comments.updated'));
+              } catch {
+                showStatus(t('comments.updateFailed'));
+              }
+            })();
+          },
+        });
       } catch {
-        setStatus(t('comments.updateFailed'));
+        showStatus(t('comments.updateFailed'));
       }
       return;
     }
@@ -129,9 +156,26 @@ export function M3eCommentsSheet({
       // leaving the just-published comment invisible (OFFERS.COMMENTS.001).
       setComments((previous) => [...previous, created]);
       setBody('');
-      setStatus(t('comments.published'));
+      showStatus(t('comments.published'), {
+        label: t('common.undo'),
+        onPress: () => {
+          void (async () => {
+            try {
+              const result = await removeComment(offer.offerId, created.commentId);
+              if (!result.success) {
+                showStatus(t('comments.removeFailed'));
+                return;
+              }
+              setComments((previous) => previous.filter((item) => item.commentId !== created.commentId));
+              showStatus(t('comments.removed'));
+            } catch {
+              showStatus(t('comments.removeFailed'));
+            }
+          })();
+        },
+      });
     } catch {
-      setStatus(t('comments.publishFailed'));
+      showStatus(t('comments.publishFailed'));
     }
   }
 
@@ -147,11 +191,12 @@ export function M3eCommentsSheet({
   }
 
   async function remove(comment: OfferCommentDto) {
+    const removedIndex = comments.findIndex((item) => item.commentId === comment.commentId);
     try {
       const result = await removeComment(offer.offerId, comment.commentId);
       if (!result.success) {
         // The comment stays visible so the action can be retried (R22).
-        setStatus(t('comments.removeFailed'));
+        showStatus(t('comments.removeFailed'));
         return;
       }
       setComments((previous) => previous.filter((item) => item.commentId !== comment.commentId));
@@ -159,9 +204,26 @@ export function M3eCommentsSheet({
         setEditingId(null);
         setBody('');
       }
-      setStatus(t('comments.removed'));
+      showStatus(t('comments.removed'), {
+        label: t('common.undo'),
+        onPress: () => {
+          void (async () => {
+            try {
+              const restored = await createComment(offer.offerId, comment.body);
+              setComments((previous) => {
+                const next = [...previous];
+                next.splice(Math.min(removedIndex, next.length), 0, restored);
+                return next;
+              });
+              showStatus(t('comments.restored'));
+            } catch {
+              showStatus(t('comments.publishFailed'));
+            }
+          })();
+        },
+      });
     } catch {
-      setStatus(t('comments.removeFailed'));
+      showStatus(t('comments.removeFailed'));
     }
   }
 
@@ -177,7 +239,9 @@ export function M3eCommentsSheet({
     'st_comments:i5_0': { hidden: true },
     'st_comments:i6_0': { hidden: true },
     'st_comments:i7_0': { hidden: true },
-    'st_comments:i8_0': status ? { label: status } : { hidden: true },
+    'st_comments:i8_0': status
+      ? { label: status, supporting: statusAction?.label, onPress: statusAction?.onPress }
+      : { hidden: true },
     'st_comments:i9_0': { hidden: true },
   };
 
@@ -191,7 +255,7 @@ export function M3eCommentsSheet({
       width: 412,
       height: 812,
       render: () => (
-        <Image source={{ uri: mapBackdropUri }} contentScale="crop" modifiers={[fillMaxSize()]} />
+        <Image source={{ uri: mapBackdropUriFor(palette.mode) }} contentScale="crop" modifiers={[fillMaxSize()]} />
       ),
     },
     {
@@ -215,7 +279,7 @@ export function M3eCommentsSheet({
           return (
             <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
               <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
-                <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
+                <StateHeroImage uri={artUriForMode(palette.mode, stateCommentsUri, stateCommentsDarkUri)} imageHeight={120} />
                 <M3eText color={palette.inkMuted} size={16} align="center">
                   {t('comments.loadFailed')}
                 </M3eText>
@@ -236,7 +300,7 @@ export function M3eCommentsSheet({
           return (
             <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
               <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 12 }}>
-                <StateHeroImage uri={stateCommentsUri} imageHeight={120} />
+                <StateHeroImage uri={artUriForMode(palette.mode, stateCommentsUri, stateCommentsDarkUri)} imageHeight={120} />
                 <M3eText color={palette.inkMuted} size={16} align="center">
                   {t('comments.empty')}
                 </M3eText>
@@ -333,16 +397,19 @@ export function M3eCommentsSheet({
       testIDPrefix="m3e-comments"
       onClose={onClose}
       footer={
-        // The composer is the panel's footer, so the keyboard leaves it flush
-        // above itself (OFFERS.COMMENTS.001-R18).
-        <M3eCommentComposer
-          body={body}
-          maxLength={COMMENT_MAX_LENGTH}
-          onChange={setBody}
-          onPublish={() => void publish()}
-          palette={palette}
-          placeholder={t('comments.placeholder')}
-        />
+        // Guests read comments without a composer (OFFERS.GUEST.001-R13); for
+        // authenticated users the composer is the panel's footer, so the keyboard
+        // leaves it flush above itself (OFFERS.COMMENTS.001-R18).
+        isGuest ? undefined : (
+          <M3eCommentComposer
+            body={body}
+            maxLength={COMMENT_MAX_LENGTH}
+            onChange={setBody}
+            onPublish={() => void publish()}
+            palette={palette}
+            placeholder={t('comments.placeholder')}
+          />
+        )
       }
     >
       <M3eFrame

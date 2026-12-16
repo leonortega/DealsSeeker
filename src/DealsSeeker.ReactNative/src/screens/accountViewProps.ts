@@ -1,4 +1,6 @@
+import type { StatusAction } from '../hooks/useStatusNotice';
 import type { M3eFramePalette } from '../m3e/frame.android';
+import type { AccountDestination } from './accountBindings';
 
 export interface M3eAccountOffer {
   offerId: string;
@@ -6,15 +8,12 @@ export interface M3eAccountOffer {
   description: string;
 }
 
-export type M3eThemeWorld = 'golden' | 'market' | 'tangerine';
-
 export interface M3eAccountViewProps {
   palette: M3eFramePalette;
   t: (key: string) => string;
   displayName: string;
   email: string;
   avatarId: string;
-  themeWorld: M3eThemeWorld;
   appearance: 'system' | 'light' | 'dark';
   systemTheme: boolean;
   carMode: boolean;
@@ -26,10 +25,14 @@ export interface M3eAccountViewProps {
   /** True only when that first load failed and no profile stands (ACCOUNT.PROFILE.001-R17). */
   loadFailed?: boolean;
   onRetryLoad?: () => void;
+  /** Guest session: land on settings with a settings icon; back exits (OFFERS.GUEST.001-R15). */
+  guest?: boolean;
+  initialDestination?: AccountDestination;
+  onExitGuestSettings?: () => void;
   status: string | null;
+  statusAction?: StatusAction | null;
   pendingRemoval: M3eAccountOffer | null;
   onLogout: () => void;
-  onSelectWorld: (world: M3eThemeWorld) => void;
   onToggleSystemTheme: () => void;
   onSelectAppearance: (appearance: 'light' | 'dark') => void;
   onToggleNavigationMode: () => void;
@@ -40,5 +43,6 @@ export interface M3eAccountViewProps {
   onRemoveOffer: (offerId: string) => void;
   onConfirmRemove: () => void;
   onDismissRemove: () => void;
-  onSelectAvatar: (avatarId: string) => void;
+  /** Resolves true when the avatar was saved, so the picker can close on success. */
+  onSelectAvatar: (avatarId: string) => Promise<boolean>;
 }

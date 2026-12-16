@@ -55,7 +55,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-screen-ac_settings" }
     timeout: 15000
-- assertVisible: "Palette"
+- assertVisible: "Directions mode"
 - takeScreenshot: "m3-account.png"
 
 # Back on Offers the feed presentation keeps its content.

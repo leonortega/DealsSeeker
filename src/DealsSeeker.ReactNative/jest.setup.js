@@ -41,6 +41,7 @@ jest.mock('react-native-gesture-handler', () => {
     minDuration: () => chain,
     maxDuration: () => chain,
     maxDistance: () => chain,
+    numberOfPointers: () => chain,
     onStart: () => chain,
     onBegin: () => chain,
     onUpdate: () => chain,
@@ -136,6 +137,8 @@ jest.mock('@expo/ui/jetpack-compose', () => {
       return React.createElement(
         View,
         {
+          composeComponentName: name,
+          composeModifiers: modifiers,
           onPress: onClick ?? modifierPress,
           onLongPress: onLongPress ?? modifierLongPress,
           onValueChange: onCheckedChange,

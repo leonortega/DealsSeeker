@@ -20,8 +20,8 @@ describe('theme utilities', () => {
     expect(resolveTheme('system', scheme).mode).toBe(expectedMode);
   });
 
-  it('uses tangerine and mint tokens in the default world', () => {
-    const palette = resolveTheme('light', null, 'tangerine');
+  it('uses tangerine and mint tokens in the light palette', () => {
+    const palette = resolveTheme('light', null);
 
     expect(palette.background).toBe('#faf8f5');
     expect(palette.accent).toBe('#ce4719');
@@ -30,8 +30,8 @@ describe('theme utilities', () => {
     expect(palette.onHighlight).toBe('#ffffff');
   });
 
-  it('uses cozy dark tokens in the tangerine world', () => {
-    const palette = resolveTheme('dark', null, 'tangerine');
+  it('uses cozy dark tokens in the tangerine dark palette', () => {
+    const palette = resolveTheme('dark', null);
 
     expect(palette.background).toBe('#121417');
     expect(palette.accent).toBe('#ff8a65');
@@ -39,16 +39,10 @@ describe('theme utilities', () => {
     expect(palette.highlight).toBe('#4ade80');
   });
 
-  it('resolves each palette world with its own backdrop', () => {
-    expect(resolveTheme('dark', 'dark', 'golden').background).toBe('#121d19');
-    expect(resolveTheme('dark', 'dark', 'golden').backdrop).toBe('#1b2f28');
-    expect(resolveTheme('dark', 'dark', 'market').background).toBe('#181421');
-    expect(resolveTheme('dark', 'dark', 'market').backdrop).toBe('#181421');
-    expect(resolveTheme('dark', 'dark', 'tangerine').backdrop).toBe('#121417');
-  });
-
-  it('falls back to the default world for an unknown value', () => {
-    expect(resolveTheme('dark', 'dark', 'unknown' as never).background).toBe('#121417');
+  it('resolves the single tangerine palette backdrop in both appearances', () => {
+    expect(resolveTheme('dark', 'dark').backdrop).toBe('#121417');
+    expect(resolveTheme('dark', 'dark').background).toBe('#121417');
+    expect(resolveTheme('light', 'light').background).toBe('#faf8f5');
   });
 
   it('maps every Material 3 type role onto the bundled font', () => {

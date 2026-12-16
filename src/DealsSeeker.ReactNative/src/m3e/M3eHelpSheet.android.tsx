@@ -42,8 +42,6 @@ function topicIcon(topic: HelpTopic): M3eAndroidIconName {
       return 'check_box';
     case 'help.account':
       return 'person';
-    case 'help.guest':
-      return 'person_off';
     case 'help.settings':
       return 'settings';
     case 'help.suggestions':

@@ -37,13 +37,14 @@ describe('M3eCommentsSheet', () => {
     removeComment.mockResolvedValue({ success: true, message: 'Comment removed.' });
   });
 
-  function renderSheet() {
+  function renderSheet(guest = false) {
     return render(
       <M3eCommentsSheet
         offer={offer}
         palette={palette}
         t={t}
-        currentUserId="u1"
+        currentUserId={guest ? '' : 'u1'}
+        isGuest={guest}
         createComment={createComment}
         getComments={getComments}
         updateComment={updateComment}
@@ -90,6 +91,20 @@ describe('M3eCommentsSheet', () => {
     expect(getComments).toHaveBeenCalledTimes(1);
     expect(screen.getByText('0/120')).toBeTruthy();
     expect(screen.getByText('comments.published')).toBeTruthy();
+  });
+
+  it('lets a guest read comments without showing the composer (OFFERS.GUEST.001-R13)', async () => {
+    getComments.mockResolvedValue({
+      comments: [{ commentId: 'c1', displayName: 'Ana', body: 'Great deal' }],
+      hasMore: false,
+      nextCursor: null,
+    });
+
+    await renderSheet(true);
+
+    expect(await screen.findByText('Great deal')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-comment-field')).toBeNull();
+    expect(createComment).not.toHaveBeenCalled();
   });
 
   it('keeps the body and reports a failure when publishing is rejected', async () => {
@@ -157,6 +172,66 @@ describe('M3eCommentsSheet', () => {
 
     await waitFor(() => expect(screen.queryByText('My comment')).toBeNull());
     expect(await screen.findByText('comments.removed')).toBeTruthy();
+  });
+
+  it('undoes a publish by removing the published comment (OFFERS.COMMENTS.001-R25)', async () => {
+    createComment.mockResolvedValue({
+      commentId: 'c2',
+      displayName: 'E2E suite',
+      body: 'Fresh comment',
+    });
+
+    await renderSheet();
+    await waitFor(() => expect(getComments).toHaveBeenCalledTimes(1));
+
+    await fireEvent(screen.getByTestId('m3e-comment-field'), 'valueChange', 'Fresh comment');
+    await act(async () => {
+      screen.getByTestId('m3e-comment-field').props.keyboardActions.onSend();
+    });
+    expect(await screen.findByText('comments.published')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-st_comments:i8_0:action'));
+
+    await waitFor(() => expect(removeComment).toHaveBeenCalledWith('o1', 'c2'));
+    expect(await screen.findByText('comments.removed')).toBeTruthy();
+    expect(screen.queryByText('Fresh comment')).toBeNull();
+  });
+
+  it('undoes an edit by restoring the previous body (OFFERS.COMMENTS.001-R25)', async () => {
+    const mine = { commentId: 'mine', userId: 'u1', displayName: 'Me', body: 'My comment' };
+    getComments.mockResolvedValue({ comments: [mine], hasMore: false, nextCursor: null });
+    updateComment
+      .mockResolvedValueOnce({ ...mine, body: 'My better comment' })
+      .mockResolvedValueOnce(mine);
+
+    await renderSheet();
+    await fireEvent.press(await screen.findByTestId('m3e-comment-edit:mine'));
+    await fireEvent(screen.getByTestId('m3e-comment-field'), 'valueChange', 'My better comment');
+    await act(async () => {
+      screen.getByTestId('m3e-comment-field').props.keyboardActions.onSend();
+    });
+    expect(await screen.findByText('comments.updated')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-st_comments:i8_0:action'));
+
+    await waitFor(() => expect(updateComment).toHaveBeenLastCalledWith('o1', 'mine', 'My comment'));
+    expect(await screen.findByText('My comment')).toBeTruthy();
+  });
+
+  it('undoes a removal by posting the body again (OFFERS.COMMENTS.001-R25)', async () => {
+    const mine = { commentId: 'mine', userId: 'u1', displayName: 'Me', body: 'My comment' };
+    getComments.mockResolvedValue({ comments: [mine], hasMore: false, nextCursor: null });
+    createComment.mockResolvedValue({ ...mine, commentId: 'restored' });
+
+    await renderSheet();
+    await fireEvent.press(await screen.findByTestId('m3e-comment-remove:mine'));
+    expect(await screen.findByText('comments.removed')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('m3e-st_comments:i8_0:action'));
+
+    await waitFor(() => expect(createComment).toHaveBeenCalledWith('o1', 'My comment'));
+    expect(await screen.findByText('comments.restored')).toBeTruthy();
+    expect(screen.getByText('My comment')).toBeTruthy();
   });
 
   it('keeps a comment and reports when removal fails', async () => {

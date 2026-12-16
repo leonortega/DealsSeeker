@@ -46,8 +46,8 @@ import {
   size,
   weight,
 } from './kit.android';
-import { HELP_CHIP_COLOR, REFERENCE_COLORS, referenceFieldColors, referenceFieldShape, referenceLeadingChip, stateLocationSearchUri } from './referenceDesign';
-import { StateHeroImage, StateSkeletonRows } from './stateHero';
+import { artUriForMode, referenceColorsForMode, referenceFieldColorsForMode, referenceFieldShape, referenceLeadingChipForMode, stateLocationSearchDarkUri, stateLocationSearchUri, topChipColorsForMode, type ReferenceMode } from './referenceDesign';
+import { StateHeroImage, StateSkeletonRows, completionTextExtras } from './stateHero';
 
 /** The design canvas of every `ad_*` frame: full height, no designed footer drawn. */
 const CANVAS_HEIGHT = 892;
@@ -71,8 +71,9 @@ const PLACE_RESULTS = { x: 16, y: 240, width: 380, height: 230 };
 
 /** The design's transient status band, below the step's own content. */
 const STATUS_BAND = { x: 34, y: 732, width: 344, height: 48 };
-/** Stacked-photo illustration of the empty photo area (APP.M3E.001-R11). */
+/** Stacked-photo illustration of the empty photo area (APP.M3E.001-R11), per appearance. */
 const photoPlaceholderSource = require('./icons/photo_placeholder.xml');
+const photoPlaceholderDarkSource = require('./icons/photo_placeholder_dark.xml');
 
 /** What the three-character address search is showing (ADD.OFFER.LOCATION.001-R3). */
 export type AddOfferSearchState = 'idle' | 'searching' | 'results' | 'empty' | 'failed';
@@ -113,6 +114,8 @@ export interface M3eAddOfferScreenProps {
   /** Transient status notice drawn in the frame's snackbar band. */
   status: string | null;
   statusIsError: boolean;
+  statusActionLabel?: string;
+  onStatusAction?: () => void;
   dialog: 'resume' | 'discard' | null;
   onMapTap: (point: GeoPoint) => void;
   onMapDragEnd: (point: GeoPoint) => void;
@@ -153,7 +156,7 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
     height: 48,
     render: () => (
       // The help control wears the pale-blue filled circular chip (APP.M3E.001-R11).
-      <Surface color={HELP_CHIP_COLOR} contentColor={REFERENCE_COLORS.ink} shape={Shape.Circle({ radius: 1 })} modifiers={[size(48, 48)]}>
+      <Surface color={topChipColorsForMode(palette.mode).help.container} contentColor={topChipColorsForMode(palette.mode).help.content} shape={Shape.Circle({ radius: 1 })} modifiers={[size(48, 48)]}>
         <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
           <M3eIconButton icon="help" label={t('help.heading')} onClick={onOpenHelp} variant="standard" testID="m3e-add-help" />
         </Box>
@@ -230,9 +233,11 @@ function planFrame(
 
   const snackbar = (id: string) => (
     <M3eSnackbar
+      action={input.statusActionLabel}
       containerColor={input.statusIsError ? palette.danger : palette.inverseSurface}
       contentColor={input.statusIsError ? palette.onDanger : palette.inverseOnSurface}
       message={input.status ?? ''}
+      onAction={input.onStatusAction}
       testID={id}
     />
   );
@@ -272,10 +277,10 @@ function planFrame(
             verticalArrangement="center"
           >
             <Box modifiers={[size(168, 118)]}>
-              <Image source={photoPlaceholderSource} contentScale="fit" modifiers={[fillMaxSize()]} />
+              <Image source={palette.mode === 'dark' ? photoPlaceholderDarkSource : photoPlaceholderSource} contentScale="fit" modifiers={[fillMaxSize()]} />
               <Box modifiers={[align('bottomEnd'), offsetModifier(10, 10)]}>
                 <Surface
-                  color="#ffffff"
+                  color={palette.card}
                   contentColor={palette.ink}
                   shadowElevation={4}
                   shape={Shape.Circle({ radius: 1 })}
@@ -298,6 +303,7 @@ function planFrame(
           <RNHostView modifiers={[fillMaxSize()]}>
             {input.photoImages.length === 1 ? (
               <PhotoPreview
+                mode={palette.mode}
                 image={input.photoImages[0]}
                 positionLabel={`${input.selectedImageIndex + 1}/${input.maxPhotos}`}
                 removeLabel={t('add.removePhoto')}
@@ -305,6 +311,7 @@ function planFrame(
               />
             ) : (
               <PhotoGrid
+                mode={palette.mode}
                 images={input.photoImages}
                 selectedIndex={input.selectedImageIndex}
                 maxPhotos={input.maxPhotos}
@@ -380,6 +387,7 @@ function planFrame(
           >
             <Column modifiers={[paddingModifier(12, 8, 12, 8)]}>
               <SearchArea
+                mode={palette.mode}
                 skeletonColor={palette.panelAlt}
                 state={input.searchState}
                 results={input.locationResults}
@@ -412,11 +420,11 @@ function planFrame(
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'title'}
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="sell"
           isError={input.titleError}
           label={t('add.offerTitle')}
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           maxLength={80}
           onValueChange={input.onTitleChange}
           placeholder={t('add.offerTitlePlaceholder')}
@@ -434,11 +442,11 @@ function planFrame(
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'description'}
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="notes"
           isError={input.descriptionError}
           label={t('add.description')}
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           maxLength={input.descriptionMaxLength}
           minLines={2}
           multiline
@@ -475,7 +483,7 @@ function planFrame(
       ...bindings['ad_step_details:i11_0'],
       render: () => (
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-          <Surface color="transparent" contentColor={REFERENCE_COLORS.iconGreen} modifiers={[size(20, 20)]}>
+          <Surface color="transparent" contentColor={referenceColorsForMode(palette.mode).iconGreen} modifiers={[size(20, 20)]}>
             <Icon source={m3eAndroidIconSource('stars')} modifiers={[size(20, 20)]} />
           </Surface>
           <M3eText size={14} bold color={palette.ink}>
@@ -490,7 +498,7 @@ function planFrame(
       ...bindings['ad_step_details:i15_0'],
       render: () => (
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-          <Surface color="transparent" contentColor={REFERENCE_COLORS.accentInk} modifiers={[size(20, 20)]}>
+          <Surface color="transparent" contentColor={referenceColorsForMode(palette.mode).accentInk} modifiers={[size(20, 20)]}>
             <Icon source={m3eAndroidIconSource('check_circle')} modifiers={[size(20, 20)]} />
           </Surface>
           <M3eText size={14} bold color={palette.ink}>
@@ -504,8 +512,9 @@ function planFrame(
     // style (M3eTag pills) in the opposite tint to the light-blue panel —
     // rose pills — and wrap inside the panel instead of scrolling
     // (ADD.OFFER.DESCRIPTION.TAGS.001-R19).
-    const suggestedTagPalette = { ...palette, accentMuted: REFERENCE_COLORS.accentSoft, accentText: REFERENCE_COLORS.ink };
-    const selectedTagPalette = { ...palette, accentMuted: HELP_CHIP_COLOR, accentText: REFERENCE_COLORS.ink };
+    const refColors = referenceColorsForMode(palette.mode);
+    const suggestedTagPalette = { ...palette, accentMuted: refColors.accentSoft, accentText: refColors.ink };
+    const selectedTagPalette = { ...palette, accentMuted: refColors.helpChip, accentText: refColors.ink };
     const suggestedTags = input.suggestions ?? [];
     if (suggestedTags.length > 0) {
       extras.push({
@@ -534,12 +543,12 @@ function planFrame(
       render: () => (
         <M3eTextField
           autoFocus={input.focusTarget === 'tags'}
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="add"
           imeAction="done"
           isError={Boolean(input.tagError)}
           label={t('add.addTag')}
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           onImeAction={() => {
             input.onCommitTag(tagDraft);
             setTagDraft('');
@@ -625,7 +634,13 @@ function planFrame(
   const slot = ADD_OFFER_SNACKBAR_SLOT[frameId];
   const slotBinding = slot ? bindings[`${frameId}:${slot}`] : undefined;
   const designedSnackbarStanding = Boolean(slot && slotBinding && slotBinding.hidden !== true);
-  if (input.status && frameId !== 'ad_created' && !designedSnackbarStanding) {
+  // The completion frame states its outcome in its heading; with an undo
+  // action the band carries that message instead, so the heading stands down.
+  const completionBand = frameId === 'ad_created' && Boolean(input.statusActionLabel);
+  if (completionBand && bindings['ad_created:i2_0']) {
+    bindings['ad_created:i2_0'] = { ...bindings['ad_created:i2_0'], hidden: true };
+  }
+  if (input.status && (frameId !== 'ad_created' || completionBand) && !designedSnackbarStanding) {
     extras.push({
       id: `${frameId}:status`,
       ...STATUS_BAND,
@@ -633,10 +648,23 @@ function planFrame(
     });
   }
 
+  // The completion text stands inside the colored container (APP.M3E.001-R15);
+  // with an undo band standing, it carries the title instead (as the heading did).
+  if (frameId === 'ad_created') {
+    const description = input.description.trim();
+    extras.push(
+      ...completionTextExtras('ad_created', 'check_circle', {
+        title: completionBand ? '' : t('add.created'),
+        hints: description ? [description] : [],
+      }, palette.mode)
+    );
+  }
+
   return { bindings, extras };
 }
 
 interface SearchAreaProps {
+  mode?: ReferenceMode;
   skeletonColor: string;
   state: AddOfferSearchState;
   results: AddOfferLocationResult[];
@@ -646,7 +674,7 @@ interface SearchAreaProps {
 }
 
 /** The address suggestions and their loading/empty/failure states (APP.M3E.001-R14). */
-function SearchArea({ skeletonColor, state, results, t, onRetry, onSelect }: SearchAreaProps) {
+function SearchArea({ mode = 'light', skeletonColor, state, results, t, onRetry, onSelect }: SearchAreaProps) {
   if (state === 'searching') {
     return <StateSkeletonRows color={skeletonColor} rows={3} rowHeight={40} testID="m3e-add-searching" />;
   }
@@ -663,7 +691,7 @@ function SearchArea({ skeletonColor, state, results, t, onRetry, onSelect }: Sea
   if (state === 'empty') {
     return (
       <Column horizontalAlignment="center" verticalArrangement={{ spacedBy: 8 }}>
-        <StateHeroImage uri={stateLocationSearchUri} imageHeight={110} />
+        <StateHeroImage uri={artUriForMode(mode, stateLocationSearchUri, stateLocationSearchDarkUri)} imageHeight={110} />
         <M3eText size={14} align="center">
           {t('add.noLocationResults')}
         </M3eText>

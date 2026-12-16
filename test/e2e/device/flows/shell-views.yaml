@@ -35,7 +35,7 @@ appId: com.anonymous.dealsseekerreactnative
 - extendedWaitUntil:
     visible: { id: "m3e-screen-ac_settings" }
     timeout: 15000
-- assertVisible: "Palette"
+- assertVisible: "Directions mode"
 - takeScreenshot: "shell-05-settings.png"
 - back
 - waitForAnimationToEnd

@@ -82,7 +82,7 @@ Scenario: Top bars use Material 3 structure without authored mark placement
   And no authored mark tile or mark-beside-switch placement is required
 
 Scenario: Identity survives seed and appearance changes
-  Given any of the three palette seeds in light or dark appearance
+  Given the Tangerine & Mint palette in light or dark appearance
   When identity text and artwork are rendered
   Then they use the active Material 3 roles
   And no second accent or second typeface is introduced
@@ -101,7 +101,7 @@ Scenario: Retired brand rules do not return as overrides
 ```
 
 ## Example Inputs/Outputs
-- Example input: Login view rendered in Spanish in the dark appearance of a seed variant.
+- Example input: Login view rendered in Spanish in the dark appearance.
 - Expected output: The fixed reference lockup is displayed on the reference backdrop; no placeholder glyph and no repeated name text. Every other surface keeps identity in the active Material 3 roles.
 - Example input: Cold start in the light appearance, then the same device in the dark appearance.
 - Expected output: The stacked lockup on the cream launch background, then the inverse white stacked lockup on the dark launch background; no duplicate title text in either appearance.
@@ -112,7 +112,7 @@ Scenario: Retired brand rules do not return as overrides
 - A former brand placement rule would insert a symbol mark into a top bar; the Material 3 app bar structure wins.
 - The launch background switches between light and dark appearance while the app is installed; each appearance renders its matching lockup so the mark stays legible.
 - A device font does not include a verified symbol name; a visually equivalent Material Symbol is used without changing the control's meaning.
-- The dark appearance of any seed keeps identity text legible through M3 roles rather than a fixed brand color.
+- The dark appearance keeps identity text legible through M3 roles rather than a fixed brand color.
 - A launcher surface has no room for a secondary lockup; the single identity remains.
 
 ## Non-Functional Constraints

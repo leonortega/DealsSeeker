@@ -12,7 +12,7 @@ import { useRef, useState } from 'react';
 import { Image as RNImage, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Shape } from '@expo/ui/jetpack-compose';
-import { align, clickable, clip, onGloballyPositioned, rotate, weight } from '@expo/ui/jetpack-compose/modifiers';
+import { align, clickable, clip, onGloballyPositioned, rotate, semantics, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { BusinessMarkerDto, GeoPoint, OfferItemDto, type MainTab } from '../api/types';
 import { type HelpTopic } from '../components/HelpSheet';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
@@ -45,9 +45,9 @@ import {
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
 import { ListEdgeIndicator, OfferMapCard } from './OfferMapCard.android';
 import {
-  REFERENCE_COLORS,
-  mapBackdropUri,
+  mapBackdropUriFor,
   referenceBackdropStyle,
+  referenceColorsForMode,
   referencePalette,
 } from './referenceDesign';
 import { offersStateSwitchExtra } from './offersStateSwitch';
@@ -85,6 +85,8 @@ export interface M3eOffersMapScreenProps {
   t: (key: string) => string;
   radiusMeters: number;
   favoritesOnly: boolean;
+  /** OFFERS.GUEST.001-R8: the standard presentation carries the guest mark too. */
+  isGuest?: boolean;
   loading: boolean;
   stateKind?: M3eOffersMapStateKind;
   locationUnavailable?: boolean;
@@ -112,6 +114,7 @@ export function M3eOffersMapScreen({
   t,
   radiusMeters,
   favoritesOnly,
+  isGuest = false,
   loading,
   stateKind = 'none',
   locationUnavailable = false,
@@ -152,7 +155,8 @@ export function M3eOffersMapScreen({
 
   // The standard presentation presents the approved reference design (APP.THEME.001-R21):
   // fixed authored colors with peach filter pills over the authored backdrop.
-  const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: REFERENCE_COLORS.accentSoft };
+  const refColors = referenceColorsForMode(palette.mode);
+  const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: refColors.accentSoft };
 
   const state = offersMapStateFrame({
     favoritesOnly,
@@ -167,6 +171,7 @@ export function M3eOffersMapScreen({
     onRetry,
     onRetryLocation,
     onWidenSearch,
+    mode: palette.mode,
     radiusMeters,
     stateKind,
     t,
@@ -182,7 +187,7 @@ export function M3eOffersMapScreen({
       state.loading
         ? []
         : [
-            ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
+            ...(state.hero ? stateHeroExtras(state.frameId, state.hero, palette.mode) : []),
             ...(stateSwitch ? [stateSwitch] : []),
           ];
     return (
@@ -198,6 +203,7 @@ export function M3eOffersMapScreen({
   }
 
   const bindings = offersMapFrameBindings({
+    mode: palette.mode,
     businesses,
     favoritesOnly,
     notice,
@@ -219,6 +225,39 @@ export function M3eOffersMapScreen({
   // shared footer, so no offer is hidden and the floating layers stay reachable
   // above it (APP.M3E.001 edge cases, OFFERS.MAP.001-R23/R24).
   const extras: M3eFrameExtra[] = [
+    // OFFERS.GUEST.001-R8: the same mint guest mark the immersive feed carries,
+    // centered in the header row aligned with the help control in the standard
+    // presentation (the `of_map` frame depicts no guest mark of its own).
+    ...(isGuest
+      ? [
+          {
+            id: 'of_map:guest-chip',
+            width: 184,
+            height: 36,
+            x: 114,
+            y: 30,
+            render: () => (
+              <Surface
+                color={refColors.mintChip}
+                contentColor={refColors.ink}
+                shape={Shape.Pill({})}
+                modifiers={[fillMaxSize(), semantics({ contentDescription: t('offers.guest.browsing') })]}
+              >
+                <Row
+                  modifiers={[fillMaxSize(), padding(16, 0, 16, 0)]}
+                  verticalAlignment="center"
+                  horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+                >
+                  <Icon source={m3eAndroidIconSource('person_off')} />
+                  <M3eText size={13} bold maxLines={1}>
+                    {t('offers.guest.browsing')}
+                  </M3eText>
+                </Row>
+              </Surface>
+            ),
+          } satisfies M3eFrameExtra,
+        ]
+      : []),
     {
       id: 'of_map:list-band',
       width: 380,
@@ -275,7 +314,7 @@ export function M3eOffersMapScreen({
       <RNImage
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        source={{ uri: mapBackdropUri }}
+        source={{ uri: mapBackdropUriFor(palette.mode) }}
         resizeMode="stretch"
         style={referenceBackdropStyle}
       />

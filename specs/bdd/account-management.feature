@@ -183,7 +183,9 @@ Feature: Account management for user lifecycle
     Given the user is not authenticated and is on Login view
     When the view is rendered in either system appearance
     Then the approved reference design is presented identically in both
-    And the controls appear in the order lockup, email, password, Forgot password, Sign in, divider, Google, Create an account, guest entry
+    And the controls appear in the order lockup, guest button, account line, email, password, Forgot password, Sign in, divider, Google, Create an account
+    And the guest entry is presented as a button, not a text link
+    And the guest button is followed by the localized line "or if you have an account" introducing the sign-in form
     And the leading help control remains available
   Scenario: Create User presents the reference design without the footer
     Given the user is not authenticated and is on Create User view

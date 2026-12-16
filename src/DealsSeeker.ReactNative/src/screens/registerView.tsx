@@ -17,10 +17,10 @@ import {
 } from '../m3e/kit.android';
 import {
   referenceBackdropStyle,
-  referenceBackdropUri,
-  referenceFieldColors,
+  referenceBackdropUriFor,
+  referenceFieldColorsForMode,
   referenceFieldShape,
-  referenceLeadingChip,
+  referenceLeadingChipForMode,
   referencePalette,
 } from '../m3e/referenceDesign';
 import type { RegisterViewProps } from './registerViewProps';
@@ -55,9 +55,9 @@ export function RegisterView({
     'ac_register:i1_0': {
       render: () => (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="person"
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           imeAction="next"
           isError={nameError}
           label={t('auth.displayName')}
@@ -73,9 +73,9 @@ export function RegisterView({
     'ac_register:i2_0': {
       render: () => (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="mail"
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           keyboardType="email"
           imeAction="next"
           isError={emailError}
@@ -92,9 +92,9 @@ export function RegisterView({
     'ac_register:i3_0': {
       render: () => (
         <M3eTextField
-          colors={referenceFieldColors}
+          colors={referenceFieldColorsForMode(palette.mode)}
           icon="lock"
-          leadingChip={referenceLeadingChip}
+          leadingChip={referenceLeadingChipForMode(palette.mode)}
           imeAction="done"
           isError={passwordError}
           label={t('auth.password')}
@@ -123,7 +123,7 @@ export function RegisterView({
       <RNImage
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        source={{ uri: referenceBackdropUri }}
+        source={{ uri: referenceBackdropUriFor(palette.mode) }}
         resizeMode="stretch"
         style={referenceBackdropStyle}
       />

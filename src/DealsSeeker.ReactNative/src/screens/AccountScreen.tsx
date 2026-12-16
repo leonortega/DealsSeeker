@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { OfferItemDto, ThemeMode, ThemeWorld, UserProfileDto } from '../api/types';
+import { OfferItemDto, ThemeMode, UserProfileDto } from '../api/types';
 import { AccountView } from './accountView';
-import { LoginScreen } from './LoginScreen';
 import { useApp } from '../hooks/useApp';
-import { useStatusNotice } from '../hooks/useStatusNotice';
+import { useStatusNotice, type StatusAction } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
 import type { StatusTone } from '../utils/statusNotice';
 import { shorten } from '../utils/format';
 
 export function AccountScreen() {
-  const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, overlayRoute, palette, preferences, saveAvatar, setDefaultPresentation, setLanguage, setNavigationMode, setThemeMode, setThemeWorld, t } =
+  const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, openTab, overlayRoute, palette, preferences, saveAvatar, setDefaultPresentation, setLanguage, setNavigationMode, setThemeMode, t } =
     useApp();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
@@ -19,26 +18,63 @@ export function AccountScreen() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<OfferItemDto | null>(null);
-  const { status, reportStatus: reportNotice } = useStatusNotice();
+  const { status, statusAction, reportStatus: reportNotice } = useStatusNotice();
   const carMode = preferences.navigationMode === 'car';
 
-  function reportStatus(message: string | null, tone: StatusTone = 'neutral') {
-    reportNotice(message, tone);
+  function reportStatus(message: string | null, tone: StatusTone = 'neutral', action: StatusAction | null = null) {
+    reportNotice(message, tone, action);
     announceStatus(message);
   }
 
-  function toggleNavigationMode() {
-    void setNavigationMode(carMode ? 'pedestrian' : 'car');
+  /** A saved setting reports itself with one undo that restores the previous value (APP.FEEDBACK.001-R14). */
+  function reportSavedPreference(restore: () => Promise<void>) {
+    reportStatus(t('account.preferenceSaved'), 'neutral', {
+      label: t('common.undo'),
+      onPress: () => {
+        void (async () => {
+          await restore();
+          reportStatus(t('account.preferenceReverted'));
+        })();
+      },
+    });
   }
 
-  async function selectAvatar(nextAvatarId: string) {
+  async function applyPreference(restore: () => Promise<void>, apply: () => Promise<void>) {
+    await apply();
+    reportSavedPreference(restore);
+  }
+
+  function toggleNavigationMode() {
+    const previous = carMode ? 'car' : 'pedestrian';
+    void applyPreference(
+      () => setNavigationMode(previous),
+      () => setNavigationMode(carMode ? 'pedestrian' : 'car')
+    );
+  }
+
+  async function selectAvatar(nextAvatarId: string): Promise<boolean> {
+    const previousAvatarId = profile?.avatarId ?? avatarId;
     const saved = await saveAvatar(nextAvatarId);
     if (!saved) {
       reportStatus(t('account.avatarSaveFailed'), 'error');
-      return;
+      return false;
     }
 
     setProfile((current) => (current ? { ...current, avatarId: nextAvatarId } : current));
+    reportStatus(t('account.avatarSaved'), 'neutral', {
+      label: t('common.undo'),
+      onPress: () => {
+        void saveAvatar(previousAvatarId).then((restored) => {
+          if (restored) {
+            setProfile((current) => (current ? { ...current, avatarId: previousAvatarId } : current));
+            reportStatus(t('account.avatarReverted'));
+          } else {
+            reportStatus(t('account.avatarSaveFailed'), 'error');
+          }
+        });
+      },
+    });
+    return true;
   }
 
   async function confirmRemoval() {
@@ -93,10 +129,74 @@ export function AccountScreen() {
     return null;
   }
 
-  // A guest has no profile or owned offers, so My Account offers the sign-in
-  // entry instead of that user-scoped data (OFFERS.GUEST.001-R9, APP.SHELL.001-R2).
+  // A guest has no profile or owned offers, so the Account destination presents
+  // configuration instead of the sign-in form (OFFERS.GUEST.001-R15).
   if (!isAuthenticated) {
-    return <LoginScreen />;
+    return (
+      <AccountView
+        guest
+        initialDestination="settings"
+        onExitGuestSettings={() => openTab('offers')}
+        avatarId={avatarId}
+        carMode={carMode}
+        displayName={t('account.title')}
+        email=""
+        language={preferences.language}
+        loading={false}
+        loadFailed={false}
+        defaultPresentation={preferences.defaultPresentation}
+        offers={[]}
+        palette={palette}
+        pendingRemoval={null}
+        status={status}
+        statusAction={statusAction}
+        appearance={preferences.themeMode}
+        systemTheme={preferences.themeMode === 'system'}
+        t={t}
+        onAddOffer={() => openAddOffer()}
+        onConfirmRemove={() => undefined}
+        onDismissRemove={() => undefined}
+        onEditOffer={() => undefined}
+        onLogout={() => undefined}
+        onRemoveOffer={() => undefined}
+        onSelectAvatar={async () => false}
+        onSelectLanguage={(language) => {
+          if (language !== preferences.language) {
+            const previous = preferences.language;
+            void applyPreference(
+              () => setLanguage(previous),
+              () => setLanguage(language)
+            );
+          }
+        }}
+        onSelectDefaultPresentation={(mode) => {
+          if (mode !== preferences.defaultPresentation) {
+            const previous = preferences.defaultPresentation;
+            void applyPreference(
+              () => setDefaultPresentation(previous),
+              () => setDefaultPresentation(mode)
+            );
+          }
+        }}
+        onSelectAppearance={(appearance) => {
+          if (appearance !== preferences.themeMode) {
+            const previous = preferences.themeMode;
+            void applyPreference(
+              () => setThemeMode(previous),
+              () => setThemeMode(appearance)
+            );
+          }
+        }}
+        onToggleNavigationMode={toggleNavigationMode}
+        onToggleSystemTheme={() => {
+          const previous = preferences.themeMode;
+          void applyPreference(
+            () => setThemeMode(previous),
+            () => setThemeMode(previous === 'system' ? 'light' : 'system')
+          );
+        }}
+      />
+    );
   }
 
   // APP.M3E.001 C4-C9: the account destination is the designed frames.
@@ -129,10 +229,10 @@ export function AccountScreen() {
           : null
       }
       status={status}
+      statusAction={statusAction}
       appearance={preferences.themeMode}
       systemTheme={preferences.themeMode === 'system'}
       t={t}
-      themeWorld={preferences.themeWorld}
       onAddOffer={() => openAddOffer()}
       onConfirmRemove={() => void confirmRemoval()}
       onDismissRemove={() => setPendingRemoval(null)}
@@ -144,15 +244,42 @@ export function AccountScreen() {
           setPendingRemoval(target);
         }
       }}
-      onSelectAvatar={(nextAvatarId) => void selectAvatar(nextAvatarId)}
-      onSelectWorld={(world) => void setThemeWorld(world)}
-      onSelectLanguage={(language) => void setLanguage(language)}
-      onSelectDefaultPresentation={(mode) => void setDefaultPresentation(mode)}
-      onSelectAppearance={(appearance) => void setThemeMode(appearance)}
+      onSelectAvatar={(nextAvatarId) => selectAvatar(nextAvatarId)}
+      onSelectLanguage={(language) => {
+        if (language !== preferences.language) {
+          const previous = preferences.language;
+          void applyPreference(
+            () => setLanguage(previous),
+            () => setLanguage(language)
+          );
+        }
+      }}
+      onSelectDefaultPresentation={(mode) => {
+        if (mode !== preferences.defaultPresentation) {
+          const previous = preferences.defaultPresentation;
+          void applyPreference(
+            () => setDefaultPresentation(previous),
+            () => setDefaultPresentation(mode)
+          );
+        }
+      }}
+      onSelectAppearance={(appearance) => {
+        if (appearance !== preferences.themeMode) {
+          const previous = preferences.themeMode;
+          void applyPreference(
+            () => setThemeMode(previous),
+            () => setThemeMode(appearance)
+          );
+        }
+      }}
       onToggleNavigationMode={toggleNavigationMode}
-      onToggleSystemTheme={() =>
-        void setThemeMode(preferences.themeMode === 'system' ? 'light' : 'system')
-      }
+      onToggleSystemTheme={() => {
+        const previous = preferences.themeMode;
+        void applyPreference(
+          () => setThemeMode(previous),
+          () => setThemeMode(previous === 'system' ? 'light' : 'system')
+        );
+      }}
     />
   );
 }

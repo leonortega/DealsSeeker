@@ -1,6 +1,6 @@
 ---
 name: DealsSeeker
-description: Material 3 default design system on Android. Three palette seeds generate M3 color roles in light and dark; no authored brand world sits above them.
+description: Material 3 default design system on Android. One palette seed (Tangerine & Mint) generates M3 color roles in light and dark; no authored brand world sits above them.
 colors:
   source: "Material 3 color roles generated from a single seed per palette variant (TONAL_SPOT, standard contrast)"
   primary: "{m3.primary}"
@@ -86,16 +86,14 @@ Behavior, copy semantics, privacy and interaction guarantees are explicitly out 
 
 DealsSeeker on Android uses Material 3 as its single design system. A seed color is passed through Material 3 color generation to produce a complete set of semantic roles; those roles — not a hand-authored palette — are the app's colors. Components are the Material 3 patterns supplied by the platform Material 3 component library, using their default interaction, state and accessibility behavior. No second accent language, second typeface family, second shadow vocabulary or second shape language is layered on top.
 
-The three previously authored palette worlds survive only as **seed variants**: each contributes a seed color to the same Material 3 color generator, and each resolves to the same role structure in light and dark. They are inputs to the system, not separate visual identities.
+The single palette is Tangerine & Mint: its seed color feeds the Material 3 color generator and resolves to the same role structure in light and dark. There is no palette selection.
 
-## Seed variants
+## Seed
 
-The Material 3 color scheme for each variant is generated with the `TONAL_SPOT` variant and standard contrast from a single seed. All three resolve to the same M3 roles, so switching a seed changes role values, never the role structure or component behavior.
+The Material 3 color scheme is generated with the `TONAL_SPOT` variant and standard contrast from the single seed.
 
 | Variant | Seed | Appearances | Role structure |
 |---|---|---|---|
-| Golden Hour / Lantern | `#b0512c` | light + dark | Identical M3 role set |
-| Sunshine Market / Night Market | `#e8a13a` | light + dark | Identical M3 role set |
 | Tangerine & Mint / Cozy Dark | `#ce4719` | light + dark | Identical M3 role set |
 
 A seed is never used directly as a text, fill or icon color. Only the generated roles are used. Dynamic color from the device wallpaper may replace the seed-derived scheme where available; its static fallback uses the same roles and contrast guarantees.
@@ -104,22 +102,19 @@ A seed is never used directly as a text, fill or icon color. Only the generated 
 
 M3 color roles are the app colors. There is one accent language: the generated `primary` family, used by Material 3 components in their standard roles (filled buttons, active navigation indicator, selected controls). `secondary`, `tertiary`, `surface` and the semantic `error` role carry their own M3-assigned meanings; none is repurposed as a second accent.
 
-The generated role sets for the three seeds, light and dark, are recorded here. The full set — primary/secondary/tertiary container and fixed roles, all `surfaceContainer` levels, `surfaceTint`, `outlineVariant`, inverse, scrim and shadow roles — is available to Material 3 components.
+The generated role sets for the single palette, light and dark, are recorded here. The full set — primary/secondary/tertiary container and fixed roles, all `surfaceContainer` levels, `surfaceTint`, `outlineVariant`, inverse, scrim and shadow roles — is available to Material 3 components.
 
 | Variant | Seed | Appearance | primary | onPrimary | primaryContainer | onPrimaryContainer | secondary | tertiary | surface | onSurface | surfaceContainer | outline | error |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Golden Hour / Lantern | `#b0512c` | light | `#8f4c33` | `#ffffff` | `#ffdbcf` | `#72351e` | `#77574c` | `#695e2f` | `#fff8f6` | `#231a16` | `#fceae4` | `#85736d` | `#ba1a1a` |
-| Golden Hour / Lantern | `#b0512c` | dark | `#ffb59b` | `#55200a` | `#72351e` | `#ffdbcf` | `#e7bdb0` | `#d5c68e` | `#1a110f` | `#f1dfd9` | `#271d1a` | `#a08d86` | `#ffb4ab` |
-| Sunshine Market / Night Market | `#e8a13a` | light | `#815512` | `#ffffff` | `#ffddb6` | `#643f00` | `#705b40` | `#53643e` | `#fff8f4` | `#211a13` | `#f9ecdf` | `#827568` | `#ba1a1a` |
-| Sunshine Market / Night Market | `#e8a13a` | dark | `#f6bc70` | `#462a00` | `#643f00` | `#ffddb6` | `#dec2a2` | `#bacd9f` | `#18120c` | `#ede0d4` | `#251e17` | `#9c8e80` | `#ffb4ab` |
 | Tangerine & Mint / Cozy Dark | `#ce4719` | light | `#8f4c37` | `#ffffff` | `#ffdbd0` | `#723522` | `#77574d` | `#6b5e2f` | `#fff8f6` | `#231917` | `#fceae5` | `#85736e` | `#ba1a1a` |
 | Tangerine & Mint / Cozy Dark | `#ce4719` | dark | `#ffb59f` | `#561f0e` | `#723522` | `#ffdbd0` | `#e7bdb1` | `#d8c68d` | `#1a110f` | `#f1dfda` | `#271d1b` | `#a08c87` | `#ffb4ab` |
 
 Rules:
 
 - Use roles, not literals. No raw hex value is used for app chrome; a role token exists for every surface, text, outline and status color.
-- Verify contrast for **all six seed/appearance sets** (three seeds × light/dark). Text and essential control glyph contrast is measured against their role surfaces and recorded with the theme audit.
+- Verify contrast for **both appearance sets** of the single palette. Text and essential control glyph contrast is measured against their role surfaces and recorded with the theme audit.
 - Status is never color-alone. A status badge, snackbar or field error conveys meaning in text, with an icon where one exists; `error` and on-error roles carry the visual distinction.
+- The reference design (Login and the views adopting it) has a designed dark authored counterpart, not an inversion: deep charcoal background (`#101211`), tonal charcoal fields (`#26292e`), dark green/mint chips (`#224636` container, `#a5dcbc` glyph), saturated orange primary actions (`#ec6a12` with white labels), slate-blue help chips, rose-brown back chips, and the muted dark backdrop artwork. Selected filter pills take a brown-orange dark container with orange text; the segmented track is neutral charcoal with the orange selected segment. The map surface is dark-styled (charcoal tiles, dark-green parks, light labels) with orange business pins, red promoted pins and a blue user-location marker. Empty-state illustrations present muted dark shapes with vivid brand glyphs on the charcoal backdrop. Dark surface roles ascend `background < backgroundRaised < card < panel < panelAlt`; no pure-black surface and no light cream/pale-mint value from the light appearance remains on any control in dark.
 - There is no fixed authored footer surface and no fixed immersive backdrop. Navigation, immersive surfaces and sheets use the active scheme's tonal surface roles like every other surface.
 
 ## Typography
@@ -216,7 +211,7 @@ The replacement changes the design system only. The following remain exactly as 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use Material 3 color roles as the only app colors and verify contrast for all three seeds in both appearances.
+- **Do** use Material 3 color roles as the only app colors and verify contrast for the single palette in both appearances.
 - **Do** use the M3 type scale roles with one bundled custom typeface, with no serif or second-family exception.
 - **Do** use M3 shape tokens, including `full` where Material 3 specifies, and tonal elevation for depth.
 - **Do** use Material 3 motion physics and honor the system Remove animations setting.

@@ -61,7 +61,7 @@ Scenario: Immersive state panels have a dark backdrop
 - Sheets over a dark content area.
 
 ## Non-Functional Constraints
-- No new color values shall be introduced; existing palette roles shall be reused.
+- No new color values shall be introduced outside the dark authored counterpart roles of `APP.THEME.001-R23`/`R24`; every other surface shall reuse the existing palette roles.
 
 ## Related Specs
 - `APP.THEME.001`

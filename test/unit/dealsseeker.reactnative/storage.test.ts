@@ -60,7 +60,6 @@ describe('session and preference storage on native', () => {
 
     expect(await storage.loadPreferences('en', 'usr-1')).toEqual({
       themeMode: 'dark',
-      themeWorld: 'tangerine',
       language: 'es',
       navigationMode: 'car',
       defaultPresentation: 'map',
@@ -69,12 +68,12 @@ describe('session and preference storage on native', () => {
 
   it('saves preferences under a per-user key', async () => {
     await storage.savePreferences(
-      { themeMode: 'light', themeWorld: 'market', language: 'es', navigationMode: 'car', defaultPresentation: 'map' },
+      { themeMode: 'light', language: 'es', navigationMode: 'car', defaultPresentation: 'map' },
       ' usr-1 '
     );
 
     expect(store.get('dealseeker.theme.usr-1')).toBe('light');
-    expect(store.get('dealseeker.world.usr-1')).toBe('market');
+    expect(store.get('dealseeker.world.usr-1')).toBeUndefined();
     expect(store.get('dealseeker.language.usr-1')).toBe('es');
     expect(store.get('dealseeker.navigation.usr-1')).toBe('car');
     expect(store.get('dealseeker.presentation.usr-1')).toBe('map');
@@ -110,5 +109,31 @@ describe('session and preference storage on native', () => {
     await storage.clearAddOfferDraft();
 
     expect(await storage.loadAddOfferDraft()).toBeNull();
+  });
+
+  it('round-trips recent searches and presets per user in secure storage (OFFERS.SEARCH.RECENTS.001-R12)', async () => {
+    const accelerators = {
+      recentSearches: ['coffee', 'tacos'],
+      presets: [{ id: 'p1', radiusMeters: 2500, favoritesOnly: true, showReported: false, showUnavailable: true }],
+    };
+
+    await storage.saveSearchAccelerators(accelerators, 'usr-1');
+
+    expect(await storage.loadSearchAccelerators('usr-1')).toEqual(accelerators);
+    expect(await storage.loadSearchAccelerators('usr-2')).toEqual({ recentSearches: [], presets: [] });
+    expect(store.get('dealseeker.recents.usr-1')).toBe(JSON.stringify(accelerators.recentSearches));
+    expect(store.get('dealseeker.presets.usr-1')).toBe(JSON.stringify(accelerators.presets));
+  });
+
+  it('stores guest accelerators under the global key and ignores unreadable data', async () => {
+    await storage.saveSearchAccelerators({ recentSearches: ['tea'], presets: [] });
+
+    expect(await storage.loadSearchAccelerators()).toEqual({ recentSearches: ['tea'], presets: [] });
+    expect(store.has('dealseeker.recents.global')).toBe(true);
+
+    store.set('dealseeker.recents.global', '{broken');
+    store.set('dealseeker.presets.global', 'nope');
+
+    expect(await storage.loadSearchAccelerators()).toEqual({ recentSearches: [], presets: [] });
   });
 });

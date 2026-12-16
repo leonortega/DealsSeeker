@@ -9,7 +9,7 @@ function renderAccount() {
 
 let mockActiveTab = 'account';
 let mockIsAuthenticated = true;
-let mockPreferences = { defaultPresentation: 'feed', language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
+let mockPreferences = { defaultPresentation: 'feed', language: 'en', navigationMode: 'pedestrian', themeMode: 'light' };
 const mockGetMyProfile = jest.fn();
 const mockGetMyOffers = jest.fn();
 const mockDeleteOffer = jest.fn();
@@ -19,7 +19,6 @@ const mockSaveAvatar = jest.fn();
 const mockSetLanguage = jest.fn();
 const mockSetNavigationMode = jest.fn();
 const mockSetThemeMode = jest.fn();
-const mockSetThemeWorld = jest.fn();
 const mockSetDefaultPresentation = jest.fn();
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
@@ -57,7 +56,6 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
     setLanguage: mockSetLanguage,
     setNavigationMode: mockSetNavigationMode,
     setThemeMode: mockSetThemeMode,
-    setThemeWorld: mockSetThemeWorld,
     setDefaultPresentation: mockSetDefaultPresentation,
     t: (key: string) => key,
   }),
@@ -90,7 +88,7 @@ describe('AccountScreen', () => {
     jest.clearAllMocks();
     mockActiveTab = 'account';
     mockIsAuthenticated = true;
-    mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light', themeWorld: 'tangerine' };
+    mockPreferences = { language: 'en', navigationMode: 'pedestrian', themeMode: 'light' };
     mockGetMyProfile.mockResolvedValue({
       displayName: 'Tester',
       email: 'tester@example.com',
@@ -148,11 +146,12 @@ describe('AccountScreen', () => {
     expect(screen.queryByText('account.logout')).toBeNull();
   });
 
-  it('offers the sign-in entry instead of user data to a guest', async () => {
+  it('shows configuration instead of sign-in to a guest (OFFERS.GUEST.001-R15)', async () => {
     mockIsAuthenticated = false;
     await renderAccount();
 
-    expect(screen.getByTestId('m3e-screen-ac_login')).toBeTruthy();
+    expect(screen.getByTestId('m3e-screen-ac_settings')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-screen-ac_login')).toBeNull();
     expect(screen.queryByText('Tester')).toBeNull();
     expect(mockGetMyProfile).not.toHaveBeenCalled();
     expect(mockGetMyOffers).not.toHaveBeenCalled();
@@ -163,8 +162,9 @@ describe('AccountScreen', () => {
     await openSettings();
 
     expect(screen.getByTestId('m3e-screen-ac_settings')).toBeTruthy();
-    expect(screen.getByText('settings.world')).toBeTruthy();
-    expect(screen.getByText('settings.world.golden')).toBeTruthy();
+    expect(screen.getByText('nav.navigation')).toBeTruthy();
+    expect(screen.queryByText('settings.world')).toBeNull();
+    expect(screen.queryByText('theme.golden')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('m3e-ac_settings:i1_0'));
     expect(screen.getByTestId('m3e-screen-ac_profile')).toBeTruthy();
@@ -198,6 +198,29 @@ describe('AccountScreen', () => {
     expect(await screen.findByText('account.avatarSaveFailed')).toBeTruthy();
   });
 
+  it('shows a saved message with undo after an avatar change and restores the previous avatar (ACCOUNT.PROFILE.AVATAR.001-R10)', async () => {
+    mockGetMyProfile.mockResolvedValue({
+      displayName: 'Tester',
+      email: 'tester@example.com',
+      avatarId: '🙂',
+    });
+    mockSaveAvatar.mockResolvedValue(true);
+
+    await renderAccount();
+    await screen.findByText('Tester');
+
+    await fireEvent.press(screen.getByTestId('account-avatar'));
+    await fireEvent.press(await screen.findByTestId('m3e-avatar-option-🐱'));
+
+    expect(await screen.findByText('account.avatarSaved')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-avatar-option-🐱')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('m3e-ac_profile:i7_0:action'));
+
+    expect(mockSaveAvatar).toHaveBeenLastCalledWith('🙂');
+    expect(await screen.findByText('account.avatarReverted')).toBeTruthy();
+  });
+
   it('shows a newly saved avatar immediately', async () => {
     mockGetMyProfile.mockResolvedValue({
       displayName: 'Tester',
@@ -213,17 +236,10 @@ describe('AccountScreen', () => {
     await fireEvent.press(screen.getByTestId('account-avatar'));
     await fireEvent.press(await screen.findByTestId('m3e-avatar-option-🐱'));
 
-    await waitFor(() => expect(screen.getAllByText('🐱')).toHaveLength(2));
+    // The selection closes on save (ACCOUNT.PROFILE.AVATAR.001-R10), so the
+    // new avatar shows only in the hero.
+    await waitFor(() => expect(screen.getAllByText('🐱')).toHaveLength(1));
     expect(mockSaveAvatar).toHaveBeenCalledWith('🐱');
-  });
-
-  it('selects a palette world', async () => {
-    await renderAccount();
-    await openSettings();
-
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i3_0'));
-
-    expect(mockSetThemeWorld).toHaveBeenCalledWith('golden');
   });
 
   it('toggles the system theme', async () => {
@@ -239,8 +255,8 @@ describe('AccountScreen', () => {
     await renderAccount();
     await openSettings();
 
-    expect(screen.getByTestId('m3e-ac_settings:i12_0')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i12_0:1'));
+    expect(screen.getByTestId('m3e-ac_settings:i10_0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i10_0:1'));
     expect(mockSetThemeMode).toHaveBeenCalledWith('dark');
   });
 
@@ -249,15 +265,15 @@ describe('AccountScreen', () => {
     await renderAccount();
     await openSettings();
 
-    expect(screen.queryByTestId('m3e-ac_settings:i12_0')).toBeNull();
-    expect(screen.queryByTestId('m3e-ac_settings:i11_0')).toBeNull();
+    expect(screen.queryByTestId('m3e-ac_settings:i10_0')).toBeNull();
+    expect(screen.queryByTestId('m3e-ac_settings:i9_0')).toBeNull();
   });
 
   it('selects the default offers view (OFFERS.MODE.SWITCH.001-R8)', async () => {
     await renderAccount();
     await openSettings();
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i10_0:1'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i7_0:1'));
 
     expect(mockSetDefaultPresentation).toHaveBeenCalledWith('map');
   });
@@ -266,10 +282,10 @@ describe('AccountScreen', () => {
     await renderAccount();
     await openSettings();
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i7_0:1'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i5_0:1'));
     expect(mockSetLanguage).toHaveBeenCalledWith('es');
 
-    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i5_0:1'));
+    await fireEvent.press(screen.getByTestId('m3e-ac_settings:i3_0:1'));
     expect(mockSetNavigationMode).toHaveBeenCalledWith('car');
   });
 

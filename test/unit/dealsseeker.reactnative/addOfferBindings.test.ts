@@ -257,8 +257,9 @@ describe('addOfferBindings', () => {
       description: 'Taco Tuesday · 30% off',
     });
     const bindings = addOfferBindings(input);
-    expect(bindings['ad_created:i2_0']?.label).toBe('add.created');
-    expect(bindings['ad_created:i3_0']?.label).toBe('Taco Tuesday · 30% off');
+    // The completion text stands inside the colored container on screen (APP.M3E.001-R15).
+    expect(bindings['ad_created:i2_0']?.hidden).toBe(true);
+    expect(bindings['ad_created:i3_0']?.hidden).toBe(true);
     expect(bindings['ad_created:i4_0']?.label).toBe('add.viewOffer');
     expect(bindings['ad_created:i4_1']?.label).toBe('common.done');
   });

@@ -38,33 +38,22 @@ Feature: Immersive vertical full-screen main page feed
     And a vertical drag over the expanded text scrolls it instead of changing the offer page
     And the expanded text stays clear of the Create action
 
-  Scenario: Holding the offer photo clears the page
+  Scenario: Pressing with two fingers clears the page while both fingers are down
     Given an offer page is displayed in the immersive feed
-    When the user presses and holds the offer photo
+    When the user presses the page with two fingers at the same time
     Then every control and label, including the shared footer, disappears
     And only the offer image remains
-    When the user releases
+    When either finger lifts
     Then the page is restored exactly as it was
     And the offer and displayed photo do not change
-    And a short tap on the photo toggles the chrome as defined by OFFERS.FEED.IMMERSIVE.001-R64
 
-  Scenario: Tapping the offer photo hides and restores the controls
+  Scenario: A single-finger tap or hold does not clear the page
     Given an offer page is displayed in the immersive feed
-    When the user taps the offer photo
-    Then every control and label, including the shared footer, disappears
-    And only the offer image remains
-    When the user taps the photo again
-    Then the full page is restored exactly as it was
-    And the offer and displayed photo do not change
-
-  Scenario: A short press with slight finger drift still toggles the controls
-    Given an offer page is displayed in the immersive feed
-    When the user presses the offer photo briefly with slight finger movement and releases
-    Then every control and label, including the shared footer, disappears
-    And only the offer image remains
-    When the user presses the photo briefly again and releases
-    Then the full page is restored exactly as it was
-    And taps landing on the rail controls keep their own actions without toggling the chrome
+    When the user taps the offer photo with one finger
+    Then the full page remains displayed
+    When the user presses and holds the offer photo with one finger
+    Then the full page remains displayed
+    And taps landing on the rail controls keep their own actions
 
   Scenario: Offer with multiple photos supports photo navigation
     Given an offer page with more than one photo

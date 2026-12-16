@@ -51,6 +51,8 @@ export const feedbackScreens = [
 
       ['txt', 'You can keep exploring meanwhile.', 14],
 
+      ['at', 270],
+
       ['btn', 'Back to Offers', 'arrow_back'],
 
     ],
@@ -137,6 +139,8 @@ export const feedbackScreens = [
       ['txt', 'The offer is shown lower in the feed.', 14],
 
       ['txt', 'We will review it shortly.', 14],
+
+      ['at', 270],
 
       ['btn', 'Back to offers', 'arrow_back'],
 

@@ -96,6 +96,8 @@ describe('M3eOfferDetail', () => {
     expect(screen.getByText('add.description')).toBeTruthy();
     expect(screen.getByText('comments.title')).toBeTruthy();
     expect(screen.getByTestId('m3e-detail-vote-up')).toBeTruthy();
+    // The Report label stays on one line (EN "Report", ES "Reportar").
+    expect(screen.getByText('offers.action.report').props.maxLines).toBe(1);
 
     // The image is inert: no coordinates are rendered anywhere.
     expect(screen.queryByText(/40\.7/)).toBeNull();
@@ -140,6 +142,27 @@ describe('M3eOfferDetail', () => {
 
     fireEvent.press(screen.getByTestId('m3e-detail-comments-all'));
     expect(props.onComments).toHaveBeenCalledWith(offer);
+  });
+
+  it('lets a guest read comments but gates favorite, vote and report with a message (OFFERS.GUEST.001-R4/R5/R13)', async () => {
+    const getComments = jest.fn().mockResolvedValue({ comments: [comment] });
+    const { props } = await renderDetail({ isGuest: true, getComments });
+
+    // Reading comments is allowed for a guest.
+    expect(await screen.findByText('Maria G.')).toBeTruthy();
+    expect(getComments).toHaveBeenCalledWith('o1', 1);
+
+    fireEvent.press(screen.getByTestId('m3e-detail-favorite'));
+    expect(await screen.findByText('offers.guest.favorite')).toBeTruthy();
+    expect(props.onFavorite).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId('m3e-detail-vote-up'));
+    expect(await screen.findByText('offers.guest.vote')).toBeTruthy();
+    expect(props.onVote).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId('m3e-detail-report'));
+    expect(await screen.findByText('offers.guest.report')).toBeTruthy();
+    expect(props.onReport).not.toHaveBeenCalled();
   });
 
   it('opens in the shared rising panel with its close action', async () => {

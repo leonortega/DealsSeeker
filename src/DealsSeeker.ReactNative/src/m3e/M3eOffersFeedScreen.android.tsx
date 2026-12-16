@@ -4,7 +4,7 @@
  * The frame comes straight from design.json; this screen only binds the real
  * offer data and the existing Offers actions to the designed items.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -26,13 +26,13 @@ import {
   resolveRouteChrome,
   type Palette,
 } from '../utils/theme';
-import { announceStatus } from '../utils/announce';
 import { formatDistanceMeters, shorten } from '../utils/format';
 import { M3eFrame, m3eDesign, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import {
   Box,
   Column,
   CreateAction,
+  Icon,
   Image,
   M3eButton,
   M3ePill,
@@ -55,7 +55,8 @@ import {
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { stateHeroExtras, type StateHeroHeading } from './stateHero';
-import { referencePalette } from './referenceDesign';
+import { referenceColorsForMode, referencePalette } from './referenceDesign';
+import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
 import { M3eOffersLandscape, M3eOffersTablet } from './M3eOffersAdaptive.android';
 import { resolveOffersAdaptiveFrame } from '../screens/adaptiveFrames';
 
@@ -75,7 +76,7 @@ export interface M3eOffersFeedScreenProps {
   radiusMeters: number;
   favoritesOnly: boolean;
   loading: boolean;
-  /** Read-only guest discovery (`of_guest`, OFFERS.GUEST.001). */
+  /** Guest session: the standard feed shows the guest mark; contributions prompt sign-in (OFFERS.GUEST.001-R8/R14). */
   isGuest?: boolean;
   stateKind?: M3eOffersStateKind;
   locationUnavailable?: boolean;
@@ -89,28 +90,16 @@ export interface M3eOffersFeedScreenProps {
   onCreate: () => void;
   onOpenSearch: () => void;
   onCycleDistance: () => void;
-  /** Reports the tap-to-hide chrome state so the shell can hide the footer. */
-  onChromeHiddenChange?: (hidden: boolean) => void;
   onOpenMap: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
   onToggleFavoritesOnly: () => void;
   onNavigate: (tab: MainTab) => void;
-  onSignIn: () => void;
-  onWhySignIn: () => void;
   onRetry: () => void;
   onRetryLocation: () => void;
   onClearFilters: () => void;
   onWidenSearch: () => void;
 }
 
-// A press released within this window (with this much finger drift) is a
-// short press that toggles the chrome; holding past it previews the clean
-// photo instead (OFFERS.FEED.IMMERSIVE.001-R63/R64). The window is generous
-// so a deliberate press still toggles on release rather than only previewing
-// while held. Past the platform touch slop the photo's own press is
-// cancelled, so the pan takes over from there and reports the short press.
-const PHOTO_PRESS_MS = 800;
-const PHOTO_PRESS_DRIFT = 20;
 const TOUCH_SLOP = 8;
 
 const NAV: Array<{ icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person'; labelKey: string; tab: MainTab }> = [
@@ -122,22 +111,18 @@ const NAV: Array<{ icon: 'explore' | 'favorite' | 'search' | 'chat' | 'person'; 
 ];
 
 /**
- * The held photo is the page alone (OFFERS.FEED.IMMERSIVE.001-R63): every designed
+ * The two-finger-held photo is the page alone (OFFERS.FEED.IMMERSIVE.001-R63): every designed
  * part of `of_feed` is hidden except the image, so no default label, rail control
  * or snackbar leaks in. Derived from the design so a new part is hidden too.
  */
-function cleanPhotoBindings(
-  imageUri: string | null,
-  label: string,
-  onPress?: () => void
-): Record<string, M3eFrameBinding> {
+function cleanPhotoBindings(imageUri: string | null, label: string): Record<string, M3eFrameBinding> {
   const bindings: Record<string, M3eFrameBinding> = {};
   for (const group of m3eDesign.groups) {
     if (!group.id.startsWith('of_feed:')) {
       continue;
     }
     for (const item of group.items) {
-      bindings[item.id] = item.id === 'of_feed:i0_0' ? { imageUri, label, onPress } : { hidden: true };
+      bindings[item.id] = item.id === 'of_feed:i0_0' ? { imageUri, label } : { hidden: true };
     }
   }
   return bindings;
@@ -163,13 +148,10 @@ export function M3eOffersFeedScreen({
   onCreate,
   onOpenSearch,
   onCycleDistance,
-  onChromeHiddenChange,
   onOpenMap,
   onOpenHelp,
   onToggleFavoritesOnly,
   onNavigate,
-  onSignIn,
-  onWhySignIn,
   onRetry,
   onRetryLocation,
   onClearFilters,
@@ -181,29 +163,9 @@ export function M3eOffersFeedScreen({
   // The lower-left text overlay: two lines until `more` reveals everything
   // (OFFERS.FEED.IMMERSIVE.001-R10/R39).
   const [textExpanded, setTextExpanded] = useState(false);
-  // Holding the photo clears the page down to the image; releasing restores it.
+  // Pressing with two fingers clears the page down to the image; lifting
+  // either finger restores it (OFFERS.FEED.IMMERSIVE.001-R63).
   const [cleanPhoto, setCleanPhoto] = useState(false);
-  // A short tap on the photo toggles the chrome off until tapped again
-  // (OFFERS.FEED.IMMERSIVE.001-R64).
-  const [controlsHidden, setControlsHidden] = useState(false);
-  // The photo's own press and the pan's short-press report can both fire for
-  // the same press; a second report within this window is that press, not a
-  // re-toggle.
-  const lastChromeToggleAt = useRef(0);
-  // Touch-down time of the current pan, so its release can tell a short
-  // press (toggle) from a sustained hold or a swipe.
-  const panStartedAt = useRef(0);
-
-  useEffect(() => {
-    onChromeHiddenChange?.(controlsHidden);
-  }, [controlsHidden, onChromeHiddenChange]);
-
-  useEffect(
-    () => () => {
-      onChromeHiddenChange?.(false);
-    },
-    [onChromeHiddenChange]
-  );
   // `st_reported`'s designed undo control: reports are irreversible, so the
   // control answers with a status instead of a reversal (OFFERS.ACTION.UNDO.001-R12).
   const [reportUndoUnavailable, setReportUndoUnavailable] = useState(false);
@@ -428,8 +390,6 @@ export function M3eOffersFeedScreen({
   }, [offer]);
   const photo = images[Math.min(photoIndex, Math.max(0, images.length - 1))];
   const imageUri = useOfferImageUri(photo);
-  const guestOffer = offers[0];
-  const guestImageUri = useOfferImageUri(guestOffer?.imageUrls?.[0] ?? guestOffer?.imageUrl);
 
   // Adapt only the normal listing; the required empty, error, loading and
   // no-position states keep their designed frames (APP.M3E.001-R9).
@@ -496,7 +456,7 @@ export function M3eOffersFeedScreen({
       state.loading
         ? []
         : [
-            ...(state.hero ? stateHeroExtras(state.frameId, state.hero) : []),
+            ...(state.hero ? stateHeroExtras(state.frameId, state.hero, palette.mode) : []),
             ...(stateSwitch ? [stateSwitch] : []),
           ];
     return (
@@ -515,69 +475,10 @@ export function M3eOffersFeedScreen({
     return null;
   }
 
-  // APP.M3E.001 `of_guest` (O6): read-only discovery for a guest, with the
-  // sign-in prompt in place of the contribution rail (OFFERS.GUEST.001-R4/R8).
-  if (isGuest) {
-    const guestBindings: Record<string, M3eFrameBinding> = {
-      'of_guest:i0_0': navBinding,
-      'of_guest:i1_0': {
-        icon2: 'help',
-        actionLabel: t('common.help'),
-        onActionPress: () => onOpenHelp(),
-      },
-      'of_guest:i2_0': { label: t('offers.guest.browsing'), checked: true },
-      'of_guest:i3_0': {
-        label: shorten(guestOffer.description, 60),
-        supporting: guestOffer.tags.length
-          ? `${formatDistanceMeters(guestOffer.distanceMeters)} · ${guestOffer.tags[0]}`
-          : formatDistanceMeters(guestOffer.distanceMeters),
-        imageUri: guestImageUri,
-        onPress: () => onOpenDetail(guestOffer),
-      },
-      'of_guest:i4_0': { label: t('offers.guest.prompt') },
-      'of_guest:i5_0': { label: t('auth.loginButton'), onPress: onSignIn },
-      'of_guest:i6_0': { label: t('offers.guest.whySignIn'), onPress: onWhySignIn },
-    };
-
-    // The guest frame depicts no mode control; the map stays reachable after the
-    // listed parts (APP.M3E.001-R9, OFFERS.GUEST.001-R1).
-    const guestExtras: M3eFrameExtra[] = [
-      {
-        id: 'of_guest:map-action',
-        width: 380,
-        height: 48,
-        x: 16,
-        y: 541,
-        render: () => (
-          <M3eButton
-            icon="near_me"
-            label={t('offers.mode.map')}
-            onClick={onOpenMap}
-            variant="tonal"
-            width={380}
-          />
-        ),
-      },
-    ];
-
-    return (
-      <View style={{ flex: 1 }} testID="m3e-offers-guest">
-        <M3eFrame
-          bindings={guestBindings}
-          extras={guestExtras}
-          footer="native"
-          frameId="of_guest"
-          palette={palette}
-        />
-      </View>
-    );
-  }
-
   function move(delta: number) {
     setIndex((previous) => Math.min(offers.length - 1, Math.max(0, previous + delta)));
     setPhotoIndex(0);
     setReportUndoUnavailable(false);
-    setControlsHidden(false);
   }
 
   function movePhoto(delta: number) {
@@ -589,28 +490,13 @@ export function M3eOffersFeedScreen({
     });
   }
 
-  // A short press on the photo toggles the chrome off until pressed again
-  // (OFFERS.FEED.IMMERSIVE.001-R64). The photo's own press reports taps that
-  // land on it directly; the pan below reports the same press when a
-  // deliberate press drifts past the touch slop (which cancels the photo's
-  // own press) — both used to lose to the hold preview and do nothing.
-  function toggleChrome() {
-    const now = Date.now();
-    if (now - lastChromeToggleAt.current < 300) {
-      return;
-    }
-    lastChromeToggleAt.current = now;
-    const next = !controlsHidden;
-    setControlsHidden(next);
-    announceStatus(t(next ? 'offers.controlsHidden' : 'offers.controlsShown'));
-  }
-
   const gesture = Gesture.Race(
-    // Holding the offer past a short press clears the page to the photo
-    // alone; the release ends it (OFFERS.FEED.IMMERSIVE.001-R63).
+    // Pressing with two fingers clears the page to the photo alone for as
+    // long as both fingers stay down; lifting either one restores it
+    // (OFFERS.FEED.IMMERSIVE.001-R63).
     Gesture.LongPress()
-      .minDuration(PHOTO_PRESS_MS)
-      .maxDistance(PHOTO_PRESS_DRIFT)
+      .numberOfPointers(2)
+      .minDuration(0)
       .runOnJS(true)
       .onStart(() => setCleanPhoto(true))
       .onFinalize(() => setCleanPhoto(false)),
@@ -621,32 +507,7 @@ export function M3eOffersFeedScreen({
       // While the text is expanded the page does not change: a vertical drag
       // scrolls the text instead (OFFERS.FEED.IMMERSIVE.001-R10).
       .enabled(!textExpanded)
-      .onBegin(() => {
-        panStartedAt.current = Date.now();
-      })
       .onEnd((event) => {
-        // A short press that drifted past the touch slop reaches the pan
-        // instead of the photo's own press: released within the short-press
-        // window and distance on the photo — not the top chrome, the right
-        // rail or the lower text overlay — it toggles the chrome (R64).
-        // Pure taps never activate the pan, so the controls above the photo
-        // keep receiving theirs.
-        const startedAt = panStartedAt.current;
-        const isShortPress =
-          startedAt > 0 &&
-          Date.now() - startedAt <= PHOTO_PRESS_MS &&
-          Math.max(Math.abs(event.translationX), Math.abs(event.translationY)) <= PHOTO_PRESS_DRIFT;
-        if (isShortPress && !offer.isReported && (!textExpanded || controlsHidden)) {
-          const { width, height } = viewport;
-          const onPhoto =
-            event.absoluteY > height * 0.22 &&
-            event.absoluteY < height * 0.68 &&
-            event.absoluteX < width * 0.87;
-          if (onPhoto) {
-            toggleChrome();
-            return;
-          }
-        }
         if (Math.abs(event.translationX) > Math.abs(event.translationY)) {
           if (Math.abs(event.translationX) > 48) {
             movePhoto(event.translationX < 0 ? 1 : -1);
@@ -703,12 +564,11 @@ export function M3eOffersFeedScreen({
   }
 
   const bindings: Record<string, M3eFrameBinding> = {
-    // A short tap on the photo toggles the chrome (R64); holding it clears
-    // the page temporarily instead (R63).
+    // The photo itself is inert: a tap opens nothing, and the full-image
+    // preview is the two-finger press (OFFERS.FEED.IMMERSIVE.001-R63).
     'of_feed:i0_0': {
       imageUri,
       label: t('offers.offerImage'),
-      onPress: toggleChrome,
     },
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict
@@ -806,6 +666,38 @@ export function M3eOffersFeedScreen({
   );
 
   const textOverlayExtras: M3eFrameExtra[] = [
+    // OFFERS.GUEST.001-R8/R14: guests browse this standard feed; the compact
+    // guest pill sits centered in the header row, aligned with the help control.
+    ...(isGuest
+      ? [
+          {
+            id: 'of_feed:guest-chip',
+            width: 184,
+            height: 36,
+            x: 114,
+            y: 30,
+            render: () => (
+              <Surface
+                color={referenceColorsForMode(palette.mode).mintChip}
+                contentColor={referenceColorsForMode(palette.mode).ink}
+                shape={Shape.Pill({})}
+                modifiers={[fillMaxSize(), semantics({ contentDescription: t('offers.guest.browsing') })]}
+              >
+                <Row
+                  modifiers={[fillMaxSize(), padding(16, 0, 16, 0)]}
+                  verticalAlignment="center"
+                  horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+                >
+                  <Icon source={m3eAndroidIconSource('person_off')} modifiers={[size(18, 18)]} />
+                  <M3eText size={13} bold maxLines={1}>
+                    {t('offers.guest.browsing')}
+                  </M3eText>
+                </Row>
+              </Surface>
+            ),
+          },
+        ]
+      : []),
     // The promoted marker: a red pill in the filter-pill design sitting over
     // the text overlay with a small gap above it (APP.M3E.001-R11); it keeps
     // the designed chip's press behavior (opens the detail).
@@ -949,6 +841,8 @@ export function M3eOffersFeedScreen({
             y: 682,
             width: 344,
             height: 48,
+            // Above the create action (zIndex 1) where the designed slots overlap.
+            zIndex: 2,
             render: () => (
               <M3eSnackbar
                 action={notice.actionLabel}
@@ -973,7 +867,7 @@ export function M3eOffersFeedScreen({
   // The immersive presentation presents the same reference controls as Map
   // (APP.M3E.001-R11): cream filter pills and pale rail buttons from the
   // reference palette over the full-bleed photo.
-  const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: '#fdf6ec' };
+  const surfacePalette: Palette = { ...referencePalette(palette), panelAlt: referenceColorsForMode(palette.mode).fieldFill };
 
   return (
     <>
@@ -988,13 +882,11 @@ export function M3eOffersFeedScreen({
           testID="m3e-offers-feed"
         >
           <M3eFrame
-            bindings={
-              controlsHidden ? cleanPhotoBindings(imageUri, t('offers.offerImage'), toggleChrome) : bindings
-            }
+            bindings={bindings}
             /* The 25 dp band above the photo is the immersive status-bar chrome
                (OFFERS.FEED.IMMERSIVE.001-R36/R60), never a light strip. */
             canvasBackground={resolveRouteChrome('immersive', palette).background}
-            extras={controlsHidden ? [] : textOverlayExtras}
+            extras={textOverlayExtras}
             footer="native"
             frameId="of_feed"
             palette={surfacePalette}
@@ -1002,7 +894,7 @@ export function M3eOffersFeedScreen({
         </Animated.View>
       </GestureDetector>
       {cleanPhoto ? (
-          // While the photo is held, the page is the photo alone: the same
+          // While both fingers hold the page down, it is the photo alone: the same
           // frame with only its image, in its own window so the floating footer
           // and every other control are out of the way (OFFERS.FEED.IMMERSIVE.001-R63).
           <Modal

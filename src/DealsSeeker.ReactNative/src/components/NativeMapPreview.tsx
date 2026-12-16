@@ -7,6 +7,25 @@ import { useApp } from '../hooks/useApp';
 
 const promotedPinSource = require('../../assets/brand/promoted-pin.png');
 
+/** Dark map surface (APP.THEME.001-R23): charcoal base, dark green parks, light labels. */
+const DARK_MAP_STYLE = [
+  { elementType: 'geometry', stylers: [{ color: '#212326' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#b9bdc4' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#17191c' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#2c2f33' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#232a26' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1e3a2a' }] },
+  { featureType: 'poi.park', elementType: 'labels.text.fill', stylers: [{ color: '#7fae94' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#34383d' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#24262a' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#9aa0a8' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3d3a33' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#2f3237' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#16202a' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6f87a0' }] },
+];
+
 export interface NativeMapPreviewProps {
   center: GeoPoint;
   businesses: BusinessMarkerDto[];
@@ -59,6 +78,7 @@ export function NativeMapPreview({
   return (
     <View testID="native-map" style={[styles.container, height ? { height } : null]}>
       <MapView
+        customMapStyle={palette.mode === 'dark' ? DARK_MAP_STYLE : undefined}
         style={styles.map}
         initialRegion={{
           latitude: center.lat,
@@ -92,7 +112,7 @@ export function NativeMapPreview({
           <Marker
             testID="native-map-user"
             coordinate={{ latitude: center.lat, longitude: center.lng }}
-            pinColor={palette.success}
+            pinColor="#4285f4"
             title={hint}
           />
         ) : null}

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Recent Searches and Saved Radius/Filter Presets
-- **Version**: `v1.2`
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: Offers View (standard search bar and immersive search sheet)
 - **Priority**: Medium
@@ -29,6 +29,7 @@ Let users repeat past searches and reapply saved radius/filter combinations in o
 - `OFFERS.SEARCH.RECENTS.001-R9`: Displaying or focusing recent searches and presets shall not start a lookup; lookup timing, stale-result discarding and progress behavior shall follow `APP.SEARCH.INTERACTION.001`.
 - `OFFERS.SEARCH.RECENTS.001-R10`: A recalled query or preset shall use the same matching, radius and pagination behavior as a typed query, and shall respect the 200-character input cap defined in `OFFERS.SEARCH.001`.
 - `OFFERS.SEARCH.RECENTS.001-R11`: The system shall bound the number of recent searches and saved presets, discarding the least recently used entry when the cap is reached, so that the accelerator list stays glanceable.
+- `OFFERS.SEARCH.RECENTS.001-R12`: Recent searches and saved presets shall be persisted on the device in the same secure storage used for user preferences, scoped to the active user (a shared global bucket when unauthenticated), so they survive app restarts and remain isolated between accounts as defined in R7.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -66,6 +67,12 @@ Scenario: Entries are scoped to the active user
   Given one user saved a preset
   When a different user signs in and opens the search controls
   Then the first user's preset shall not be offered
+
+Scenario: Entries persist across an app restart for the same user
+  Given the user saved a preset and searched for "coffee"
+  When the app is relaunched and the same user signs in
+  Then "coffee" shall be offered as a recent search
+  And the saved preset shall be offered with its saved values
 
 Scenario: Displaying entries does not trigger a lookup
   Given the search controls are open and recent searches are visible

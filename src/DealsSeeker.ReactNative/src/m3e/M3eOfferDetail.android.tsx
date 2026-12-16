@@ -31,6 +31,7 @@ import {
   M3eChip,
   M3eIconButton,
   M3ePromotedPill,
+  M3eSnackbar,
   M3eTag,
   M3eText,
   M3eTheme,
@@ -48,9 +49,9 @@ import {
   verticalScroll,
 } from './kit.android';
 import {
-  REFERENCE_COLORS,
-  mapBackdropUri,
+  mapBackdropUriFor,
   referenceBackdropStyle,
+  referenceColorsForMode,
   referencePalette,
 } from './referenceDesign';
 import { m3eAndroidIconSource, type M3eAndroidIconName } from './m3eAndroidIcons.android';
@@ -65,6 +66,8 @@ export interface M3eOfferDetailProps {
   onReport: (offer: OfferItemDto) => void;
   onDirections: (offer: OfferItemDto) => void;
   onComments: (offer: OfferItemDto) => void;
+  /** Guest session: contributions answer with a sign-in message (OFFERS.GUEST.001-R5). */
+  isGuest?: boolean;
   /** The Promoted/Reported chips open the detail status sheet (APP.M3E.001 `of_detail_status`). */
   onOpenStatusSheet?: (offer: OfferItemDto) => void;
   /** First page of comments for the preview; the comments sheet loads the rest (OFFERS.COMMENTS.001). */
@@ -140,6 +143,7 @@ export function M3eOfferDetail({
   onReport,
   onDirections,
   onComments,
+  isGuest = false,
   onOpenStatusSheet,
   getComments,
   language = 'en',
@@ -150,6 +154,16 @@ export function M3eOfferDetail({
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsError, setCommentsError] = useState(false);
   const [commentsRetryNonce, setCommentsRetryNonce] = useState(0);
+  const [gateMessage, setGateMessage] = useState<string | null>(null);
+
+  /** OFFERS.GUEST.001-R5: a guest contribution answers with a sign-in message, no undo. */
+  const guarded = (messageKey: string, action: () => void) => () => {
+    if (isGuest) {
+      setGateMessage(t(messageKey));
+      return;
+    }
+    action();
+  };
   const activePhoto = Math.min(photoIndex, Math.max(0, images.length - 1));
   const imageUri = useOfferImageUri(images[activePhoto]);
 
@@ -215,7 +229,8 @@ export function M3eOfferDetail({
   // The detail presents the approved reference design (APP.THEME.001-R21):
   // authored backdrop colors, peach/mint section cards and authored actions.
   const surfacePalette = referencePalette(palette);
-  const tagPalette = { ...surfacePalette, accentText: REFERENCE_COLORS.ink };
+  const refColors = referenceColorsForMode(palette.mode);
+  const tagPalette = { ...surfacePalette, accentText: refColors.ink };
 
   return (
     // The detail shares the full-height rising panel of comments and
@@ -232,7 +247,7 @@ export function M3eOfferDetail({
           <RNImage
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            source={{ uri: mapBackdropUri }}
+            source={{ uri: mapBackdropUriFor(palette.mode) }}
             resizeMode="stretch"
             style={referenceBackdropStyle}
           />
@@ -356,7 +371,7 @@ export function M3eOfferDetail({
               </Column>
 
               {/* Description. */}
-              <SectionCard icon="description" palette={surfacePalette} tint={REFERENCE_COLORS.accentSoft} title={t('add.description')}>
+              <SectionCard icon="description" palette={surfacePalette} tint={refColors.accentSoft} title={t('add.description')}>
                 <M3eText size={14}>{offer.description}</M3eText>
               </SectionCard>
 
@@ -364,7 +379,7 @@ export function M3eOfferDetail({
               <SectionCard
                 icon="check_circle"
                 palette={surfacePalette}
-                tint={REFERENCE_COLORS.mintSoft}
+                tint={refColors.mintSoft}
                 title={t('offers.available')}
                 trailing={
                   <Surface
@@ -387,7 +402,7 @@ export function M3eOfferDetail({
                     label={String(offer.positiveAvailabilityCount)}
                     variant="tonal"
                     disabled={offer.hasCurrentUserVoted}
-                    onClick={() => onVote(offer, 1)}
+                    onClick={guarded('offers.guest.vote', () => onVote(offer, 1))}
                     modifiers={[weight(1)]}
                     testID="m3e-detail-vote-up"
                   />
@@ -397,7 +412,7 @@ export function M3eOfferDetail({
                     label={String(offer.negativeAvailabilityCount)}
                     variant="tonal"
                     disabled={offer.hasCurrentUserVoted}
-                    onClick={() => onVote(offer, 2)}
+                    onClick={guarded('offers.guest.vote', () => onVote(offer, 2))}
                     modifiers={[weight(1)]}
                     testID="m3e-detail-vote-down"
                   />
@@ -405,8 +420,9 @@ export function M3eOfferDetail({
                     icon="report"
                     label={t('offers.action.report')}
                     variant="tonal"
-                    onClick={() => onReport(offer)}
-                    modifiers={[weight(1)]}
+                    onClick={guarded('offers.guest.report', () => onReport(offer))}
+                    modifiers={[weight(1.5)]}
+                    maxLines={1}
                     testID="m3e-detail-report"
                   />
                 </Row>
@@ -414,12 +430,12 @@ export function M3eOfferDetail({
 
               {/* Favorite. */}
               <Surface
-                color={REFERENCE_COLORS.accentSoft}
+                color={refColors.accentSoft}
                 contentColor={surfacePalette.ink}
                 shape={Shape.Pill({})}
                 modifiers={[
                   fillMaxWidth(),
-                  clickable(() => onFavorite(offer)),
+                  clickable(guarded('offers.guest.favorite', () => onFavorite(offer))),
                   testIdModifier('m3e-detail-favorite'),
                 ]}
               >
@@ -436,11 +452,20 @@ export function M3eOfferDetail({
                 </Box>
               </Surface>
 
+              {gateMessage ? (
+                <M3eSnackbar
+                  message={gateMessage}
+                  containerColor={surfacePalette.inverseSurface}
+                  contentColor={surfacePalette.inverseOnSurface}
+                  testID="m3e-detail-gate-message"
+                />
+              ) : null}
+
               {/* Comments preview; the header opens the full sheet. */}
               <SectionCard
                 icon="chat"
                 palette={surfacePalette}
-                tint={REFERENCE_COLORS.accentSoft}
+                tint={refColors.accentSoft}
                 title={t('comments.title')}
                 trailing={
                   <M3eButton

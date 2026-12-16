@@ -15,6 +15,7 @@ import {
   FlowRow,
   M3eDialog,
   M3eSheet,
+  M3eSnackbar,
   M3eText,
   M3E_SPACE,
   Surface,
@@ -44,16 +45,17 @@ export function AccountView(props: M3eAccountViewProps) {
     onLogout,
     onRemoveOffer,
     onSelectAvatar,
-    onSelectWorld,
     onSelectAppearance,
     onSelectLanguage,
     onSelectDefaultPresentation,
     onToggleNavigationMode,
     onToggleSystemTheme,
+    guest = false,
+    onExitGuestSettings,
   } = props;
 
   const reduceMotion = useReduceMotion();
-  const [destination, setDestination] = useState<AccountDestination>('profile');
+  const [destination, setDestination] = useState<AccountDestination>(props.initialDestination ?? 'profile');
   const [selectedOfferId, setSelectedOfferId] = useState<string>();
   const [avatarSheet, setAvatarSheet] = useState(false);
 
@@ -75,20 +77,23 @@ export function AccountView(props: M3eAccountViewProps) {
         onDismissRemove();
         return true;
       }
+      if (guest) {
+        onExitGuestSettings?.();
+        return true;
+      }
       setDestination(destination === 'owned-actions' ? 'my-offers' : 'profile');
       return true;
     });
-  }, [avatarSheet, destination, onDismissRemove, pendingRemoval]);
+  }, [avatarSheet, destination, guest, onDismissRemove, onExitGuestSettings, pendingRemoval]);
 
   const actions: AccountFrameActions = {
-    toProfile: () => setDestination('profile'),
+    toProfile: guest ? () => onExitGuestSettings?.() : () => setDestination('profile'),
     toSettings: () => setDestination('settings'),
     toMyOffers: () => setDestination('my-offers'),
     toOwnedActions: (offerId) => {
       setSelectedOfferId(offerId);
       setDestination('owned-actions');
     },
-    selectWorld: onSelectWorld,
     toggleSystemTheme: onToggleSystemTheme,
     selectAppearance: onSelectAppearance,
     toggleNavigationMode: onToggleNavigationMode,
@@ -120,9 +125,9 @@ export function AccountView(props: M3eAccountViewProps) {
     selectedOfferId,
     // While the avatar sheet states a failed save inside it, the frame snackbar stays silent.
     status: avatarSheet && status === t('account.avatarSaveFailed') ? null : status,
+    statusAction: props.statusAction,
     systemTheme: props.systemTheme,
     t,
-    themeWorld: props.themeWorld,
   });
 
   const avatar = avatarEmoji(avatarId);
@@ -146,6 +151,15 @@ export function AccountView(props: M3eAccountViewProps) {
     render: () => avatarSurface,
   };
 
+  // OFFERS.GUEST.001-R15: the guest configuration leads with the settings icon.
+  if (guest && destination === 'settings') {
+    frame.bindings['ac_settings:i1_0'] = {
+      ...frame.bindings['ac_settings:i1_0'],
+      icon: 'settings',
+      actionLabel: t('account.settings'),
+    };
+  }
+
   return (
     /* A destination change cross-fades instead of cutting (APP.M3E.001-R13);
        reduced motion presents without animation. */
@@ -157,14 +171,39 @@ export function AccountView(props: M3eAccountViewProps) {
     >
       <M3eFrame
         bindings={frame.bindings}
-        extras={
-          frame.frameId === 'ac_my_offers_empty' && !props.loading && !props.loadFailed
+        extras={[
+          ...(frame.frameId === 'ac_my_offers_empty' && !props.loading && !props.loadFailed
             ? stateHeroExtras('ac_my_offers_empty', {
                 title: t('account.noOffers'),
                 hints: [t('account.noOffersHint')],
-              })
-            : []
-        }
+              }, props.palette.mode)
+            : []),
+          // The settings frame draws no status surface of its own, so a saved
+          // setting (with its undo) stands as an extra in the same band.
+          ...(destination === 'settings' && status
+            ? [
+                {
+                  id: 'ac_settings:notice',
+                  x: 34,
+                  // Above the floating footer pill, which covers the band at 758.
+                  y: 700,
+                  width: 344,
+                  height: 48,
+                  zIndex: 2,
+                  render: () => (
+                    <M3eSnackbar
+                      action={props.statusAction?.label}
+                      containerColor={palette.inverseSurface}
+                      contentColor={palette.inverseOnSurface}
+                      message={status}
+                      onAction={props.statusAction?.onPress}
+                      testID="m3e-ac-settings-notice"
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
         footer="native"
         frameId={frame.frameId}
         palette={palette}
@@ -207,7 +246,12 @@ export function AccountView(props: M3eAccountViewProps) {
                     shape={Shape.Circle({ radius: 1 })}
                     modifiers={[
                       size(48, 48),
-                      clickable(() => onSelectAvatar(option.avatarId)),
+                      clickable(async () => {
+                        const saved = await onSelectAvatar(option.avatarId);
+                        if (saved) {
+                          setAvatarSheet(false);
+                        }
+                      }),
                       semantics({ contentDescription: `${t('settings.avatar')} ${option.emoji}` }),
                       testIdModifier(`m3e-avatar-option-${option.avatarId}`),
                     ]}

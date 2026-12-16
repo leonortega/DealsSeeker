@@ -35,7 +35,7 @@ import {
   m3eShape,
 } from './kit.android';
 import { m3eAndroidIconSource, type M3eAndroidIconName } from './m3eAndroidIcons.android';
-import { REFERENCE_COLORS } from './referenceDesign';
+import { referenceColorsForMode } from './referenceDesign';
 
 /** A small bar at the list edge that says more offers continue in that direction (OFFERS.MAP.001-R24). */
 export function ListEdgeIndicator({
@@ -109,11 +109,12 @@ export function OfferMapCard({
   const imageUri = useOfferImageUri(offer.imageUrl ?? offer.imageUrls?.[0]);
   const available = offer.isActive && offer.positiveAvailabilityCount >= offer.negativeAvailabilityCount;
   const mintCard = index % 2 === 1;
-  const oppositeTint = mintCard ? REFERENCE_COLORS.accentSoft : REFERENCE_COLORS.mintSoft;
-  const tagPalette = { ...palette, accentMuted: oppositeTint, accentText: REFERENCE_COLORS.ink };
+  const refColors = referenceColorsForMode(palette.mode);
+  const oppositeTint = mintCard ? refColors.accentSoft : refColors.mintSoft;
+  const tagPalette = { ...palette, accentMuted: oppositeTint, accentText: refColors.ink };
   return (
     <Surface
-      color={mintCard ? REFERENCE_COLORS.mintSoft : palette.accentMuted}
+      color={mintCard ? refColors.mintSoft : palette.accentMuted}
       contentColor={palette.ink}
       shape={m3eShape(M3E_SHAPE.card)}
       modifiers={[fillMaxWidth()]}

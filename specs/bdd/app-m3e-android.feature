@@ -159,7 +159,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `of_search` | `O3 · Search` |
       | `of_detail` | `O4 · Detail` |
       | `st_comments` | `O5 · Comments` |
-      | `of_guest` | `O6 · Guest browsing` |
       | `of_sign_in_guard` | `O7 · Sign-in guard` |
       | `of_no_results` | `O9 · No results (filtered)` |
       | `of_empty` | `O10 · No offers (empty)` |
@@ -201,6 +200,13 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `adp_landscape` | `D1 · Offers landscape` |
       | `adp_tablet` | `D2 · Offers tablet` |
       | `adp_add_tablet` | `D3 · Add Offer tablet` |
+  Scenario: Completion views present their text in a colored container with an icon
+    Given a completion frame (fb_suggest_done, fb_report_done, or ad_created) is rendered
+    When the view is shown in either system appearance
+    Then its title and supporting text appear inside a colored container with a leading icon over the authored backdrop
+    And the designed actions appear below the container
+    And no plain uncontained completion text is shown
+
   Scenario: Login is the first reference view of the desired design
     Given the user is on the Login view in either system appearance
     When the ac_login frame is rendered

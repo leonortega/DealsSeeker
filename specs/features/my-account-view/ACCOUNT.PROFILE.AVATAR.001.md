@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: User Avatar Configuration
-- **Version**: `v1.2`
+- **Version**: `v1.3`
 - **Status**: Approved
 - **Context/View**: My Account View / Settings
 - **Priority**: Medium
@@ -26,6 +26,7 @@ Allow authenticated users to choose a preset avatar that identifies them in comm
 - `ACCOUNT.PROFILE.AVATAR.001-R7`: The system shall show a recoverable error state when the avatar choice cannot be saved, keeping the previously saved avatar.
 - `ACCOUNT.PROFILE.AVATAR.001-R8`: After a successful avatar change, the account profile hero shall show the new avatar immediately without requiring a reload or sign-in.
 - `ACCOUNT.PROFILE.AVATAR.001-R9`: The preset avatar set shall be a catalog of face emojis covering human faces and animal faces, and the settings section shall present it as a wrapped emoji selection where the chosen emoji is marked as active.
+- `ACCOUNT.PROFILE.AVATAR.001-R10`: After a successful avatar change, the system shall close the avatar selection, show the new avatar in the profile hero, and show a saved message with one undo action as defined by `APP.FEEDBACK.001`; selecting undo shall save and show the previously selected avatar again. When the save fails, the selection shall stay open with the recoverable error of R7.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -61,6 +62,14 @@ Scenario: Avatar selection fails
   And the avatar choice cannot be saved
   Then the previously saved avatar shall remain selected
   And a recoverable error state shall be shown
+
+Scenario: Avatar change can be undone
+  Given the user is viewing the account profile hero with an existing avatar
+  When the user selects a different preset avatar and the save succeeds
+  Then the selection shall close
+  And a saved message with one undo action shall be shown
+  When the user selects undo
+  Then the previously selected avatar shall be saved and shown again
 ```
 
 ## Example Inputs/Outputs
@@ -84,3 +93,4 @@ Scenario: Avatar selection fails
 - `OFFERS.COMMENTS.001`
 - `ACCOUNT.PROFILE.001`
 - `APP.SHELL.001`
+- `APP.FEEDBACK.001`
