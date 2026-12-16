@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppFooter } from '../../src/m3e/AppFooter.android';
 import { useApp } from '../../src/hooks/useApp';
 import { isPanelDestination, resolveTabFromRoute } from '../../src/navigation/tabs';
+import { useReduceMotion } from '../../src/hooks/useReduceMotion';
+import { motion } from '../../src/theme';
 import { SearchScreen } from '../../src/screens/SearchScreen';
 import { SuggestionsScreen } from '../../src/screens/SuggestionsScreen';
 import { FavoritesScreen } from '../../src/screens/FavoritesScreen';
@@ -23,6 +25,7 @@ import { FavoritesScreen } from '../../src/screens/FavoritesScreen';
  */
 export default function TabsLayout() {
   const { activeTab, openTab } = useApp();
+  const reduceMotion = useReduceMotion();
   const segment = usePathname().split('/')[1] ?? '';
 
   return (
@@ -32,9 +35,11 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           sceneStyleInterpolator: SceneStyleInterpolators.forFade,
-          // The panels' spring (M3eRisingSheet SPRING), so tab scenes
-          // cross-fade with the same motion (APP.M3E.001-R13).
-          transitionSpec: { animation: 'spring', config: { stiffness: 200, damping: 22, mass: 0.9 } },
+          // Tab scenes cross-fade on the shared nav spring (APP.MOTION.001-R2);
+          // reduced motion completes the fade immediately (R8).
+          transitionSpec: reduceMotion
+            ? { animation: 'timing', config: { duration: 0 } }
+            : { animation: 'spring', config: { ...motion.navSpring } },
         }}
         tabBar={({ navigateToTab, state }) => (
           <AppFooter

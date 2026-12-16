@@ -1,24 +1,17 @@
 /**
  * APP.M3E.001: the Feed/Map switch on the Offers state frames.
  *
- * The approved state frames (`st_error`, `st_offline`,
- * `of_empty`, `of_no_position`, `st_reported`) draw no mode control of their
- * own, while OFFERS.MODE.SWITCH.001 keeps the two presentations reachable from
- * the Offers view in every state — except the filtered-empty (`of_no_results`)
- * state, which carries no mode control (OFFERS.MODE.SWITCH.001-R3). The switch
- * therefore follows the listed parts, at the first free band under the state's
- * own content (APP.M3E.001-R9), and this helper returns `null` for the
- * filtered-empty frame.
+ * When no offers are shown the mode control is not presented at all
+ * (OFFERS.MODE.SWITCH.001-R3): the empty, filtered-empty (`of_no_results`),
+ * error, offline and no-position frames draw no switch. Only the reported
+ * state (`st_reported`), which presents an offer, keeps the switch, following
+ * the listed parts at the first free band under its content (APP.M3E.001-R9).
  */
 import type { M3eFrameExtra } from './frame.android';
 import { ModeSwitch } from './kit.android';
 
-/** First free band under each state's content, in design dp. */
+/** First free band under the reported state's content, in design dp. */
 const STATE_SWITCH_Y: Record<string, number> = {
-  of_no_position: 410,
-  st_error: 410,
-  st_offline: 410,
-  of_empty: 490,
   st_reported: 501,
 };
 
@@ -38,8 +31,9 @@ export function offersStateSwitchExtra({
   onOpenFeed,
   onOpenMap,
 }: OffersStateSwitchInput): M3eFrameExtra | null {
-  // The filtered-empty state carries no mode control (OFFERS.MODE.SWITCH.001-R3).
-  if (frameId === 'of_no_results') {
+  // No offers are shown in any standing state except the reported-offer one:
+  // without an offers view there is nothing to switch between (R3).
+  if (frameId !== 'st_reported') {
     return null;
   }
   return {

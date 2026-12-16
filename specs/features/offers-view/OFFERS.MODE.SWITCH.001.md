@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Explicit Feed/Map presentation switch
-- **Version**: `v1.6`
+- **Version**: `v1.7`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations)
 - **Priority**: High
@@ -20,7 +20,7 @@ Let the user choose the offers presentation explicitly from the Offers header, i
 ## Requirements
 - `OFFERS.MODE.SWITCH.001-R1`: The Offers header shall present a mode control with exactly two options, `Feed` and `Map`.
 - `OFFERS.MODE.SWITCH.001-R2`: Selecting `Feed` shall display the immersive full-screen offer feed; selecting `Map` shall display the standard offers view with the map for the current context.
-- `OFFERS.MODE.SWITCH.001-R3`: In both presentations, their loading states and the Offers state frames — except the filtered-empty (no-results) state, which shall carry no mode control — the mode control shall present the reference segmented design of `APP.M3E.001-R11`: a mint track narrower than the content column, the selected segment filled orange, an amp stories icon for `Feed` and a location pin icon for `Map` beside their labels.
+- `OFFERS.MODE.SWITCH.001-R3`: In both presentations and their loading states, the mode control shall present the reference segmented design of `APP.M3E.001-R11`: a mint track narrower than the content column, the selected segment filled orange, an amp stories icon for `Feed` and a location pin icon for `Map` beside their labels. When no offers are shown — the empty, filtered-empty (no-results), error, offline and no-position standing states — the mode control shall not be presented at all, since there is no offers view to switch between; the reported-offer state, which presents an offer, keeps the mode control.
 - `OFFERS.MODE.SWITCH.001-R4`: The presentation chosen as the default view in Settings shall persist across restarts and shall be selected on cold start (`Feed` when never chosen); the header switch shall change the presentation for the current session only, without changing the saved default.
 - `OFFERS.MODE.SWITCH.001-R8`: The Settings view shall offer a Default view control with exactly the `Feed` and `Map` options; selecting one shall save it as the default view and switch the current Offers presentation immediately.
 - `OFFERS.MODE.SWITCH.001-R5`: Switching mode shall preserve the active query, coverage radius, and favorites filter.
@@ -78,6 +78,12 @@ Scenario: Mode control is accessible
   Given the Offers header is displayed
   When the mode control is rendered
   Then each option exposes its role and selected state to assistive technology
+
+Scenario: No mode control when no offers are shown
+  Given the Offers view stands in an empty, filtered-empty, error, offline or no-position state with no offers displayed
+  When the state is rendered in either presentation
+  Then no Feed/Map mode control is presented
+  And the state's own recovery action remains available
 ```
 
 ## Example Inputs/Outputs

@@ -27,6 +27,7 @@
 | `APP.LOCATION.QUERY.001` | `bdd/app-location-query.feature` | N/A | `examples/application-shell/app-location-query.debounce.json` |
 | `APP.THEME.001` | `bdd/app-theme.feature` | N/A | `examples/application-shell/app-theme.system-dark.json`, `examples/application-shell/app-theme.dark-reference.json` |
 | `APP.THEME.002` | `bdd/app-theme-surface-coverage.feature` | N/A | N/A |
+| `APP.MOTION.001` | `bdd/app-motion.feature` | N/A | N/A |
 | `APP.THEME.005` | `bdd/app-theme-tangerine-mint.feature` | N/A | N/A |
 | `APP.TYPOGRAPHY.001` | `bdd/app-typography.feature` | N/A | N/A |
 | `APP.LOCALIZATION.001` | `bdd/app-localization.feature` | N/A | `examples/application-shell/app-localization.es-ar.json` |

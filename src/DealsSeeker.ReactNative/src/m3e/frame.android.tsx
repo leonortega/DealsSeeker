@@ -157,6 +157,8 @@ export interface M3eFrameBinding {
   leadingNumber?: number;
   /** Offer photo drawn as the list row's leading visual instead of an icon. */
   leadingImageUri?: string | null;
+  /** Full-bleed image: extend the designed height through the bottom system inset. */
+  bleedToEdge?: boolean;
   /** Localized labels/icons for tabs, bottom navigation and nav rail items. */
   tabs?: Array<{ icon?: M3eAndroidIconName; label: string }>;
   /** Track color drawn behind a segmented tabs row (the reference segmented pill). */
@@ -417,6 +419,12 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
       const designedW =
         item.kind === 'text' ? (item.width ?? availWidth) : designedWidth(item, designFrame, availWidth);
       const designedH = m3eDesignedHeight(item, designFrame);
+      // A full-bleed photo keeps going through the system navigation inset, so
+      // the page has no uncovered strip under the floating footer.
+      const heightPx =
+        designedH !== undefined
+          ? dpY(designedH) + (item.kind === 'image' && binding?.bleedToEdge ? insets.bottom : 0)
+          : undefined;
       const onPress = binding?.onPress ?? (() => onItemPress?.(item, group));
 
       return (
@@ -424,7 +432,7 @@ export function M3eFrame({ frameId, palette, bindings, extras, onItemPress, widt
           key={item.id}
           modifiers={[
             ...(designedW !== undefined ? [widthModifier(dp(designedW))] : []),
-            ...(designedH !== undefined ? [heightModifier(dpY(designedH))] : []),
+            ...(heightPx !== undefined ? [heightModifier(heightPx)] : []),
           ]}
         >
           {renderItem({

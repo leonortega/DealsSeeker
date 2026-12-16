@@ -123,7 +123,9 @@ export function completionTextExtras(
       x: 16,
       y: 96,
       width: 380,
-      height: 132,
+      // Room for a wrapped title plus three-line hints at large text sizes;
+      // the designed action below starts at y=270.
+      height: 164,
       render: () => (
         <Surface color={c.mintSoft} shape={m3eShape(M3E_SHAPE.card)} modifiers={[fillMaxSize()]}>
           <Row
@@ -148,7 +150,7 @@ export function completionTextExtras(
                 </M3eText>
               ) : null}
               {heading.hints.map((hint) => (
-                <M3eText key={hint} size={14} color={c.inkMuted} maxLines={2}>
+                <M3eText key={hint} size={14} color={c.inkMuted} maxLines={3}>
                   {hint}
                 </M3eText>
               ))}

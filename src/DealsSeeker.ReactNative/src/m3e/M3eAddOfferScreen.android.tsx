@@ -146,12 +146,12 @@ export function M3eAddOfferScreen(props: M3eAddOfferScreenProps) {
   const frameWidth = viewport.width >= 840 && frameId !== 'adp_add_tablet' ? 412 : undefined;
   // The help action sits at the right end of the frame's own bar (APP.M3E.001-R9),
   // so its canvas x follows the designed canvas width. Its center aligns with
-  // the back chip's rendered center on the bar line (chip center canvas y48).
+  // the back chip's rendered center on the bar line (chip center canvas y56).
   const canvasWidth = frameId === 'adp_add_tablet' ? TABLET_CANVAS_WIDTH : PHONE_CANVAS_WIDTH;
   plan.extras.push({
     id: 'ad:help',
     x: canvasWidth - 60,
-    y: 24,
+    y: 32,
     width: 48,
     height: 48,
     render: () => (

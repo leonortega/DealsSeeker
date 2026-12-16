@@ -19,6 +19,7 @@ import { useAbortableRequest } from '../hooks/useAbortableRequest';
 import { useApp } from '../hooks/useApp';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useReduceMotion } from '../hooks/useReduceMotion';
+import { motion } from '../theme';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { STATUS_DWELL_MS, useStatusNotice } from '../hooks/useStatusNotice';
 import { partitionOffers } from '../utils/format';
@@ -603,7 +604,7 @@ export function OffersScreen() {
   const feedOpacity = useSharedValue(immersiveOffers ? 1 : 0);
   const mapOpacity = useSharedValue(immersiveOffers ? 0 : 1);
   useEffect(() => {
-    const spring = { damping: 26, stiffness: 260, mass: 0.9 };
+    const spring = motion.spring.standard;
     feedOpacity.value = reduceMotion
       ? immersiveOffers
         ? 1

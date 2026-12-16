@@ -151,6 +151,8 @@ describe('AccountScreen', () => {
     await renderAccount();
 
     expect(screen.getByTestId('m3e-screen-ac_settings')).toBeTruthy();
+    // No leading settings button re-enters configuration (OFFERS.GUEST.001-R15).
+    expect(screen.queryByTestId('m3e-ac_settings:i1_0')).toBeNull();
     expect(screen.queryByTestId('m3e-screen-ac_login')).toBeNull();
     expect(screen.queryByText('Tester')).toBeNull();
     expect(mockGetMyProfile).not.toHaveBeenCalled();

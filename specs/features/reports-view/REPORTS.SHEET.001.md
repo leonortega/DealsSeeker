@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Report Panel Matching Comments
-- **Version**: `v1.3`
+- **Version**: `v1.4`
 - **Status**: Approved
 - **Context/View**: Reports, Offers overlays
 - **Priority**: Medium
@@ -25,6 +25,7 @@ Give report submission the same look, feel and interaction model as the offer co
 - `REPORTS.SHEET.001-R5`: Dismissing the sheet shall not change the offer or its report state.
 - `REPORTS.SHEET.001-R6`: The behavior shall be identical in both presentations, themes and supported languages.
 - `REPORTS.SHEET.001-R7`: The report surface shall offer a contextual help affordance that opens the same help surface with the reporting topic first, as defined in `APP.HELP.CONTEXTUAL.001`, without closing the report surface, submitting the draft, or leaving the Offers view.
+- `REPORTS.SHEET.001-R8`: The report completion surface shall be presented as the active surface above the context from which the report was opened, including the offer detail sheet, without requiring that context to be dismissed first; its explicit return control still returns to Offers.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -42,6 +43,14 @@ Scenario: Submitting a report from the sheet
   Then the payload includes the offer context per REPORTS.SUBMIT.001
   And confirmable feedback is shown
   And the report completion surface replaces the panel
+  And its explicit return control goes back to Offers
+
+Scenario: Completion from the offer detail stays above it
+  Given the offer detail sheet is open
+  And the report sheet was opened from that detail
+  When the report submission succeeds
+  Then the report completion surface shall be shown above the offer detail
+  And the offer detail shall not cover it
   And its explicit return control goes back to Offers
 
 Scenario: Dismissing the report panel

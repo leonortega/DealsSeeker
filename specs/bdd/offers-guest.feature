@@ -65,7 +65,7 @@ Feature: Read-only guest discovery in Offers
   Scenario: Guest Account destination presents configuration instead of sign-in
     Given a guest is browsing offers
     When the guest opens the Account destination
-    Then the configuration view with a settings icon is displayed
+    Then the configuration view is displayed with no leading settings button in its app bar
     And no sign-in form, profile, saved favorites, or owned offers are displayed
 
   Scenario: Guest signs in and returns to the prior context

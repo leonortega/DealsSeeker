@@ -46,6 +46,12 @@ Feature: Explicit Feed/Map presentation switch
     When the mode control is rendered
     Then each option exposes its role and selected state to assistive technology
 
+  Scenario: No mode control when no offers are shown
+    Given the Offers view stands in an empty, filtered-empty, error, offline or no-position state with no offers displayed
+    When the state is rendered in either presentation
+    Then no Feed/Map mode control is presented
+    And the state's own recovery action remains available
+
   Scenario: Mode switch presents the reference segmented design
     Given either Offers presentation is displayed
     When the mode control is rendered

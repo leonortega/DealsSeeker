@@ -62,6 +62,7 @@ import {
   semantics,
   size,
   testID as testIdModifier,
+  tween,
   verticalScroll,
   weight,
   width,
@@ -72,6 +73,15 @@ import type { ColorSchemeName } from 'react-native';
 import type { M3eAndroidIconName } from './m3eAndroidIcons.android';
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
 import { REFERENCE_COLORS, referenceFieldColorsForMode, referenceFieldShape, referenceLeadingChipForMode } from './referenceDesign';
+import { motion } from '../theme';
+
+/**
+ * The shared color tween for state-driven container colors (APP.MOTION.001-R5/R7): an
+ * effect token, so it tweens with the emphasized easing and never overshoots. Applied via
+ * the `background` modifier's animationSpec, which cross-tweens whenever the color changes
+ * — by selection or by an appearance (light/dark) scheme change.
+ */
+const colorTween = tween({ durationMillis: motion.duration.fade, easing: 'fastOutSlowIn' });
 
 export type M3eVariant = 'filled' | 'tonal' | 'text' | 'outlined';
 
@@ -540,27 +550,37 @@ export function M3ePill({ label, icon, selectedIcon, selected = false, onClick, 
   const colors = useMaterialColors();
   return (
     <Surface
-      color={selected ? colors.tertiaryContainer : colors.surfaceContainerHigh}
+      color="transparent"
       contentColor={selected ? colors.onTertiaryContainer : colors.onSurface}
       shape={Shape.Pill({})}
       modifiers={[
-        defaultMinSize({ minWidth: 48, minHeight: 48 }),
         ...(onClick ? [clickable(onClick)] : []),
         ...(testID ? [testIdModifier(testID)] : []),
       ]}
     >
-      <Row
-        modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
-        verticalAlignment="center"
-        horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+      {/* The 48dp floor lives on the background box (minimum only, never fillMaxSize, so
+          loose frame constraints cannot stretch the pill — APP.MOTION.001-R9) and the
+          content is centered within it, so icon and text sit mid-pill at any font scale. */}
+      <Box
+        contentAlignment="center"
+        modifiers={[
+          defaultMinSize({ minWidth: 48, minHeight: 48 }),
+          background(selected ? colors.tertiaryContainer : colors.surfaceContainerHigh, { animationSpec: colorTween }),
+        ]}
       >
-        {icon ? (
-          <Box modifiers={[size(24, 24)]}>
-            <Icon source={m3eAndroidIconSource(selected && selectedIcon ? selectedIcon : icon)} />
-          </Box>
-        ) : null}
-        <M3eText size={14}>{label}</M3eText>
-      </Row>
+        <Row
+          modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.lg, M3E_SPACE.sm)]}
+          verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}
+        >
+          {icon ? (
+            <Box modifiers={[size(24, 24)]}>
+              <Icon source={m3eAndroidIconSource(selected && selectedIcon ? selectedIcon : icon)} />
+            </Box>
+          ) : null}
+          <M3eText size={14}>{label}</M3eText>
+        </Row>
+      </Box>
     </Surface>
   );
 }
@@ -590,9 +610,10 @@ export interface M3eTagProps {
  */
 export function M3eTag({ label, palette, onClick, leadingIcon, trailingIcon, trailingLabel, onTrailingClick, large, testID }: M3eTagProps) {
   const pill = (
-    <Surface color={palette.accentMuted} contentColor={palette.accentText} shape={Shape.Pill({})}>
+    <Surface color="transparent" contentColor={palette.accentText} shape={Shape.Pill({})}>
       <Box
         modifiers={[
+          background(palette.accentMuted, { animationSpec: colorTween }),
           padding(
             large ? M3E_SPACE.lg : M3E_SPACE.sm,
             large ? M3E_SPACE.md : M3E_SPACE.xs,
@@ -709,7 +730,7 @@ export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPref
           return (
             <Box key={segment.index} modifiers={[weight(1), fillMaxSize()]}>
               <Surface
-                color={isSelected ? colors.primary : 'transparent'}
+                color="transparent"
                 contentColor={isSelected ? colors.onPrimary : colors.onSurface}
                 shape={Shape.Pill({})}
                 modifiers={[
@@ -718,7 +739,13 @@ export function ModeSwitch({ selected, feedLabel, mapLabel, onSelect, testIDPref
                   ...(testIDPrefix ? [testIdModifier(`${testIDPrefix}:${segment.index}`)] : []),
                 ]}
               >
-                <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                <Box
+                  contentAlignment="center"
+                  modifiers={[
+                    fillMaxSize(),
+                    background(isSelected ? colors.primary : colors.surfaceContainerHigh, { animationSpec: colorTween }),
+                  ]}
+                >
                   <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
                     <Box modifiers={[size(20, 20)]}>
                       <Icon source={m3eAndroidIconSource(segment.icon)} modifiers={[size(20, 20)]} />

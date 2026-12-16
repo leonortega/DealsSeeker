@@ -10,6 +10,7 @@ import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { referenceColorsForMode, type ReferenceMode } from '../m3e/referenceDesign';
+import { motion } from '../theme';
 
 const GAP = 12;
 /** The grid shares the step's photo area with the step label above it, so its
@@ -69,7 +70,7 @@ function PhotoTile(props: TileProps) {
     .runOnJS(true)
     .onStart(() => {
       setDragging(true);
-      scale.value = withSpring(1.04);
+      scale.value = withSpring(1.04, motion.spring.expressive);
     })
     .onUpdate((event) => {
       translateX.value = event.translationX;
@@ -77,9 +78,9 @@ function PhotoTile(props: TileProps) {
     })
     .onEnd((event) => {
       setDragging(false);
-      scale.value = withSpring(1);
-      translateX.value = withSpring(0);
-      translateY.value = withSpring(0);
+      scale.value = withSpring(1, motion.spring.standard);
+      translateX.value = withSpring(0, motion.spring.standard);
+      translateY.value = withSpring(0, motion.spring.standard);
       const target = targetIndexFor(
         originX + tileWidth / 2 + event.translationX,
         originY + tileHeight / 2 + event.translationY,
@@ -101,7 +102,10 @@ function PhotoTile(props: TileProps) {
   return (
     <GestureDetector gesture={pan}>
       <Animated.View
-        layout={LinearTransition}
+        layout={LinearTransition.springify()
+          .damping(motion.spring.standard.damping)
+          .stiffness(motion.spring.standard.stiffness)
+          .mass(motion.spring.standard.mass)}
         style={[
           styles.tile,
           {
@@ -115,6 +119,7 @@ function PhotoTile(props: TileProps) {
         ]}
       >
         <Pressable
+          android_ripple={{ color: 'rgba(128,128,128,0.35)', borderless: false }}
           accessibilityActions={[
             { name: 'moveForward', label: props.moveForwardLabel },
             { name: 'moveBackward', label: props.moveBackwardLabel },
@@ -142,6 +147,7 @@ function PhotoTile(props: TileProps) {
           </View>
         ) : null}
         <Pressable
+          android_ripple={{ color: 'rgba(128,128,128,0.35)', borderless: false }}
           accessibilityLabel={props.removeLabel}
           accessibilityRole="button"
           onPress={() => props.onRemove(index)}
@@ -216,6 +222,7 @@ export function PhotoGrid(props: PhotoGridProps) {
           ))}
           {props.images.length < props.maxPhotos ? (
             <Pressable
+              android_ripple={{ color: 'rgba(128,128,128,0.35)', borderless: false }}
               accessibilityLabel={props.addLabel}
               accessibilityRole="button"
               onPress={props.onAdd}
@@ -263,6 +270,7 @@ export function PhotoPreview(props: PhotoPreviewProps) {
     <View style={[styles.container, styles.previewFrame]} testID="m3e-add-photo-preview">
       <Image contentFit="cover" source={{ uri: props.image.uri }} style={styles.fill} />
       <Pressable
+        android_ripple={{ color: 'rgba(128,128,128,0.35)', borderless: false }}
         accessibilityLabel={props.removeLabel}
         accessibilityRole="button"
         onPress={props.onRemove}

@@ -19,6 +19,14 @@ Feature: Report panel matching comments
     And the report completion surface replaces the panel
     And its explicit return control goes back to Offers
 
+  Scenario: Completion from the offer detail stays above it
+    Given the offer detail sheet is open
+    And the report sheet was opened from that detail
+    When the report submission succeeds
+    Then the report completion surface shall be shown above the offer detail
+    And the offer detail shall not cover it
+    And its explicit return control goes back to Offers
+
   Scenario: Dismissing the report panel
     Given the report panel is open with a partially written message
     When the user drags the panel's top app bar down, selects its close action or presses system Back

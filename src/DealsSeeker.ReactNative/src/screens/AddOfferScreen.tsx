@@ -12,7 +12,8 @@ import { useAppStatus } from '../hooks/useAppStatus';
 import { useStatusNotice, type StatusAction } from '../hooks/useStatusNotice';
 import { registerBackHandler } from '../utils/backHandlers';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn } from 'react-native-reanimated';
+import { motion } from '../theme';
 import { HelpSheet } from '../components/HelpSheet';
 import { M3eAddOfferScreen, type AddOfferSearchState } from '../m3e/M3eAddOfferScreen.android';
 import { addOfferBindings, addOfferFrameId, addOfferMissingParts } from './addOfferBindings';
@@ -1268,7 +1269,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
           reduced motion presents without animation. */}
       <Animated.View
         key={frameId}
-        entering={reduceMotion ? undefined : FadeIn.duration(150)}
+        entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.fade).easing(Easing.bezier(...motion.easing.emphasized))}
         style={{ flex: 1 }}
       >
       <M3eAddOfferScreen

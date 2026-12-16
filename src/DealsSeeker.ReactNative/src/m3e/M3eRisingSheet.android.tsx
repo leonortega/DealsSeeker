@@ -16,12 +16,15 @@ import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { motion } from '../theme';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import type { M3eFramePalette } from './frame.android';
 import { topChipColorsForMode } from './referenceDesign';
 import { Box, M3eIconButton, M3eText, M3eTheme, Row, Surface, fillMaxSize, size } from './kit.android';
@@ -41,10 +44,9 @@ const DRAG_ZONE_WITH_ACTIONS_INSET = 152;
 /** A translation that is guaranteed to be below any window. */
 const OFF_SCREEN = 2000;
 
-// Near-critically damped (zeta > 1 for this stiffness/mass): the surface
+// The sheet spring (motion.spring.sheet) is overdamped (zeta > 1): the surface
 // settles without overshooting past its resting place, so the strip of the
 // underlying app visible above the sheet never bounces or tilts.
-const SPRING = { damping: 32, stiffness: 200, mass: 0.9 } as const;
 
 export interface M3eRisingSheetProps {
   /** Top app bar title, already localized by the caller. */
@@ -100,6 +102,7 @@ export function M3eRisingSheet({
   const translateY = useSharedValue(OFF_SCREEN);
   const [measured, setMeasured] = useState(false);
   const closing = useRef(false);
+  const reduceMotion = useReduceMotion();
   // The panel is status-bar translucent, so its top must clear the system
   // status area instead of drawing the handle over the Android icons.
   const insets = useSafeAreaInsets();
@@ -108,8 +111,9 @@ export function M3eRisingSheet({
     if (!measured) {
       return;
     }
-    translateY.value = withSpring(0, SPRING);
-  }, [measured, translateY]);
+    // Reduced motion: present at rest immediately (APP.MOTION.001-R8).
+    translateY.value = reduceMotion ? 0 : withSpring(0, motion.spring.sheet);
+  }, [measured, reduceMotion, translateY]);
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
@@ -130,11 +134,20 @@ export function M3eRisingSheet({
       return;
     }
     closing.current = true;
-    translateY.value = withTiming(OFF_SCREEN, { duration: 220 }, (finished) => {
-      if (finished) {
-        runOnJS(onClose)();
+    if (reduceMotion) {
+      translateY.value = OFF_SCREEN;
+      onClose();
+      return;
+    }
+    translateY.value = withTiming(
+      OFF_SCREEN,
+      { duration: motion.duration.medium, easing: Easing.bezier(...motion.easing.emphasized) },
+      (finished) => {
+        if (finished) {
+          runOnJS(onClose)();
+        }
       }
-    });
+    );
   }
 
   // Dragging the header moves the surface with the finger; a release past the
@@ -149,7 +162,7 @@ export function M3eRisingSheet({
         runOnJS(requestClose)();
         return;
       }
-      translateY.value = withSpring(0, SPRING);
+      translateY.value = reduceMotion ? 0 : withSpring(0, motion.spring.sheet);
     });
 
   return (

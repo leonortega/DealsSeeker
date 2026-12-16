@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Read-Only Guest Discovery in Offers
-- **Version**: `v1.6`
+- **Version**: `v1.7`
 - **Status**: Approved
 - **Context/View**: Offers View (standard and immersive presentations)
 - **Priority**: High
@@ -36,7 +36,7 @@ Let an unauthenticated user discover offers read-only, with contribution actions
 - `OFFERS.GUEST.001-R12`: When no usable device position is available, guest discovery shall not run a location-bound search or fabricate a map center, and shall present the no-position state defined in `APP.LOCATION.UNAVAILABLE.001`.
 - `OFFERS.GUEST.001-R13`: A guest shall be able to read an offer's comments without signing in, as defined in `OFFERS.COMMENTS.001-R11`; the comments view shall present no comment composer to a guest, so publishing is unavailable rather than attempted.
 - `OFFERS.GUEST.001-R14`: A guest shall browse in the same immersive feed and standard map presentations as an authenticated user; no separate guest-only offers view shall be presented, and contribution actions within those presentations shall be gated as defined in R5 and R16.
-- `OFFERS.GUEST.001-R15`: For a guest, the Account destination shall present the configuration (settings) view with a settings icon instead of the sign-in form — theme, language, directions mode, appearance and default presentation remain changeable — and shall present no profile, saved favorites, or owned offers.
+- `OFFERS.GUEST.001-R15`: For a guest, the Account destination shall present the configuration (settings) view instead of the sign-in form, with no leading settings button in its app bar (the footer destinations and system Back leave the view) — theme, language, directions mode, appearance and default presentation remain changeable — and shall present no profile, saved favorites, or owned offers.
 - `OFFERS.GUEST.001-R16`: When a guest attempts to create an offer or to view saved favorites (the Favorites destination or the favorites-only filter), the system shall show the sign-in invitation without a subtitle about the preserved context, instead of performing the action or showing guest data, preserving the discovery context as defined in R5.
 
 ## Acceptance Criteria (BDD)
@@ -84,7 +84,7 @@ Scenario: Guest reads comments without a composer
 Scenario: Guest Account destination presents configuration, not sign-in
   Given a guest is browsing offers
   When the guest opens the Account destination
-  Then the configuration view with a settings icon shall be displayed
+  Then the configuration view shall be displayed with no leading settings button in its app bar
   And no sign-in form, profile, saved favorites, or owned offers shall be displayed
 
 Scenario: Guest signs in and returns to the prior context

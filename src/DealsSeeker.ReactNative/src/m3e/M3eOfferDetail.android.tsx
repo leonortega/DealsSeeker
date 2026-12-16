@@ -398,7 +398,6 @@ export function M3eOfferDetail({
                 <Row modifiers={[fillMaxWidth()]} horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
                   <M3eButton
                     icon="thumb_up"
-                    iconGap={M3E_SPACE.sm}
                     label={String(offer.positiveAvailabilityCount)}
                     variant="tonal"
                     disabled={offer.hasCurrentUserVoted}
@@ -408,7 +407,6 @@ export function M3eOfferDetail({
                   />
                   <M3eButton
                     icon="thumb_down"
-                    iconGap={M3E_SPACE.sm}
                     label={String(offer.negativeAvailabilityCount)}
                     variant="tonal"
                     disabled={offer.hasCurrentUserVoted}
@@ -416,12 +414,14 @@ export function M3eOfferDetail({
                     modifiers={[weight(1)]}
                     testID="m3e-detail-vote-down"
                   />
+                  {/* The widest share: its label is words, not a count, so it
+                      keeps one line instead of truncating at large font scales. */}
                   <M3eButton
                     icon="report"
                     label={t('offers.action.report')}
                     variant="tonal"
                     onClick={guarded('offers.guest.report', () => onReport(offer))}
-                    modifiers={[weight(1.5)]}
+                    modifiers={[weight(2)]}
                     maxLines={1}
                     testID="m3e-detail-report"
                   />

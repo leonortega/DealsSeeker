@@ -7,7 +7,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import { motion } from '../theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
 import { Shape } from '@expo/ui/jetpack-compose';
@@ -52,6 +53,7 @@ import {
   size,
   testIdModifier,
   verticalScroll,
+  width,
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
 import { stateHeroExtras, type StateHeroHeading } from './stateHero';
@@ -122,10 +124,30 @@ function cleanPhotoBindings(imageUri: string | null, label: string): Record<stri
       continue;
     }
     for (const item of group.items) {
-      bindings[item.id] = item.id === 'of_feed:i0_0' ? { imageUri, label } : { hidden: true };
+      bindings[item.id] =
+        item.id === 'of_feed:i0_0' ? { imageUri, label, bleedToEdge: true } : { hidden: true };
     }
   }
   return bindings;
+}
+
+/**
+ * An availability counter over the photo: the number keeps the same grey
+ * translucent surface as the text overlay, so it stays readable on any image
+ * (OFFERS.FEED.IMMERSIVE.001).
+ */
+function availabilityBadge(count: number, testID: string): ReactNode {
+  return (
+    <Box contentAlignment="center" modifiers={[width(48)]}>
+      <Surface color={immersiveTextSurface} shape={Shape.Pill({})}>
+        <Box contentAlignment="center" modifiers={[padding(6, 1, 6, 1)]}>
+          <M3eText bold color={immersiveInk} size={12} testID={testID}>
+            {String(count)}
+          </M3eText>
+        </Box>
+      </Surface>
+    </Box>
+  );
 }
 
 export function M3eOffersFeedScreen({
@@ -569,6 +591,7 @@ export function M3eOffersFeedScreen({
     'of_feed:i0_0': {
       imageUri,
       label: t('offers.offerImage'),
+      bleedToEdge: true,
     },
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict
@@ -603,14 +626,18 @@ export function M3eOffersFeedScreen({
       disabled: offer.hasCurrentUserVoted,
       onPress: () => onVote(offer, 1),
     },
-    'of_feed:i9_0': { color: immersiveInk, label: String(offer.positiveAvailabilityCount) },
+    'of_feed:i9_0': {
+      render: () => availabilityBadge(offer.positiveAvailabilityCount, 'm3e-of_feed:i9_0'),
+    },
     'of_feed:i10_0': {
       icon: 'thumb_down',
       label: t('offers.action.unavailable'),
       disabled: offer.hasCurrentUserVoted,
       onPress: () => onVote(offer, 2),
     },
-    'of_feed:i11_0': { color: immersiveInk, label: String(offer.negativeAvailabilityCount) },
+    'of_feed:i11_0': {
+      render: () => availabilityBadge(offer.negativeAvailabilityCount, 'm3e-of_feed:i11_0'),
+    },
     'of_feed:i12_0': {
       icon: 'report',
       label: t('offers.action.report'),
@@ -672,10 +699,11 @@ export function M3eOffersFeedScreen({
       ? [
           {
             id: 'of_feed:guest-chip',
-            width: 184,
+            // Sized to the measured guest label at large font scales (no truncation, no slack).
+            width: 208,
             height: 36,
-            x: 114,
-            y: 30,
+            x: 102,
+            y: 38,
             render: () => (
               <Surface
                 color={referenceColorsForMode(palette.mode).mintChip}
@@ -706,7 +734,7 @@ export function M3eOffersFeedScreen({
           {
             id: 'of_feed:promoted',
             x: 16,
-            y: 612,
+            y: 629,
             width: 170,
             height: 48,
             render: () => (
@@ -729,7 +757,7 @@ export function M3eOffersFeedScreen({
           {
             id: 'of_feed:photo-dots',
             x: 16,
-            y: 633,
+            y: 650,
             width: 380,
             height: 20,
             render: () => (
@@ -770,7 +798,10 @@ export function M3eOffersFeedScreen({
       // Expanded, the reading area grows upward over the photo from below the
       // filter chips to just above the Create action; collapsed it stays the
       // preview block above the More control (OFFERS.FEED.IMMERSIVE.001-R10/R62).
-      ...(textExpanded ? { y: 180, width: 316, height: 526 } : { y: 668, width: 254, height: 111 }),
+      // Both forms bottom-align with the Create action (OFFERS.FEED.IMMERSIVE.001):
+      // the collapsed block ends on the Create action's bottom line (y757), the
+      // expanded reading area ends where the Create action begins (y706).
+      ...(textExpanded ? { y: 214, width: 316, height: 492 } : { y: 646, width: 254, height: 111 }),
       render: () =>
         textExpanded ? (
           // Anchored to the bottom: a short text stays where the preview was,
@@ -810,7 +841,9 @@ export function M3eOffersFeedScreen({
             )}
           </Box>
         ) : (
-          <Column modifiers={[fillMaxSize()]}>
+          // Anchored to the bottom of the slot so the preview's last line always
+          // sits on the Create action's bottom line, whatever its line count.
+          <Box contentAlignment="bottomStart" modifiers={[fillMaxSize()]}>
             {textSurface(
               <>
                 <Box modifiers={[clickable(() => onOpenDetail(offer))]}>
@@ -830,7 +863,7 @@ export function M3eOffersFeedScreen({
                 />
               </>
             )}
-          </Column>
+          </Box>
         ),
     },
     ...(notice
@@ -876,8 +909,8 @@ export function M3eOffersFeedScreen({
             (APP.M3E.001-R13); reduced motion presents without animation. */}
         <Animated.View
           key={offer.offerId}
-          entering={reduceMotion ? undefined : FadeIn.duration(180)}
-          exiting={reduceMotion ? undefined : FadeOut.duration(180)}
+          entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.fade).easing(Easing.bezier(...motion.easing.emphasized))}
+          exiting={reduceMotion ? undefined : FadeOut.duration(motion.duration.fade).easing(Easing.bezier(...motion.easing.emphasized))}
           style={{ flex: 1 }}
           testID="m3e-offers-feed"
         >

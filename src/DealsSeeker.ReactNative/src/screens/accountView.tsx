@@ -4,7 +4,8 @@
  * only the Compose-only parts (the avatar surface and the overlays).
  */
 import { useEffect, useState } from 'react';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn } from 'react-native-reanimated';
+import { motion } from '../theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { clickable, padding, size } from '@expo/ui/jetpack-compose/modifiers';
@@ -151,12 +152,14 @@ export function AccountView(props: M3eAccountViewProps) {
     render: () => avatarSurface,
   };
 
-  // OFFERS.GUEST.001-R15: the guest configuration leads with the settings icon.
+  // OFFERS.GUEST.001-R15: the guest configuration carries no leading settings
+  // button — the user is already in configuration, and the footer destinations
+  // and system Back leave the view.
   if (guest && destination === 'settings') {
     frame.bindings['ac_settings:i1_0'] = {
       ...frame.bindings['ac_settings:i1_0'],
-      icon: 'settings',
-      actionLabel: t('account.settings'),
+      icon: null,
+      label: '',
     };
   }
 
@@ -165,7 +168,7 @@ export function AccountView(props: M3eAccountViewProps) {
        reduced motion presents without animation. */
     <Animated.View
       key={frame.frameId}
-      entering={reduceMotion ? undefined : FadeIn.duration(150)}
+      entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.fade).easing(Easing.bezier(...motion.easing.emphasized))}
       style={{ flex: 1 }}
       testID={`m3e-screen-${frame.frameId}`}
     >

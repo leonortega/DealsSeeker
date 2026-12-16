@@ -6,6 +6,19 @@ jest.mock('react-native-reanimated', () => {
   const { Image, View } = require('react-native');
   const createAnimatedComponent = (Component) => Component;
   const Animated = { Image, View, createAnimatedComponent };
+  const chainable = () => {
+    const self = {
+      duration: () => self,
+      delay: () => self,
+      easing: () => self,
+      springify: () => self,
+      damping: () => self,
+      stiffness: () => self,
+      mass: () => self,
+      reduceMotion: () => self,
+    };
+    return self;
+  };
   return {
     __esModule: true,
     default: Animated,
@@ -22,10 +35,12 @@ jest.mock('react-native-reanimated', () => {
       return toValue;
     },
     useAnimatedStyle: (factory) => factory(),
+    Easing: { bezier: (...args) => ({ bezier: args }) },
     // Layout animations are inert under jest; the chainable stub lets screens
     // pass entering/exiting props without evaluating real animation builders.
-    FadeIn: { duration: () => ({}), delay: () => ({}), springify: () => ({}) },
-    FadeOut: { duration: () => ({}), delay: () => ({}), springify: () => ({}) },
+    FadeIn: chainable(),
+    FadeOut: chainable(),
+    LinearTransition: chainable(),
   };
 });
 

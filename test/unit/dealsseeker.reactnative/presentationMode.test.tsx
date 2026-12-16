@@ -237,17 +237,28 @@ describe('Offers presentation switch on the designed frames', () => {
     ).toBe('none');
   });
 
-  it('keeps the Feed/Map switch reachable in a state frame (OFFERS.MODE.SWITCH.001)', async () => {
+  it('presents no Feed/Map switch when no offers are shown (OFFERS.MODE.SWITCH.001-R3)', async () => {
     mockImmersiveOffers = true;
     mockSearchOffers.mockRejectedValue(new Error('offline'));
 
     await render(<OffersScreen />);
-    await screen.findByTestId('m3e-st_error:switch:1');
+    expect(await screen.findByText('offers.retry')).toBeTruthy();
 
-    expect(screen.getByText('offers.mode.feed')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('m3e-st_error:switch:1'));
+    expect(screen.queryByTestId('m3e-st_error:switch:1')).toBeNull();
+    expect(screen.queryByText('offers.mode.feed')).toBeNull();
+    expect(screen.queryByText('offers.mode.map')).toBeNull();
+  });
 
-    expect(mockCloseImmersiveOffers).toHaveBeenCalledTimes(1);
+  it('centers the filter pill content within its 48dp floor instead of filling loose constraints', () => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/src/m3e/kit.android.tsx'),
+      'utf8'
+    );
+    const pill = source.slice(source.indexOf('export function M3ePill'), source.indexOf('export interface M3eTagProps'));
+
+    expect(pill).toMatch(/contentAlignment="center"/);
+    expect(pill).toMatch(/defaultMinSize\(\{ minWidth: 48, minHeight: 48 \}\)/);
+    expect(pill).not.toMatch(/fillMaxSize\(\)/);
   });
 
   it('draws the Offers presentation from the approved frames only', () => {

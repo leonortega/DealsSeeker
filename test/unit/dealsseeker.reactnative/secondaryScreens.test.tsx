@@ -739,6 +739,9 @@ describe('OfferReportSheet', () => {
 
     await waitFor(() => expect(mockSubmitReport).toHaveBeenCalled());
     expect(screen.getByTestId('m3e-fb_report_done')).toBeTruthy();
+    // The completion keeps its own window so the offer detail modal beneath it
+    // cannot cover it (REPORTS.SHEET.001-R8).
+    expect(screen.getByTestId('m3e-report-completion-modal')).toBeTruthy();
     expect(screen.getByText('reports.doneTitle')).toBeTruthy();
     expect(screen.getByTestId('fb_report_done:completion')).toBeTruthy();
     expect(screen.queryByTestId('m3e-fb_report_done:i2_0')).toBeNull();

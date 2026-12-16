@@ -100,7 +100,7 @@ param(
 
     [string]$AvdName = 'DealsSeekerApi',
 
-    [string]$Resolution = '1080x1920',
+    [string]$Resolution = '1080x2400',
 
     [switch]$Wait
 )

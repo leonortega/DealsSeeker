@@ -23,9 +23,11 @@ describe('M3 Expressive theme tokens', () => {
   });
 
   it('defines spring presets and named durations', () => {
-    expect(motion.springStandard.damping).toBeGreaterThan(0);
-    expect(motion.springExpressive.damping).toBeGreaterThan(0);
-    expect(motion.duration.fast).toBeLessThan(motion.duration.slow);
+    expect(motion.spring.standard.damping).toBeGreaterThan(0);
+    expect(motion.spring.expressive.damping).toBeGreaterThan(0);
+    expect(motion.spring.sheet.damping).toBeGreaterThan(motion.spring.standard.damping);
+    expect(motion.duration.short).toBeLessThan(motion.duration.slow);
+    expect(motion.duration.fade).toBeGreaterThan(motion.duration.short);
   });
 
 });

@@ -204,6 +204,7 @@ Scenario: The shared footer appears exactly once on a standard view
 - Exact source matching must not reduce performance; long lists remain virtualized; maps/camera remain native; no provider switches.
 
 ## Related Specs
+- `APP.MOTION.001`
 - `APP.PLATFORM.CHROME.001`
 - `APP.THEME.001`
 - `APP.THEME.005`

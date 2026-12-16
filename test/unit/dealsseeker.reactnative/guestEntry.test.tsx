@@ -66,7 +66,8 @@ describe('guest entry point (OFFERS.GUEST.001, ACCOUNT.AUTH.LOGIN.001)', () => {
     // The account line stands directly under the guest button, above the email field (R14).
     expect(screen.getByText('auth.haveAccount')).toBeTruthy();
     const hintY = offsetYOf(screen.getByTestId('ac_login:guest-hint'));
-    const dpUnit = (emailY - logoY) / 214;
+    // Logo (canvas y100) to email field (canvas y334): 234 design dp after the gap below the account line.
+    const dpUnit = (emailY - logoY) / 234;
     expect(hintY).toBeGreaterThan(guestY + 48 * dpUnit);
     expect(hintY).toBeLessThan(emailY);
   });

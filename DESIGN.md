@@ -156,6 +156,8 @@ The shared footer is the one component that carries a cast elevation shadow: its
 
 Motion follows Material 3 physics: spring-based transitions described by stiffness, damping and initial velocity replace hand-authored duration/easing curves. The standard preset (minimal bounce) is the default across the product; the expressive preset is reserved for deliberate moments. Spatial tokens (position, rotation, size, corner radius) may overshoot; effect tokens (color, opacity) do not. Token values adapt to device class.
 
+One shared token set governs every animation (`APP.MOTION.001`): spring presets `standard` (damping 26, stiffness 260, mass 0.9), `sheet` (overdamped 32/200/0.9 — rises settle without overshoot), `expressive` (18/320/0.9, deliberate moments only) and `press` (22/380/1), plus a navigation spring spec for tab scenes; effect durations `short` 150ms, `fade` 200ms (cross-fades and color tweens) and `medium` 220ms (sheet exits), all on the emphasized easing curve `cubic-bezier(0.2, 0, 0, 1)`. View and destination changes cross-fade or slide directionally, sheets rise and drag with the sheet spring, selection colors tween, and layout changes spring — no per-view physics or durations.
+
 The system **Remove animations** setting is honored: when it is enabled, transitions resolve to their final state through an immediate change or a non-animated crossfade, with the same information and controls available. Removing motion never removes function.
 
 ## Material Symbols vocabulary

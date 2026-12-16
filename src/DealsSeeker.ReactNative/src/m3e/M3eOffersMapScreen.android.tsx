@@ -232,10 +232,11 @@ export function M3eOffersMapScreen({
       ? [
           {
             id: 'of_map:guest-chip',
-            width: 184,
+            // Sized to the measured guest label at large font scales (no truncation, no slack).
+            width: 208,
             height: 36,
-            x: 114,
-            y: 30,
+            x: 102,
+            y: 38,
             render: () => (
               <Surface
                 color={refColors.mintChip}

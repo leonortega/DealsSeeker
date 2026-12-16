@@ -12,7 +12,7 @@
  */
 import { Shape } from '@expo/ui/jetpack-compose';
 import { padding as paddingModifier, weight } from '@expo/ui/jetpack-compose/modifiers';
-import { StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import type { Palette } from '../utils/theme';
 import { M3eFrame, type M3eFrameBinding, type M3eFrameExtra } from './frame.android';
 import { M3eRisingSheet } from './M3eRisingSheet.android';
@@ -37,10 +37,15 @@ import type { ReportFrameId } from '../screens/feedbackBindings';
 
 /** The design canvas of the report frames. */
 const CANVAS_HEIGHT = 892;
-/** The message field under the designed reasons (380 x 112 at y=414). */
-const MESSAGE_FIELD = { x: 16, y: 414, width: 380, height: 112 };
+/**
+ * The message field under the designed reasons (380 wide at y=414). The slot is
+ * taller than the designed 112dp box so the supporting lines under the field —
+ * the counter first, then the guidance explanation — render with room instead
+ * of clipping at the slot edge.
+ */
+const MESSAGE_FIELD = { x: 16, y: 414, width: 380, height: 164 };
 /** Recoverable failure stated between the field and the footer. */
-const STATUS_BAND = { x: 34, y: 530, width: 344, height: 48 };
+const STATUS_BAND = { x: 34, y: 586, width: 344, height: 48 };
 
 export interface M3eReportSheetProps {
   palette: Palette;
@@ -96,21 +101,34 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
   } = props;
 
   // The completion is its own destination state, not part of the form panel.
+  // It keeps its own window because the report may have been opened from the
+  // offer detail, which is itself a modal surface: a plain view would be
+  // covered by that detail (REPORTS.SHEET.001-R8).
   if (frameId === 'fb_report_done') {
     return (
-      <View style={StyleSheet.absoluteFill} testID={`m3e-${frameId}`}>
-        <M3eFrame
-          bindings={bindings}
-          contentHeight={CANVAS_HEIGHT}
-          extras={completionTextExtras('fb_report_done', 'report', {
-            title: t('reports.doneTitle'),
-            hints: [t('reports.doneBody'), t('reports.doneHint')],
-          }, palette.mode)}
-          footer="native"
-          frameId={frameId}
-          palette={palette}
-        />
-      </View>
+      <Modal
+        animationType="none"
+        navigationBarTranslucent
+        onRequestClose={onCancel}
+        statusBarTranslucent
+        testID="m3e-report-completion-modal"
+        transparent
+        visible
+      >
+        <View style={StyleSheet.absoluteFill} testID={`m3e-${frameId}`}>
+          <M3eFrame
+            bindings={bindings}
+            contentHeight={CANVAS_HEIGHT}
+            extras={completionTextExtras('fb_report_done', 'report', {
+              title: t('reports.doneTitle'),
+              hints: [t('reports.doneBody'), t('reports.doneHint')],
+            }, palette.mode)}
+            footer="native"
+            frameId={frameId}
+            palette={palette}
+          />
+        </View>
+      </Modal>
     );
   }
 
@@ -133,7 +151,7 @@ export function M3eReportSheet(props: M3eReportSheetProps) {
           variant="filled"
           supporting={
             guidance
-              ? `${guidance}\n${message.length}/${messageMaxLength}`
+              ? `${message.length}/${messageMaxLength}\n${guidance}`
               : `${message.length}/${messageMaxLength}`
           }
           value={message}

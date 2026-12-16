@@ -61,9 +61,11 @@ function layout(s, w, h, x0) {
     switch (tag) {
       // Header: title is announced, not drawn as header text; icons are optional.
       case 'bar':
-        // The header sits 10 dp below the window top so its back and action
-        // controls clear the status bar.
-        at(0, 10, P({ kind: 'topAppBar', label: e === true ? (a || '') : '', icon: b || null, icon2: c || null }));
+        // The header sits 18 dp below the window top so its back and action
+        // controls clear the status bar with breathing room. A screen may pin
+        // barY back to 10 when its header chrome was designed at the old line
+        // (the Add Offer frames, whose help extra aligns to the back chip).
+        at(0, s.barY ?? 18, P({ kind: 'topAppBar', label: e === true ? (a || '') : '', icon: b || null, icon2: c || null }));
         break;
       case 'rail': at(0, 100, P({ kind: 'navRail', tabs: NAV, selected: a || 0, railExpanded: true, size2: h - 100 })); break;
       case 'nav':
@@ -157,14 +159,21 @@ function layout(s, w, h, x0) {
       }
 
       // Vertical action rail; availability actions carry their count under the glyph.
-      case 'actrail':
+      case 'actrail': {
+        // A count sits in a badge under its button, so the buttons after it
+        // drop by the badge's extra height instead of overlapping it.
+        let drop = 0;
         (a || []).forEach(([icon, variant, count], i) => {
-          const top = (b ?? 300) + i * 72;
+          const top = (b ?? 300) + i * 72 + drop;
           at(w - GUTTER - 56, top, P({ kind: 'iconButton', icon, variant: variant || 'tonal' }));
           // The count is centered under its button, in the button's own 48 dp slot.
-          if (count !== undefined) at(w - GUTTER - 56, top + 56, P({ kind: 'text', label: String(count), size: 12, align: 'center', width: 48 }));
+          if (count !== undefined) {
+            at(w - GUTTER - 56, top + 56, P({ kind: 'text', label: String(count), size: 12, align: 'center', width: 48 }));
+            drop += 8;
+          }
         });
         break;
+      }
 
       // Skeleton preview of the immersive text overlay: three gray bars where
       // the title, subtitle and description lines will appear.

@@ -51,9 +51,36 @@ export const typeScale = {
   labelSmall: role(11, 16, '500'),
 } as const;
 
-/** Spring physics and named durations for the whole app. */
+/**
+ * The single motion token set for the whole app (APP.MOTION.001-R1): named spring presets
+ * for spatial tokens and named durations with the emphasized easing for effect tokens
+ * (opacity/color, which never overshoot). Views consume these; no per-view physics.
+ */
 export const motion = {
-  springStandard: { damping: 20, stiffness: 180, mass: 1 },
-  springExpressive: { damping: 14, stiffness: 220, mass: 1 },
-  duration: { fast: 150, base: 250, slow: 400 },
+  spring: {
+    /** Near-critical spring for cross-fades, layout changes and host handoffs. */
+    standard: { damping: 26, stiffness: 260, mass: 0.9 },
+    /** Bouncier spring reserved for deliberate moments (drag lift, playful feedback). */
+    expressive: { damping: 18, stiffness: 320, mass: 0.9 },
+    /** Overdamped sheet preset: rises and settles without overshooting past rest. */
+    sheet: { damping: 32, stiffness: 200, mass: 0.9 },
+    /** Quick press-feedback spring for scale responses. */
+    press: { damping: 22, stiffness: 380, mass: 1 },
+  },
+  /** React-navigation spring spec for tab scene transitions (same physics family). */
+  navSpring: { stiffness: 200, damping: 22, mass: 0.9 },
+  duration: {
+    /** Short state feedback. */
+    short: 150,
+    /** Shared cross-fade and color-tween duration. */
+    fade: 200,
+    /** Sheet exits and larger effect transitions. */
+    medium: 220,
+    /** Long layout/effect transitions. */
+    slow: 300,
+  },
+  /** Emphasized easing cubic-bezier control points for effect tokens. */
+  easing: {
+    emphasized: [0.2, 0, 0, 1] as const,
+  },
 } as const;

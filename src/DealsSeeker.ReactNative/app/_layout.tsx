@@ -118,8 +118,9 @@ function RootStack() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="add-offer" options={{ presentation: 'modal' }} />
+        {/* Entering the signed-in shell cross-fades instead of cutting (APP.MOTION.001-R2). */}
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="add-offer" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         {/* Direction-aware replace (APP.M3E.001-R13): forward to
