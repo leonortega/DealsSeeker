@@ -89,6 +89,11 @@ jobs:
         run: |
           set -euo pipefail
 
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "SUPABASE_DB_URL is not set. Add it as a repository secret (Supabase session-pooler URI)." >&2
+            exit 1
+          fi
+
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "
             CREATE TABLE IF NOT EXISTS schema_migrations (
               id TEXT PRIMARY KEY,
