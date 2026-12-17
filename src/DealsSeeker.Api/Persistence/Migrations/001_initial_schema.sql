@@ -1,91 +1,230 @@
+-- Consolidated PostgreSQL schema (APP.PERSISTENCE.001).
+--
+-- Replaces the SQLite migration chain (001-010) for a fresh datastore: boolean flags are
+-- BOOLEAN, timestamps are TIMESTAMPTZ instants, surrogate keys are BIGINT identities, log
+-- properties are JSONB, offer geography is a PostGIS geography generated from lat/lng, and
+-- offer search text carries a tsvector (full-text) plus a trigram index. Search semantics
+-- (exact/fuzzy/synonym scoring) stay in the application per OFFERS.SEARCH.SMART.001; the
+-- indexes only narrow candidates and must remain a superset of application matches.
+--
+-- PostGIS must be creatable by the connecting role or pre-created by a privileged role
+-- (extension creation for PostGIS requires superuser on a fresh database).
+
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 CREATE TABLE IF NOT EXISTS users (
     user_id TEXT PRIMARY KEY,
     display_name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    is_disabled INTEGER NOT NULL DEFAULT 0,
-    created_at_utc TEXT NOT NULL
+    is_disabled BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at_utc TIMESTAMPTZ NOT NULL,
+    avatar_id TEXT NULL,
+    google_subject TEXT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_subject
+    ON users (google_subject)
+    WHERE google_subject IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS auth_sessions (
     access_token TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    created_at_utc TEXT NOT NULL,
-    expires_at_utc TEXT NOT NULL,
-    revoked_at_utc TEXT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    user_id TEXT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    created_at_utc TIMESTAMPTZ NOT NULL,
+    expires_at_utc TIMESTAMPTZ NOT NULL,
+    revoked_at_utc TIMESTAMPTZ NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id);
-CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires_at_utc ON auth_sessions(expires_at_utc);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions (user_id);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires_at_utc ON auth_sessions (expires_at_utc);
 
 CREATE TABLE IF NOT EXISTS offers (
     offer_id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL,
     business_name TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL,
-    image_url TEXT NOT NULL,
-    is_active INTEGER NOT NULL DEFAULT 1,
-    lat REAL NOT NULL,
-    lng REAL NOT NULL,
-    positive_availability_count INTEGER NOT NULL DEFAULT 0,
-    negative_availability_count INTEGER NOT NULL DEFAULT 0,
-    report_count INTEGER NOT NULL DEFAULT 0,
-    created_at_utc TEXT NOT NULL
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    lat DOUBLE PRECISION NOT NULL,
+    lng DOUBLE PRECISION NOT NULL,
+    geo GEOGRAPHY (Point, 4326)
+        GENERATED ALWAYS AS (ST_SetSRID(ST_MakePoint(lng, lat), 4326)::GEOGRAPHY) STORED,
+    positive_availability_count BIGINT NOT NULL DEFAULT 0,
+    negative_availability_count BIGINT NOT NULL DEFAULT 0,
+    report_count BIGINT NOT NULL DEFAULT 0,
+    created_at_utc TIMESTAMPTZ NOT NULL,
+    created_by_user_id TEXT NULL,
+    search_text TEXT NOT NULL DEFAULT '',
+    search_tsv TSVECTOR
+        GENERATED ALWAYS AS (TO_TSVECTOR('simple', search_text)) STORED
 );
+
+CREATE INDEX IF NOT EXISTS idx_offers_is_active ON offers (is_active);
+CREATE INDEX IF NOT EXISTS idx_offers_created_by_user_id ON offers (created_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_offers_geo ON offers USING GIST (geo);
+CREATE INDEX IF NOT EXISTS idx_offers_search_tsv ON offers USING GIN (search_tsv);
+CREATE INDEX IF NOT EXISTS idx_offers_search_text_trgm ON offers USING GIST (search_text GIST_TRGM_OPS);
+
+CREATE OR REPLACE FUNCTION refresh_offer_search_text() RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    target_offer_id TEXT := COALESCE(NEW.offer_id, OLD.offer_id);
+BEGIN
+    UPDATE offers AS o
+    SET search_text = BTRIM(CONCAT_WS(' ',
+        o.title,
+        o.description,
+        o.business_name,
+        (SELECT STRING_AGG(t.tag, ' ')
+         FROM offer_tags AS t
+         WHERE t.offer_id = target_offer_id)))
+    WHERE o.offer_id = target_offer_id;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_offers_search_text ON offers;
+CREATE TRIGGER trg_offers_search_text
+    AFTER INSERT OR UPDATE OF title, description, business_name ON offers
+    FOR EACH ROW EXECUTE FUNCTION refresh_offer_search_text();
 
 CREATE TABLE IF NOT EXISTS offer_tags (
-    offer_id TEXT NOT NULL,
+    offer_id TEXT NOT NULL REFERENCES offers (offer_id) ON DELETE CASCADE,
     tag TEXT NOT NULL,
-    PRIMARY KEY (offer_id, tag),
-    FOREIGN KEY (offer_id) REFERENCES offers(offer_id) ON DELETE CASCADE
+    PRIMARY KEY (offer_id, tag)
 );
 
-CREATE INDEX IF NOT EXISTS idx_offer_tags_tag ON offer_tags(tag);
+CREATE INDEX IF NOT EXISTS idx_offer_tags_tag ON offer_tags (tag);
+
+DROP TRIGGER IF EXISTS trg_offer_tags_search_text ON offer_tags;
+CREATE TRIGGER trg_offer_tags_search_text
+    AFTER INSERT OR DELETE OR UPDATE ON offer_tags
+    FOR EACH ROW EXECUTE FUNCTION refresh_offer_search_text();
 
 CREATE TABLE IF NOT EXISTS offer_availability_votes (
-    offer_id TEXT NOT NULL,
-    user_id TEXT NOT NULL,
+    offer_id TEXT NOT NULL REFERENCES offers (offer_id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     vote_type INTEGER NOT NULL,
-    voted_at_utc TEXT NOT NULL,
-    PRIMARY KEY (offer_id, user_id),
-    FOREIGN KEY (offer_id) REFERENCES offers(offer_id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    voted_at_utc TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (offer_id, user_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_offer_availability_votes_user_id
+    ON offer_availability_votes (user_id);
 
 CREATE TABLE IF NOT EXISTS offer_reports (
-    offer_report_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    offer_id TEXT NOT NULL,
+    offer_report_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    offer_id TEXT NOT NULL REFERENCES offers (offer_id) ON DELETE CASCADE,
     reason TEXT NOT NULL,
-    created_at_utc TEXT NOT NULL,
-    FOREIGN KEY (offer_id) REFERENCES offers(offer_id) ON DELETE CASCADE
+    created_at_utc TIMESTAMPTZ NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_offer_reports_offer_id ON offer_reports (offer_id);
+
 CREATE TABLE IF NOT EXISTS suggestions (
-    suggestion_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    suggestion_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
     message TEXT NOT NULL,
     contact TEXT NULL,
-    created_at_utc TEXT NOT NULL
+    created_at_utc TIMESTAMPTZ NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS reports (
-    report_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
     message TEXT NOT NULL,
     offer_id TEXT NULL,
     user_id TEXT NULL,
-    reported_at_utc TEXT NULL,
-    created_at_utc TEXT NOT NULL
+    reported_at_utc TIMESTAMPTZ NULL,
+    created_at_utc TIMESTAMPTZ NOT NULL
 );
 
-INSERT OR IGNORE INTO offers (
-    offer_id, business_id, business_name, description, image_url, is_active, lat, lng,
+CREATE TABLE IF NOT EXISTS offer_images (
+    offer_image_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    offer_id TEXT NOT NULL REFERENCES offers (offer_id) ON DELETE CASCADE,
+    image_url TEXT NOT NULL,
+    mime_type TEXT NULL,
+    width INTEGER NULL,
+    height INTEGER NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at_utc TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_offer_images_offer_id_sort_order
+    ON offer_images (offer_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS offer_favorites (
+    user_id TEXT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    offer_id TEXT NOT NULL REFERENCES offers (offer_id) ON DELETE CASCADE,
+    created_at_utc TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (user_id, offer_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_offer_favorites_offer_id
+    ON offer_favorites (offer_id);
+
+CREATE TABLE IF NOT EXISTS promoted_offers (
+    offer_id TEXT PRIMARY KEY REFERENCES offers (offer_id) ON DELETE CASCADE,
+    priority BIGINT NOT NULL DEFAULT 0,
+    starts_at_utc TIMESTAMPTZ NULL,
+    ends_at_utc TIMESTAMPTZ NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_promoted_offers_window
+    ON promoted_offers (starts_at_utc, ends_at_utc);
+
+CREATE TABLE IF NOT EXISTS offer_comments (
+    comment_id TEXT PRIMARY KEY,
+    offer_id TEXT NOT NULL REFERENCES offers (offer_id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at_utc TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_offer_comments_offer_id_created_at
+    ON offer_comments (offer_id, created_at_utc);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    password_reset_request_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    email TEXT NOT NULL,
+    requested_at_utc TIMESTAMPTZ NOT NULL,
+    consumed_at_utc TIMESTAMPTZ NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_requests_email
+    ON password_reset_requests (email);
+
+CREATE TABLE IF NOT EXISTS logs (
+    log_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    timestamp_utc TIMESTAMPTZ NOT NULL,
+    level TEXT NOT NULL,
+    message_template TEXT NOT NULL,
+    rendered_message TEXT NOT NULL,
+    exception TEXT NULL,
+    properties_json JSONB NULL,
+    source_context TEXT NULL,
+    trace_id TEXT NULL,
+    span_id TEXT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_logs_timestamp_utc ON logs (timestamp_utc);
+CREATE INDEX IF NOT EXISTS idx_logs_level ON logs (level);
+
+INSERT INTO offers (
+    offer_id, business_id, business_name, title, description, is_active, lat, lng,
     positive_availability_count, negative_availability_count, report_count, created_at_utc
 ) VALUES
-    ('off-100', 'biz-100', 'Main Street Cafe', 'Buy one coffee and get one free', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABGSURBVEhLY6jxNf1PS8yALkBtPEwtsFOTJgujmzOMLaAmHqYWoIctsRjdnGFsATXxMLUAPWyJxejmDGMLqIlHLSCIaW4BAJj4Ovv+Oxb0AAAAAElFTkSuQmCC', 1, 40.7131, -74.0055, 0, 0, 0, '2026-01-01T00:00:00.0000000+00:00'),
-    ('off-101', 'biz-101', 'Broadway Market', 'Bakery discount before closing time', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABGSURBVEhLY6jxNf1PS8yALkBtPEwtsFOTJgujmzOMLaAmHqYWoIctsRjdnGFsATXxMLUAPWyJxejmDGMLqIlHLSCIaW4BAJj4Ovv+Oxb0AAAAAElFTkSuQmCC', 1, 40.7165, -74.0035, 0, 0, 0, '2026-01-01T00:00:00.0000000+00:00'),
-    ('off-102', 'biz-102', 'Green Leaf Shop', 'Fresh tea selection with seasonal promos', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABGSURBVEhLY6jxNf1PS8yALkBtPEwtsFOTJgujmzOMLaAmHqYWoIctsRjdnGFsATXxMLUAPWyJxejmDGMLqIlHLSCIaW4BAJj4Ovv+Oxb0AAAAAElFTkSuQmCC', 1, 40.7105, -74.0080, 0, 0, 0, '2026-01-01T00:00:00.0000000+00:00');
+    ('off-100', 'biz-100', 'Main Street Cafe', 'Buy one coffee and get one free', 'Buy one coffee and get one free', TRUE, 40.7131, -74.0055, 0, 0, 0, '2026-01-01T00:00:00+00:00'),
+    ('off-101', 'biz-101', 'Broadway Market', 'Bakery discount before closing time', 'Bakery discount before closing time', TRUE, 40.7165, -74.0035, 0, 0, 0, '2026-01-01T00:00:00+00:00'),
+    ('off-102', 'biz-102', 'Green Leaf Shop', 'Fresh tea selection with seasonal promos', 'Fresh tea selection with seasonal promos', TRUE, 40.7105, -74.0080, 0, 0, 0, '2026-01-01T00:00:00+00:00')
+ON CONFLICT (offer_id) DO NOTHING;
 
-INSERT OR IGNORE INTO offer_tags (offer_id, tag) VALUES
+INSERT INTO offer_tags (offer_id, tag) VALUES
     ('off-100', 'coffee'),
     ('off-100', 'breakfast'),
     ('off-101', 'bakery'),
@@ -93,4 +232,25 @@ INSERT OR IGNORE INTO offer_tags (offer_id, tag) VALUES
     ('off-101', 'bread'),
     ('off-102', 'tea'),
     ('off-102', 'fresh'),
-    ('off-102', 'seasonal');
+    ('off-102', 'seasonal')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO offer_images (
+    offer_id, image_url, mime_type, width, height, sort_order, created_at_utc
+)
+SELECT
+    o.offer_id,
+    '/images/offer-placeholder.svg',
+    'image/svg+xml',
+    800,
+    500,
+    0,
+    o.created_at_utc
+FROM offers AS o
+WHERE NOT EXISTS (
+    SELECT 1 FROM offer_images AS oi WHERE oi.offer_id = o.offer_id
+);
+
+INSERT INTO promoted_offers (offer_id, priority, starts_at_utc, ends_at_utc)
+VALUES ('off-100', 1, NULL, NULL)
+ON CONFLICT (offer_id) DO NOTHING;

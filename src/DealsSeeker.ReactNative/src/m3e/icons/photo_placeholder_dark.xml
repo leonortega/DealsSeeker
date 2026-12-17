@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="168dp"
+    android:height="112dp"
+    android:viewportWidth="240"
+    android:viewportHeight="160">
+  <!-- Mint photo behind, tilted. -->
+  <group
+      android:pivotX="108"
+      android:pivotY="80"
+      android:rotate="-8">
+    <path
+        android:fillColor="#2C5A44"
+        android:pathData="M48,30 L168,30 Q182,30 182,44 L182,116 Q182,130 168,130 L48,130 Q34,130 34,116 L34,44 Q34,30 48,30 Z"/>
+  </group>
+  <!-- Peach photo in front. -->
+  <path
+      android:fillColor="#7A4A22"
+      android:pathData="M78,48 L202,48 Q216,48 216,62 L216,138 Q216,152 202,152 L78,152 Q64,152 64,138 L64,62 Q64,48 78,48 Z"/>
+  <!-- Sun. -->
+  <path
+      android:fillColor="#F59E42"
+      android:pathData="M91,86 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0 Z"/>
+  <!-- Mountains along the front photo's bottom edge. -->
+  <path
+      android:fillColor="#C97A35"
+      android:pathData="M64,152 L108,100 L132,128 L158,92 L216,152 Z"/>
+</vector>

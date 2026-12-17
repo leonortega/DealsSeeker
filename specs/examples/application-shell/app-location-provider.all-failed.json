@@ -1,0 +1,23 @@
+{
+  "input": {
+    "lookup": {
+      "kind": "place-text",
+      "query": "central market"
+    },
+    "provider": {
+      "name": "Photon",
+      "outcome": "unavailable"
+    }
+  },
+  "expected": {
+    "status": 503,
+    "body": {
+      "type": "https://dealseeker.local/errors/location-provider-unavailable",
+      "title": "Location Provider Unavailable",
+      "status": 503,
+      "detail": "The location provider is unavailable. The lookup could not be completed.",
+      "errors": {}
+    },
+    "alternateProviderAttempted": false
+  }
+}

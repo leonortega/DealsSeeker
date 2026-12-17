@@ -1,0 +1,9 @@
+{
+  "name": "dealsseeker-back",
+  "version": "1.0.0",
+  "description": "Predictive-back interception for DealsSeeker on Android.",
+  "main": "src/index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

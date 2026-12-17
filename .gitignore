@@ -8,13 +8,20 @@ obj/
 Data/
 Logs/
 artifacts
+coverage/
+TestResults/
+test-results/
+playwright-report/
+test/e2e/.artifacts/
+test/performance/.artifacts/
+__pycache__/
 
 # VS
 .vs/
 *.user
 *.suo
 
-# MAUI build artifacts
+# Mobile app build artifacts
 *.apk
 *.aab
 *.msix
@@ -24,3 +31,9 @@ artifacts
 # OS
 .DS_Store
 Thumbs.db
+
+# M3E Canvas scratch exports (the design source of truth is m3e-build/design.json, copied to
+# src/DealsSeeker.ReactNative/src/m3e/design.json)
+/canvas-current.png
+/m3e-canvas*
+/m3e-build/backups/

@@ -1,0 +1,54 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Shell, Account, Suggestions and landscape in one navigation path.
+- assertVisible: "Feed"
+- takeScreenshot: "shell-01-offers.png"
+
+# Suggestions destination: submit from the designed sheet. The footer label is "Suggest".
+- tapOn: "Suggest"
+- extendedWaitUntil:
+    visible: { id: "m3e-suggestion-message" }
+    timeout: 15000
+- assertVisible: "Suggestions"
+- tapOn: { id: "m3e-suggestion-message" }
+- inputText: "Add more local deals"
+- hideKeyboard
+- takeScreenshot: "shell-02-suggestions.png"
+- tapOn: { id: "m3e-fb_suggest:i9_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-fb_suggest_done" }
+    timeout: 15000
+- assertVisible: "Thanks for the suggestion"
+- takeScreenshot: "shell-03-suggestion-sent.png"
+- tapOn: { id: "m3e-fb_suggest_done:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+
+# Account destination and the settings surface it opens.
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: { id: "m3e-ac_profile:i1_0-action" }
+    timeout: 15000
+- takeScreenshot: "shell-04-account.png"
+- tapOn: { id: "m3e-ac_profile:i1_0-action", point: "15%,20%" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings" }
+    timeout: 15000
+- assertVisible: "Directions mode"
+- takeScreenshot: "shell-05-settings.png"
+- back
+- waitForAnimationToEnd
+
+# Back on Offers, the landscape presentation keeps the chrome reachable.
+- tapOn: { text: "Offers", optional: true }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+- assertVisible: "Feed"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- assertVisible: "Feed"
+- assertVisible: { id: "m3e-adp_landscape:i2_0-action" }
+- takeScreenshot: "shell-06-landscape.png"
+- setOrientation: PORTRAIT

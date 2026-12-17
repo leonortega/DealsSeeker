@@ -1,0 +1,109 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# Add Offer view — one walkthrough path on the approved frames:
+# open -> details -> rejected submission -> fix -> discard.
+- assertVisible: "Feed"
+
+# Open the stepped flow from the designed create action.
+- tapOn: { id: "m3e-of_feed:i19_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
+    timeout: 15000
+- assertVisible: "1 of 3 · Photo"
+- takeScreenshot: "add-offer-01-photo.png"
+
+# Advance to the final step and describe the offer.
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
+    timeout: 10000
+- tapOn: { id: "m3e-ad_step_place:i8_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 10000
+- tapOn: { id: "m3e-add-description" }
+- inputText: "unsaved e2e draft"
+- hideKeyboard
+- takeScreenshot: "add-offer-02-details.png"
+
+# Publishing without a photo is explained on the validation frame. The publish
+# action sits below the fold on the details step, so scroll to it first.
+- swipe: { start: "50%,75%", end: "50%,25%" }
+- tapOn: { id: "m3e-ad_step_details:i20_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_add_validation" }
+    timeout: 15000
+- assertVisible: "Check these details"
+- assertVisible: "Nothing was sent"
+- takeScreenshot: "add-offer-03-validation.png"
+
+# Fix details returns to the first missing part, which carries its own message.
+- tapOn: { id: "m3e-ad_add_validation:i5_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_photo" }
+    timeout: 10000
+- assertVisible: "At least one photo is required."
+
+# Pick an image from the device library: open the gallery uploader and tap a
+# thumbnail in the system picker (the runner seeds one device image; whichever
+# image the picker shows first is the one picked).
+- tapOn: { id: "m3e-ad_step_photo:i6_0" }
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { text: "Photos" }
+    timeout: 15000
+- tapOn: { point: "20%,35%" }
+- tapOn: { text: "Add \\(1\\)" }
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "m3e-add-photo-preview" }
+    timeout: 15000
+- takeScreenshot: "add-offer-03-photo-picked.png"
+
+# Advance through place to details again; the draft text is preserved.
+- tapOn: { id: "m3e-ad_step_photo:i7_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ad_step_place" }
+    timeout: 10000
+- tapOn: { id: "m3e-ad_step_place:i8_1" }
+- extendedWaitUntil:
+    visible: { id: "m3e-add-description" }
+    timeout: 10000
+
+# Set a title, add a custom tag, then remove an auto-created tag. No hideKeyboard
+# here: with the IME closed it degenerates into a system Back (discard dialog).
+- tapOn: { id: "m3e-add-title-input" }
+- inputText: "E2E Garden Chair"
+- tapOn: { id: "m3e-add-tag-input" }
+- inputText: "balcony"
+- pressKey: Enter
+- swipe: { start: "50%,75%", end: "50%,25%" }
+- assertVisible: { id: "m3e-add-tag-balcony" }
+- tapOn: { id: "m3e-add-tag-unsaved" }
+- assertNotVisible: { id: "m3e-add-tag-unsaved" }
+- takeScreenshot: "add-offer-04-details-complete.png"
+
+# Publishing now succeeds on the live frame; Done returns to the feed, and a
+# search for the title finds the created offer there.
+- tapOn: { id: "m3e-ad_step_details:i20_1" }
+- extendedWaitUntil:
+    visible: "Your offer is live"
+    timeout: 25000
+- assertVisible: "Your offer is live"
+- takeScreenshot: "add-offer-05-created.png"
+- tapOn: { text: "Done" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 15000
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: { id: "m3e-of_search:i1_0" }
+    timeout: 15000
+- tapOn: { id: "m3e-of_search:i1_0" }
+- inputText: "Garden Chair"
+- pressKey: Enter
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { text: "E2E Garden Chair" }
+    timeout: 25000
+- assertVisible: "E2E Garden Chair"

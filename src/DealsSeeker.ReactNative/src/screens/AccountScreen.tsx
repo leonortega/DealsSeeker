@@ -1,217 +1,285 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { OfferItemDto, UserProfileDto } from '../api/types';
+import { OfferItemDto, ThemeMode, UserProfileDto } from '../api/types';
+import { AccountView } from './accountView';
 import { useApp } from '../hooks/useApp';
+import { useStatusNotice, type StatusAction } from '../hooks/useStatusNotice';
+import { announceStatus } from '../utils/announce';
+import type { StatusTone } from '../utils/statusNotice';
 import { shorten } from '../utils/format';
 
 export function AccountScreen() {
-  const { activeTab, api, immersiveOffers, logout, openAddOffer, openTab, palette, preferences, setLanguage, setNavigationMode, setThemeMode, t } =
+  const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, openTab, overlayRoute, palette, preferences, saveAvatar, setDefaultPresentation, setLanguage, setNavigationMode, setThemeMode, t } =
     useApp();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [offers, setOffers] = useState<OfferItemDto[]>([]);
-  const [status, setStatus] = useState<string | null>(null);
+  // True from mount until this visit's load settles, so the initial null
+  // profile and empty offers cannot present fallback identity or the
+  // owned-offers empty state before the data arrives (ACCOUNT.PROFILE.001-R17).
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState<OfferItemDto | null>(null);
+  const { status, statusAction, reportStatus: reportNotice } = useStatusNotice();
+  const carMode = preferences.navigationMode === 'car';
 
-  useEffect(() => {
-    if (activeTab !== 'account') {
+  function reportStatus(message: string | null, tone: StatusTone = 'neutral', action: StatusAction | null = null) {
+    reportNotice(message, tone, action);
+    announceStatus(message);
+  }
+
+  /** A saved setting reports itself with one undo that restores the previous value (APP.FEEDBACK.001-R14). */
+  function reportSavedPreference(restore: () => Promise<void>) {
+    reportStatus(t('account.preferenceSaved'), 'neutral', {
+      label: t('common.undo'),
+      onPress: () => {
+        void (async () => {
+          await restore();
+          reportStatus(t('account.preferenceReverted'));
+        })();
+      },
+    });
+  }
+
+  async function applyPreference(restore: () => Promise<void>, apply: () => Promise<void>) {
+    await apply();
+    reportSavedPreference(restore);
+  }
+
+  function toggleNavigationMode() {
+    const previous = carMode ? 'car' : 'pedestrian';
+    void applyPreference(
+      () => setNavigationMode(previous),
+      () => setNavigationMode(carMode ? 'pedestrian' : 'car')
+    );
+  }
+
+  async function selectAvatar(nextAvatarId: string): Promise<boolean> {
+    const previousAvatarId = profile?.avatarId ?? avatarId;
+    const saved = await saveAvatar(nextAvatarId);
+    if (!saved) {
+      reportStatus(t('account.avatarSaveFailed'), 'error');
+      return false;
+    }
+
+    setProfile((current) => (current ? { ...current, avatarId: nextAvatarId } : current));
+    reportStatus(t('account.avatarSaved'), 'neutral', {
+      label: t('common.undo'),
+      onPress: () => {
+        void saveAvatar(previousAvatarId).then((restored) => {
+          if (restored) {
+            setProfile((current) => (current ? { ...current, avatarId: previousAvatarId } : current));
+            reportStatus(t('account.avatarReverted'));
+          } else {
+            reportStatus(t('account.avatarSaveFailed'), 'error');
+          }
+        });
+      },
+    });
+    return true;
+  }
+
+  async function confirmRemoval() {
+    const offer = pendingRemoval;
+    setPendingRemoval(null);
+    if (!offer) {
       return;
     }
 
-    async function load() {
-      const nextProfile = await api.getMyProfile();
-      const nextOffers = await api.getMyOffers();
-      setProfile(nextProfile);
-      setOffers(nextOffers ?? []);
+    const result = await api.deleteOffer(offer.offerId);
+    if (!result.success) {
+      reportStatus(t('account.offerRemoveFailed'), 'error');
+      return;
     }
 
-    void load();
-  }, [activeTab]);
+    setOffers((current) => current.filter((item) => item.offerId !== offer.offerId));
+    reportStatus(t('account.offerRemoved'));
+  }
+
+  const overlayName = overlayRoute?.name ?? null;
+
+  async function loadAccount() {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const [nextProfile, nextOffers] = await Promise.all([api.getMyProfile(), api.getMyOffers()]);
+      setProfile(nextProfile);
+      setOffers(nextOffers ?? []);
+    } catch {
+      setLoadFailed(true);
+      // A failed reload keeps the standing profile on screen and says so on
+      // the status surface; a failed first load presents the Refresh error.
+      if (profile) {
+        reportStatus(t('account.offersLoadFailed'), 'error');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab !== 'account' || !isAuthenticated) {
+      return;
+    }
+
+    void loadAccount();
+    // Returning from a view that changes the user's offers (create, edit, remove)
+    // reloads them, so "My Offers" never shows a stale list (ACCOUNT.PROFILE.001).
+  }, [activeTab, isAuthenticated, overlayName]);
 
   if (activeTab !== 'account') {
     return null;
   }
 
-  async function removeOffer(offer: OfferItemDto) {
-    Alert.alert(t('account.removeOffer'), t('account.removePrompt'), [
-      { text: t('common.no') },
-      {
-        text: t('common.yes'),
-        onPress: () => {
-          void (async () => {
-            const result = await api.deleteOffer(offer.offerId);
-            if (!result.success) {
-              setStatus(t('account.offerRemoveFailed'));
-              return;
-            }
-
-            setOffers((current) => current.filter((item) => item.offerId !== offer.offerId));
-            setStatus(t('account.offerRemoved'));
-          })();
-        },
-      },
-    ]);
+  // A guest has no profile or owned offers, so the Account destination presents
+  // configuration instead of the sign-in form (OFFERS.GUEST.001-R15).
+  if (!isAuthenticated) {
+    return (
+      <AccountView
+        guest
+        initialDestination="settings"
+        onExitGuestSettings={() => openTab('offers')}
+        avatarId={avatarId}
+        carMode={carMode}
+        displayName={t('account.title')}
+        email=""
+        language={preferences.language}
+        loading={false}
+        loadFailed={false}
+        defaultPresentation={preferences.defaultPresentation}
+        offers={[]}
+        palette={palette}
+        pendingRemoval={null}
+        status={status}
+        statusAction={statusAction}
+        appearance={preferences.themeMode}
+        systemTheme={preferences.themeMode === 'system'}
+        t={t}
+        onAddOffer={() => openAddOffer()}
+        onConfirmRemove={() => undefined}
+        onDismissRemove={() => undefined}
+        onEditOffer={() => undefined}
+        onLogout={() => undefined}
+        onRemoveOffer={() => undefined}
+        onSelectAvatar={async () => false}
+        onSelectLanguage={(language) => {
+          if (language !== preferences.language) {
+            const previous = preferences.language;
+            void applyPreference(
+              () => setLanguage(previous),
+              () => setLanguage(language)
+            );
+          }
+        }}
+        onSelectDefaultPresentation={(mode) => {
+          if (mode !== preferences.defaultPresentation) {
+            const previous = preferences.defaultPresentation;
+            void applyPreference(
+              () => setDefaultPresentation(previous),
+              () => setDefaultPresentation(mode)
+            );
+          }
+        }}
+        onSelectAppearance={(appearance) => {
+          if (appearance !== preferences.themeMode) {
+            const previous = preferences.themeMode;
+            void applyPreference(
+              () => setThemeMode(previous),
+              () => setThemeMode(appearance)
+            );
+          }
+        }}
+        onToggleNavigationMode={toggleNavigationMode}
+        onToggleSystemTheme={() => {
+          const previous = preferences.themeMode;
+          void applyPreference(
+            () => setThemeMode(previous),
+            () => setThemeMode(previous === 'system' ? 'light' : 'system')
+          );
+        }}
+      />
+    );
   }
 
+  // APP.M3E.001 C4-C9: the account destination is the designed frames.
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: palette.panelAlt, borderColor: palette.border }]}>
-        <View style={[styles.avatar, { backgroundColor: palette.accentMuted }]}>
-          <Text style={[styles.avatarText, { color: palette.accent }]}>{(profile?.displayName ?? 'D').slice(0, 1)}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.heroTitle, { color: palette.ink }]}>{profile?.displayName ?? t('account.title')}</Text>
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 4 }}>
-            <Text style={{ color: palette.inkMuted }}>{profile?.email ?? ''}</Text>
-            <Pressable style={[styles.logout, { backgroundColor: palette.danger }]} onPress={() => void logout()}>
-              <Text style={styles.logoutLabel}>{t('account.logout')}</Text>
-            </Pressable>
-          </View>
-        </View>
-        {immersiveOffers ? (
-          <Pressable onPress={() => openTab('offers')}>
-            <Text style={{ color: palette.accent, fontWeight: '700' }}>{t('common.back')}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <Text style={[styles.panelTitle, { color: palette.ink }]}>{t('account.settings')}</Text>
-        <View style={styles.row}>
-          <Pressable
-            style={[styles.choice, { backgroundColor: palette.panel, borderColor: palette.border }]}
-            onPress={() => void setThemeMode(preferences.themeMode === 'dark' ? 'light' : 'dark')}
-          >
-            <Text style={{ color: palette.ink }}>
-              {preferences.themeMode === 'dark' ? t('nav.darkTheme') : t('nav.lightTheme')}
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.choice, { backgroundColor: palette.panel, borderColor: palette.border }]}
-            onPress={() => void setLanguage(preferences.language === 'en' ? 'es' : 'en')}
-          >
-            <Text style={{ color: palette.ink }}>{preferences.language.toUpperCase()}</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.choice, { backgroundColor: palette.panel, borderColor: palette.border }]}
-            onPress={() => void setNavigationMode(preferences.navigationMode === 'car' ? 'pedestrian' : 'car')}
-          >
-            <Text style={{ color: palette.ink }}>
-              {preferences.navigationMode === 'car' ? t('nav.car') : t('nav.pedestrian')}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={[styles.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <Text style={[styles.panelTitle, { color: palette.ink }]}>{t('account.offers')}</Text>
-        {offers.length === 0 ? <Text style={{ color: palette.inkMuted }}>{t('account.noOffers')}</Text> : null}
-        {offers.map((offer) => (
-          <View key={offer.offerId} style={[styles.offerCard, { backgroundColor: palette.panel, borderColor: palette.border }]}>
-            <Text style={[styles.offerTitle, { color: palette.ink }]}>{offer.businessName}</Text>
-            <Text style={{ color: palette.inkMuted }}>{shorten(offer.description, 100)}</Text>
-            <View style={styles.actionRow}>
-              <Pressable style={[styles.smallButton, { backgroundColor: palette.accentMuted }]} onPress={() => openAddOffer(offer.offerId)}>
-                <Text style={{ color: palette.accent }}>{t('account.editOffer')}</Text>
-              </Pressable>
-              <Pressable style={[styles.smallButton, { backgroundColor: palette.panelAlt }]} onPress={() => removeOffer(offer)}>
-                <Text style={{ color: palette.danger }}>{t('account.removeOffer')}</Text>
-              </Pressable>
-            </View>
-          </View>
-        ))}
-      </View>
-      {status ? <Text style={[styles.status, { color: palette.ink }]}>{status}</Text> : null}
-    </ScrollView>
+    <AccountView
+      avatarId={profile?.avatarId ?? avatarId}
+      carMode={carMode}
+      displayName={profile?.displayName ?? t('account.title')}
+      email={profile?.email ?? ''}
+      language={preferences.language}
+      // The loading/error presentation stands only until a profile exists;
+      // reloads keep the standing data (and report failures on the status surface).
+      loading={loading && profile === null}
+      loadFailed={loadFailed && profile === null}
+      onRetryLoad={() => void loadAccount()}
+      defaultPresentation={preferences.defaultPresentation}
+      offers={offers.map((offer) => ({
+        businessName: offer.businessName,
+        description: shorten(offer.description, 100),
+        offerId: offer.offerId,
+      }))}
+      palette={palette}
+      pendingRemoval={
+        pendingRemoval
+          ? {
+              businessName: pendingRemoval.businessName,
+              description: shorten(pendingRemoval.description, 100),
+              offerId: pendingRemoval.offerId,
+            }
+          : null
+      }
+      status={status}
+      statusAction={statusAction}
+      appearance={preferences.themeMode}
+      systemTheme={preferences.themeMode === 'system'}
+      t={t}
+      onAddOffer={() => openAddOffer()}
+      onConfirmRemove={() => void confirmRemoval()}
+      onDismissRemove={() => setPendingRemoval(null)}
+      onEditOffer={(offerId) => openAddOffer(offerId)}
+      onLogout={() => void logout()}
+      onRemoveOffer={(offerId) => {
+        const target = offers.find((offer) => offer.offerId === offerId);
+        if (target) {
+          setPendingRemoval(target);
+        }
+      }}
+      onSelectAvatar={(nextAvatarId) => selectAvatar(nextAvatarId)}
+      onSelectLanguage={(language) => {
+        if (language !== preferences.language) {
+          const previous = preferences.language;
+          void applyPreference(
+            () => setLanguage(previous),
+            () => setLanguage(language)
+          );
+        }
+      }}
+      onSelectDefaultPresentation={(mode) => {
+        if (mode !== preferences.defaultPresentation) {
+          const previous = preferences.defaultPresentation;
+          void applyPreference(
+            () => setDefaultPresentation(previous),
+            () => setDefaultPresentation(mode)
+          );
+        }
+      }}
+      onSelectAppearance={(appearance) => {
+        if (appearance !== preferences.themeMode) {
+          const previous = preferences.themeMode;
+          void applyPreference(
+            () => setThemeMode(previous),
+            () => setThemeMode(appearance)
+          );
+        }
+      }}
+      onToggleNavigationMode={toggleNavigationMode}
+      onToggleSystemTheme={() => {
+        const previous = preferences.themeMode;
+        void applyPreference(
+          () => setThemeMode(previous),
+          () => setThemeMode(previous === 'system' ? 'light' : 'system')
+        );
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    gap: 14,
-    paddingBottom: 24,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  hero: {
-    alignItems: 'center',
-    borderRadius: 28,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 14,
-    padding: 18,
-  },
-  avatar: {
-    alignItems: 'center',
-    borderRadius: 24,
-    height: 56,
-    justifyContent: 'center',
-    width: 56,
-  },
-  avatarText: {
-    fontFamily: 'Georgia',
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  heroTitle: {
-    fontFamily: 'Georgia',
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  logout: {
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  logoutLabel: {
-    color: '#fff',
-    fontWeight: '800',
-  },
-  panel: {
-    borderRadius: 28,
-    borderWidth: 1,
-    gap: 12,
-    padding: 18,
-  },
-  panelTitle: {
-    fontFamily: 'Georgia',
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  choice: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  offerCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 8,
-    padding: 14,
-  },
-  offerTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
-  smallButton: {
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  status: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});

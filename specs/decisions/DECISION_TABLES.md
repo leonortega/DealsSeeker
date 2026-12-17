@@ -27,22 +27,29 @@
 | Distance visibility | Show per offer in meters | User-facing value in offer list item |
 | Distance format | Rounded integer meters | Example `235 m` |
 
-## Tag Creation and Suggestion Rules (`ADD.OFFER.DESCRIPTION.TAGS.001`, `ADD.OFFER.TAGS.SUGGESTIONS.001`)
+## Tag Creation Rules (`ADD.OFFER.DESCRIPTION.TAGS.001`, `ADD.OFFER.TAGS.SUGGESTIONS.001`)
 
 | Decision Point | Default Rule | Notes |
 |---|---|---|
 | Detection timing | Real-time while typing | Word candidates update continuously |
-| Selection interaction | Single tap on detected word | No long-press delay |
+| Word completion | A word is complete when a delimiter follows it, or when it is the final word and editing finishes | Delimiters: whitespace, `.`, `,`, `;`, `:`, `!`, `?` |
+| Automatic tag creation | On word completion, with no tap required | Applies when the normalized word meets the minimum length |
+| Final word handling | Auto-tagged when editing finishes (focus leaves the field or save is submitted) when no delimiter follows it | A pause between keystrokes is not completion; prevents intermediate partial words from becoming tags |
+| Minimum automatic tag length | 3 characters, measured on the normalized tag | Example `coffee` qualifies, `an` does not, `50%` qualifies |
+| Incomplete words | Not auto-tagged while typing continues | A partial word such as `cof` is ignored until editing finishes or a delimiter follows it |
+| Manual tag creation | Tap a detected word to add it | Kept as a fallback for every detected word, including short words |
 | Selection granularity | Whole word only | Partial substring is invalid |
 | Normalization | Lowercase and trim punctuation except `%` | Prevent duplicates like `Coffee` vs `coffee` while preserving `50%` |
 | Percent handling | Preserve trailing percent symbol | `50%` remains `50%` |
 | Duplicate tags | Prevent duplicates | Existing tag remains highlighted or unchanged |
-| Manual tags | Not available | Tags are created from detected description words or accepted suggested tags |
-| Description cleared | Clear selected tags | Prevent stale selected/suggested tag state when text is erased |
-| Suggestion scope | Related terms for selected tags | Includes dictionary synonyms plus singular/plural variants |
-| Suggestion threshold | No fuzzy threshold applied | Current implementation uses direct dictionary synonyms plus singular/plural variants without similarity scoring |
-| Suggestion presentation | Optional chips/pills | Non-blocking UX |
-| Suggestion persistence | Explicit accept only | Suggested chips are not saved until tapped |
+| Tag removal | Tap a selected tag to remove it | A removed tag is not auto-recreated unless re-added explicitly or the description is cleared |
+| Self-terminating final word | A final word ending in a non-alphanumeric symbol such as `%` is tagged immediately | Covers `50%` without a delimiter or an editing-finish event; no partial-word junk |
+| Detected words list | Exclude words already in the tag list | Removing a tag restores its word to the detected words list |
+| Description cleared | Clear selected tags and auto-tag tracking state | Prevent stale tag state when text is erased |
+| Suggested tags section | Displayed as opt-in suggestions per `ADD.OFFER.TAGS.SUGGESTIONS.001` | Nothing is added without an explicit user action |
+| Suggestion source | Only description-derived tags | Auto-added suggestion tags do not seed further suggestions |
+| Suggestion opt-in | Related tags of 3+ normalized characters are offered with an explicit Add action | Shorter suggestions are ignored |
+| Suggestion chain | One level only | No chaining from accepted suggestion tags |
 | Suggestion language | Use selected app language | Fallback to default language resources |
 
 ## Offer Photos and Rendering Rules (`ADD.OFFER.IMAGE.001`, `OFFERS.IMAGE.RENDERING.001`, `OFFERS.PHOTOS.CAROUSEL.001`)
@@ -96,8 +103,8 @@
 |---|---|---|
 | Initial theme source | Device/OS preference | Light or dark |
 | Manual override precedence | Override wins over OS theme | Until user resets to system |
-| Quick theme control location | Main navigation menu | Also configurable from settings |
-| Theme apply timing from menu | Immediate runtime apply | No app restart required |
+| Quick theme control location | My Account view | No menu button or global header in standard views |
+| Theme apply timing from My Account | Immediate runtime apply | No app restart required |
 | Reset behavior | Return to system-follow mode | Uses current OS preference |
 | Theme coverage | Both themes fully implemented | Applies across all app views |
 
@@ -107,8 +114,8 @@
 |---|---|---|
 | Default language value | Device/system locale | Applied at startup when no override |
 | Manual language override | Available in app settings | Persists for user account |
-| Quick language control location | Main navigation menu | Also configurable from settings |
-| Language apply timing from menu | Immediate runtime apply | UI text and language dictionaries refresh in current view |
+| Quick language control location | My Account view | No menu button or global header in standard views |
+| Language apply timing from My Account | Immediate runtime apply | UI text and language dictionaries refresh in current view |
 | UI string source | Externalized resource files | No hardcoded UI text |
 | Search dictionaries | Load by selected language | Used by smart search and tag suggestions |
 | Missing translation key | Fallback to default language | Prevents blank UI text |
@@ -120,7 +127,7 @@
 |---|---|---|
 | Splash display trigger | App startup | Runs before first interactive view |
 | Splash duration | About 2 seconds | Target duration, not hard real-time |
-| Splash behavior | Branded animated intro with smooth exit | Keeps startup identity consistent |
+| Splash behavior | Material 3 startup surface with a smooth exit | Keeps startup identity consistent |
 | Global loading trigger | Any required in-view data request in progress | Includes initial location fetch and search |
 | Loading UI | Blocking overlay with animated indicator | Prevents accidental double actions |
 | Interaction during loading | Disabled for underlying view | Overlay blocks taps/clicks/inputs |
@@ -137,6 +144,9 @@
 | Confirm action | Persists selected location in draft | No publish action implied |
 | Edit action | Returns location to editable mode | Re-enables confirm flow |
 | Search interaction | Typeahead suggestions from 3rd character | No dedicated Search button |
+| Search timing | Debounce until a short quiet period after the last character | Only one lookup per settled query |
+| Search result reuse | Cache identical queries for a bounded period | Applies on device and at the API |
+| Reverse-geocode timing | Initial position once, then only on tap end, drag end, or center-pin action | No reverse lookup during a continuous drag |
 | Search selection | Replaces current selected location | Latest user-selected result wins |
 | Textbox after selection | Set to selected suggestion label | Keeps chosen place visible to user |
 | Coordinate visibility in UI | Hidden | Raw `lat`/`lng` never shown to end users in Add Offer location text |
@@ -147,19 +157,19 @@
 | After confirm | Confirm disabled, Edit enabled | Location is locked |
 | After edit | Edit disabled, Confirm enabled | Location can be changed again |
 
-## Map Provider Module Rules (`APP.CONFIG.MAPS.001`, `OFFERS.MAP.001`, `ADD.OFFER.LOCATION.001`)
+## Map and Geocoding Stack Rules (`APP.MAP.STACK.001`, `APP.CONFIG.MAPS.001`, `OFFERS.MAP.001`, `ADD.OFFER.LOCATION.001`)
 
 | Decision Point | Default Rule | Notes |
 |---|---|---|
-| Provider configuration source | Internal app configuration | Not hardcoded in feature behavior |
-| Supported providers | Google Maps API and OpenLayers API | Additional providers may be added later |
-| In-view map renderer provider | Configured independently | Applies to Offers/Add Offer rendered maps |
-| Navigation redirect provider | Configured independently | Applies when user opens directions from offers/markers/detail button |
-| Offers map renderer | Use configured in-view renderer provider | Applies to map display and markers |
-| Add Offer location search | Use configured in-view renderer provider | Applies to business/address text lookup |
-| Offer click redirect | Use configured navigation redirect provider | May differ from in-view renderer; applies to cards, detail actions, and markers |
-| Provider initialization failure | Apply configured fallback behavior | App remains available |
-| Provider switch lifecycle | Effective after config reload/app restart policy | Controlled by app configuration policy |
+| In-view map renderer | Native Google Maps view | Offers and Add Offer use the same surface |
+| Alternate map renderers | Not bundled and not used as fallback | No web-based map page or scripted map library |
+| Address search provider | Photon through the app API | No client-side geocoding service calls |
+| Reverse geocoding provider | Photon through the app API | Same service as forward search |
+| Search result policy | Debounce input and cache identical queries | Bounded cache lifetime on device and API |
+| Offer click redirect | Google Maps | Same provider as the in-view renderer |
+| Provider switches | Not available | No display, geocoding, or redirect provider option |
+| Map initialization failure | Report failure; show no alternate map | App stays available outside the map |
+| Geocoding failure | Report 503 with a standard error object | Distinguished from an empty result |
 
 ## Offers Location Display Rules (`OFFERS.MAP.001`)
 
@@ -187,13 +197,13 @@
 
 | Decision Point | Default Rule | Notes |
 |---|---|---|
-| Report button in offer item | Navigate to Reports view | Does not submit immediately from Offers view |
+| Report button in offer item | Open the offer-scoped Report overlay | Does not submit immediately from Offers view |
 | Prefilled offer context | Include selected offer preview | Business, image, description, tags |
 | Prefilled metadata | `userId`, `offerId`, report date/time, text | Captured at report-button press time |
-| Direct Reports access | No preview required | User can still submit generic report |
+| Direct Reports access | Only from an offer's Report action | No `Reports` destination in the shared footer |
 | Report payload from offer flow | Include message + metadata | Includes `userId`, `offerId`, and report date/time |
-| Reports route alias | Legacy complaints entry uses same report behavior | Backward-compatible access path |
-| Reports authentication | Active session required for Reports view | Unauthenticated user is redirected to `Login` |
+| Reports route alias | Legacy complaints entry opens the same offer-scoped report | Backward-compatible access path; not a footer destination |
+| Reports authentication | Active session required for the report overlay | Unauthenticated user is redirected to `Login` |
 
 ## Suggestions Submission Rules (`SUGGESTIONS.SUBMIT.001`)
 
@@ -225,7 +235,7 @@
 | Owned offer edit navigation | Open Add Offer in edit mode | Target offer is preloaded into the editor |
 | Logout behavior | Clear session and redirect to `Login` | Applies from My Account context |
 | Suggestions submit success | Redirect to `Offers` | Applies only when response has no errors |
-| Reports submit success | Redirect to `Offers` | Applies only when response has no errors |
+| Reports submit success | Return to the offer the report was opened from | Applies only when response has no errors |
 | Add Offer submit success | Redirect to `Offers` | Applies only when offer create response has no errors |
 | Edit Offer submit success | Redirect to `My Account` | Applies only when offer update response has no errors |
 | Any submit error | Stay in current view and show error/status | No redirect on failed response |
@@ -235,12 +245,12 @@
 | Decision Point | Default Rule | Notes |
 |---|---|---|
 | Default Offers presentation | Immersive full-screen feed | Applies at startup and after login |
-| Return from immersive feed | `Map mode` option opens the standard Offers view | Left panel has no back control |
-| Immersive entry point | Header button left of the menu button | Labeled `Immersive view` / `Modo inmersivo` |
-| Left panel option order | Map mode, Favorites, Account, Suggestions, Reports, Create | Create is always last |
+| Return from immersive feed | `Map` option in the Offers header switch opens the standard Offers view | Left panel has no back control |
+| Immersive entry point | `Feed` option in the Offers header switch | No footer view button and no hero view button |
+| Left panel option order | Offers, Favorites, Search, Suggestions, Account | Shared footer order; Create is a separate floating action |
 | Add Offer from immersive feed | Close immersive mode and open Add Offer | Add Offer renders with standard padding |
 | Destination opened from immersive feed | Shows a back control returning to the immersive feed | Only while immersive mode is enabled |
-| Left panel application-menu option | Not displayed | Menu is reachable from the standard header |
+| Immersive application-menu option | Not displayed | Preferences live in Account; no global header exists |
 
 ## Immersive Feed Responsive Rules (`OFFERS.FEED.RESPONSIVE.001`)
 
@@ -249,13 +259,13 @@
 | Narrow viewport breakpoint | Viewport width below `768px` | Mobile presentation |
 | Narrow viewport navigation | Bottom footer bar | Side panel is not rendered |
 | Narrow viewport search | Icon in the top bar opening a search overlay | Inline search input is hidden |
-| Narrow viewport footer order | Map mode, Account, Suggestions, Reports, Create | Favorites moved to the top-bar tab |
-| Feed filter tabs | `Favorites` and `View all` | `View all` selected by default |
+| Narrow viewport footer order | Offers, Favorites, Search, Suggestions, Account | Favorites and Search are footer destinations |
+| Offers top controls | Feed/Map switch, search, coverage summary and Favorites-only filters | Feed selected by default; the coverage summary opens the Search destination |
 | Offer action control presentation | Icons on every viewport size | Accessible labels always provided |
 | Offer action control captions | Wide viewport only | Narrow viewport stays icon-only |
 | Photo swipe direction | Swipe left shows next photo, swipe right shows previous | Wraps around at the ends |
 | Photo swipe threshold | `max(40px, 18% of the panel width)` | Shorter swipes are ignored |
-| Wide viewport navigation | Fixed side panel | Search input and distance buttons stay inline |
+| Wide viewport navigation | Fixed side panel | Search input and coverage summary stay inline; distance selection lives on the Search destination |
 
 ## Logging Rules (`APP.LOGGING.001`)
 
@@ -268,3 +278,18 @@
 | Database sink minimum level | Separately configurable | Can be stricter than global minimum |
 | Invalid configured level | Fallback to `Information` | Avoid startup failure |
 | Sink failure handling | Other sinks continue when possible | API should remain available |
+
+## Hybrid Conformity and Shell Navigation Rules (`APP.SHELL.002`, `APP.SHELL.003`, `APP.SHELL.004`)
+
+| Decision Point | Default Rule | Notes |
+|---|---|---|
+| Navigation container | Native stack + tab navigator for stack/tab state, transitions and gestures | No custom global navigator |
+| Visible navigation chrome | Material 3 app bars on standard views; M3 navigation bar/rail, immersive stays headerless | `APP.SHELL.005`, `APP.SHELL.002` |
+| Visual system | Material 3 authoritative via `DESIGN.md` and `@expo/ui` Jetpack Compose | M3 roles/shape/type/glyphs on Android; no authored brand overlay |
+| Modal presentation | One sheet modality for sub-tasks and one native-route modality for destinations | `APP.MODALITY.UNIFICATION.001`; no third modal system |
+| Platform dismissal | Routed through in-app cancel path; discard confirmation when dirty | Preserves `ADD.OFFER.EXIT.001` |
+| System Back | Native lifecycle handlers replace custom global BackHandler | Preserves immersive close and discard |
+| Insets | Safe-area/window/IME insets applied without changing brand visuals | Behavior, not restyle |
+| Reduce Motion | OS animation setting changes transitions only | Brand UI unchanged |
+| Platform scope | Android-only | Web client and web E2E removed |
+| Accessibility | Behavior verified (font scale, screen reader, 44pt targets) | No platform-specific visual restyle |

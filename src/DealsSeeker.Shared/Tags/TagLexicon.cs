@@ -5,28 +5,10 @@ namespace DealsSeeker.Shared.Tags;
 
 public static class TagLexicon
 {
-    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> RelatedTermsByLanguage
-        = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["en"] = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["coffee"] = ["cafe", "espresso", "latte"],
-                ["tea"] = ["chai", "infusion"],
-                ["bakery"] = ["bread", "pastry"],
-                ["discount"] = ["deal", "promo", "sale", "offer"],
-                ["offer"] = ["deal", "promo", "sale", "discount"],
-                ["fresh"] = ["organic", "new"]
-            },
-            ["es"] = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["cafe"] = ["coffee", "espresso"],
-                ["te"] = ["tea", "infusion"],
-                ["panaderia"] = ["bakery", "bread", "pan"],
-                ["descuento"] = ["discount", "deal", "promo", "oferta"],
-                ["oferta"] = ["offer", "deal", "promo", "descuento"],
-                ["fresco"] = ["fresh", "organic", "nuevo"]
-            }
-        };
+    // Generated from Open Multilingual WordNet subsets by scripts/build-lexicon.py
+    // (attribution in WordnetLexiconData.cs). Regenerate rather than editing by hand.
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> RelatedTermsByLanguage =
+        WordnetLexiconData.RelatedTermsByLanguage;
 
     public static string ResolveLanguageCode(string? locale)
     {

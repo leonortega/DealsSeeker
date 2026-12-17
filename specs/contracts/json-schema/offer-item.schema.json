@@ -9,6 +9,7 @@
     "businessId",
     "businessName",
     "description",
+    "title",
     "tags",
     "imageUrl",
     "imageUrls",
@@ -39,6 +40,11 @@
     },
     "description": {
       "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Offer headline; falls back to the description when the offer predates titles (ADD.OFFER.INPUT.BOUNDS.001-R7)."
     },
     "tags": {
       "type": "array",

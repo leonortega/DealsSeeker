@@ -1,7 +1,7 @@
 export type Language = 'en' | 'es';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type NavigationMode = 'pedestrian' | 'car';
-export type MainTab = 'account' | 'offers' | 'suggestions' | 'reports';
+export type MainTab = 'account' | 'favorites' | 'offers' | 'search' | 'suggestions';
 
 export interface GeoPoint {
   lat: number;
@@ -34,6 +34,8 @@ export interface OfferItemDto {
   positiveAvailabilityCount: number;
   negativeAvailabilityCount: number;
   hasCurrentUserVoted: boolean;
+  /** Headline shown first in feed/list; absent on pre-title responses (fall back to description). */
+  title?: string;
 }
 
 export interface SearchOffersRequest {
@@ -42,11 +44,18 @@ export interface SearchOffersRequest {
   radiusMeters?: number;
   locale?: string | null;
   favoritesOnly?: boolean;
+  includeReported?: boolean;
+  includeUnavailable?: boolean;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface SearchOffersResponse {
   offers: OfferItemDto[];
   businesses: BusinessMarkerDto[];
+  page?: number;
+  pageSize?: number;
+  hasMore?: boolean;
 }
 
 export interface CommandResult {
@@ -65,6 +74,16 @@ export interface LoginRequest {
   password: string;
 }
 
+/** ACCOUNT.AUTH.PASSWORD.001: recovery request body; the reply never reveals account existence. */
+export interface PasswordResetRequest {
+  email: string;
+}
+
+/** ACCOUNT.AUTH.GOOGLE.001: identity token exchanged for a session. */
+export interface GoogleSignInRequest {
+  idToken: string;
+}
+
 export interface AuthSessionDto {
   userId: string;
   displayName: string;
@@ -76,6 +95,31 @@ export interface UserProfileDto {
   userId: string;
   displayName: string;
   email: string;
+  avatarId: string;
+}
+
+export interface SetAvatarRequest {
+  avatarId: string;
+}
+
+export interface OfferCommentDto {
+  commentId: string;
+  offerId: string;
+  userId: string;
+  displayName: string;
+  avatarId: string;
+  body: string;
+  createdAtUtc: string;
+}
+
+export interface OfferCommentsResponseDto {
+  comments: OfferCommentDto[];
+  hasMore?: boolean;
+  nextCursor?: string | null;
+}
+
+export interface CreateCommentRequest {
+  body: string;
 }
 
 export interface OfferImageDto {
@@ -100,6 +144,7 @@ export interface AddOfferRequest {
   tags: string[];
   images: OfferImageDto[];
   location?: OfferLocationDto | null;
+  title?: string;
 }
 
 export interface LocationSearchResultDto {
@@ -133,10 +178,14 @@ export interface ReportOfferRequest {
   reason: string;
 }
 
+/** The Offers presentation chosen as the default view in Settings. */
+export type DefaultOffersView = 'feed' | 'map';
+
 export interface UserPreferences {
   themeMode: ThemeMode;
   language: Language;
   navigationMode: NavigationMode;
+  defaultPresentation: DefaultOffersView;
 }
 
 export interface OfferReportDraft {

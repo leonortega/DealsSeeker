@@ -18,4 +18,5 @@ public sealed record OfferItemDto(
     double DistanceMeters,
     int PositiveAvailabilityCount,
     int NegativeAvailabilityCount,
-    bool HasCurrentUserVoted);
+    bool HasCurrentUserVoted,
+    string Title = "");

@@ -1,0 +1,40 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "wrong-password"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+# A rejected sign-in is shown in place on the same Login view (no separate validation view).
+- extendedWaitUntil:
+    visible: "Login failed."
+    timeout: 15000
+- assertVisible: { id: "m3e-screen-ac_login" }
+- assertVisible: { id: "login-email" }
+- assertVisible: { id: "login-password" }
+- takeScreenshot: "auth-invalid-01-in-place.png"
+# Correcting a field clears the error in place on the same view.
+- tapOn: { id: "login-email" }
+- inputText: "x"
+- assertNotVisible: "Login failed."
+- assertVisible: { id: "m3e-screen-ac_login" }

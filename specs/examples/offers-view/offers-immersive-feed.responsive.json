@@ -7,19 +7,21 @@
     "layout": "vertical-full-screen-feed",
     "sidePanelVisible": false,
     "topBarControls": [
-      "appIdentityIcon",
-      "feedTabs",
-      "searchIcon"
+      "presentationSwitch",
+      "searchIcon",
+      "coverageFilter",
+      "favoritesFilter"
     ],
-    "feedTabs": [
-      "Favorites",
-      "View all"
+    "presentationOptions": [
+      "Feed",
+      "Map"
     ],
-    "defaultFeedTab": "View all",
+    "defaultMode": "Feed",
     "applicationHeaderVisible": false,
     "applicationNameVisible": false,
     "footerControls": [
-      "mapMode",
+      "offers",
+      "map",
       "account",
       "suggestions",
       "reports",
@@ -29,7 +31,6 @@
       "openedBy": "searchIcon",
       "contents": [
         "searchInput",
-        "coverageDistanceButtons",
         "searchAction",
         "cancelAction"
       ]

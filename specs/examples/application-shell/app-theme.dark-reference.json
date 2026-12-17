@@ -1,0 +1,22 @@
+{
+  "spec": "APP.THEME.001-R23",
+  "input": { "osTheme": "dark", "themeMode": "system", "view": "Login" },
+  "expectedOutput": {
+    "referenceDark": {
+      "background": "#101211",
+      "fieldFill": "#26292e",
+      "mintChip": "#224636",
+      "mintSoft": "#1c2b24",
+      "ink": "#f4f0e9",
+      "inkMuted": "#bdb7ae",
+      "accent": "#ec6a12",
+      "accentSoft": "#5c2d12",
+      "accentInk": "#ffb38a",
+      "line": "#6d727b",
+      "dividerText": "#aaa59d",
+      "iconGreen": "#a5dcbc",
+      "promotedRed": "#d92d20"
+    },
+    "description": "Deep charcoal surfaces, orange primary actions, dark green/mint secondary accents, tonal pill fields and charcoal navigation with an orange selected indicator; text contrast at least 4.5:1 and essential glyphs at least 3:1."
+  }
+}

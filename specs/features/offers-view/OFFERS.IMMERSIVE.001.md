@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Immersive View Navigation
-- **Version**: `v1.2`
+- **Version**: `v1.5`
 - **Status**: Approved
 - **Context/View**: Offers View (Immersive)
 - **Priority**: High
@@ -14,49 +14,53 @@ Define how the user returns from the immersive offers view to the standard offer
 - User is authenticated and the immersive offers view is open.
 
 ## Trigger
-- User selects the map mode option in the left panel of the immersive offers view.
+- User selects the `Map` option in the Offers header switch of the immersive offers view, as defined by `OFFERS.MODE.SWITCH.001`.
 
 ## Requirements
 - `OFFERS.IMMERSIVE.001-R1`: The immersive offers view shall not display a back control in its left panel.
-- `OFFERS.IMMERSIVE.001-R2`: Selecting the map mode option shall close the immersive offers view and return the user to the standard offers view.
-- `OFFERS.IMMERSIVE.001-R3`: Returning to the standard offers view shall restore the standard application header and bottom navigation.
+- `OFFERS.IMMERSIVE.001-R2`: Selecting the `Map` option in the Offers header switch shall close the immersive offers view and return the user to the standard offers view.
+- `OFFERS.IMMERSIVE.001-R3`: Returning to the standard offers view shall keep the shared footer and the Material 3 app bar of that view visible and unchanged.
 - `OFFERS.IMMERSIVE.001-R4`: Closing the immersive view shall preserve the current search query, radius, and location context.
-- `OFFERS.IMMERSIVE.001-R5`: When a destination opened from the immersive left panel (account, suggestions, or reports) is displayed, it shall provide a back control.
-- `OFFERS.IMMERSIVE.001-R6`: Selecting that back control shall return the user to the immersive offers view.
-- `OFFERS.IMMERSIVE.001-R7`: The back control in those destinations shall only be displayed while the immersive offers mode is enabled.
-- `OFFERS.IMMERSIVE.001-R8`: In Account view, the back control shall be placed in the hero row on the right side, and the logout control shall be placed to the right of the email with a minimum gap.
-- `OFFERS.IMMERSIVE.001-R9`: In Suggestions and Reports views, the back control shall be placed in the panel header row on the right side, aligned with the title.
-- `OFFERS.IMMERSIVE.001-R10`: In Favorites view, the back control shall remain in the panel header row on the right side, aligned with the title, and shall close the Favorites overlay.
+- `OFFERS.IMMERSIVE.001-R5`: No destination view shall display a back control, including Account, Suggestions, Reports, Favorites and Add Offer.
+- `OFFERS.IMMERSIVE.001-R6`: Navigation out of a destination opened from the immersive view shall be performed through the shared footer only, as defined by `APP.SHELL.001`.
+- `OFFERS.IMMERSIVE.001-R7`: On platforms with a system Back action, activating Back while the immersive view is open shall close it and return to the standard offers view without leaving the app.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
 Scenario: User returns from immersive view to the standard offers view
   Given the user is on the immersive offers view
-  When the user selects the map mode option
+  When the user selects the `Map` option in the Offers header switch
   Then the immersive offers view closes
   And the standard offers view is displayed
-  And the standard application header and bottom navigation are restored
+  And the shared footer and the Material 3 app bar are visible
 
-Scenario: No back control is shown in the immersive left panel
+Scenario: No back control is shown in the immersive top bar
   Given the user is on the immersive offers view
-  When the user views the left panel
+  When the user views the top bar and the side panel
   Then a back control shall not be available
 
 Scenario: Context is preserved after returning
   Given the user has an active search in the immersive offers view
-  When the user selects the map mode option
-  Then the search query and radius shall remain available in the standard offers view
+  When the user selects the `Map` option in the Offers header switch
+  Then the search query and coverage shall remain available in the standard offers view
 
-Scenario: Back control is available in destinations opened from immersive view
+Scenario: Destinations opened from immersive view have no back control
   Given the user is on the immersive offers view
-  When the user opens a destination from the left panel
-  Then a back control is available in that destination
-  And selecting it returns the user to the immersive offers view
+  When the user opens a destination from the footer
+  Then no back control is available in that destination
+  And the shared bottom footer remains visible
+
+Scenario: System Back closes the immersive view
+  Given the user is on the immersive offers view
+  When the user activates the system Back action
+  Then the immersive view closes
+  And the standard offers view is displayed
+  And the app stays in the foreground
 ```
 
 ## Example Inputs/Outputs
-- Example input: User selects map mode in immersive view.
-- Expected output: Standard offers view is displayed with header and bottom navigation restored.
+- Example input: User selects `Map` in the Offers header switch of the immersive view.
+- Expected output: Standard offers view is displayed with the shared footer and its Material 3 app bar.
 
 ## Edge Cases
 - The standard offers view remains available even when no offers are loaded.
@@ -66,8 +70,10 @@ Scenario: Back control is available in destinations opened from immersive view
 - Navigation shall be immediate and not lose user context.
 
 ## Related Specs
+- `APP.SHELL.005`
 - `OFFERS.FEED.IMMERSIVE.001`
 - `OFFERS.FEED.RESPONSIVE.001`
 - `OFFERS.FAVORITES.001`
 - `APP.SHELL.001`
-```
+- `APP.SHELL.004`
+- `OFFERS.COMMENTS.001`

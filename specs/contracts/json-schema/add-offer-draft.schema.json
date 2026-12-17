@@ -2,23 +2,32 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dealseeker.local/schemas/add-offer-draft.schema.json",
   "title": "AddOfferDraft",
-  "description": "Draft and API request contract for add-offer flows. Mirrors DealsSeeker.Shared.Contracts.AddOffer.AddOfferRequest. Spec IDs: ADD.OFFER.LAYOUT.001, ADD.OFFER.IMAGE.001, ADD.OFFER.LOCATION.001, ADD.OFFER.DESCRIPTION.TAGS.001, ADD.OFFER.TAGS.SUGGESTIONS.001, OFFERS.PHOTOS.CAROUSEL.001, OFFERS.IMAGE.RENDERING.001",
+  "description": "Draft and API request contract for add-offer flows. Mirrors DealsSeeker.Shared.Contracts.AddOffer.AddOfferRequest. Spec IDs: ADD.OFFER.LAYOUT.001, ADD.OFFER.IMAGE.001, ADD.OFFER.LOCATION.001, ADD.OFFER.DESCRIPTION.TAGS.001, ADD.OFFER.TAGS.SUGGESTIONS.001, ADD.OFFER.INPUT.BOUNDS.001, OFFERS.PHOTOS.CAROUSEL.001, OFFERS.IMAGE.RENDERING.001",
   "type": "object",
   "required": [
     "description",
     "tags",
-    "images"
+    "images",
+    "location"
   ],
   "properties": {
     "description": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 500
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Offer headline, required by the client before submission; when omitted the server falls back to the description (ADD.OFFER.INPUT.BOUNDS.001-R6/R7)."
     },
     "tags": {
       "type": "array",
+      "maxItems": 10,
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 40
       },
-      "description": "Tags are normalized and de-duplicated server-side."
+      "description": "Tags are normalized and de-duplicated server-side. Spec IDs: ADD.OFFER.TAG.LIMIT.001"
     },
     "images": {
       "type": "array",
@@ -29,14 +38,7 @@
       "minItems": 0
     },
     "location": {
-      "oneOf": [
-        {
-          "$ref": "offer-location.schema.json"
-        },
-        {
-          "type": "null"
-        }
-      ]
+      "$ref": "offer-location.schema.json"
     }
   },
   "additionalProperties": false

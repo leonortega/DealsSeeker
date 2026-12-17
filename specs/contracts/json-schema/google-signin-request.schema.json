@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dealseeker.local/schemas/google-signin-request.schema.json",
+  "title": "GoogleSignInRequest",
+  "description": "Contract for exchanging a Google identity token for an application session. Mirrors the request body of POST /api/auth/google. Spec IDs: ACCOUNT.AUTH.GOOGLE.001",
+  "type": "object",
+  "required": [
+    "idToken"
+  ],
+  "properties": {
+    "idToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "Google-issued identity token. The API verifies it with the identity provider before any account is resolved or created; it is never logged or persisted."
+    }
+  },
+  "additionalProperties": false
+}

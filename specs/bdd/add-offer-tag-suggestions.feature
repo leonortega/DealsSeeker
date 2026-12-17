@@ -1,29 +1,44 @@
-Feature: Tag suggestions in Add Offer view
-  As a user
-  I want optional tag suggestions while creating offers
-  So that I can improve discoverability without losing control
+Feature: User-confirmed tag suggestions in Add Offer view
+  As a contributor
+  I want related tags offered as choices
+  So that only the tags I accept describe my offer
 
-  Scenario: Suggest related tags from the selected tag list
-    Given the user selected the tag "coffee"
+  Scenario: Related tags are offered but not auto-added
+    Given the user typed "denims " so the tag "denims" is selected
     And multilingual suggestion dictionaries are available
-    When the suggestion engine runs
-    Then the user sees optional chips with related tags such as "cafe" and "espresso"
-    And the selected tag list does not change until a suggested chip is tapped
+    When suggestions are computed
+    Then "denim" is offered as a suggestion
+    And the selected tag list still contains only "denims"
 
-  Scenario: Suggest singular form from plural selected tag
-    Given the user selected the tag "offers"
-    When the suggestion engine runs
-    Then the user sees the related tag "offer"
+  Scenario: One-level expansion only
+    Given the description-derived tag "coffee" has immediate suggestions "cafe" and "espresso"
+    When the user accepts "cafe"
+    Then suggestions derived from "cafe" are not offered
 
-  Scenario: Suggestions are optional and non-blocking
-    Given the user has not selected any tags yet
-    When the Add Offer tag section loads
-    Then the Suggested Tags section remains visible
-    And the user sees guidance to select a tag first
+  Scenario: Short suggestions are ignored
+    Given a description-derived tag has a related tag whose normalized form has fewer than 3 characters
+    When suggestions are computed
+    Then that short tag is not presented as a suggestion
 
-  Scenario: Clearing description removes suggestions
-    Given the user selected the tag "coffee"
-    And the Suggested Tags section shows related tags
+  Scenario: Declined suggestion stays declined
+    Given the user declined the suggested tag "denim"
+    And the source description-derived tag "denims" is unchanged
+    When suggestions are refreshed
+    Then "denim" is not offered again
+
+  Scenario: Clearing description clears suggestion state
+    Given the description-derived tag "denims" produced an offered "denim" suggestion
     When the user clears the description text
     Then the selected tag list is empty
-    And the Suggested Tags section shows no related tags
+    And no suggestion state remains
+
+  Scenario: Suggestions require explicit acceptance
+    Given a suggestion "denim" is displayed with an Add control
+    When the user selects Add for "denim"
+    Then "denim" is added to the selected tag list
+    And no tag is added without such an explicit selection
+
+  Scenario: Removed accepted tag is not silently restored
+    Given the user accepted the suggested tag "denim"
+    When the user removes "denim" from the tag list
+    Then "denim" stays removed until the user accepts it again or clears the description

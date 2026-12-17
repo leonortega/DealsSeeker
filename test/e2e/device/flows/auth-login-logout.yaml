@@ -1,0 +1,41 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i5_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- assertVisible: "Map"
+# Account destination, then sign out through the designed profile frame.
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "Logout"
+    timeout: 15000
+- tapOn: "Logout"
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 20000
+- takeScreenshot: "auth-logout-01-login.png"

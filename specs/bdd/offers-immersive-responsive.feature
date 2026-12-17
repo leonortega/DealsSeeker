@@ -9,17 +9,27 @@ Feature: Immersive feed responsive presentation
     When the view is rendered
     Then the fixed left side panel is not displayed
     And a bottom footer bar is displayed
-    And the footer offers map mode, favorites, account, suggestions, reports, and create options in that order
+    And the footer offers Offers, Favorites, Search, Suggestions and My Account in that order
+    And the footer uses the same icons and visual style as the standard view footer
+
+  Scenario: Narrow viewport footer spans the full screen width
+    Given the user is on the immersive offers view
+    And the viewport is narrow
+    When the bottom footer bar is rendered
+    Then it spans the full width of the screen
+    And all five destinations are fully visible inside the footer
+    And the destinations are evenly distributed across the footer
+    And a long label wraps to at most two lines instead of pushing a destination outside the footer
 
   Scenario: Narrow viewport search is an icon that opens a search overlay
     Given the user is on the immersive offers view
     And the viewport is narrow
-    When the user views the top bar
+    When the user views the application header
     Then a search icon control is displayed
     And no inline search input is displayed
     When the user selects the search icon control
     Then a search overlay opens
-    And the overlay contains the search input and the coverage distance buttons
+    And the overlay contains the search input and the current coverage distance summary
 
   Scenario: Search overlay applies or cancels the search
     Given the user is on the immersive offers view
@@ -29,6 +39,18 @@ Feature: Immersive feed responsive presentation
     And the overlay closes
     When the user selects the cancel action
     Then the overlay closes without applying the entered query
+
+  Scenario: Search overlay labels are localized
+    Given the user is on the immersive offers view
+    And the app language is English
+    When the search overlay is opened
+    Then the title reads `Search offers`
+    And the search action reads `Search`
+    And the radius label and cancel action show their localized strings
+    When the app language is Spanish
+    Then the title reads `Buscar ofertas`
+    And the search action reads `Buscar`
+    And no label displays a raw resource key
 
   Scenario: Bottom footer does not cover offer content
     Given the user is on the immersive offers view
@@ -77,19 +99,27 @@ Feature: Immersive feed responsive presentation
     And the control is horizontally centered within the offer panel
     And the control displays previous and next arrow controls
 
-  Scenario: Narrow viewport has no application header over the offer image
+  Scenario: Narrow viewport renders a floating application header
     Given the user is on the immersive offers view
     And the viewport is narrow
     When the view is rendered
-    Then no application header is displayed
-    And the application identity icon and the search icon are displayed floating over the offer image
-    And the application name text is not displayed
+    Then an application header floats above the offer images
+    And the header does not reduce the size of the offer page
+    And the Feed/Map presentation switch, the search icon, and the inline coverage and Favorites-only filter row are displayed in that header
+    And no application identity icon or name is displayed
 
   Scenario: Wide viewport keeps the application identity in the side panel
     Given the user is on the immersive offers view
     And the viewport is wide
     When the view is rendered
     Then the left side panel displays the application identity icon and the application name
+
+  Scenario: Side action rail does not move while content loads
+    Given the user is on the immersive offers view
+    When offers and their images finish loading
+    Then the side action rail keeps the same position
+    And the offer image surface keeps the same position
+    And caption visibility does not change because of a measured feed height
 
   Scenario: Horizontal swipe changes the photo on every viewport size
     Given the user is on the immersive offers view
@@ -98,33 +128,36 @@ Feature: Immersive feed responsive presentation
     Then the displayed photo changes to the adjacent photo
     And the direction of the swipe determines which photo is shown
 
-  Scenario: Narrow viewport top bar shows feed filter tabs next to the search icon
+  Scenario: Narrow viewport application header shows the presentation switch next to the search icon
     Given the user is on the immersive offers view
     And the viewport is narrow
-    When the top bar is rendered
-    Then the feed filter tabs are displayed in the same row as the search icon control
-    And the tabs are `Favorites` and `View all`
-    And the `View all` tab is selected by default
+    When the application header is rendered
+    Then the Feed/Map presentation switch is displayed in the same row as the search icon control
+    And exactly two options are shown with Feed selected by default
+    And the distance pill and the Favorites-only control are displayed together in one filter row directly below the switch
 
-  Scenario: Selecting the favorites tab shows only favorites
+  Scenario: Favorites-only filter changes the immersive feed
     Given the user is on the immersive offers view
-    When the user selects the `Favorites` tab
+    When the user enables the Favorites-only control
     Then the feed displays only favorited offers
+    When the user disables the Favorites-only control
+    Then the feed displays all offers
     When the user selects the `View all` tab
     Then the feed displays all offers
 
-  Scenario: Bottom footer bar does not display the favorites option
+  Scenario: Bottom footer bar includes the Favorites destination
     Given the user is on the immersive offers view
     And the viewport is narrow
     When the bottom footer bar is rendered
-    Then the favorites option is not displayed
+    Then the Favorites destination is displayed
+    And the Favorites-only filter control remains in the top controls
 
-  Scenario: Wide viewport side panel does not display the favorites option
+  Scenario: Wide viewport navigation includes the Favorites destination
     Given the user is on the immersive offers view
     And the viewport is wide
-    When the left side panel is rendered
-    Then the favorites option is not displayed
-    And the feed filter tabs are displayed instead
+    When the navigation rail or left side panel is rendered
+    Then the Favorites destination is displayed
+    And the Favorites-only filter control is displayed in the top controls
 
   Scenario: Offer text overlay reserves space for the promoted mark
     Given the user is on the immersive offers view
@@ -138,4 +171,4 @@ Feature: Immersive feed responsive presentation
     And the viewport is wide
     When the view is rendered
     Then the fixed left side panel is displayed
-    And the panel contains the search input, the coverage distance buttons, and the navigation options
+    And the panel contains the search input, the current coverage distance summary, and the navigation options

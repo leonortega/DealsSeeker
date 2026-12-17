@@ -1,0 +1,91 @@
+appId: com.anonymous.dealsseekerreactnative
+---
+# APP.THEME.001/003/004/005/006, APP.LOCALIZATION.001, APP.NAVIGATION.MODE.001 and
+# ACCOUNT.PROFILE.AVATAR.001 on the approved M3E frames: the profile opens the
+# designed single settings surface, where the palette, the appearance, the
+# directions mode, the language and the avatar presets all answer in place.
+- launchApp:
+    clearState: true
+- tapOn: { text: "Fetch development servers", optional: true }
+- waitForAnimationToEnd
+- openLink: "dealsseeker://expo-development-client/?url=http://localhost:8081"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: { text: "Continue", optional: true }
+      - runFlow:
+          when: { visible: { text: "Go home" } }
+          commands:
+            - back
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: { id: "login-email" }
+    timeout: 30000
+- tapOn: { id: "login-email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "login-password" }
+- inputText: "password1"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_login:i4_0" }
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 25000
+- tapOn: { text: "Got it", optional: true }
+- waitForAnimationToEnd
+
+# The profile frame is the account destination; its app bar opens settings.
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_profile" }
+    timeout: 15000
+- tapOn: { id: "m3e-ac_profile:i1_0-action" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_settings" }
+    timeout: 15000
+- assertVisible: "Directions mode"
+- takeScreenshot: "account-settings-01-settings.png"
+
+# The system switch starts on, so the explicit appearance choice stays hidden.
+- assertNotVisible: { id: "m3e-ac_settings:i10_0" }
+
+# Turning the system option off reveals the Light/Dark choice, which applies at once.
+- tapOn: { id: "m3e-ac_settings:i8_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-ac_settings:i10_0" }
+    timeout: 15000
+- tapOn: { id: "m3e-ac_settings:i10_0:1" }
+- waitForAnimationToEnd
+- takeScreenshot: "account-settings-02-appearance.png"
+
+# Directions mode and language are segments on the same settings frame.
+- tapOn: { id: "m3e-ac_settings:i3_0:1" }
+- waitForAnimationToEnd
+- tapOn: { id: "m3e-ac_settings:i5_0:1" }
+- extendedWaitUntil:
+    visible: "Idioma"
+    timeout: 15000
+- takeScreenshot: "account-settings-03-language.png"
+- tapOn: { id: "m3e-ac_settings:i5_0:0" }
+- extendedWaitUntil:
+    visible: "Language"
+    timeout: 15000
+
+# The avatar presets stay reachable from the profile frame.
+- tapOn: { id: "m3e-ac_settings:i1_0" }
+- extendedWaitUntil:
+    visible: { id: "m3e-screen-ac_profile" }
+    timeout: 15000
+- tapOn: { id: "account-avatar" }
+- extendedWaitUntil:
+    visible: "Avatar cat"
+    timeout: 15000
+- tapOn: "Avatar cat"
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+
+# The account destination keeps its profile frame after every choice.
+- assertVisible: { id: "m3e-screen-ac_profile" }
+- takeScreenshot: "account-settings-04-profile.png"

@@ -1,25 +1,12 @@
+﻿export const maxDraftTags = 10;
+
 function removeDiacritics(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').normalize('NFC');
 }
 
-const relatedTermsByLanguage: Record<string, Record<string, string[]>> = {
-  en: {
-    coffee: ['cafe', 'espresso', 'latte'],
-    tea: ['chai', 'infusion'],
-    bakery: ['bread', 'pastry'],
-    discount: ['deal', 'promo', 'sale', 'offer'],
-    offer: ['deal', 'promo', 'sale', 'discount'],
-    fresh: ['organic', 'new'],
-  },
-  es: {
-    cafe: ['coffee', 'espresso'],
-    te: ['tea', 'infusion'],
-    panaderia: ['bakery', 'bread', 'pan'],
-    descuento: ['discount', 'deal', 'promo', 'oferta'],
-    oferta: ['offer', 'deal', 'promo', 'descuento'],
-    fresco: ['fresh', 'organic', 'nuevo'],
-  },
-};
+// Generated from Open Multilingual WordNet subsets by scripts/build-lexicon.py
+// (attribution in tagLexiconData.ts). Regenerate rather than editing by hand.
+import { relatedTermsByLanguage } from './tagLexiconData';
 
 export function resolveLanguageCode(locale?: string | null) {
   if (!locale?.trim()) {

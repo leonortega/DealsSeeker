@@ -1,70 +1,69 @@
 # Spec: `APP.CONFIG.MAPS.001`
 
 ## Metadata
-- **Title**: Configurable Map Provider Modules
-- **Version**: `v1.1`
+- **Title**: Google Maps Credential Configuration
+- **Version**: `v2.0`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
 
 ## Purpose
-Define internal configuration rules for map provider modules used by the app.
+Define how the single native map stack obtains its Google Maps credential; provider switching is retired by `APP.MAP.STACK.001`.
 
 ## Preconditions
-- The application has access to internal configuration.
+- The application has access to configuration supplied through its environment.
 
 ## Trigger
-- Application startup or map-related service initialization.
+- Application startup or map-dependent feature initialization.
 
 ## Requirements
-- `APP.CONFIG.MAPS.001-R1`: The system shall support multiple map provider modules.
-- `APP.CONFIG.MAPS.001-R2`: Map provider for in-app map rendering shall be selected from internal app configuration.
-- `APP.CONFIG.MAPS.001-R3`: Map provider for external navigation redirect (offer click / marker click) shall be selected from internal app configuration independently from in-app rendering provider.
-- `APP.CONFIG.MAPS.001-R4`: The system shall support `Google Maps API` provider module.
-- `APP.CONFIG.MAPS.001-R5`: The system shall support `OpenLayers API` provider module.
-- `APP.CONFIG.MAPS.001-R6`: Offers/Add Offer map rendering shall use the configured in-app rendering provider, while allowing provider-specific interaction depth.
-- `APP.CONFIG.MAPS.001-R7`: Offer navigation redirect shall use the configured navigation redirect provider from offer cards, detail actions, and any available in-map interaction UI.
-- `APP.CONFIG.MAPS.001-R8`: If configured provider is unavailable at runtime or does not expose rich embedded marker interaction, the system shall fail gracefully and use configured fallback behavior without removing navigation access.
+- `APP.CONFIG.MAPS.001-R1`: In-app map rendering shall use the native map view defined by `APP.NATIVE_MAP.001`; web-based display providers shall not be used.
+- `APP.CONFIG.MAPS.001-R2`: The native map shall obtain its Google Maps credential from configuration supplied through the app's environment.
+- `APP.CONFIG.MAPS.001-R3`: External navigation redirect shall open Google Maps from offer cards, detail actions, and markers; no redirect provider switch shall be available.
+- `APP.CONFIG.MAPS.001-R4`: A missing or invalid credential shall be reported as a configuration error and shall not cause an alternate map surface to be shown.
+- `APP.CONFIG.MAPS.001-R5`: Address search and reverse geocoding shall not use the Google Maps credential; those lookups are defined by `APP.MAP.STACK.001`.
+- `APP.CONFIG.MAPS.001-R6`: Offers and Add Offer maps shall use the same native map surface with markers and coverage as defined by `APP.NATIVE_MAP.001`.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
-Scenario: Google Maps is selected for both rendering and redirect
-  Given internal configuration sets map rendering provider to Google Maps API
-  And internal configuration sets navigation redirect provider to Google Maps API
+Scenario: Native map uses the configured Google credential
+  Given the environment supplies a Google Maps credential
   When the app initializes map-dependent features
-  Then Offers map rendering shall use Google Maps provider
-  And Add Offer map rendering shall use Google Maps provider
-  And offer navigation redirect shall use Google Maps provider
+  Then Offers and Add Offer maps shall render natively with that credential
+  And offer navigation redirects shall open Google Maps
 
-Scenario: Mixed providers are selected by configuration
-  Given internal configuration sets map rendering provider to OpenLayers API
-  And internal configuration sets navigation redirect provider to Google Maps API
-  When the app initializes map-dependent features
-  Then Offers map rendering shall use OpenLayers provider
-  And Add Offer map rendering shall use OpenLayers provider
-  And offer navigation redirect shall use Google Maps provider
+Scenario: No provider switching is available
+  Given the app is fully initialized
+  When map display, geocoding, or redirect configuration is inspected
+  Then no alternative provider selection shall be applied
 
-Scenario: Provider failure uses fallback behavior
-  Given a configured map provider cannot be initialized
+Scenario: Missing credential is a configuration error
+  Given no usable Google Maps credential is supplied
   When a map-dependent feature is requested
-  Then the system shall apply fallback behavior defined by configuration
-  And the app shall not crash
+  Then the failure shall be reported
+  And no fallback map surface shall be rendered
 ```
 
 ## Example Inputs/Outputs
-- Example input: `MapDisplayProvider=OpenLayers`, `MapRedirectProvider=GoogleMaps`.
-- Expected output: In-view maps render with OpenLayers and offer click redirects use Google Maps.
-- Example input: `MapDisplayProvider=GoogleMaps`, `MapRedirectProvider=GoogleMaps`.
-- Expected output: In-view maps and redirects both use Google Maps.
+- Example input: Google Maps credential supplied through the environment.
+- Expected output: Offers and Add Offer maps render natively; offer redirects open Google Maps.
+- Example input: no credential supplied.
+- Expected output: a configuration error is reported; no web map is shown.
 
 ## Edge Cases
-- Unknown provider key in configuration.
-- Provider API key missing or invalid.
-- Provider service temporarily unavailable.
+- Credential present but rejected by Google Maps.
+- Credential removed after a previous successful launch.
+- Map requested while the credential is being validated.
 
 ## Non-Functional Constraints
-- Provider switching through configuration should not require feature-spec changes.
+- The credential shall not be logged or shown to the user.
 
 ## Related Specs
+- `APP.POLISH.UX.001`
+- `APP.TYPOGRAPHY.001`
+- `APP.MAP.STACK.001`
+- `APP.NATIVE_MAP.001`
 - `OFFERS.MAP.001`
 - `ADD.OFFER.LOCATION.001`
+- `APP.LOCATION.PROVIDER.RESILIENCE.001`
+- `APP.NAVIGATION.MODE.001`
