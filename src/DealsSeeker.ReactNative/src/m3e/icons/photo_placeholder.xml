@@ -7,7 +7,7 @@
   <group
       android:pivotX="108"
       android:pivotY="80"
-      android:rotate="-8">
+      android:rotation="-8">
     <path
         android:fillColor="#CFE8DD"
         android:pathData="M48,30 L168,30 Q182,30 182,44 L182,116 Q182,130 168,130 L48,130 Q34,130 34,116 L34,44 Q34,30 48,30 Z"/>
