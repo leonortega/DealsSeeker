@@ -38,12 +38,24 @@ jobs:
       PROFILE: ${{ inputs.profile || 'preview' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version guard below needs the Git tags
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: src/DealsSeeker.ReactNative/package-lock.json
+
+      - name: Check the app version matches the last tag
+        shell: bash
+        run: |
+          tag="$(git describe --tags --abbrev=0)"
+          version="$(node -p "require('./app.json').expo.version")"
+          if [ "v$version" != "$tag" ]; then
+            echo "app.json expo.version is $version but the last tag is $tag. Bump the version when tagging (AGENTS.md Conventions)." >&2
+            exit 1
+          fi
 
       - name: Install dependencies
         run: npm ci

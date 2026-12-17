@@ -259,3 +259,4 @@ abstractions for hypothetical future needs.
 - `shall` for normative requirements.
 - Positive + edge scenarios required.
 - UI/UX implementation rules live in this file, never in specs.
+- Release tags: a Git tag `vX.Y.Z` is the app version. Creating a tag requires setting `expo.version` in `src/DealsSeeker.ReactNative/app.json` to `X.Y.Z` in the tagged commit; Android `versionCode` stays remote-managed by EAS (`cli.appVersionSource: remote`). The Android workflow fails when the app version and the last tag disagree.
