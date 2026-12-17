@@ -15,6 +15,8 @@ Maps use the native Google Maps view and directions always open Google Maps. Add
 
 Android emulator builds should use `http://10.0.2.2:5005`. On a physical device, replace it with a host reachable from that device.
 
+For the hosted demo, point `EXPO_PUBLIC_API_BASE_URL` at the Azure App Service URL (`https://<app>.azurewebsites.net`). Both `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` are build-time configuration managed as EAS environment variables (development, preview, production), not GitHub secrets; GitHub Actions holds deployment credentials only. The maps key ships inside the app bundle, so also restrict it in Google Cloud by Android package name, signing SHA-1 and enabled APIs.
+
 If the emulator has no working location provider, set `EXPO_PUBLIC_EMULATOR_LOCATION` in the untracked `.env.local` to a `latitude,longitude` pair (for example `40.7128,-74.006`). The client then uses that position instead of device geolocation and skips the approximate-area notice. Remove the variable to go back to device location. The value must stay out of tracked/release configuration.
 
 ## Run the API (backend)
