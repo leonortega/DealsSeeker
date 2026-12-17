@@ -1,0 +1,143 @@
+name: Deploy API to Azure
+
+# Demo deployment: one workflow applies pending SQL migrations to Supabase
+# (Model B, database before API) and then deploys the API to Azure App Service.
+# Pull requests targeting main run validation only (build + tests); every
+# deployment step is gated to main pushes and manual runs.
+#
+# Configuration zones:
+# - Android app (public): API URL and the restricted Maps key live in EAS
+#   environment variables, never in this workflow.
+# - Azure App Service (private): Database__ConnectionString, Google client IDs,
+#   CORS origins and other runtime configuration live in App Service settings.
+# - GitHub Actions (deployment only): the Supabase migration URL and the Azure
+#   OIDC identity. No API runtime configuration belongs here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/DealsSeeker.Api/**'
+      - 'src/DealsSeeker.Shared/**'
+      - 'test/**'
+      - '.github/workflows/deploy-api.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/DealsSeeker.Api/**'
+      - 'src/DealsSeeker.Shared/**'
+      - 'test/**'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+concurrency:
+  # Pull-request runs must not block a production deployment, so group by ref:
+  # main runs still serialize with each other.
+  group: dealseeker-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # Azure OIDC login
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    services:
+      # Integration tests need an external PostgreSQL server (PostgresTestDatabase.cs).
+      postgres:
+        image: postgis/postgis:16-3.4 # pin a current tag
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: dealseeker
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DEALSEEKER_TEST_POSTGRES_CONNECTION_STRING: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=dealseeker
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore DealsSeeker.sln
+
+      - name: Build
+        run: dotnet build DealsSeeker.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test DealsSeeker.sln -c Release --no-build
+
+      - name: Publish API
+        if: github.event_name != 'pull_request'
+        run: dotnet publish src/DealsSeeker.Api/DealsSeeker.Api.csproj -c Release --no-build -o publish
+
+      # Mirrors PostgresMigrationRunner: same schema_migrations ledger, same
+      # filenames, same advisory lock key, each migration in one transaction.
+      # The API's startup runner then sees nothing pending.
+      - name: Apply pending database migrations
+        if: github.event_name != 'pull_request'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+              id TEXT PRIMARY KEY,
+              applied_at_utc TIMESTAMPTZ NOT NULL
+            );"
+
+          for file in src/DealsSeeker.Api/Persistence/Migrations/*.sql; do
+            id="$(basename "$file")"
+
+            pending="$(psql "$SUPABASE_DB_URL" -tA -v id="$id" \
+              -c "SELECT COUNT(1) FROM schema_migrations WHERE id = :'id'")"
+
+            if [ "$pending" = "0" ]; then
+              echo "Applying $id"
+              psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -v id="$id" \
+                -c "SELECT pg_advisory_xact_lock(728194637);" \
+                -f "$file" \
+                -c "INSERT INTO schema_migrations (id, applied_at_utc) VALUES (:'id', now());"
+            else
+              echo "Skipping $id (already applied)"
+            fi
+          done
+
+      - name: Azure login (OIDC)
+        if: github.event_name != 'pull_request'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy API to Azure App Service
+        if: github.event_name != 'pull_request'
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: publish
+
+      - name: Health check
+        if: github.event_name != 'pull_request'
+        run: |
+          for i in $(seq 1 20); do
+            if curl --fail --silent --show-error --max-time 20 "${{ vars.API_URL }}/health/ready"; then
+              echo "API is up."
+              exit 0
+            fi
+            echo "Attempt $i/20 failed, retrying in 15s..."
+            sleep 15
+          done
+
+          echo "API health check failed."
+          exit 1
