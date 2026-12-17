@@ -1,0 +1,63 @@
+name: Build Android app (EAS)
+
+# Submits an EAS build for the Expo app. Manual runs choose the profile; a
+# pull request labelled `eas-build-android:preview` submits a preview APK.
+# The build itself runs on EAS, this workflow only validates and submits it.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [preview, development]
+        default: preview
+  pull_request:
+    types: [labeled]
+    paths:
+      - 'src/DealsSeeker.ReactNative/**'
+      - '.github/workflows/deploy-android.yml'
+
+concurrency:
+  group: dealseeker-android-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'eas-build-android:preview' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/DealsSeeker.ReactNative
+    env:
+      PROFILE: ${{ inputs.profile || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/DealsSeeker.ReactNative/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install EAS CLI
+        run: npm install --global eas-cli@28.5.0
+
+      - name: Submit EAS build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: eas build --platform android --profile "$PROFILE" --non-interactive --no-wait
