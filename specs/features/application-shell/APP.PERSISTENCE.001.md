@@ -103,6 +103,7 @@ Scenario: Expired rows are swept by instant
 - Connection pooling shall bound the number of open datastore connections.
 
 ## Related Specs
+- `APP.HEALTH.001`
 - `OFFERS.SEARCH.SMART.001`
 - `OFFERS.SEARCH.001`
 - `APP.LOGGING.001`

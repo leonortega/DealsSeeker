@@ -214,7 +214,8 @@ builder.Services.AddResponseCompression(options =>
 });
 
 builder.Services.AddHealthChecks()
-    .AddCheck("self", () => HealthCheckResult.Healthy("The API is running."), tags: ["live"]);
+    .AddCheck("self", () => HealthCheckResult.Healthy("The API is running."), tags: ["live"])
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService("dealseeker-api"))
@@ -281,11 +282,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapHealthChecks("/health/live", new() { Predicate = _ => true });
+app.MapHealthChecks("/health/live", new() { Predicate = check => check.Tags.Contains("live") });
 app.MapPrometheusScrapingEndpoint("/metrics");
 app.MapHealthChecks("/health/ready", new()
 {
-    Predicate = check => check.Tags.Contains("live"),
+    Predicate = check => check.Tags.Contains("live") || check.Tags.Contains("ready"),
     ResponseWriter = static async (context, report) =>
     {
         context.Response.ContentType = "application/json";
