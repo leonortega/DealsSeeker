@@ -33,6 +33,7 @@ export const options = {
   thresholds: {
     'http_req_duration{endpoint:auth_login}': [`p(95)<${SLO.guardrailP95}`],
     'http_req_failed': [`rate<${SLO.maxErrorRate}`],
+    'unexpected_responses': ['count==0'],
   },
 };
 

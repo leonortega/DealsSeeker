@@ -31,6 +31,7 @@ export const options = {
   },
   thresholds: {
     'http_req_failed': [`rate<${SLO.maxErrorRate}`],
+    'unexpected_responses': ['count==0'],
   },
 };
 

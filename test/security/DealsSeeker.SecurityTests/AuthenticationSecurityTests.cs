@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using DealsSeeker.IntegrationTests;
 using Xunit;
@@ -79,9 +80,65 @@ public class AuthenticationSecurityTests(ApiFactory factory) : SecurityTestBase(
         Assert.Equal(HttpStatusCode.Unauthorized, offers.StatusCode);
     }
 
-    [Fact]
-    public async Task CrossUserOfferAccess_IsDenied()
+    public static TheoryData<string, string> ProtectedEndpoints => new()
     {
+        { "GET", "/api/account/me" },
+        { "PUT", "/api/account/me/avatar" },
+        { "GET", "/api/account/offers" },
+        { "GET", "/api/account/offers/unknown" },
+        { "POST", "/api/auth/logout" },
+        { "POST", "/api/offers" },
+        { "PUT", "/api/offers/unknown" },
+        { "DELETE", "/api/offers/unknown" },
+        { "POST", "/api/offers/unknown/availability" },
+        { "POST", "/api/offers/unknown/favorite" },
+        { "POST", "/api/offers/unknown/comments" },
+        { "PUT", "/api/offers/unknown/comments/unknown" },
+        { "DELETE", "/api/offers/unknown/comments/unknown" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ProtectedEndpoints))]
+    public async Task ProtectedEndpoints_RejectAnonymousRequests(string method, string path)
+    {
+        using var client = CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (method is "POST" or "PUT")
+        {
+            request.Content = JsonContent.Create(new { });
+        }
+
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Registration_IgnoresClientSuppliedPrivilegeFields()
+    {
+        using var client = CreateClient();
+        var email = NewEmail("auth-mass");
+
+        var register = await client.SendAsync(Raw(
+            HttpMethod.Post,
+            "/api/auth/register",
+            JsonBody(new { displayName = "Mass", email, password = "password1", isDisabled = true, userId = "attacker-chosen" })), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+
+        var login = await client.SendAsync(Json(
+            HttpMethod.Post,
+            "/api/auth/login",
+            new { email, password = "password1" }), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        var storedUserId = await ScalarAsync<string>(
+            "SELECT user_id FROM users WHERE email = @Email",
+            new { Email = email });
+        Assert.NotEqual("attacker-chosen", storedUserId);
+    }
+
+    [Fact]
+    public async Task CrossUserOfferAccess_IsDenied()    {
         using var client = CreateClient();
         var owner = await RegisterAndLoginAsync(client, NewEmail("auth-owner"), "Owner");
         var other = await RegisterAndLoginAsync(client, NewEmail("auth-other"), "Other");

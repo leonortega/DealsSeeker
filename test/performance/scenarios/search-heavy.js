@@ -35,6 +35,7 @@ export const options = {
     ],
     'http_req_duration{endpoint:account_me}': [`p(95)<${SLO.accountMeP95}`],
     'http_req_failed': [`rate<${SLO.maxErrorRate}`],
+    'unexpected_responses': ['count==0'],
   },
 };
 

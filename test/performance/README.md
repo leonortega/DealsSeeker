@@ -12,7 +12,7 @@ spec is required.
 
 - .NET 10 SDK (the API)
 - Node.js 18+ (the runner)
-- Python 3 (only for corpus seeding; uses the standard library)
+- Python 3 with `psycopg` (only for corpus seeding: `pip install "psycopg[binary]"`)
 - k6 — install from <https://k6.io/docs/get-started/installation/>
 
 Check the install with `k6 version`. If k6 lives elsewhere, set `K6_BIN` to its
@@ -26,9 +26,10 @@ node test/performance/run.cjs search-heavy
 
 Or from the React Native client directory: `npm run test:perf -- search-heavy`.
 
-The runner creates a disposable SQLite database, starts the API on
-`http://localhost:5006`, runs the scenario, writes a k6 summary to
-`test/performance/.artifacts/`, and stops the API when it exits.
+The runner starts the API against the PostgreSQL database in
+`DEALSEEKER_PERF_CONNECTION_STRING` on `http://localhost:5006`, runs the
+scenario, writes a k6 summary to `test/performance/.artifacts/`, and stops the
+API when it exits.
 
 Other scenarios:
 
@@ -57,6 +58,7 @@ API's built-in rate limits so latency is not distorted by throttling.
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `DEALSEEKER_PERF_CONNECTION_STRING` | (required) | Disposable PostgreSQL database the API under test uses |
 | `API_URL` | `http://localhost:5005` | Target API (the runner overrides this with its own port) |
 | `DURATION` | `30s` | Scenario duration; soak should be minutes/hours |
 | `SEARCH_RPS` | `1` | Search arrivals/s (search policy allows 60/min) |
@@ -87,11 +89,11 @@ checks in Phase 2. To create a 10k/100k/1M corpus:
 
 1. Start the API once against the target database so migrations are applied.
 2. Stop the API.
-3. Run `python test/performance/seed.py <db-path> <count>`.
+3. Run `python test/performance/seed.py <connection-string> <count>`.
 4. Start the API again and run k6 against it.
 
 `run.cjs` automates this when `SEED_OFFERS` is set. The seeder inserts offers
-and tags directly with SQLite, so 100k rows take seconds rather than one HTTP
+and tags directly with SQL, so 100k rows take seconds rather than one HTTP
 request each.
 
 ## Rate limiting and 429s

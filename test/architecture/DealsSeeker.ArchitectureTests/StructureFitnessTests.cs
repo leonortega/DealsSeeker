@@ -106,6 +106,34 @@ public class StructureFitnessTests
         Assert.All(testFiles, file => Assert.EndsWith("Tests.cs", Path.GetFileName(file), StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void EndpointClasses_AreMappedByTheAggregate()
+    {
+        var directory = Path.Combine(Repository.ApiSource, "Endpoints");
+        var aggregate = File.ReadAllText(Path.Combine(directory, "DealsSeekerApiEndpoints.cs"));
+
+        var endpointClasses = Directory.GetFiles(directory, "*Endpoints.cs")
+            .Select(Path.GetFileNameWithoutExtension)
+            .Where(name => name != "DealsSeekerApiEndpoints")
+            .ToList();
+
+        Assert.NotEmpty(endpointClasses);
+        Assert.All(endpointClasses, name =>
+            Assert.Contains($"Map{name}(", aggregate, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OptionsClasses_ResideInTheOptionsFolder()
+    {
+        var optionsFiles = Repository.SourceFiles(Repository.ApiSource, ".cs")
+            .Where(file => Regex.IsMatch(Path.GetFileName(file), @"^\w+Options\.cs$"))
+            .ToList();
+
+        Assert.NotEmpty(optionsFiles);
+        Assert.All(optionsFiles, file =>
+            Assert.Equal("Options", Path.GetFileName(Path.GetDirectoryName(file))));
+    }
+
     private static Dictionary<string, HashSet<string>> BuildApiNamespaceGraph()
     {
         var graph = ApiLayers.ToDictionary(layer => layer, _ => new HashSet<string>());

@@ -61,6 +61,20 @@ public class OwaspLoggingAndMonitoringTests(LoggingApiFactory factory) : IClassF
         Assert.Contains("Healthy", await ready.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ReadinessReport_DoesNotExposeConnectionDetails()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain("Password", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Username", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Host=", body, StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task<List<LogEntry>> ReadLogsAsync(Func<LogEntry, bool> predicate)
     {
         var rows = new List<LogEntry>();
