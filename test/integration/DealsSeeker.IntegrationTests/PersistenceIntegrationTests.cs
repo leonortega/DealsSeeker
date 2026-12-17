@@ -1,6 +1,7 @@
 using Dapper;
 using DealsSeeker.Api.Persistence;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace DealsSeeker.IntegrationTests;
@@ -27,7 +28,7 @@ public class PersistenceIntegrationTests(ApiFactory factory) : IntegrationTestBa
         var seededOffers = await connection.ExecuteScalarAsync<long>(
             "SELECT COUNT(1) FROM offers WHERE offer_id IN ('off-100', 'off-101', 'off-102');");
 
-        Assert.Equal(1, count);
+        Assert.Equal(ExpectedMigrationCount(), count);
         Assert.Equal(0, duplicates);
         Assert.Equal(5, tables);
         Assert.Equal(3, seededOffers);
@@ -46,7 +47,7 @@ public class PersistenceIntegrationTests(ApiFactory factory) : IntegrationTestBa
         var verifyFactory = verifyScope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
         await using var verifyLease = await verifyFactory.RentAsync(CancellationToken.None);
         var count = await verifyLease.Connection.ExecuteScalarAsync<long>("SELECT COUNT(1) FROM schema_migrations;");
-        Assert.Equal(1, count);
+        Assert.Equal(ExpectedMigrationCount(), count);
     }
 
     [Fact]
@@ -70,7 +71,14 @@ public class PersistenceIntegrationTests(ApiFactory factory) : IntegrationTestBa
         var seededOffers = await connection.ExecuteScalarAsync<long>(
             "SELECT COUNT(1) FROM offers WHERE offer_id = 'off-100';");
 
-        Assert.Equal(1, count);
+        Assert.Equal(ExpectedMigrationCount(), count);
         Assert.Equal(1, seededOffers);
+    }
+
+    private int ExpectedMigrationCount()
+    {
+        var environment = Factory.Services.GetRequiredService<IHostEnvironment>();
+        return Directory.GetFiles(
+            Path.Combine(environment.ContentRootPath, "Persistence", "Migrations"), "*.sql").Length;
     }
 }
