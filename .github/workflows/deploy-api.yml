@@ -103,15 +103,15 @@ jobs:
           for file in src/DealsSeeker.Api/Persistence/Migrations/*.sql; do
             id="$(basename "$file")"
 
-            pending="$(psql "$SUPABASE_DB_URL" -tA -v id="$id" \
-              -c "SELECT COUNT(1) FROM schema_migrations WHERE id = :'id'")"
+            pending="$(psql "$SUPABASE_DB_URL" -tA \
+              -c "SELECT COUNT(1) FROM schema_migrations WHERE id = '$id'")"
 
             if [ "$pending" = "0" ]; then
               echo "Applying $id"
-              psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -v id="$id" \
+              psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 \
                 -c "SELECT pg_advisory_xact_lock(728194637);" \
                 -f "$file" \
-                -c "INSERT INTO schema_migrations (id, applied_at_utc) VALUES (:'id', now());"
+                -c "INSERT INTO schema_migrations (id, applied_at_utc) VALUES ('$id', now());"
             else
               echo "Skipping $id (already applied)"
             fi
