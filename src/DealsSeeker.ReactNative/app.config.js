@@ -4,6 +4,14 @@ module.exports = ({ config }) => ({
     ...(config.plugins ?? []),
     ['expo-font', { fonts: ['./assets/fonts/RobotoFlex.ttf'] }],
     'expo-image',
+    ['expo-build-properties', {
+      android: {
+        // R8 broke WorkManager's reflective Room initialization at startup.
+        // Re-enable after validating the keep rule on a release APK.
+        enableMinifyInReleaseBuilds: false,
+        extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+      },
+    }],
     'expo-router',
     'expo-web-browser',
   ],

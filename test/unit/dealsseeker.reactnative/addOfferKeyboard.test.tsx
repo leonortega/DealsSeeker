@@ -70,12 +70,14 @@ describe('Add Offer keyboard-safe layout (ADD.OFFER.KEYBOARD.001)', () => {
   });
 
   it('relies on the platform window resize the app declares', () => {
-    const manifest = fs.readFileSync(
-      path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/android/app/src/main/AndroidManifest.xml'),
-      'utf8'
-    );
+    const appConfig = JSON.parse(
+      fs.readFileSync(
+        path.resolve(__dirname, '../../../src/DealsSeeker.ReactNative/app.json'),
+        'utf8'
+      )
+    ) as { expo: { android?: { softwareKeyboardLayoutMode?: string } } };
 
-    expect(manifest).toMatch(/android:windowSoftInputMode="adjustResize"/u);
+    expect(appConfig.expo.android?.softwareKeyboardLayoutMode).toBe('resize');
   });
 
   it('maps each platform to its keyboard-avoidance behavior', () => {
