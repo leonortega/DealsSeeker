@@ -48,8 +48,8 @@ describe('session and preference storage on native', () => {
   });
 
   it('loads normalized preference defaults', async () => {
-    expect(await storage.loadPreferences('en')).toEqual(storage.DEFAULT_PREFERENCES);
-    expect(await storage.loadPreferences('es')).toEqual({ ...storage.DEFAULT_PREFERENCES, language: 'es' });
+    expect(await storage.loadPreferences('es')).toEqual(storage.DEFAULT_PREFERENCES);
+    expect(await storage.loadPreferences('en')).toEqual({ ...storage.DEFAULT_PREFERENCES, language: 'en' });
   });
 
   it('normalizes stored preference values', async () => {

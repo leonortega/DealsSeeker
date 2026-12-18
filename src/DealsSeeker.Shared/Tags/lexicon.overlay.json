@@ -1,0 +1,33 @@
+{
+  "related": {
+    "es": {
+      "celu": ["celular", "telefono", "smartphone"],
+      "heladera": ["refrigerador", "nevera", "electrodomestico"],
+      "campera": ["chaqueta", "ropa", "abrigo"],
+      "remera": ["camisa", "ropa"],
+      "zapatillas": ["calzado", "deportivas", "tenis"],
+      "bondi": ["colectivo", "transporte"],
+      "cubiertas": ["neumatico", "auto", "llanta"],
+      "bicicleteria": ["bicicleta", "ciclismo"],
+      "ferreteria": ["herramienta", "taladro", "martillo"],
+      "fruteria": ["fruta", "verdura"],
+      "carniceria": ["comida", "carne"]
+    },
+    "en": {
+      "iphone": ["smartphone", "phone", "apple"],
+      "playstation": ["console", "gaming", "sony"],
+      "samsung": ["phone", "tv", "electronics"],
+      "airpods": ["headphone", "audio", "bluetooth"],
+      "nike": ["shoe", "sneakers", "sport"],
+      "ikea": ["furniture", "home"]
+    }
+  },
+  "blocked": {
+    "en": {
+      "mouse": ["rodent"]
+    },
+    "es": {
+      "raton": ["roedor"]
+    }
+  }
+}

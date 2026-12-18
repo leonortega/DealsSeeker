@@ -9,6 +9,14 @@ translations cross-language), and regenerates the checked-in lexicon data:
   - src/DealsSeeker.Shared/Tags/WordnetLexiconData.cs
   - src/DealsSeeker.ReactNative/src/utils/tagLexiconData.ts
 
+The relation set is curated: only noun and adjective synsets are read, an
+unpinned seed expands over its first two senses, and only synonym relations
+(the lemmas sharing a synset) are emitted. The OMW tab files carry no synset
+pointers, so direct hypernyms are not available from this source; the runtime
+stems terms with the Spanish and English Snowball stemmers, so no plural
+expansion is stored here. Hand corrections live in the overlay
+(src/DealsSeeker.Shared/Tags/lexicon.overlay.json), never in the output.
+
 Licenses: Spanish MCR data is CC BY 3.0 (see generated file headers); English
 WordNet carries the Princeton WordNet license. Do not edit the generated files.
 
@@ -30,6 +38,11 @@ SPA_URL = "https://raw.githubusercontent.com/omwn/omw-data/master/wns/mcr/wn-dat
 MAX_RELATED_PER_TERM = 24
 MAX_SYNSET_LEMMAS = 10
 MAX_LEMMA_WORDS = 3
+# Nouns and adjectives only: verbs and adverbs rarely describe a marketplace
+# item, and their synsets add noise to tag suggestions.
+KEPT_POS = {"n", "a", "s"}
+# A seed expands over its first senses only; later senses drift in meaning.
+MAX_SEED_SENSES = 2
 
 # Marketplace seed concepts. Each concept: English seeds, Spanish seeds, and
 # curated extra terms (broader categories, modern vocabulary WordNet lacks).
@@ -124,6 +137,8 @@ def load_wordnet(path: Path):
         if len(parts) != 3 or parts[0].startswith("#"):
             continue
         synset_id, _column, lemma = parts
+        if synset_id.rsplit("-", 1)[-1] not in KEPT_POS:
+            continue
         normalized = normalize(lemma)
         if not normalized or len(normalized.split()) > MAX_LEMMA_WORDS:
             continue
@@ -152,9 +167,12 @@ def seed_synsets(lemma, pin, wordnet, concept_id, lang, warnings):
     noun_synsets = [s for s in wordnet[1].get(normalized, []) if s.endswith("-n")]
     if not noun_synsets:
         warnings.append(f"{concept_id}/{lang}: seed '{lemma}' has no noun synset")
-    elif len(noun_synsets) > 2:
-        warnings.append(f"{concept_id}/{lang}: seed '{lemma}' unpinned with {len(noun_synsets)} noun synsets")
-    return noun_synsets
+    elif len(noun_synsets) > MAX_SEED_SENSES:
+        warnings.append(
+            f"{concept_id}/{lang}: seed '{lemma}' unpinned with {len(noun_synsets)} noun synsets; "
+            f"keeping the first {MAX_SEED_SENSES}"
+        )
+    return noun_synsets[:MAX_SEED_SENSES]
 
 
 def build_lexicons(en, spa):

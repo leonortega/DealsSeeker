@@ -13,18 +13,26 @@ import { immersiveDot, immersiveInk, immersiveTextSurface, type Palette } from '
 type PanEvent = { translationX: number; translationY: number; absoluteX: number; absoluteY: number };
 
 const panHandlers: { onBegin?: () => void; onEnd?: (event: PanEvent) => void } = {};
+const refreshPanHandlers: { onEnd?: (event: PanEvent) => void } = {};
 const holdHandlers: { onStart?: () => void; onFinalize?: () => void } = {};
 const gestureConfigs: {
   longPress?: { minDuration?: number; maxDistance?: number; numberOfPointers?: number };
   pan?: { activeOffsetX?: unknown; activeOffsetY?: unknown };
+  refreshPan?: { holdMs?: number };
 } = {};
 
 jest.mock('react-native-gesture-handler', () => {
   const React = require('react');
   const { View } = require('react-native');
   function makeChain(kind: 'pan' | 'longPress' | 'tap') {
+    const chainState = { longPressActivation: false };
     const chain = {
       enabled: () => chain,
+      activateAfterLongPress: (ms: number) => {
+        chainState.longPressActivation = true;
+        (gestureConfigs.refreshPan ??= {}).holdMs = ms;
+        return chain;
+      },
       minDuration: (value: number) => {
         if (kind === 'longPress') {
           (gestureConfigs.longPress ??= {}).minDuration = value;
@@ -72,7 +80,11 @@ jest.mock('react-native-gesture-handler', () => {
       onUpdate: () => chain,
       onEnd: (handler: unknown) => {
         if (kind === 'pan') {
-          panHandlers.onEnd = handler as typeof panHandlers.onEnd;
+          if (chainState.longPressActivation) {
+            refreshPanHandlers.onEnd = handler as typeof panHandlers.onEnd;
+          } else {
+            panHandlers.onEnd = handler as typeof panHandlers.onEnd;
+          }
         }
         return chain;
       },
@@ -138,11 +150,11 @@ const offer: OfferItemDto = {
   location: { lat: 40.7, lng: -74 },
 };
 
-function renderFeed(offers: OfferItemDto[]) {
+function renderFeed(offers: OfferItemDto[], loading = false, onRefresh: () => void = jest.fn()) {
   return render(
     <M3eOffersFeedScreen
       favoritesOnly={false}
-      loading={false}
+      loading={loading}
       offers={offers}
       onClearFilters={jest.fn()}
       onComments={jest.fn()}
@@ -154,6 +166,7 @@ function renderFeed(offers: OfferItemDto[]) {
       onOpenHelp={jest.fn()}
       onOpenMap={jest.fn()}
       onOpenSearch={jest.fn()}
+      onRefresh={onRefresh}
       onReport={jest.fn()}
       onRetry={jest.fn()}
       onRetryLocation={jest.fn()}
@@ -197,6 +210,14 @@ describe('of_feed photo indicator', () => {
       panHandlers.onEnd?.({ translationX: -120, translationY: 0, absoluteX: 200, absoluteY: 400 });
     });
     expect(activeDot()).toBe(1);
+
+    // The photo change slides the old image out and the new one in (APP.MOTION.001-R3).
+    expect(screen.getByTestId('m3e-feed-photo-previous-image', { includeHiddenElements: true }).props.source.uri).toBe(
+      'https://example.test/1.jpg'
+    );
+    expect(screen.getByTestId('m3e-feed-photo-current-image').props.source.uri).toBe(
+      'https://example.test/2.jpg'
+    );
 
     await act(async () => {
       panHandlers.onEnd?.({ translationX: 120, translationY: 0, absoluteX: 200, absoluteY: 400 });
@@ -256,6 +277,24 @@ describe('of_feed photo indicator', () => {
     expect(gestureConfigs.longPress?.minDuration).toBe(0);
     expect(gestureConfigs.pan?.activeOffsetX).toEqual([-8, 8]);
     expect(gestureConfigs.pan?.activeOffsetY).toEqual([-8, 8]);
+    // The refresh gesture waits for a held press so it never steals a swipe.
+    expect(gestureConfigs.refreshPan?.holdMs).toBe(250);
+  });
+
+  it('refreshes the offers on a held press pulled down', async () => {
+    const onRefresh = jest.fn();
+    await renderFeed([offer], false, onRefresh);
+
+    // A short pull after the hold is not a refresh.
+    await act(async () => {
+      refreshPanHandlers.onEnd?.({ translationX: 0, translationY: 40, absoluteX: 200, absoluteY: 400 });
+    });
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    await act(async () => {
+      refreshPanHandlers.onEnd?.({ translationX: 0, translationY: 160, absoluteX: 200, absoluteY: 400 });
+    });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('clears the page to the photo while two fingers are down and restores it when either lifts', async () => {
@@ -273,5 +312,20 @@ describe('of_feed photo indicator', () => {
       holdHandlers.onFinalize?.();
     });
     expect(screen.queryByTestId('m3e-feed-clean-photo')).toBeNull();
+  });
+
+  it('previews the photo area as a skeleton while loading (APP.M3E.001-R4/R14)', async () => {
+    await renderFeed([], true);
+
+    // The content area is the skeleton photo placeholder, not a blank band,
+    // while the loaded header controls keep their positions.
+    expect(screen.getByTestId('m3e-feed-loading-photo')).toBeTruthy();
+    expect(screen.getByTestId('m3e-of_feed:i4_0')).toBeTruthy();
+    // The description previews its three result lines as skeletons.
+    expect(screen.getByTestId('m3e-feed-loading-line-0')).toBeTruthy();
+    expect(screen.getByTestId('m3e-feed-loading-line-1')).toBeTruthy();
+    expect(screen.getByTestId('m3e-feed-loading-line-2')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-feed-photo-dots')).toBeNull();
+    expect(screen.queryByTestId('m3e-feed-text-surface')).toBeNull();
   });
 });

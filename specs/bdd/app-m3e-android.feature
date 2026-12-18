@@ -191,7 +191,6 @@ Feature: APP.M3E.001 M3E Android source-of-truth presentation
       | `ac_settings` | `C6 · Settings` |
       | `ac_my_offers` | `C8 · My offers` |
       | `ac_my_offers_empty` | `C8b · My offers empty` |
-      | `ac_owned_actions` | `C9 · Owned offer actions` |
       | `fb_suggest` | `S1 · Suggestion form` |
       | `fb_suggest_done` | `S2 · Suggestion sent` |
       | `fb_report` | `S3 · Report offer` |

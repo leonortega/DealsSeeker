@@ -1452,7 +1452,9 @@ export function M3eSnackbar({ message, action, onAction, containerColor, content
       <Row
         verticalAlignment="center"
         horizontalArrangement="spaceBetween"
-        modifiers={[padding(M3E_SPACE.lg, M3E_SPACE.sm, M3E_SPACE.sm, M3E_SPACE.sm)]}
+        // No vertical padding: the 48dp action fills the designed 48dp
+        // snackbar slot exactly, so the undo action is never cut.
+        modifiers={[padding(M3E_SPACE.lg, 0, M3E_SPACE.sm, 0)]}
       >
         <M3eText size={14}>{message}</M3eText>
         {action ? (

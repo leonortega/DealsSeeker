@@ -11,7 +11,7 @@ import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { motion } from '../theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
-import { Shape } from '@expo/ui/jetpack-compose';
+import { RNHostView, Shape } from '@expo/ui/jetpack-compose';
 import { OfferAvailabilityVoteType, OfferItemDto, type MainTab } from '../api/types';
 import {
   MAX_COVERAGE_DISTANCE_METERS,
@@ -25,6 +25,7 @@ import {
   immersivePhotoNav,
   immersiveTextSurface,
   resolveRouteChrome,
+  withAlpha,
   type Palette,
 } from '../utils/theme';
 import { formatDistanceMeters, shorten } from '../utils/format';
@@ -56,6 +57,8 @@ import {
   width,
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
+import { createOfferRefreshGesture } from './offerRefreshGesture';
+import { OfferPhotoTransition } from './OfferPhotoTransition';
 import { stateHeroExtras, type StateHeroHeading } from './stateHero';
 import { referenceColorsForMode, referencePalette } from './referenceDesign';
 import { m3eAndroidIconSource } from './m3eAndroidIcons.android';
@@ -94,6 +97,8 @@ export interface M3eOffersFeedScreenProps {
   onCycleDistance: () => void;
   onOpenMap: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
+  /** Hold, then pull down: re-runs the active search (APP.SHELL.001-R46). */
+  onRefresh: () => void;
   onToggleFavoritesOnly: () => void;
   onNavigate: (tab: MainTab) => void;
   onRetry: () => void;
@@ -174,6 +179,7 @@ export function M3eOffersFeedScreen({
   onOpenHelp,
   onToggleFavoritesOnly,
   onNavigate,
+  onRefresh,
   onRetry,
   onRetryLocation,
   onClearFilters,
@@ -182,6 +188,9 @@ export function M3eOffersFeedScreen({
   const reduceMotion = useReduceMotion();
   const [index, setIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
+  // Travel direction of a photo change, so the old photo leaves the way the
+  // gallery moved (next: to the left, previous: to the right).
+  const [photoDirection, setPhotoDirection] = useState<1 | -1>(1);
   // The lower-left text overlay: two lines until `more` reveals everything
   // (OFFERS.FEED.IMMERSIVE.001-R10/R39).
   const [textExpanded, setTextExpanded] = useState(false);
@@ -262,6 +271,23 @@ export function M3eOffersFeedScreen({
     ),
   });
 
+  // The loading presentation previews the offer content in the same gray
+  // skeleton role the design uses (`st_loading_immersive` is the reference):
+  // the photo, the action-rail controls and the three description lines.
+  const skeletonColor = withAlpha(palette.ink, '73');
+  const skeletonBlock = (w: number, h: number, radius: number, testID?: string) => (
+    <Surface
+      color={skeletonColor}
+      shape={Shape.RoundedCorner({
+        cornerRadii: { topStart: radius, topEnd: radius, bottomStart: radius, bottomEnd: radius },
+      })}
+      modifiers={[size(w, h), ...(testID ? [testIdModifier(testID)] : [])]}
+    />
+  );
+  const skeletonCircle = (diameter: number) => (
+    <Surface color={skeletonColor} shape={Shape.Circle({ radius: 1 })} modifiers={[size(diameter, diameter)]} />
+  );
+
   // Design frames O9-O14: each state keeps the shared chrome and swaps the body.
   // Their designed snackbar carries the view's transient status and stays hidden
   // while no notice stands (APP.M3E.001).
@@ -339,33 +365,48 @@ export function M3eOffersFeedScreen({
 
     if (loading) {
       // Loading reuses the loaded feed frame and its real controls at their
-      // designed positions (R4): only the photo area is a skeleton (no image
-      // URI) and the offer-dependent rail, overlay and dots stay hidden.
+      // designed positions (R4): only the photo area is a skeleton and the
+      // offer-dependent rail, overlay and dots stay hidden.
       return {
         frameId: 'of_feed',
         loading: true,
         bindings: {
-          'of_feed:i0_0': { label: '' },
+          'of_feed:i0_0': {
+            // The content area previews the offer photo with the skeleton
+            // placeholder role, never a blank band (R14).
+            bleedToEdge: true,
+            render: () => (
+              <Surface
+                color={withAlpha(palette.ink, '73')}
+                modifiers={[
+                  fillMaxSize(),
+                  testIdModifier('m3e-feed-loading-photo'),
+                  semantics({ contentDescription: t('offers.loading') }),
+                ]}
+              />
+            ),
+          },
           'of_feed:i1_0': navBinding,
           'of_feed:i2_0': helpBinding,
           'of_feed:i3_0': feedTabsBinding,
           'of_feed:i4_0': distancePillBinding(false),
           'of_feed:i4_1': favoritesPillBinding(false),
-          'of_feed:i5_0': { hidden: true },
-          'of_feed:i6_0': { hidden: true },
-          'of_feed:i7_0': { hidden: true },
-          'of_feed:i8_0': { hidden: true },
-          'of_feed:i9_0': { hidden: true },
-          'of_feed:i10_0': { hidden: true },
-          'of_feed:i11_0': { hidden: true },
-          'of_feed:i12_0': { hidden: true },
+          'of_feed:i5_0': { render: () => skeletonCircle(48) },
+          'of_feed:i6_0': { render: () => skeletonCircle(48) },
+          'of_feed:i7_0': { render: () => skeletonCircle(48) },
+          'of_feed:i8_0': { render: () => skeletonCircle(48) },
+          'of_feed:i9_0': { render: () => <Box modifiers={[offset(14, 0)]}>{skeletonBlock(20, 8, 4)}</Box> },
+          'of_feed:i10_0': { render: () => skeletonCircle(48) },
+          'of_feed:i11_0': { render: () => <Box modifiers={[offset(14, 0)]}>{skeletonBlock(20, 8, 4)}</Box> },
+          'of_feed:i12_0': { render: () => skeletonCircle(48) },
+          // The promoted chip and the photo dots belong to loaded offer data.
           'of_feed:i13_0': { hidden: true },
           'of_feed:i14_0': { hidden: true },
           'of_feed:i14_1': { hidden: true },
           'of_feed:i14_2': { hidden: true },
-          'of_feed:i15_0': { hidden: true },
-          'of_feed:i16_0': { hidden: true },
-          'of_feed:i17_0': { hidden: true },
+          'of_feed:i15_0': { render: () => skeletonBlock(280, 18, 9, 'm3e-feed-loading-line-0') },
+          'of_feed:i16_0': { render: () => skeletonBlock(236, 14, 7, 'm3e-feed-loading-line-1') },
+          'of_feed:i17_0': { render: () => skeletonBlock(196, 14, 7, 'm3e-feed-loading-line-2') },
           'of_feed:i18_0': { hidden: true },
           'of_feed:i19_0': {
             label: t('nav.createOffer'),
@@ -504,12 +545,11 @@ export function M3eOffersFeedScreen({
   }
 
   function movePhoto(delta: number) {
-    setPhotoIndex((previous) => {
-      if (images.length === 0) {
-        return 0;
-      }
-      return (previous + delta + images.length) % images.length;
-    });
+    if (images.length === 0) {
+      return;
+    }
+    setPhotoDirection(delta < 0 ? -1 : 1);
+    setPhotoIndex((previous) => (previous + delta + images.length) % images.length);
   }
 
   const gesture = Gesture.Race(
@@ -522,6 +562,9 @@ export function M3eOffersFeedScreen({
       .runOnJS(true)
       .onStart(() => setCleanPhoto(true))
       .onFinalize(() => setCleanPhoto(false)),
+    // A held press pulled down refreshes the result set; a plain swipe starts
+    // moving before the hold elapses, so it keeps paging (APP.SHELL.001-R46).
+    createOfferRefreshGesture(onRefresh).enabled(!textExpanded),
     Gesture.Pan()
       .runOnJS(true)
       .activeOffsetX([-TOUCH_SLOP, TOUCH_SLOP])
@@ -587,11 +630,21 @@ export function M3eOffersFeedScreen({
 
   const bindings: Record<string, M3eFrameBinding> = {
     // The photo itself is inert: a tap opens nothing, and the full-image
-    // preview is the two-finger press (OFFERS.FEED.IMMERSIVE.001-R63).
+    // preview is the two-finger press (OFFERS.FEED.IMMERSIVE.001-R63). A photo
+    // change slides the old image out and the new one in, which needs the
+    // animated layers hosted from React Native (APP.MOTION.001-R3/R9).
     'of_feed:i0_0': {
-      imageUri,
-      label: t('offers.offerImage'),
       bleedToEdge: true,
+      render: () => (
+        <RNHostView modifiers={[fillMaxSize()]}>
+          <OfferPhotoTransition
+            accessibilityLabel={t('offers.offerImage')}
+            direction={photoDirection}
+            uri={imageUri}
+            testID="m3e-feed-photo"
+          />
+        </RNHostView>
+      ),
     },
     'of_feed:i1_0': navBinding,
     // APP.HELP.001-R1: the header help control the frame does not depict
@@ -747,17 +800,17 @@ export function M3eOffersFeedScreen({
           },
         ]
       : []),
-    // One point per photo, centered 15 dp above the text overlay
-    // (OFFERS.FEED.IMMERSIVE.001-R37/R52). It is an indicator: the photo
-    // changes by swipe or arrow keys, and each point is smaller than the
-    // minimum touch target, so the row announces the position instead of
-    // offering tiny targets.
+    // One point per photo, on the designed photo-indicator line above the text
+    // overlay (OFFERS.FEED.IMMERSIVE.001-R37/R52; `of_feed:i14_0` y=633). It is
+    // an indicator: the photo changes by swipe or arrow keys, and each point is
+    // smaller than the minimum touch target, so the row announces the position
+    // instead of offering tiny targets.
     ...(images.length > 1 && !textExpanded
       ? [
           {
             id: 'of_feed:photo-dots',
             x: 16,
-            y: 650,
+            y: 633,
             width: 380,
             height: 20,
             render: () => (

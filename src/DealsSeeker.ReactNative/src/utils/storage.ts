@@ -26,7 +26,8 @@ export interface AddOfferDraftSnapshot {
 }
 export const DEFAULT_PREFERENCES: UserPreferences = {
   themeMode: 'system',
-  language: 'en',
+  // Spanish is the default for a new user (APP.LOCALIZATION.001-R1).
+  language: 'es',
   navigationMode: 'pedestrian',
   defaultPresentation: 'feed',
 };

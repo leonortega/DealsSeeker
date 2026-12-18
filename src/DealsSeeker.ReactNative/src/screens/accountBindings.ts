@@ -4,28 +4,23 @@
  * and the Android view only draws what it gets.
  */
 import type { StatusAction } from '../hooks/useStatusNotice';
+import type { OfferItemDto } from '../api/types';
 import type { M3eFrameBinding } from '../m3e/frame.android';
 
-export interface AccountFrameOffer {
-  offerId: string;
-  businessName: string;
-  description: string;
-}
+export type AccountFrameOffer = OfferItemDto;
 
-export type AccountDestination = 'profile' | 'settings' | 'my-offers' | 'owned-actions';
+export type AccountDestination = 'profile' | 'settings' | 'my-offers';
 
 export type AccountFrameId =
   | 'ac_profile'
   | 'ac_settings'
   | 'ac_my_offers'
-  | 'ac_my_offers_empty'
-  | 'ac_owned_actions';
+  | 'ac_my_offers_empty';
 
 export interface AccountFrameActions {
   toProfile: () => void;
   toSettings: () => void;
   toMyOffers: () => void;
-  toOwnedActions: (offerId: string) => void;
   toggleSystemTheme: () => void;
   selectAppearance: (appearance: 'light' | 'dark') => void;
   toggleNavigationMode: () => void;
@@ -52,7 +47,6 @@ export interface AccountFrameInput {
   offers: AccountFrameOffer[];
   status: string | null;
   statusAction?: StatusAction | null;
-  selectedOfferId?: string;
   /** True only while no profile has arrived yet for this visit; gates fallback identity and the empty state (ACCOUNT.PROFILE.001-R17). */
   loading?: boolean;
   /** True only when that first load failed and no profile stands; presents the recoverable error with Refresh (R17). */
@@ -163,8 +157,7 @@ function settingsBindings(input: AccountFrameInput): Record<string, M3eFrameBind
 }
 
 function myOffersBindings(input: AccountFrameInput): AccountFrameResult {
-  const { actions, loadFailed, loading, offers, t } = input;
-  if (offers.length === 0) {
+  const { actions, loadFailed, loading, offers, t } = input;  if (offers.length === 0) {
     // The empty frame is presented only once a completed load settles empty;
     // while loading or after a failure its slots carry that state instead (R17).
     return {
@@ -189,46 +182,15 @@ function myOffersBindings(input: AccountFrameInput): AccountFrameResult {
   const bindings: Record<string, M3eFrameBinding> = {
     'ac_my_offers:i0_0': accountNavBinding(t),
     'ac_my_offers:i1_0': backBinding(t, actions.toProfile),
-    'ac_my_offers:i3_0': { label: t('add.title'), onPress: actions.addOffer },
+    // The list is drawn as standard offer cards (the Map presentation's card)
+    // and the add action floats over it, so the designed rows and inline
+    // button stand down (ACCOUNT.PROFILE.001-R7/R14, APP.M3E.001-R11).
+    'ac_my_offers:i2_0': { hidden: true },
+    'ac_my_offers:i2_1': { hidden: true },
+    'ac_my_offers:i3_0': { hidden: true },
   };
-
-  // The frame draws two rows; further offers stay reachable through the add action.
-  offers.slice(0, 2).forEach((offer, index) => {
-    bindings[`ac_my_offers:i2_${index}`] = {
-      label: offer.businessName,
-      supporting: offer.description,
-      icon: 'restaurant',
-      onPress: () => actions.toOwnedActions(offer.offerId),
-    };
-  });
 
   return { frameId: 'ac_my_offers', bindings };
-}
-
-function ownedActionsBindings(input: AccountFrameInput): Record<string, M3eFrameBinding> {
-  const { actions, offers, selectedOfferId, status, t } = input;
-  const selected = offers.find((offer) => offer.offerId === selectedOfferId);
-  return {
-    'ac_owned_actions:i0_0': accountNavBinding(t),
-    'ac_owned_actions:i1_0': backBinding(t, actions.toMyOffers),
-    'ac_owned_actions:i2_0': {
-      label: selected?.businessName ?? '',
-      supporting: selected?.description ?? '',
-      icon: 'restaurant',
-      onPress: actions.toMyOffers,
-    },
-    'ac_owned_actions:i3_0': {
-      label: t('account.editOffer'),
-      onPress: () => selected && actions.editOffer(selected.offerId),
-    },
-    'ac_owned_actions:i3_1': {
-      label: t('account.removeOffer'),
-      onPress: () => selected && actions.removeOffer(selected.offerId),
-    },
-    // The destructive confirmation is a real Compose dialog, not a drawn item.
-    'ac_owned_actions:i4_0': { hidden: true },
-    'ac_owned_actions:i5_0': statusBinding(status, input.statusAction),
-  };
 }
 
 export function accountFrame(destination: AccountDestination, input: AccountFrameInput): AccountFrameResult {
@@ -237,8 +199,6 @@ export function accountFrame(destination: AccountDestination, input: AccountFram
       return { frameId: 'ac_settings', bindings: settingsBindings(input) };
     case 'my-offers':
       return myOffersBindings(input);
-    case 'owned-actions':
-      return { frameId: 'ac_owned_actions', bindings: ownedActionsBindings(input) };
     default:
       return { frameId: 'ac_profile', bindings: profileBindings(input) };
   }

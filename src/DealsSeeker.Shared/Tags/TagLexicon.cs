@@ -1,14 +1,152 @@
 using System.Globalization;
 using System.Text;
+using Lucene.Net.Tartarus.Snowball;
+using Lucene.Net.Tartarus.Snowball.Ext;
 
 namespace DealsSeeker.Shared.Tags;
 
 public static class TagLexicon
 {
+    /// <summary>Search expands each query token to at most this many related terms (OFFERS.SEARCH.SMART.001-R4).</summary>
+    public const int SearchExpansionLimit = 5;
     // Generated from Open Multilingual WordNet subsets by scripts/build-lexicon.py
     // (attribution in WordnetLexiconData.cs). Regenerate rather than editing by hand.
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> RelatedTermsByLanguage =
         WordnetLexiconData.RelatedTermsByLanguage;
+
+    // The generated entries with the hand-edited overlay applied (Step 3 of the
+    // lexicon plan): the overlay adds marketplace vocabulary and drops blocked
+    // relations, and the generated file itself is never edited.
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> MergedTermsByLanguage =
+        MergeOverlay(RelatedTermsByLanguage, TagLexiconOverlay.Load());
+
+    // Stems of every dictionary term, per language: a token finds its entry
+    // through the Spanish and English Snowball stemmers, so no plural
+    // expansion is needed at runtime (ADD.OFFER.TAGS.SUGGESTIONS.001-R3).
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> StemIndexByLanguage =
+        BuildStemIndexes(MergedTermsByLanguage);
+
+    private static string Stem(string value, string language)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        SnowballProgram stemmer = string.Equals(language, "es", StringComparison.OrdinalIgnoreCase)
+            ? new SpanishStemmer()
+            : new EnglishStemmer();
+        stemmer.SetCurrent(value);
+        stemmer.Stem();
+        return stemmer.Current;
+    }
+
+    /// <summary>Stems every word of a (possibly multiword) term in one language.</summary>
+    private static string StemTerm(string term, string language) =>
+        string.Join(
+            ' ',
+            term.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => Stem(word, language))
+        );
+
+    private static string[] StemForms(string term)
+    {
+        var forms = new[] { StemTerm(term, "es"), StemTerm(term, "en") }
+            .Where(form => !string.IsNullOrWhiteSpace(form))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return forms;
+    }
+
+    private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> BuildStemIndexes(
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> dictionaries)
+    {
+        var indexes = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (language, entries) in dictionaries)
+        {
+            var stems = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (term, related) in entries)
+            {
+                foreach (var source in related.Prepend(term))
+                {
+                    foreach (var stem in StemForms(source))
+                    {
+                        if (!stems.TryGetValue(stem, out var list))
+                        {
+                            list = [];
+                            stems[stem] = list;
+                        }
+
+                        foreach (var value in related.Where(value => !list.Contains(value, StringComparer.OrdinalIgnoreCase)))
+                        {
+                            list.Add(value);
+                        }
+                    }
+                }
+            }
+
+            indexes[language] = stems.ToDictionary(
+                entry => entry.Key,
+                entry => (IReadOnlyList<string>)entry.Value,
+                StringComparer.OrdinalIgnoreCase);
+        }
+
+        return indexes;
+    }
+
+    private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> MergeOverlay(
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> generated,
+        TagLexiconOverlay overlay)
+    {
+        var merged = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.OrdinalIgnoreCase);
+        var languages = generated.Keys
+            .Concat(overlay.Related.Keys)
+            .Concat(overlay.Blocked.Keys)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var language in languages)
+        {
+            var entries = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            if (generated.TryGetValue(language, out var generatedEntries))
+            {
+                foreach (var (term, related) in generatedEntries)
+                {
+                    entries[term] = [.. related];
+                }
+            }
+
+            if (overlay.Related.TryGetValue(language, out var extra))
+            {
+                foreach (var (term, related) in extra)
+                {
+                    if (!entries.TryGetValue(term, out var list))
+                    {
+                        list = [];
+                        entries[term] = list;
+                    }
+
+                    list.AddRange(related);
+                }
+            }
+
+            if (overlay.Blocked.TryGetValue(language, out var blocked))
+            {
+                foreach (var (term, related) in blocked)
+                {
+                    if (entries.TryGetValue(term, out var list))
+                    {
+                        list.RemoveAll(item => related.Contains(item, StringComparer.OrdinalIgnoreCase));
+                    }
+                }
+            }
+
+            merged[language] = entries.ToDictionary(
+                entry => entry.Key,
+                entry => (IReadOnlyList<string>)entry.Value.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                StringComparer.OrdinalIgnoreCase);
+        }
+
+        return merged;
+    }
 
     public static string ResolveLanguageCode(string? locale)
     {
@@ -42,7 +180,8 @@ public static class TagLexicon
 
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> ExpandQueryWithRelatedTerms(
         IReadOnlyList<string> queryTokens,
-        string? locale)
+        string? locale,
+        int? maxPerToken = null)
     {
         var language = ResolveLanguageCode(locale);
         var dictionary = GetDictionary(language);
@@ -60,6 +199,7 @@ public static class TagLexicon
             expanded[token] = FindRelatedTerms(normalizedToken, language, dictionary, NormalizeSearchTerm)
                 .Where(term => !string.Equals(term, normalizedToken, StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(maxPerToken ?? int.MaxValue)
                 .ToArray();
         }
 
@@ -108,9 +248,9 @@ public static class TagLexicon
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> GetDictionary(string language) =>
-        RelatedTermsByLanguage.TryGetValue(language, out var dictionary)
+        MergedTermsByLanguage.TryGetValue(language, out var dictionary)
             ? dictionary
-            : RelatedTermsByLanguage["en"];
+            : MergedTermsByLanguage["en"];
 
     private static IEnumerable<string> FindRelatedTerms(
         string normalizedTerm,
@@ -118,62 +258,103 @@ public static class TagLexicon
         IReadOnlyDictionary<string, IReadOnlyList<string>> dictionary,
         Func<string, string> normalize)
     {
-        var selectedForms = ExpandComparisonForms(normalizedTerm, language);
-
-        foreach (var entry in dictionary)
+        // Multiword terms first: an exact entry wins over a stemmed one.
+        if (dictionary.TryGetValue(normalizedTerm, out var exact))
         {
-            var entryTerms = EnumerateEntryTerms(entry, normalize).ToArray();
-            if (entryTerms.Length == 0)
+            foreach (var term in exact)
             {
-                continue;
+                yield return term;
             }
 
-            var entryForms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entryTerm in entryTerms)
+            yield break;
+        }
+
+        // Stem in both languages, read the app language first and use the
+        // other as fallback (the plan's cross-language rule).
+        var stems = StemForms(normalizedTerm);
+        var fallbackLanguage = string.Equals(language, "es", StringComparison.OrdinalIgnoreCase) ? "en" : "es";
+        foreach (var index in new[] { StemIndexFor(language), StemIndexFor(fallbackLanguage) })
+        {
+            foreach (var stem in stems)
             {
-                foreach (var form in ExpandComparisonForms(entryTerm, language))
+                if (!index.TryGetValue(stem, out var related) || related.Count == 0)
                 {
-                    entryForms.Add(form);
+                    continue;
                 }
-            }
 
-            if (!selectedForms.Overlaps(entryForms))
-            {
-                continue;
-            }
+                foreach (var term in related)
+                {
+                    yield return term;
+                }
 
-            foreach (var entryTerm in entryTerms)
-            {
-                yield return entryTerm;
+                yield break;
             }
+        }
+
+        // Typo tolerance: one edit away on words longer than five letters.
+        foreach (var term in FuzzyMatches(normalizedTerm, dictionary, normalize))
+        {
+            yield return term;
         }
     }
 
-    private static IEnumerable<string> EnumerateEntryTerms(
-        KeyValuePair<string, IReadOnlyList<string>> entry,
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> StemIndexFor(string language) =>
+        StemIndexByLanguage.TryGetValue(language, out var index) ? index : StemIndexByLanguage["en"];
+
+    private static IEnumerable<string> FuzzyMatches(
+        string normalizedTerm,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> dictionary,
         Func<string, string> normalize)
     {
-        var normalizedKey = normalize(entry.Key);
-        if (!string.IsNullOrWhiteSpace(normalizedKey))
+        if (normalizedTerm.Length <= 5 || normalizedTerm.Contains(' '))
         {
-            yield return normalizedKey;
+            yield break;
         }
 
-        foreach (var synonym in entry.Value.Select(normalize).Where(value => !string.IsNullOrWhiteSpace(value)))
+        var found = 0;
+        foreach (var entry in dictionary)
         {
-            yield return synonym;
+            var key = normalize(entry.Key);
+            if (key.Contains(' ') || Math.Abs(key.Length - normalizedTerm.Length) > 1 || found >= 8)
+            {
+                continue;
+            }
+
+            if (EditDistance(key, normalizedTerm) != 1)
+            {
+                continue;
+            }
+
+            foreach (var term in entry.Value)
+            {
+                found++;
+                yield return term;
+            }
         }
     }
 
-    private static HashSet<string> ExpandComparisonForms(string value, string language)
+    private static int EditDistance(string left, string right)
     {
-        var forms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var variant in ExpandTagVariants(value, language))
+        var previous = new int[right.Length + 1];
+        var current = new int[right.Length + 1];
+        for (var j = 0; j <= right.Length; j++)
         {
-            forms.Add(variant);
+            previous[j] = j;
         }
 
-        return forms;
+        for (var i = 1; i <= left.Length; i++)
+        {
+            current[0] = i;
+            for (var j = 1; j <= right.Length; j++)
+            {
+                var cost = left[i - 1] == right[j - 1] ? 0 : 1;
+                current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + cost);
+            }
+
+            (previous, current) = (current, previous);
+        }
+
+        return previous[right.Length];
     }
 
     private static IEnumerable<string> ExpandTagVariants(string value, string language)

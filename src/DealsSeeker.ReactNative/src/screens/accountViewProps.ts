@@ -1,15 +1,12 @@
+import type { OfferItemDto } from '../api/types';
 import type { StatusAction } from '../hooks/useStatusNotice';
-import type { M3eFramePalette } from '../m3e/frame.android';
+import type { Palette } from '../utils/theme';
 import type { AccountDestination } from './accountBindings';
 
-export interface M3eAccountOffer {
-  offerId: string;
-  businessName: string;
-  description: string;
-}
+export type M3eAccountOffer = OfferItemDto;
 
 export interface M3eAccountViewProps {
-  palette: M3eFramePalette;
+  palette: Palette;
   t: (key: string) => string;
   displayName: string;
   email: string;

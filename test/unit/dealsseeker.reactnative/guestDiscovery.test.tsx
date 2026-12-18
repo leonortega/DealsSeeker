@@ -36,7 +36,10 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/api/client', () => ({
 }));
 
 jest.mock('../../../src/DealsSeeker.ReactNative/src/utils/storage', () => ({
-  DEFAULT_PREFERENCES: mockDefaultPreferences,
+  // A getter defers the read until the module-scope mock has initialized.
+  get DEFAULT_PREFERENCES() {
+    return mockDefaultPreferences;
+  },
   loadSession: (...args: unknown[]) => mockLoadSession(...args),
   loadPreferences: (...args: unknown[]) => mockLoadPreferences(...args),
   savePreferences: jest.fn(),

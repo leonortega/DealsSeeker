@@ -5,9 +5,13 @@
  * path — Got it and Skip both complete the guidance (R2/R3), the scrim and the
  * system Back dismiss it through the shared sheet rules
  * (APP.MODALITY.UNIFICATION.001-R4/R6).
+ *
+ * It is presented in its own Modal window like every other sheet, so the
+ * guidance stands above the Offers presentations and the shared footer
+ * instead of being painted behind them.
  */
-import { useEffect, type RefObject } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
+import { type RefObject } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useApp } from '../hooks/useApp';
 import { restoreFocus } from '../utils/focusReturn';
 import { M3eFrame, type M3eFrameBinding } from './frame.android';
@@ -24,18 +28,6 @@ export interface M3eFirstRunSheetProps {
 
 export function M3eFirstRunSheet({ visible, onDismiss, returnFocusRef }: M3eFirstRunSheetProps) {
   const { palette, t } = useApp();
-
-  useEffect(() => {
-    if (!visible) {
-      return;
-    }
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onDismiss();
-      restoreFocus(returnFocusRef);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [onDismiss, returnFocusRef, visible]);
 
   function dismiss() {
     onDismiss();
@@ -55,26 +47,35 @@ export function M3eFirstRunSheet({ visible, onDismiss, returnFocusRef }: M3eFirs
   };
 
   return (
-    <View style={StyleSheet.absoluteFill} testID="m3e-first-run-sheet">
-      <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-        <M3eFrame
-          bindings={bindings}
-          canvasBackground="transparent"
-          /* The guidance sheet draws no footer of its own: the whole canvas is the surface. */
-          contentHeight={CANVAS_HEIGHT}
-          footer="native"
-          frameId="sh_onboarding"
-          palette={palette}
-        />
-        {/* Everything above the design's guidance box is the scrim: it dismisses. */}
-        <Pressable
-          accessibilityLabel={t('onboarding.skip')}
-          accessibilityRole="button"
-          onPress={dismiss}
-          style={[StyleSheet.absoluteFill, { height: `${(SHEET_TOP / CANVAS_HEIGHT) * 100}%` }]}
-          testID="m3e-first-run-scrim"
-        />
-      </KeyboardAvoidingView>
-    </View>
+    <Modal
+      animationType="none"
+      navigationBarTranslucent
+      onRequestClose={dismiss}
+      statusBarTranslucent
+      transparent
+      visible
+    >
+      <View style={StyleSheet.absoluteFill} testID="m3e-first-run-sheet">
+        <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
+          <M3eFrame
+            bindings={bindings}
+            canvasBackground="transparent"
+            /* The guidance sheet draws no footer of its own: the whole canvas is the surface. */
+            contentHeight={CANVAS_HEIGHT}
+            footer="native"
+            frameId="sh_onboarding"
+            palette={palette}
+          />
+          {/* Everything above the design's guidance box is the scrim: it dismisses. */}
+          <Pressable
+            accessibilityLabel={t('onboarding.skip')}
+            accessibilityRole="button"
+            onPress={dismiss}
+            style={[StyleSheet.absoluteFill, { height: `${(SHEET_TOP / CANVAS_HEIGHT) * 100}%` }]}
+            testID="m3e-first-run-scrim"
+          />
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
   );
 }

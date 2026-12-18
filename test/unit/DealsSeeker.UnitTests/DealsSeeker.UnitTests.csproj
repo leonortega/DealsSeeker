@@ -24,4 +24,8 @@
     <ProjectReference Include="..\..\..\src\DealsSeeker.Shared\DealsSeeker.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Shared\tag-suggestions-golden-set.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

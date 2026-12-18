@@ -10,6 +10,7 @@
  */
 import { useRef, useState } from 'react';
 import { Image as RNImage, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { align, clickable, clip, onGloballyPositioned, rotate, semantics, weight } from '@expo/ui/jetpack-compose/modifiers';
@@ -51,6 +52,7 @@ import {
   referencePalette,
 } from './referenceDesign';
 import { offersStateSwitchExtra } from './offersStateSwitch';
+import { createOfferRefreshGesture } from './offerRefreshGesture';
 import { stateHeroExtras } from './stateHero';
 import {
   offersMapFrameBindings,
@@ -98,6 +100,8 @@ export interface M3eOffersMapScreenProps {
   onCycleDistance: () => void;
   onOpenFeed: () => void;
   onOpenHelp: (topic?: HelpTopic) => void;
+  /** Hold, then pull down: re-runs the active search (APP.SHELL.001-R46). */
+  onRefresh: () => void;
   onToggleFavoritesOnly: () => void;
   onNavigate: (tab: MainTab) => void;
   onRetry: () => void;
@@ -128,6 +132,7 @@ export function M3eOffersMapScreen({
   onOpenHelp,
   onToggleFavoritesOnly,
   onNavigate,
+  onRefresh,
   onRetry,
   onRetryLocation,
   onClearFilters,
@@ -311,22 +316,27 @@ export function M3eOffersMapScreen({
   ];
 
   return (
-    <View style={{ flex: 1 }} testID="m3e-offers-map">
-      <RNImage
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        source={{ uri: mapBackdropUriFor(palette.mode) }}
-        resizeMode="stretch"
-        style={referenceBackdropStyle}
-      />
-      <M3eFrame
-        bindings={bindings}
-        canvasBackground="transparent"
-        extras={extras}
-        frameId="of_map"
-        palette={surfacePalette}
-        footer="native"
-      />
-    </View>
+    // A held press pulled down refreshes the result set; the map and the offer
+    // band keep their own scroll and drag because a normal drag fails this pan
+    // before the hold elapses (APP.SHELL.001-R46).
+    <GestureDetector gesture={createOfferRefreshGesture(onRefresh)}>
+      <View style={{ flex: 1 }} testID="m3e-offers-map">
+        <RNImage
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          source={{ uri: mapBackdropUriFor(palette.mode) }}
+          resizeMode="stretch"
+          style={referenceBackdropStyle}
+        />
+        <M3eFrame
+          bindings={bindings}
+          canvasBackground="transparent"
+          extras={extras}
+          frameId="of_map"
+          palette={surfacePalette}
+          footer="native"
+        />
+      </View>
+    </GestureDetector>
   );
 }

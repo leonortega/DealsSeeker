@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, BackHandler, View } from 'react-native';
+import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import { isRequestAborted } from '../api/client';
 import { type DevicePosition, getDevicePositionAsync } from '../utils/deviceLocation';
@@ -33,7 +33,7 @@ import { resolveEmulatorLocation } from '../utils/emulatorLocation';
 const searchDebounceMs = 300;
 
 export function OffersScreen() {
-  const { activeTab, api, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
+  const { activeTab, api, clearDetailRequest, clearReportDraft, closeImmersiveOffers, detailOfferId, immersiveOffers, isAuthenticated, openAddOffer, openImmersiveOffers, openTab, overlayRoute, palette, preferences, reportDraft, runOperation, search: searchState, session, setReportDraft, showLogin, t } =
     useApp();
   const { isPending } = useAppStatus();
   const {
@@ -89,6 +89,9 @@ export function OffersScreen() {
   // instead of an empty/no-results state (APP.SHELL.001-R30/R45,
   // APP.LOCATION.UNAVAILABLE.001-R13).
   const [resultsLoading, setResultsLoading] = useState(true);
+  // True while a foreground return revalidates the active search: the content
+  // skeleton replaces standing offers until the API answers (APP.SHELL.001-R46).
+  const [revalidating, setRevalidating] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | undefined>(undefined);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
@@ -275,6 +278,45 @@ export function OffersScreen() {
     }
   }
 
+  // Reopening the app or pulling the Offers view down re-runs the active
+  // search and presents the content skeleton until it completes, so the view
+  // never shows a stale result set as current (APP.SHELL.001-R46).
+  const refreshOffers = () => {
+    if (activeTab !== 'offers' || !userLocation || resultsLoading || revalidating) {
+      return;
+    }
+    setRevalidating(true);
+    void search().finally(() => setRevalidating(false));
+  };
+  // The ref keeps the latest closure so the one AppState subscription always
+  // calls the current search.
+  const refreshOffersRef = useRef(refreshOffers);
+  refreshOffersRef.current = refreshOffers;
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener('change', (next) => {
+      const returned = next === 'active' && (previous === 'background' || previous === 'inactive');
+      previous = next;
+      if (returned) {
+        refreshOffersRef.current();
+      }
+    });
+    return () => subscription?.remove();
+  }, []);
+
+  // Returning from Add Offer (create, edit or remove) re-runs the active
+  // search, so the Offers list reflects the saved offer without a manual
+  // retry (APP.SHELL.001-R39 pattern).
+  const overlayName = overlayRoute?.name ?? null;
+  const overlayWasOpen = useRef(overlayName !== null);
+  useEffect(() => {
+    const open = overlayName !== null;
+    if (overlayWasOpen.current && !open) {
+      void search();
+    }
+    overlayWasOpen.current = open;
+  }, [overlayName]);
+
   // The filter-row distance pill steps through the supported distances in
   // ascending order, wrapping from the maximum back to the minimum, applying
   // immediately without opening Search (OFFERS.FILTER.SIMPLIFICATION.001-R4).
@@ -351,8 +393,10 @@ export function OffersScreen() {
   const combinedOffers = useMemo(() => [...sections.promoted, ...sections.feed], [sections]);
   // Standing results stay visible during a later search; with none standing,
   // the skeleton replaces the empty/no-results state until the search lands.
+  // A foreground revalidation presents the skeleton over standing results
+  // (APP.SHELL.001-R46).
   const searching = isPending('offers-search');
-  const showSkeleton = (resultsLoading || searching) && combinedOffers.length === 0;
+  const showSkeleton = revalidating || ((resultsLoading || searching) && combinedOffers.length === 0);
 
   const state = resolveOffersViewState({
     hasActiveFilters: query.trim().length > 0 || favoritesOnly || !showReported || !showUnavailable,
@@ -373,7 +417,8 @@ export function OffersScreen() {
 
   function dismissFirstRun() {
     setFirstRunVisible(false);
-    void saveFirstRunCompleted();
+    // A failed write only means the guidance is offered again next launch.
+    void saveFirstRunCompleted().catch(() => undefined);
   }
 
   function clearFilters() {
@@ -675,6 +720,7 @@ export function OffersScreen() {
           onOpenSearch={() => openTab('search')}
           onCycleDistance={cycleDistance}
           onOpenHelp={openContextHelp}
+          onRefresh={refreshOffers}
           onReport={(offer) => {
             if (requireSessionForMessage('offers.guest.report')) {
               setReportDraft(offer);
@@ -722,6 +768,7 @@ export function OffersScreen() {
         onOpenDetail={setDetailOffer}
         onOpenFeed={() => changePresentationMode('feed')}
         onOpenHelp={openContextHelp}
+        onRefresh={refreshOffers}
         onCycleDistance={cycleDistance}
         onRetry={() => void search()}
         onRetryLocation={() => void retryLocation()}

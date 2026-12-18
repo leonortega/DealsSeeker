@@ -2,13 +2,13 @@
 
 ## Metadata
 - **Title**: Application Localization and Language Selection
-- **Version**: `v0.4`
+- **Version**: `v0.5`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
 
 ## Purpose
-Provide multi-language UI and dictionary behavior with system-locale defaults.
+Provide multi-language UI and dictionary behavior with Spanish as the new-user default.
 
 ## Preconditions
 - Application shell is available.
@@ -18,7 +18,7 @@ Provide multi-language UI and dictionary behavior with system-locale defaults.
 
 ## Requirements
 - `APP.LOCALIZATION.001-R0`: The system shall support at least `English` and `Spanish` as selectable app languages.
-- `APP.LOCALIZATION.001-R1`: The default value of the app language shall be the device/system language (locale).
+- `APP.LOCALIZATION.001-R1`: The default app language for a new user shall be Spanish (`es`), regardless of the device locale; the user may switch to English through the language control at any time.
 - `APP.LOCALIZATION.001-R2`: The user shall be able to manually change app language in settings.
 - `APP.LOCALIZATION.001-R3`: All user-facing UI strings shall be externalized into localization resource files.
 - `APP.LOCALIZATION.001-R4`: Fuzzy/synonym dictionaries used by `OFFERS.SEARCH.SMART.001` and `ADD.OFFER.TAGS.SUGGESTIONS.001` shall load by selected language.
@@ -30,9 +30,9 @@ Provide multi-language UI and dictionary behavior with system-locale defaults.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
-Scenario: Default language value is the system language
+Scenario: Default language for a new user is Spanish
   Given no manual language override exists
-  And device locale is set to Spanish
+  And the device locale may be any language
   When the app starts
   Then app language shall initialize to Spanish
 
@@ -66,11 +66,11 @@ Scenario: Missing translation key falls back
 ```
 
 ## Example Inputs/Outputs
-- Example input: System locale `es-AR`, no override.
-- Expected output: App UI defaults to Spanish resources.
+- Example input: Device locale `en-US`, no override, new user.
+- Expected output: App UI defaults to Spanish resources until the user picks English.
 
 ## Edge Cases
-- Unsupported system locale falls back to default supported language.
+- Unsupported system locale falls back to the default supported language (Spanish).
 - Language change during active search re-runs dictionary loading for selected language.
 
 ## Non-Functional Constraints
