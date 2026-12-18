@@ -5,7 +5,7 @@
     "scheme": "dealsseeker",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/app-icon-descuentosi.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
@@ -13,15 +13,14 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#719377",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/descuentosi-icon-color-2048.png",
+        "monochromeImage": "./assets/descuentosi-mono-2048.png"
       },
       "predictiveBackGestureEnabled": true,
       "package": "com.anonymous.dealsseekerreactnative"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/app-icon-descuentosi.png"
     },
     "plugins": [
       "expo-localization",
@@ -30,13 +29,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/brand/logo-stacked.png",
+          "image": "./assets/brand/splash-logo.png",
           "imageWidth": 320,
           "resizeMode": "contain",
-          "backgroundColor": "#faf8f5",
+          "backgroundColor": "#fffbf3",
           "dark": {
-            "image": "./assets/brand/logo-stacked-inverse.png",
-            "backgroundColor": "#121417"
+            "image": "./assets/brand/splash-logo-inverse.png",
+            "backgroundColor": "#1c1d1c"
           }
         }
       ]

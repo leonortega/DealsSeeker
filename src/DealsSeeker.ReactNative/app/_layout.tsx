@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -78,12 +78,25 @@ function RouteSync() {
   return null;
 }
 
+/**
+ * APP.SHELL.001-R10/R11: the branded splash is shown for about two seconds
+ * before the first interactive view, so it is always perceptible even when
+ * session and preferences resolve instantly.
+ */
+const SPLASH_MIN_VISIBLE_MS = 2000;
+
 function AuthGate({ children }: { children: ReactNode }) {
   const { authScreen, bootstrapped, guestMode, isAuthenticated } = useApp();
   const pathname = usePathname();
   const router = useRouter();
   const inAuth = pathname.startsWith('/login') || pathname.startsWith('/register');
   const signedIn = isAuthenticated || guestMode;
+  const [splashMinimumElapsed, setSplashMinimumElapsed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashMinimumElapsed(true), SPLASH_MIN_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!bootstrapped) {
@@ -100,7 +113,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     }
   }, [authScreen, bootstrapped, inAuth, pathname, router, signedIn]);
 
-  if (!bootstrapped) {
+  if (!bootstrapped || !splashMinimumElapsed) {
     return <SplashScreen />;
   }
   return <>{children}</>;

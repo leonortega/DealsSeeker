@@ -321,8 +321,8 @@ export function AccountView(props: M3eAccountViewProps) {
                         resizeMode="contain"
                         source={
                           palette.mode === 'dark'
-                            ? require('../../assets/brand/dealsseeker-wordmark-inverse.png')
-                            : require('../../assets/brand/dealsseeker-wordmark.png')
+                            ? require('../../assets/brand/descuentosi-wordmark-inverse.png')
+                            : require('../../assets/brand/descuentosi-wordmark.png')
                         }
                         style={{ width: '100%', height: '100%' }}
                       />

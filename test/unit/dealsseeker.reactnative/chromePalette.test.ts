@@ -29,8 +29,8 @@ describe('Material 3 component adoption on shell and auth surfaces (APP.PLATFORM
     const splash = read('screens/SplashScreen.tsx');
     expect(splash).not.toMatch(/react-native-paper/);
     expect(splash).toMatch(/palette\.background/);
-    expect(splash).toMatch(/logo-stacked\.png/);
-    expect(splash).toMatch(/logo-stacked-inverse\.png/);
+    expect(splash).toMatch(/splash-logo\.png/);
+    expect(splash).toMatch(/splash-logo-inverse\.png/);
     expect(splash).toMatch(/palette\.mode === 'dark'/);
     expect(splash).toMatch(/testID="brand-mark"/);
     expect(splash).toMatch(/t\('app\.title'\)/);
