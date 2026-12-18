@@ -10,7 +10,6 @@ import {
   type SetStateAction,
 } from 'react';
 import { AppState, useColorScheme } from 'react-native';
-import * as Localization from 'expo-localization';
 import { RequestOptions, createDealsSeekerApi } from '../api/client';
 import { apiConfig } from '../api/config';
 import {
@@ -127,20 +126,12 @@ export interface AppStatusValue {
 
 export const AppStatusContext = createContext<AppStatusValue | null>(null);
 
-function resolveDeviceLanguage(): Language {
-  const locale = Localization.getLocales()[0];
-  return locale?.languageCode?.toLowerCase() === 'es' ? 'es' : 'en';
-}
-
 export function AppProvider({ children }: PropsWithChildren) {
   const systemScheme = useColorScheme();
   const [bootstrapped, setBootstrapped] = useState(false);
   const [session, setSessionState] = useState<AuthSessionDto | null>(null);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
-  const [preferences, setPreferences] = useState<UserPreferences>({
-    ...DEFAULT_PREFERENCES,
-    language: resolveDeviceLanguage(),
-  });
+  const [preferences, setPreferences] = useState<UserPreferences>({ ...DEFAULT_PREFERENCES });
   const [authScreen, setAuthScreen] = useState<AuthScreen>('login');
   const [guestMode, setGuestMode] = useState(false);
   const [activeTab, setActiveTab] = useState<MainTab>('offers');
@@ -384,13 +375,12 @@ export function AppProvider({ children }: PropsWithChildren) {
     let capTimer: ReturnType<typeof setTimeout> | null = null;
 
     async function bootstrap() {
-      const deviceLanguage = resolveDeviceLanguage();
       const safetyCap = new Promise<null>((resolve) => {
         capTimer = setTimeout(() => resolve(null), STARTUP_SAFETY_CAP_MS);
       });
       const readiness = (async () => {
         const storedSession = await loadSession<AuthSessionDto>();
-        const loadedPreferences = await loadPreferences(deviceLanguage, storedSession?.userId);
+        const loadedPreferences = await loadPreferences(DEFAULT_PREFERENCES.language, storedSession?.userId);
         return { storedSession, loadedPreferences };
       })();
 
@@ -407,7 +397,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
 
       setSessionState(outcome.storedSession ?? null);
-      const nextPreferences = outcome.loadedPreferences ?? { ...DEFAULT_PREFERENCES, language: deviceLanguage };
+      const nextPreferences = outcome.loadedPreferences ?? DEFAULT_PREFERENCES;
       setPreferences(nextPreferences);
       // The saved default view selects the presentation on cold start
       // (OFFERS.MODE.SWITCH.001-R4).
@@ -430,7 +420,7 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const setSession = useCallback(async (nextSession: AuthSessionDto) => {
     await saveSession(nextSession);
-    const nextPreferences = await loadPreferences(resolveDeviceLanguage(), nextSession.userId);
+    const nextPreferences = await loadPreferences(DEFAULT_PREFERENCES.language, nextSession.userId);
     setSessionState(nextSession);
     setGuestMode(false);
     setSessionNotice(null);

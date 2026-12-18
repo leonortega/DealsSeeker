@@ -275,6 +275,12 @@ describe('APP.M3E.001 of_map state frames (Android)', () => {
     // The filter pills are the loaded rounded pills, not skeleton chips.
     expect(typeof state?.bindings['of_map:i3_0'].render).toBe('function');
     expect(typeof state?.bindings['of_map:i3_1'].render).toBe('function');
+    // The content area previews the map slot and the offer list as skeletons
+    // (APP.M3E.001-R4/R14), never a blank band.
+    expect(typeof state?.bindings['of_map:i4_0'].render).toBe('function');
+    expect(typeof state?.bindings['of_map:i6_0'].render).toBe('function');
+    expect(typeof state?.bindings['of_map:i6_1'].render).toBe('function');
+    expect(typeof state?.bindings['of_map:i6_2'].render).toBe('function');
     expect(state?.bindings['of_map:i5_0'].hidden).toBe(true);
     expect(state?.bindings['of_map:i8_0'].hidden).toBe(true);
   });

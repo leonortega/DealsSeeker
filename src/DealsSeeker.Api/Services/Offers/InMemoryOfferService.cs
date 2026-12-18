@@ -406,7 +406,7 @@ public sealed class InMemoryOfferService : IOfferService
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> ExpandQueryWithSynonyms(
         IReadOnlyList<string> queryTokens,
         string? locale) =>
-        TagLexicon.ExpandQueryWithRelatedTerms(queryTokens, locale);
+        TagLexicon.ExpandQueryWithRelatedTerms(queryTokens, locale, TagLexicon.SearchExpansionLimit);
 
     // Searchable fields in ascending priority (OFFERS.SEARCH.SMART.001-R9), mirroring the database-backed service.
     private const int DescriptionFieldTier = 1;

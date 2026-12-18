@@ -15,7 +15,6 @@ function actions(): AccountFrameActions {
     toProfile: jest.fn(),
     toSettings: jest.fn(),
     toMyOffers: jest.fn(),
-    toOwnedActions: jest.fn(),
     toggleSystemTheme: jest.fn(),
     selectAppearance: jest.fn(),
     toggleNavigationMode: jest.fn(),
@@ -55,7 +54,7 @@ function frameFor(
 
 describe('APP.M3E.001 account frames (Android)', () => {
   it('maps every account destination onto an approved frame', () => {
-    const destinations: AccountDestination[] = ['profile', 'settings', 'my-offers', 'owned-actions'];
+    const destinations: AccountDestination[] = ['profile', 'settings', 'my-offers'];
     for (const destination of destinations) {
       const { frameId, bindings } = frameFor(destination);
       const designed = m3eDesign.frames.find((frame: { id: string }) => frame.id === frameId);
@@ -229,40 +228,21 @@ describe('APP.M3E.001 account frames (Android)', () => {
     expect(acts.addOffer).toHaveBeenCalledTimes(1);
   });
 
-  it('lists owned offers and opens the selected one for action', () => {
-    const { actions: acts, frameId, bindings } = frameFor('my-offers');
+  it('presents the owned offers through the card band instead of the designed rows', () => {
+    const { frameId, bindings } = frameFor('my-offers');
 
     expect(frameId).toBe('ac_my_offers');
-    expect(bindings['ac_my_offers:i2_0'].label).toBe('Main Street Cafe');
-    expect(bindings['ac_my_offers:i2_1'].label).toBe('Taco Tuesday');
-    // The frame draws two rows; a third offer stays reachable through the add action.
-    expect(bindings['ac_my_offers:i2_2']).toBeUndefined();
-    expect(bindings['ac_my_offers:i3_0'].label).toBe('add.title');
-
-    bindings['ac_my_offers:i2_1'].onPress();
-    expect(acts.toOwnedActions).toHaveBeenCalledWith('o2');
-  });
-
-  it('edits and removes the owned offer the user picked', () => {
-    const { actions: acts, bindings } = frameFor('owned-actions', { selectedOfferId: 'o2' });
-
-    expect(bindings['ac_owned_actions:i2_0'].label).toBe('Taco Tuesday');
-    expect(bindings['ac_owned_actions:i4_0'].hidden).toBe(true);
-
-    bindings['ac_owned_actions:i3_0'].onPress();
-    expect(acts.editOffer).toHaveBeenCalledWith('o2');
-
-    bindings['ac_owned_actions:i3_1'].onPress();
-    expect(acts.removeOffer).toHaveBeenCalledWith('o2');
+    // The list and the add action are drawn by the view as cards and a
+    // floating action, so the designed rows and inline button stand down
+    // (ACCOUNT.PROFILE.001-R7/R14).
+    expect(bindings['ac_my_offers:i2_0'].hidden).toBe(true);
+    expect(bindings['ac_my_offers:i2_1'].hidden).toBe(true);
+    expect(bindings['ac_my_offers:i3_0'].hidden).toBe(true);
   });
 
   it('goes back one frame at a time', () => {
     const settings = frameFor('settings');
     settings.bindings['ac_settings:i1_0'].onPress();
     expect(settings.actions.toProfile).toHaveBeenCalledTimes(1);
-
-    const owned = frameFor('owned-actions');
-    owned.bindings['ac_owned_actions:i1_0'].onPress();
-    expect(owned.actions.toMyOffers).toHaveBeenCalledTimes(1);
   });
 });

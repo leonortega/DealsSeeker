@@ -5,7 +5,6 @@ import { useApp } from '../hooks/useApp';
 import { useStatusNotice, type StatusAction } from '../hooks/useStatusNotice';
 import { announceStatus } from '../utils/announce';
 import type { StatusTone } from '../utils/statusNotice';
-import { shorten } from '../utils/format';
 
 export function AccountScreen() {
   const { activeTab, api, avatarId, isAuthenticated, logout, openAddOffer, openTab, overlayRoute, palette, preferences, saveAvatar, setDefaultPresentation, setLanguage, setNavigationMode, setThemeMode, t } =
@@ -213,21 +212,9 @@ export function AccountScreen() {
       loadFailed={loadFailed && profile === null}
       onRetryLoad={() => void loadAccount()}
       defaultPresentation={preferences.defaultPresentation}
-      offers={offers.map((offer) => ({
-        businessName: offer.businessName,
-        description: shorten(offer.description, 100),
-        offerId: offer.offerId,
-      }))}
+      offers={offers}
       palette={palette}
-      pendingRemoval={
-        pendingRemoval
-          ? {
-              businessName: pendingRemoval.businessName,
-              description: shorten(pendingRemoval.description, 100),
-              offerId: pendingRemoval.offerId,
-            }
-          : null
-      }
+      pendingRemoval={pendingRemoval}
       status={status}
       statusAction={statusAction}
       appearance={preferences.themeMode}

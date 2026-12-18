@@ -1,4 +1,4 @@
-﻿using System.Data.Common;
+using System.Data.Common;
 using System.Text.RegularExpressions;
 using Dapper;
 using DealsSeeker.Api.Caching;
@@ -845,7 +845,10 @@ public sealed class DapperOfferService(
         if (tsQuery is not null)
         {
             parameters.Add("TsQuery", tsQuery);
-            branches.Add("search_tsv @@ TO_TSQUERY('simple', @TsQuery)");
+            // The stored vector is unaccented and stemmed in both languages, so
+            // the query is folded and matched with either configuration.
+            branches.Add("search_tsv @@ TO_TSQUERY('spanish', PUBLIC.IMMUTABLE_UNACCENT(@TsQuery))");
+            branches.Add("search_tsv @@ TO_TSQUERY('english', PUBLIC.IMMUTABLE_UNACCENT(@TsQuery))");
         }
 
         var patternIndex = 0;
@@ -853,14 +856,14 @@ public sealed class DapperOfferService(
         {
             var name = $"Pattern{patternIndex++}";
             parameters.Add(name, $"%{EscapeLikePattern(term)}%");
-            branches.Add($"search_text ILIKE @{name} ESCAPE '\\'");
+            branches.Add($"search_text ILIKE PUBLIC.IMMUTABLE_UNACCENT(@{name}) ESCAPE '\\'");
         }
 
         for (var i = 0; i < queryTokens.Count; i++)
         {
             var name = $"Token{i}";
             parameters.Add(name, queryTokens[i]);
-            branches.Add($"WORD_SIMILARITY(@{name}, search_text) > 0.25");
+            branches.Add($"WORD_SIMILARITY(PUBLIC.IMMUTABLE_UNACCENT(@{name}), search_text) > 0.25");
         }
 
         return branches.Count == 0 ? string.Empty : $"AND ({string.Join(" OR ", branches)})";
@@ -1069,7 +1072,7 @@ public sealed class DapperOfferService(
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> ExpandQueryWithSynonyms(
         IReadOnlyList<string> queryTokens,
         string? locale) =>
-        TagLexicon.ExpandQueryWithRelatedTerms(queryTokens, locale);
+        TagLexicon.ExpandQueryWithRelatedTerms(queryTokens, locale, TagLexicon.SearchExpansionLimit);
 
     // Searchable fields in ascending priority (OFFERS.SEARCH.SMART.001-R9): a term keeps
     // the best field it appears in, and title terms survive the MaxSearchTerms cap first.

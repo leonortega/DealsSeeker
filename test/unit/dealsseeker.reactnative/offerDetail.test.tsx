@@ -114,11 +114,21 @@ describe('M3eOfferDetail', () => {
     const before = screen.getByText('1/2');
     expect(before).toBeTruthy();
     expect(screen.queryByTestId('m3e-photo-zoom')).toBeNull();
+    expect(screen.getByTestId('m3e-detail-photo-current-image').props.source.uri).toBe(
+      'https://example.test/1.jpg'
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByTestId('m3e-detail-photo-next'));
     });
     expect(screen.getByText('2/2')).toBeTruthy();
+    // The old photo slides out while the new one comes in (APP.MOTION.001-R3).
+    expect(screen.getByTestId('m3e-detail-photo-current-image').props.source.uri).toBe(
+      'https://example.test/2.jpg'
+    );
+    expect(screen.getByTestId('m3e-detail-photo-previous-image', { includeHiddenElements: true }).props.source.uri).toBe(
+      'https://example.test/1.jpg'
+    );
   });
 
   it('previews the latest comment and opens the comments sheet', async () => {

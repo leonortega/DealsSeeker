@@ -30,6 +30,7 @@ import {
 import { m3eAndroidIconSource } from '../m3e/m3eAndroidIcons.android';
 import { referenceColorsForMode, type ReferenceMode } from '../m3e/referenceDesign';
 import { formatDistanceMeters } from '../utils/format';
+import { withAlpha } from '../utils/theme';
 
 /** The designed list rows; the app draws the offer cards in its own scrolling band. */
 export const LIST_ROW_SLOTS = 3;
@@ -91,6 +92,26 @@ function stateNotice(args: OffersMapStateArgs): M3eFrameBinding {
         onPress: args.notice.onAction,
       }
     : { hidden: true };
+}
+
+/** The list-area skeleton card of the loading map, at a designed offer row slot (APP.M3E.001-R4/R14). */
+function skeletonRow(
+  testID: string,
+  refColors: ReturnType<typeof referenceColorsForMode>
+): M3eFrameBinding {
+  return {
+    render: () => (
+      <Box modifiers={[fillMaxSize(), padding(0, 0, 0, 8)]}>
+        <Surface
+          color={withAlpha(refColors.ink, '73')}
+          shape={Shape.RoundedCorner({
+            cornerRadii: { topStart: 20, topEnd: 20, bottomStart: 20, bottomEnd: 20 },
+          })}
+          modifiers={[fillMaxSize(), testIdModifier(testID)]}
+        />
+      </Box>
+    ),
+  };
 }
 
 /** Design frames O9-O14: each state keeps the shared chrome and swaps the body. */
@@ -243,20 +264,19 @@ export function offersMapStateFrame(args: OffersMapStateArgs): {
           ),
         },
         'of_map:i4_0': {
+          // The map slot is the skeleton placeholder while results load; it is
+          // a plain view so the native map host can wrap it (R4).
           render: () => (
-            <Surface
-              color={refColors.mintSoft}
-              shape={Shape.RoundedCorner({
-                cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 },
-              })}
-              modifiers={[fillMaxSize()]}
+            <View
+              style={{ flex: 1, borderRadius: 28, backgroundColor: withAlpha(refColors.ink, '73') }}
+              testID="m3e-of_map:loading-map"
             />
           ),
         },
         'of_map:i5_0': { hidden: true },
-        'of_map:i6_0': { hidden: true },
-        'of_map:i6_1': { hidden: true },
-        'of_map:i6_2': { hidden: true },
+        'of_map:i6_0': skeletonRow('m3e-of_map:loading-row-0', refColors),
+        'of_map:i6_1': skeletonRow('m3e-of_map:loading-row-1', refColors),
+        'of_map:i6_2': skeletonRow('m3e-of_map:loading-row-2', refColors),
         'of_map:i7_0': {
           label: args.t('nav.createOffer'),
           onPress: args.onCreate,

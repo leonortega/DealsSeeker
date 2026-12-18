@@ -122,12 +122,13 @@ export const immersivePhotoNav = 'rgba(0, 0, 0, 0.45)';
 export const immersiveDot = 'rgba(255, 255, 255, 0.45)';
 
 /**
- * A theme color at the given 8-bit alpha, in the `#AARRGGBB` form Compose
- * parses. Lets the frame renderer draw theme-derived scrims and hairlines
- * instead of hardcoded neutrals (APP.M3E.001 via the UI/UX theme rules).
+ * A theme color at the given 8-bit alpha, in the `#RRGGBBAA` form the Compose
+ * and React Native renderers parse. Lets the frame renderer draw theme-derived
+ * scrims and hairlines instead of hardcoded neutrals (APP.M3E.001 via the UI/UX
+ * theme rules).
  */
 export function withAlpha(color: string, alpha: string): `#${string}` {
-  return `#${alpha}${color.replace('#', '').slice(0, 6)}` as `#${string}`;
+  return `#${color.replace('#', '').slice(0, 6)}${alpha}` as `#${string}`;
 }
 
 /** The single Tangerine & Mint palette: light and dark appearances of one seed (APP.THEME.005-R12). */

@@ -11,7 +11,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Image as RNImage, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Shape } from '@expo/ui/jetpack-compose';
+import { Shape, RNHostView } from '@expo/ui/jetpack-compose';
 import { align, background, clickable, clip, padding, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { OfferAvailabilityVoteType, type OfferCommentDto, type OfferItemDto } from '../api/types';
 import { useOfferImageUri } from '../hooks/useOfferImageUri';
@@ -55,6 +55,7 @@ import {
   referencePalette,
 } from './referenceDesign';
 import { m3eAndroidIconSource, type M3eAndroidIconName } from './m3eAndroidIcons.android';
+import { OfferPhotoTransition } from './OfferPhotoTransition';
 
 export interface M3eOfferDetailProps {
   offer: OfferItemDto;
@@ -150,6 +151,8 @@ export function M3eOfferDetail({
 }: M3eOfferDetailProps) {
   const images = (offer.imageUrls?.length ? offer.imageUrls : [offer.imageUrl]).filter(Boolean);
   const [photoIndex, setPhotoIndex] = useState(0);
+  // Travel direction of a photo change (next: the old photo leaves left).
+  const [photoDirection, setPhotoDirection] = useState<1 | -1>(1);
   const [comments, setComments] = useState<OfferCommentDto[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsError, setCommentsError] = useState(false);
@@ -206,6 +209,7 @@ export function M3eOfferDetail({
     if (images.length < 2) {
       return;
     }
+    setPhotoDirection(delta < 0 ? -1 : 1);
     setPhotoIndex((previous) => (previous + delta + images.length) % images.length);
   }
 
@@ -262,11 +266,18 @@ export function M3eOfferDetail({
               <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: M3E_SPACE.sm }}>
                 <Box modifiers={[fillMaxWidth(), height(288)]}>
                   {imageUri ? (
-                    <Image
-                      source={{ uri: imageUri }}
-                      contentScale="crop"
-                      modifiers={[fillMaxSize(), clip(m3eClipShape(M3E_SHAPE.card))]}
-                    />
+                    // The photo change slides the old image out and the new one
+                    // in, so the gallery is hosted from React Native inside the
+                    // designed photo slot (APP.MOTION.001-R3/R9).
+                    <RNHostView modifiers={[fillMaxSize(), clip(m3eClipShape(M3E_SHAPE.card))]}>
+                      <OfferPhotoTransition
+                        accessibilityLabel={t('offers.offerImage')}
+                        direction={photoDirection}
+                        radius={M3E_SHAPE.card}
+                        uri={imageUri}
+                        testID="m3e-detail-photo"
+                      />
+                    </RNHostView>
                   ) : (
                     <Surface
                       color={surfacePalette.panelAlt}

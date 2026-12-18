@@ -140,6 +140,14 @@ public class TagLexiconTests
     }
 
     [Fact]
+    public void ExpandQueryWithRelatedTerms_HonoursTheSearchExpansionLimit()
+    {
+        var capped = TagLexicon.ExpandQueryWithRelatedTerms(["coffee"], "en", TagLexicon.SearchExpansionLimit);
+
+        Assert.InRange(capped["coffee"].Count, 1, TagLexicon.SearchExpansionLimit);
+    }
+
+    [Fact]
     public void GetSuggestedTags_SuggestsWordnetRelatedTerms()
     {
         var suggestions = TagLexicon.GetSuggestedTags(["sofá"], "es");
@@ -147,5 +155,23 @@ public class TagLexiconTests
         Assert.Contains("sillon", suggestions);
         Assert.Contains("muebles", suggestions);
         Assert.Contains("couch", suggestions);
+    }
+
+    [Fact]
+    public void GetSuggestedTags_MergesTheHandEditedOverlay()
+    {
+        // "celu" is Argentine vocabulary WordNet lacks; the overlay supplies it.
+        var suggestions = TagLexicon.GetSuggestedTags(["celu"], "es-AR");
+
+        Assert.Contains("celular", suggestions);
+        Assert.Contains("telefono", suggestions);
+    }
+
+    [Fact]
+    public void GetSuggestedTags_DropsBlockedRelations()
+    {
+        var suggestions = TagLexicon.GetSuggestedTags(["mouse"], "en");
+
+        Assert.DoesNotContain("rodent", suggestions);
     }
 }

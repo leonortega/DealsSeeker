@@ -51,6 +51,7 @@ jest.mock('react-native-gesture-handler', () => {
     enabled: () => chain,
     activeOffsetX: () => chain,
     activeOffsetY: () => chain,
+    activateAfterLongPress: () => chain,
     failOffsetY: () => chain,
     runOnJS: () => chain,
     minDuration: () => chain,
@@ -262,7 +263,14 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     components[name] = components[name] ?? passthrough(name);
   }
   return new Proxy(components, {
-    get: (target, key) => (key in target ? target[key] : passthrough(String(key))),
+    // Stable component identity per export: the real module exports one
+    // component per name, so a re-read must never remount the subtree.
+    get: (target, key) => {
+      if (!(key in target)) {
+        target[key] = passthrough(String(key));
+      }
+      return target[key];
+    },
   });
 });
 

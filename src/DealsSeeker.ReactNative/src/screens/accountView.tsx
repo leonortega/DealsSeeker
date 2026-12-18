@@ -3,28 +3,37 @@
  * The frame/data mapping lives in `accountBindings`; this view renders it and owns
  * only the Compose-only parts (the avatar surface and the overlays).
  */
+import { Image as RNImage } from 'react-native';
 import { useEffect, useState } from 'react';
 import Animated, { Easing, FadeIn } from 'react-native-reanimated';
 import { motion } from '../theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import { Shape } from '@expo/ui/jetpack-compose';
+import { RNHostView, Shape } from '@expo/ui/jetpack-compose';
 import { clickable, padding, size } from '@expo/ui/jetpack-compose/modifiers';
 import { M3eFrame } from '../m3e/frame.android';
 import {
   Box,
   Column,
+  CreateAction,
   FlowRow,
+  Icon,
+  M3eButton,
   M3eDialog,
+  M3eLoading,
   M3eSheet,
   M3eSnackbar,
   M3eText,
   M3E_SPACE,
+  Row,
   Surface,
   fillMaxSize,
   fillMaxWidth,
   semantics,
   testIdModifier,
+  verticalScroll,
 } from '../m3e/kit.android';
+import { m3eAndroidIconSource } from '../m3e/m3eAndroidIcons.android';
+import { OfferMapCard } from '../m3e/OfferMapCard.android';
 import { stateHeroExtras } from '../m3e/stateHero';
 import { AVATAR_OPTIONS, avatarEmoji } from '../utils/avatars';
 import { registerBackHandler } from '../utils/backHandlers';
@@ -57,13 +66,15 @@ export function AccountView(props: M3eAccountViewProps) {
 
   const reduceMotion = useReduceMotion();
   const [destination, setDestination] = useState<AccountDestination>(props.initialDestination ?? 'profile');
-  const [selectedOfferId, setSelectedOfferId] = useState<string>();
   const [avatarSheet, setAvatarSheet] = useState(false);
+  // True while the chosen avatar is being saved, so the sheet itself shows
+  // the waiting indicator (the shell's overlay sits behind the modal sheet).
+  const [avatarSaving, setAvatarSaving] = useState(false);
 
   // System Back walks the account destinations back instead of leaving the app:
-  // sheet first, then the removal confirmation, then owned-actions -> my-offers
-  // -> profile (APP.SHELL.001-R19). Registered after the shell handler, so it
-  // runs before the shell fallback.
+  // sheet first, then the removal confirmation, then my-offers -> profile
+  // (APP.SHELL.001-R19). Registered after the shell handler, so it runs before
+  // the shell fallback.
   useEffect(() => {
     if (destination === 'profile' && !avatarSheet && !pendingRemoval) {
       return;
@@ -82,7 +93,7 @@ export function AccountView(props: M3eAccountViewProps) {
         onExitGuestSettings?.();
         return true;
       }
-      setDestination(destination === 'owned-actions' ? 'my-offers' : 'profile');
+      setDestination('profile');
       return true;
     });
   }, [avatarSheet, destination, guest, onDismissRemove, onExitGuestSettings, pendingRemoval]);
@@ -91,10 +102,6 @@ export function AccountView(props: M3eAccountViewProps) {
     toProfile: guest ? () => onExitGuestSettings?.() : () => setDestination('profile'),
     toSettings: () => setDestination('settings'),
     toMyOffers: () => setDestination('my-offers'),
-    toOwnedActions: (offerId) => {
-      setSelectedOfferId(offerId);
-      setDestination('owned-actions');
-    },
     toggleSystemTheme: onToggleSystemTheme,
     selectAppearance: onSelectAppearance,
     toggleNavigationMode: onToggleNavigationMode,
@@ -118,12 +125,7 @@ export function AccountView(props: M3eAccountViewProps) {
     language: props.language,
     loadFailed: props.loadFailed,
     loading: props.loading,
-    offers: offers.map((offer) => ({
-      description: offer.description,
-      offerId: offer.offerId,
-      businessName: offer.businessName,
-    })),
-    selectedOfferId,
+    offers,
     // While the avatar sheet states a failed save inside it, the frame snackbar stays silent.
     status: avatarSheet && status === t('account.avatarSaveFailed') ? null : status,
     statusAction: props.statusAction,
@@ -152,6 +154,62 @@ export function AccountView(props: M3eAccountViewProps) {
     render: () => avatarSurface,
   };
 
+  // The identity lines read as labelled rows with their icon chip, like the
+  // offer detail's sections (ACCOUNT.PROFILE.001-R14). Loading and failure keep
+  // the designed plain copy from the bindings (R17).
+  const profileName = props.loadFailed
+    ? t('account.offersLoadFailed')
+    : props.loading
+      ? t('account.loading')
+      : props.displayName;
+  const profileEmail = props.loading || props.loadFailed ? '' : props.email;
+  // The designed identity lines and account actions are replaced by the
+  // section cards and the action stack drawn below them.
+  frame.bindings['ac_profile:i3_0'] = { hidden: true };
+  frame.bindings['ac_profile:i4_0'] = { hidden: true };
+  frame.bindings['ac_profile:i5_0'] = { hidden: true };
+  frame.bindings['ac_profile:i6_0'] = { hidden: true };
+
+  /** One property as the detail's section card: icon chip, what it is, and its value. */
+  const propertyCard = (
+    icon: 'mail' | 'person',
+    label: string,
+    value: string,
+    tint: string,
+    chipColor: string,
+    chipInk: string
+  ) => (
+    <Surface
+      color={tint}
+      contentColor={palette.ink}
+      shape={Shape.RoundedCorner({
+        cornerRadii: { topStart: 20, topEnd: 20, bottomStart: 20, bottomEnd: 20 },
+      })}
+      modifiers={[fillMaxSize()]}
+    >
+      <Column modifiers={[fillMaxSize(), padding(12, 10, 12, 10)]} verticalArrangement={{ spacedBy: 2 }}>
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+          <Surface
+            color={chipColor}
+            contentColor={chipInk}
+            shape={Shape.Circle({ radius: 1 })}
+            modifiers={[size(30, 30)]}
+          >
+            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+              <Icon source={m3eAndroidIconSource(icon)} modifiers={[size(16, 16)]} />
+            </Box>
+          </Surface>
+          <M3eText bold size={14}>
+            {label}
+          </M3eText>
+        </Row>
+        <M3eText maxLines={1} size={14}>
+          {value}
+        </M3eText>
+      </Column>
+    </Surface>
+  );
+
   // OFFERS.GUEST.001-R15: the guest configuration carries no leading settings
   // button — the user is already in configuration, and the footer destinations
   // and system Back leave the view.
@@ -161,6 +219,18 @@ export function AccountView(props: M3eAccountViewProps) {
       icon: null,
       label: '',
     };
+  }
+
+  // My offers lists every owned offer as the standard offer card of the Map
+  // presentation (photo, indicator, tags, status, trailing actions), scrolling
+  // in the content area; the designed two rows and inline add button are
+  // replaced by that band and the floating add action (ACCOUNT.PROFILE.001-R7
+  // /R14, APP.M3E.001-R11).
+  const ownedOffersList = frame.frameId === 'ac_my_offers' && offers.length > 0;
+  if (ownedOffersList) {
+    frame.bindings['ac_my_offers:i2_0'] = { hidden: true };
+    frame.bindings['ac_my_offers:i2_1'] = { hidden: true };
+    frame.bindings['ac_my_offers:i3_0'] = { hidden: true };
   }
 
   return (
@@ -180,6 +250,222 @@ export function AccountView(props: M3eAccountViewProps) {
                 title: t('account.noOffers'),
                 hints: [t('account.noOffersHint')],
               }, props.palette.mode)
+            : []),
+          // The avatar sits in a rounded section card like the offer detail's
+          // sections, with an explicit change affordance under it
+          // (ACCOUNT.PROFILE.001, ACCOUNT.PROFILE.AVATAR.001).
+          ...(frame.frameId === 'ac_profile'
+            ? [
+                {
+                  id: 'ac_profile:avatar-card',
+                  x: 16,
+                  y: 84,
+                  width: 380,
+                  height: 142,
+                  // Behind the designed avatar and its change affordance.
+                  zIndex: -1,
+                  render: () => (
+                    <Surface
+                      color={palette.panelAlt}
+                      shape={Shape.RoundedCorner({
+                        cornerRadii: { topStart: 24, topEnd: 24, bottomStart: 24, bottomEnd: 24 },
+                      })}
+                      modifiers={[fillMaxSize()]}
+                    />
+                  ),
+                },
+                ...(!props.loading && !props.loadFailed
+                  ? [
+                      {
+                        id: 'ac_profile:change-avatar',
+                        x: 126,
+                        y: 194,
+                        width: 160,
+                        height: 28,
+                        render: () => (
+                          <Surface
+                            color={palette.accent}
+                            contentColor={palette.onAccent}
+                            shape={Shape.Pill({})}
+                            modifiers={[
+                              fillMaxSize(),
+                              testIdModifier('account-change-avatar'),
+                              clickable(() => actions.openAvatarPicker()),
+                            ]}
+                          >
+                            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                              <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 4 }}>
+                                <Icon source={m3eAndroidIconSource('photo_camera')} modifiers={[size(14, 14)]} />
+                                <M3eText bold color={palette.onAccent} size={11}>
+                                  {t('account.changeAvatar')}
+                                </M3eText>
+                              </Row>
+                            </Box>
+                          </Surface>
+                        ),
+                      },
+                    ]
+                  : []),
+                // The wordmark stands centered in the top bar, on the same line
+                // as the settings action (APP.BRAND.001).
+                {
+                  id: 'ac_profile:brand',
+                  x: 106,
+                  y: 36,
+                  width: 200,
+                  height: 28,
+                  render: () => (
+                    <RNHostView modifiers={[fillMaxSize()]}>
+                      <RNImage
+                        accessibilityLabel={t('app.title')}
+                        resizeMode="contain"
+                        source={
+                          palette.mode === 'dark'
+                            ? require('../../assets/brand/dealsseeker-wordmark-inverse.png')
+                            : require('../../assets/brand/dealsseeker-wordmark.png')
+                        }
+                        style={{ width: '100%', height: '100%' }}
+                      />
+                    </RNHostView>
+                  ),
+                },
+                // Name and email as the detail's section cards, spaced below the
+                // avatar, then the account actions.
+                {
+                  id: 'ac_profile:name-card',
+                  x: 16,
+                  y: 252,
+                  width: 380,
+                  height: 76,
+                  render: () =>
+                    propertyCard('person', t('account.name'), profileName, palette.accentMuted, palette.accent, palette.onAccent),
+                },
+                {
+                  id: 'ac_profile:email-card',
+                  x: 16,
+                  y: 340,
+                  width: 380,
+                  height: 76,
+                  render: () =>
+                    propertyCard('mail', t('account.email'), profileEmail, palette.panelAlt, palette.accent, palette.onAccent),
+                },
+                {
+                  id: 'ac_profile:offers',
+                  x: 16,
+                  y: 432,
+                  width: 380,
+                  height: 48,
+                  render: () =>
+                    props.loadFailed ? (
+                      <M3eButton
+                        label={t('account.refresh')}
+                        onClick={props.onRetryLoad}
+                        testID="m3e-ac_profile:i5_0"
+                      />
+                    ) : (
+                      <M3eButton
+                        icon="list"
+                        label={t('account.offers')}
+                        onClick={() => actions.toMyOffers()}
+                        testID="m3e-ac_profile:i5_0"
+                      />
+                    ),
+                },
+                {
+                  id: 'ac_profile:logout',
+                  x: 16,
+                  y: 492,
+                  width: 380,
+                  height: 48,
+                  render: () => (
+                    <M3eButton
+                      icon="logout"
+                      label={t('account.logout')}
+                      onClick={() => actions.logout()}
+                      testID="m3e-ac_profile:i6_0"
+                      variant="text"
+                    />
+                  ),
+                },
+              ]
+            : []),
+          // The empty frame draws no status surface of its own; the outcome of
+          // removing the last owned offer still stands as a snackbar in its band.
+          ...(frame.frameId === 'ac_my_offers_empty' && status
+            ? [
+                {
+                  id: 'ac_my_offers_empty:notice',
+                  x: 34,
+                  y: 700,
+                  width: 344,
+                  height: 48,
+                  zIndex: 2,
+                  render: () => (
+                    <M3eSnackbar
+                      action={props.statusAction?.label}
+                      containerColor={palette.inverseSurface}
+                      contentColor={palette.inverseOnSurface}
+                      message={status}
+                      onAction={props.statusAction?.onPress}
+                      testID="m3e-ac-my-offers-notice"
+                    />
+                  ),
+                },
+              ]
+            : []),
+          // The owned offers as the standard Map-presentation cards, in a band
+          // that scrolls down to the floating footer (ACCOUNT.PROFILE.001-R14).
+          ...(ownedOffersList
+            ? [
+                {
+                  id: 'ac_my_offers:list',
+                  x: 16,
+                  y: 100,
+                  width: 380,
+                  height: 690,
+                  render: () => (
+                    <Box modifiers={[fillMaxSize()]}>
+                      <Column modifiers={[verticalScroll(), padding(0, 0, 0, 110)]}>
+                        {offers.map((offer, index) => (
+                          <Box key={offer.offerId} modifiers={[padding(0, 0, 0, M3E_SPACE.sm)]}>
+                            <OfferMapCard
+                              index={index}
+                              metaLabel={offer.isActive ? t('account.offerActive') : t('account.offerReviewing')}
+                              metaTone={offer.isActive ? 'success' : 'warning'}
+                              offer={offer}
+                              onPress={() => onEditOffer(offer.offerId)}
+                              onSecondaryTrailing={() => onRemoveOffer(offer.offerId)}
+                              onTrailing={() => onEditOffer(offer.offerId)}
+                              palette={palette}
+                              secondaryTrailingIcon="delete"
+                              secondaryTrailingLabel={t('account.removeOffer')}
+                              t={t}
+                              testIDPrefix="m3e-ac_my_offers-row"
+                              trailingIcon="edit"
+                              trailingLabel={t('account.editOffer')}
+                            />
+                          </Box>
+                        ))}
+                      </Column>
+                    </Box>
+                  ),
+                },
+                {
+                  id: 'ac_my_offers:add',
+                  x: 180,
+                  y: 700,
+                  width: 216,
+                  height: 56,
+                  zIndex: 1,
+                  render: () => (
+                    <CreateAction
+                      label={t('add.title')}
+                      onCreate={onAddOffer}
+                      testID="m3e-ac_my_offers:i3_0"
+                    />
+                  ),
+                },
+              ]
             : []),
           // The settings frame draws no status surface of its own, so a saved
           // setting (with its undo) stands as an extra in the same band.
@@ -233,40 +519,56 @@ export function AccountView(props: M3eAccountViewProps) {
               {status}
             </M3eText>
           ) : null}
-          {/* Every face avatar in wrapped rows, centered; the emoji is the avatar id. */}
-          <FlowRow
-            modifiers={[fillMaxWidth()]}
-            horizontalArrangement="center"
-            verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
-          >
-            {AVATAR_OPTIONS.map((option) => {
-              const selected = option.avatarId === avatarId;
-              return (
-                <Box key={option.avatarId} modifiers={[padding(M3E_SPACE.xs, 0, M3E_SPACE.xs, 0)]}>
-                  <Surface
-                    color={selected ? palette.accentMuted : palette.card}
-                    contentColor={selected ? palette.accentText : palette.ink}
-                    shape={Shape.Circle({ radius: 1 })}
-                    modifiers={[
-                      size(48, 48),
-                      clickable(async () => {
-                        const saved = await onSelectAvatar(option.avatarId);
-                        if (saved) {
-                          setAvatarSheet(false);
-                        }
-                      }),
-                      semantics({ contentDescription: `${t('settings.avatar')} ${option.emoji}` }),
-                      testIdModifier(`m3e-avatar-option-${option.avatarId}`),
-                    ]}
-                  >
-                    <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
-                      <M3eText size={24}>{option.emoji}</M3eText>
-                    </Box>
-                  </Surface>
-                </Box>
-              );
-            })}
-          </FlowRow>
+          {/* Every face avatar in wrapped rows, centered; the emoji is the avatar id.
+              While the chosen one is saved the table makes room for the waiting
+              indicator, so the save is visible inside the sheet. */}
+          {avatarSaving ? (
+            <Box modifiers={[fillMaxWidth()]} contentAlignment="center">
+              <M3eLoading testID="avatar-saving" />
+            </Box>
+          ) : (
+            <FlowRow
+              modifiers={[fillMaxWidth()]}
+              horizontalArrangement="center"
+              verticalArrangement={{ spacedBy: M3E_SPACE.xs }}
+            >
+              {AVATAR_OPTIONS.map((option) => {
+                const selected = option.avatarId === avatarId;
+                return (
+                  <Box key={option.avatarId} modifiers={[padding(M3E_SPACE.xs, 0, M3E_SPACE.xs, 0)]}>
+                    <Surface
+                      color={selected ? palette.accentMuted : palette.card}
+                      contentColor={selected ? palette.accentText : palette.ink}
+                      shape={Shape.Circle({ radius: 1 })}
+                      modifiers={[
+                        size(48, 48),
+                        clickable(async () => {
+                          if (avatarSaving) {
+                            return;
+                          }
+                          setAvatarSaving(true);
+                          try {
+                            const saved = await onSelectAvatar(option.avatarId);
+                            if (saved) {
+                              setAvatarSheet(false);
+                            }
+                          } finally {
+                            setAvatarSaving(false);
+                          }
+                        }),
+                        semantics({ contentDescription: `${t('settings.avatar')} ${option.emoji}` }),
+                        testIdModifier(`m3e-avatar-option-${option.avatarId}`),
+                      ]}
+                    >
+                      <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+                        <M3eText size={24}>{option.emoji}</M3eText>
+                      </Box>
+                    </Surface>
+                  </Box>
+                );
+              })}
+            </FlowRow>
+          )}
         </M3eSheet>
       </M3eFrame>
     </Animated.View>

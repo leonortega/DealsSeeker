@@ -220,6 +220,31 @@ Feature: Application shell and session-aware landing
     Then the Offers destination shows a content skeleton
     And the no-offers state is not presented until the search completes
 
+  Scenario: The feed loading skeleton previews the offer photo
+    Given the Offers destination is loading offers with no standing results
+    And the immersive feed presentation is active
+    When the loading presentation is shown
+    Then the full-bleed photo area shows a skeleton placeholder
+    And the action rail shows skeleton controls
+    And the description area shows skeleton text lines
+    And the Feed/Map switch, the filter pills and the create action keep their loaded positions
+
+  Scenario: The map loading skeleton previews the map and the offer list
+    Given the Offers destination is loading offers with no standing results
+    And the standard map presentation is active
+    When the loading presentation is shown
+    Then the map slot shows a skeleton placeholder
+    And the offer list area shows skeleton offer cards
+    And the Feed/Map switch, the filter pills and the create action keep their loaded positions
+
+  Scenario: Reopening the app revalidates the Offers result set
+    Given the Offers destination shows a standing result set
+    When the application returns to the foreground on the Offers destination
+    Then the Offers destination re-runs the active search
+    And the content skeleton is presented until the search completes
+    And the query, coverage radius, filters and presentation mode are preserved
+    And the fresh result set or the matching state is presented when it completes
+
   Scenario: The create action belongs to the Offers destination
     Given the user is on the Offers destination
     When the shell chrome is rendered

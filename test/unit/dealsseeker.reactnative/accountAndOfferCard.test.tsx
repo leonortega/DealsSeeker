@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { AccountScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/AccountScreen';
@@ -176,7 +176,8 @@ describe('AccountScreen', () => {
     await renderAccount();
 
     expect(await screen.findByText('tester@example.com')).toBeTruthy();
-    expect(screen.queryByText('app.title')).toBeNull();
+    // One line with ellipsis: a long address can never strand a fragment.
+    expect(screen.getByText('tester@example.com').props.maxLines).toBe(1);
   });
 
   it('loads the profile and owned offers', async () => {
@@ -198,6 +199,45 @@ describe('AccountScreen', () => {
     await fireEvent.press(await screen.findByTestId('m3e-avatar-option-🐱'));
 
     expect(await screen.findByText('account.avatarSaveFailed')).toBeTruthy();
+  });
+
+  it('opens the avatar picker from the change affordance under the avatar', async () => {
+    await renderAccount();
+
+    await screen.findByText('Tester');
+    await fireEvent.press(screen.getByTestId('account-change-avatar'));
+
+    expect(await screen.findByTestId('m3e-avatar-option-🐱')).toBeTruthy();
+  });
+
+  it('shows the waiting indicator over the avatar table while the save answers', async () => {
+    let resolveSave: (value: boolean) => void = () => {};
+    mockSaveAvatar.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveSave = resolve;
+        })
+    );
+    await renderAccount();
+    await screen.findByText('Tester');
+
+    await fireEvent.press(screen.getByTestId('account-avatar'));
+    const option = await screen.findByTestId('m3e-avatar-option-🐱');
+    // The option press starts the pending save; it is not awaited, the
+    // indicator is the visible part of the wait.
+    await act(async () => {
+      fireEvent.press(option);
+    });
+
+    // The shell overlay sits behind the sheet's modal window, so the sheet
+    // shows the wait itself instead of leaving the table looking idle.
+    expect(screen.getByTestId('avatar-saving')).toBeTruthy();
+    expect(screen.queryByTestId('m3e-avatar-option-🙂')).toBeNull();
+
+    await act(async () => {
+      resolveSave(true);
+    });
+    await waitFor(() => expect(screen.queryByTestId('avatar-saving')).toBeNull());
   });
 
   it('shows a saved message with undo after an avatar change and restores the previous avatar (ACCOUNT.PROFILE.AVATAR.001-R10)', async () => {
@@ -306,8 +346,8 @@ describe('AccountScreen', () => {
 
     await fireEvent.press(screen.getByTestId('m3e-ac_profile:i5_0'));
     await screen.findByText('Main Street Cafe');
-    await fireEvent.press(screen.getByTestId('m3e-ac_my_offers:i2_0'));
-    await fireEvent.press(screen.getByTestId('m3e-ac_owned_actions:i3_0'));
+    // The card carries its own edit control; no intermediate actions view remains.
+    await fireEvent.press(screen.getByTestId('m3e-ac_my_offers-row-0:trailing'));
 
     expect(mockOpenAddOffer).toHaveBeenCalledWith('o1');
   });
@@ -319,8 +359,8 @@ describe('AccountScreen', () => {
 
     await fireEvent.press(screen.getByTestId('m3e-ac_profile:i5_0'));
     await screen.findByText('Main Street Cafe');
-    await fireEvent.press(screen.getByTestId('m3e-ac_my_offers:i2_0'));
-    await fireEvent.press(screen.getByTestId('m3e-ac_owned_actions:i3_1'));
+    // The card carries its own remove control; no intermediate actions view remains.
+    await fireEvent.press(screen.getByTestId('m3e-ac_my_offers-row-0:secondary'));
 
     expect(screen.getByText('account.removePrompt')).toBeTruthy();
     expect(screen.getByTestId('account-remove-cancel')).toBeTruthy();

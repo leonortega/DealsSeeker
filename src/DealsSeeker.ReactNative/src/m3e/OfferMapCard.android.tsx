@@ -87,6 +87,12 @@ export interface OfferMapCardProps {
   secondaryTrailingIcon?: M3eAndroidIconName;
   secondaryTrailingLabel?: string;
   onSecondaryTrailing?: () => void;
+  /**
+   * Replaces the distance/availability line when the list has no distance to
+   * show (owned offers): the label stands with a status dot.
+   */
+  metaLabel?: string;
+  metaTone?: 'neutral' | 'success' | 'warning';
   testIDPrefix?: string;
 }
 
@@ -104,6 +110,8 @@ export function OfferMapCard({
   secondaryTrailingIcon,
   secondaryTrailingLabel,
   onSecondaryTrailing,
+  metaLabel,
+  metaTone = 'neutral',
   testIDPrefix = 'm3e-offers-map-row',
 }: OfferMapCardProps) {
   const imageUri = useOfferImageUri(offer.imageUrl ?? offer.imageUrls?.[0]);
@@ -112,6 +120,12 @@ export function OfferMapCard({
   const refColors = referenceColorsForMode(palette.mode);
   const oppositeTint = mintCard ? refColors.accentSoft : refColors.mintSoft;
   const tagPalette = { ...palette, accentMuted: oppositeTint, accentText: refColors.ink };
+  const metaColor =
+    metaTone === 'success'
+      ? palette.success
+      : metaTone === 'warning'
+        ? palette.accentText
+        : palette.inkMuted;
   return (
     <Surface
       color={mintCard ? refColors.mintSoft : palette.accentMuted}
@@ -183,17 +197,32 @@ export function OfferMapCard({
               </FlowRow>
             ) : null}
             <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: M3E_SPACE.sm }}>
-              <M3eText color={palette.inkMuted} size={12}>
-                {formatDistanceMeters(offer.distanceMeters ?? 0)}
-              </M3eText>
-              <Surface
-                color={available ? palette.success : palette.danger}
-                shape={Shape.Circle({ radius: 1 })}
-                modifiers={[size(8, 8)]}
-              />
-              <M3eText color={available ? palette.success : palette.danger} size={12}>
-                {available ? t('offers.availableNow') : t('offers.action.unavailable')}
-              </M3eText>
+              {metaLabel ? (
+                <>
+                  <Surface
+                    color={metaColor}
+                    shape={Shape.Circle({ radius: 1 })}
+                    modifiers={[size(8, 8)]}
+                  />
+                  <M3eText color={metaColor} size={12}>
+                    {metaLabel}
+                  </M3eText>
+                </>
+              ) : (
+                <>
+                  <M3eText color={palette.inkMuted} size={12}>
+                    {formatDistanceMeters(offer.distanceMeters ?? 0)}
+                  </M3eText>
+                  <Surface
+                    color={available ? palette.success : palette.danger}
+                    shape={Shape.Circle({ radius: 1 })}
+                    modifiers={[size(8, 8)]}
+                  />
+                  <M3eText color={available ? palette.success : palette.danger} size={12}>
+                    {available ? t('offers.availableNow') : t('offers.action.unavailable')}
+                  </M3eText>
+                </>
+              )}
             </Row>
             {/* The promoted marker under the distance and availability line, in the
                 card's own small space below it, so the photo and layout stay intact. */}

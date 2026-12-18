@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { OffersScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/OffersScreen';
 import { SearchScreen } from '../../../src/DealsSeeker.ReactNative/src/screens/SearchScreen';
 
@@ -62,6 +63,12 @@ function mockCreateSearchState(): MockSearchState {
 
 let mockSearchState: MockSearchState = mockCreateSearchState();
 const mockSearchListeners = new Set<() => void>();
+/** The shell's overlay route: Add Offer stands over Offers while it is open. */
+let mockOverlayRoute: { name: string } | null = null;
+function mockSetOverlay(name: string | null) {
+  mockOverlayRoute = name ? { name } : null;
+  mockSearchListeners.forEach((notify) => notify());
+}
 /** The seeds are per test: the shared store is rebuilt on the first render. */
 let mockSearchStoreDirty = true;
 
@@ -110,6 +117,7 @@ jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
       },
 
       activeTab: mockSearchState.activeTab,
+      overlayRoute: mockOverlayRoute,
       api: {
         reverseLocation: jest.fn().mockResolvedValue(null),
         searchOffers: (...args: unknown[]) => {
@@ -180,6 +188,7 @@ beforeEach(() => {
   mockSearchPending = false;
   mockSearchStoreDirty = true;
   mockActiveTabSeed = 'offers';
+  mockOverlayRoute = null;
   mockGetPosition.mockReset();
   mockGetPosition.mockResolvedValue({ coords: { latitude: 40.7128, longitude: -74.006 } });
 });
@@ -279,6 +288,65 @@ describe('Offers discovery states', () => {
       resolveSearch({ offers: [], businesses: [] });
     });
     expect(await screen.findByText('offers.emptyTitle')).toBeTruthy();
+  });
+
+  it('revalidates the active search when the app returns to the foreground (APP.SHELL.001-R46)', async () => {
+    // Capture the one AppState subscription so the test can drive a
+    // background/foreground round trip like the operating system does.
+    const listeners: Array<(state: string) => void> = [];
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation(((_event, handler) => {
+      listeners.push(handler as (state: string) => void);
+      return { remove: jest.fn() };
+    }) as never);
+    try {
+      mockSearchOffers.mockResolvedValue({ offers: [offer], businesses: [] });
+      await render(<OffersScreen />);
+      await chooseFallbackArea();
+      expect(await screen.findByText('Coffee')).toBeTruthy();
+
+      // The reopened app waits for the API again: the skeleton stands over the
+      // previous result set until the answer lands.
+      let resolveSearch: (value: unknown) => void = () => {};
+      mockSearchOffers.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSearch = resolve;
+          })
+      );
+      await act(async () => {
+        listeners.forEach((listener) => listener('background'));
+        listeners.forEach((listener) => listener('active'));
+      });
+
+      expect(await screen.findByTestId('m3e-feed-loading-photo')).toBeTruthy();
+      expect(screen.queryByText('Coffee')).toBeNull();
+
+      await act(async () => {
+        resolveSearch({ offers: [offer], businesses: [] });
+      });
+      expect(await screen.findByText('Coffee')).toBeTruthy();
+      expect(screen.queryByTestId('m3e-feed-loading-photo')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('re-runs the search when returning from Add Offer', async () => {
+    mockSearchOffers.mockResolvedValue({ offers: [offer], businesses: [] });
+    await render(<OffersScreen />);
+    await chooseFallbackArea();
+    await screen.findByText('Coffee');
+    const calls = mockSearchOffers.mock.calls.length;
+
+    await act(async () => {
+      mockSetOverlay('add-offer');
+    });
+    await act(async () => {
+      mockSetOverlay(null);
+    });
+
+    // The created (or edited/removed) offer is reflected without a manual retry.
+    await waitFor(() => expect(mockSearchOffers.mock.calls.length).toBeGreaterThan(calls));
   });
 
   it('offers to clear filters when a query returns no results', async () => {
