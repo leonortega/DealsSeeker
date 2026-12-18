@@ -50,7 +50,14 @@ jobs:
       - name: Check the app version matches the last tag
         shell: bash
         run: |
-          tag="$(git describe --tags --abbrev=0)"
+          # The newest release tag on the remote, not the nearest tag reachable
+          # from this checkout: a PR merge ref or a branch without main's tip
+          # would otherwise validate against an older tag (v0.0.3 vs v0.0.4).
+          tag="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          if [ -z "$tag" ]; then
+            echo "No release tag (v*) found in the checkout." >&2
+            exit 1
+          fi
           version="$(node -p "require('./app.json').expo.version")"
           if [ "v$version" != "$tag" ]; then
             echo "app.json expo.version is $version but the last tag is $tag. Bump the version when tagging (AGENTS.md Conventions)." >&2
