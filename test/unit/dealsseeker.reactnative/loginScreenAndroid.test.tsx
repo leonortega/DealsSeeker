@@ -309,6 +309,23 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     expect(await screen.findByText('auth.loginFailed')).toBeTruthy();
   });
 
+  it('warns on the third failure and shows the block on the fourth (ACCOUNT.AUTH.LOGIN.001-R17)', async () => {
+    const { ApiRequestError } = require('../../../src/DealsSeeker.ReactNative/src/api/client');
+
+    mockLogin.mockRejectedValueOnce(
+      new ApiRequestError(401, 'Unauthorized', 'Invalid credentials.', '{"code":"LOGIN_ATTEMPT_WARNING"}', {}, null)
+    );
+    await render(<LoginScreenUnderTest />);
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
+    expect(await screen.findByText('auth.loginWarning')).toBeTruthy();
+
+    mockLogin.mockRejectedValueOnce(
+      new ApiRequestError(429, 'Too Many Requests', 'Account blocked.', '{"code":"ACCOUNT_BLOCKED"}', {}, 900)
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'auth.loginButton' }));
+    expect(await screen.findByText('auth.loginBlocked')).toBeTruthy();
+  });
+
   it('shows the failure in place on Login without replacing the view (ACCOUNT.AUTH.LOGIN.001-R16)', async () => {
     mockLogin.mockResolvedValue(null);
     await render(<LoginScreenUnderTest />);
@@ -408,9 +425,13 @@ describe('APP.M3E.001 C1 · Login wired into LoginScreen', () => {
     await fireEvent.changeText(screen.getByTestId('login-email'), 'user@example.com');
     await fireEvent.changeText(screen.getByTestId('login-password'), 'password1');
     await fireEvent.press(screen.getByTestId('m3e-ac_login:i4_0'));
+    expect(screen.getByText('auth.forgotPasswordBody')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('password-recovery-submit'));
 
     expect(await screen.findByText('auth.forgotPasswordSent')).toBeTruthy();
+    // The preamble repeats the confirmation's account-existence sentence, so
+    // the sent state shows the confirmation alone (ACCOUNT.AUTH.PASSWORD.001-R3).
+    expect(screen.queryByText('auth.forgotPasswordBody')).toBeNull();
     expect(mockRequestPasswordReset).toHaveBeenCalledTimes(1);
     expect(mockRequestPasswordReset).toHaveBeenCalledWith({ email: 'user@example.com' });
     expect(mockLogin).not.toHaveBeenCalled();

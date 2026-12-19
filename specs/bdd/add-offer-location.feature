@@ -10,6 +10,12 @@ Feature: Add Offer location suggestions and mini map
     And raw latitude and longitude values are not shown in location UI text
     And the mini map shows the current location as a red point
 
+  Scenario: Argentine address labels put street and postal code first
+    Given a location result in Argentina with street, house number, CPA, city and province
+    When its label is presented in a suggestion or the address row
+    Then the label shall read street and house number before the postal code and city, followed by the province
+    And a United States result shall instead read house number and street, then city, state and ZIP code
+
   Scenario: Locating indication while the initial auto-population resolves
     Given the user opens Add Offer view in create mode
     When the current position is still being obtained

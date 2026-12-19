@@ -47,6 +47,7 @@ describe('HelpSheet', () => {
     expect(screen.getByText('help.heading')).toBeTruthy();
     expect(screen.getByText('help.find.title')).toBeTruthy();
     expect(screen.getByText('help.mode.title')).toBeTruthy();
+    expect(screen.getByText('help.refresh.title')).toBeTruthy();
     expect(screen.getByText('help.filters.title')).toBeTruthy();
     expect(screen.getByText('help.contribute.title')).toBeTruthy();
     expect(screen.getByText('help.report.title')).toBeTruthy();

@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { motion } from '../theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { clickable } from '@expo/ui/jetpack-compose/modifiers';
@@ -57,7 +57,7 @@ import {
   width,
 } from './kit.android';
 import { offersStateSwitchExtra } from './offersStateSwitch';
-import { createOfferRefreshGesture } from './offerRefreshGesture';
+import { createOfferRefreshGesture, refreshZoneStyle } from './offerRefreshGesture';
 import { OfferPhotoTransition } from './OfferPhotoTransition';
 import { stateHeroExtras, type StateHeroHeading } from './stateHero';
 import { referenceColorsForMode, referencePalette } from './referenceDesign';
@@ -201,6 +201,12 @@ export function M3eOffersFeedScreen({
   // control answers with a status instead of a reversal (OFFERS.ACTION.UNDO.001-R12).
   const [reportUndoUnavailable, setReportUndoUnavailable] = useState(false);
   const viewport = useWindowDimensions();
+  // The held pull-down stretches the presented surface elastically behind the
+  // finger (APP.SHELL.001-R48); reduced motion keeps the surface at rest.
+  const refreshStretch = useSharedValue(0);
+  const refreshStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: refreshStretch.value }],
+  }));
 
   const currentOfferId = offers[Math.min(index, Math.max(0, offers.length - 1))]?.offerId;
   useEffect(() => {
@@ -564,7 +570,7 @@ export function M3eOffersFeedScreen({
       .onFinalize(() => setCleanPhoto(false)),
     // A held press pulled down refreshes the result set; a plain swipe starts
     // moving before the hold elapses, so it keeps paging (APP.SHELL.001-R46).
-    createOfferRefreshGesture(onRefresh).enabled(!textExpanded),
+    createOfferRefreshGesture(onRefresh, reduceMotion ? undefined : refreshStretch).enabled(!textExpanded),
     Gesture.Pan()
       .runOnJS(true)
       .activeOffsetX([-TOUCH_SLOP, TOUCH_SLOP])
@@ -585,6 +591,16 @@ export function M3eOffersFeedScreen({
           move(-1);
         }
       })
+  );
+
+  // The guaranteed top-middle pull zone (APP.SHELL.001-R48): the text overlay
+  // and rail controls take their own touches, so this strip sits above the
+  // surface where a pull-down naturally starts.
+  const refreshZoneGesture = createOfferRefreshGesture(onRefresh, reduceMotion ? undefined : refreshStretch);
+  const refreshZone = (
+    <GestureDetector gesture={refreshZoneGesture}>
+      <View pointerEvents="box-only" style={refreshZoneStyle(viewport)} testID="m3e-offers-feed-refresh-zone" />
+    </GestureDetector>
   );
 
   // APP.M3E.001 `st_reported` (O15 · Reported offer): a reported offer keeps the
@@ -621,9 +637,10 @@ export function M3eOffersFeedScreen({
     const reportedSwitch = offersStateSwitchExtra({ frameId: 'st_reported', presentation: 'feed', t, onOpenFeed: () => undefined, onOpenMap });
     return (
       <GestureDetector gesture={gesture}>
-        <View style={{ flex: 1 }} testID="m3e-offers-reported">
+        <Animated.View style={[{ flex: 1 }, refreshStyle]} testID="m3e-offers-reported">
           <M3eFrame bindings={reportedBindings} extras={reportedSwitch ? [reportedSwitch] : []} footer="native" frameId="st_reported" palette={palette} />
-        </View>
+          {refreshZone}
+        </Animated.View>
       </GestureDetector>
     );
   }
@@ -964,7 +981,7 @@ export function M3eOffersFeedScreen({
           key={offer.offerId}
           entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.fade).easing(Easing.bezier(...motion.easing.emphasized))}
           exiting={reduceMotion ? undefined : FadeOut.duration(motion.duration.fade).easing(Easing.bezier(...motion.easing.emphasized))}
-          style={{ flex: 1 }}
+          style={[{ flex: 1 }, refreshStyle]}
           testID="m3e-offers-feed"
         >
           <M3eFrame
@@ -977,6 +994,7 @@ export function M3eOffersFeedScreen({
             frameId="of_feed"
             palette={surfacePalette}
           />
+          {refreshZone}
         </Animated.View>
       </GestureDetector>
       {cleanPhoto ? (

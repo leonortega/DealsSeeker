@@ -94,6 +94,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
 builder.Services.AddSingleton<ISessionCache, MemorySessionCache>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginAttemptGuard>();
 builder.Services.AddScoped<ConditionalResponseService>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 

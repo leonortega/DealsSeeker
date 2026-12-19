@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Add Offer Location Auto-Populate, Confirm, and Live Suggestions
-- **Version**: `v2.2`
+- **Version**: `v2.3`
 - **Status**: Approved
 - **Context/View**: Add Offer View
 - **Priority**: High
@@ -46,6 +46,7 @@ Define location lifecycle during add-offer flow.
 - `ADD.OFFER.LOCATION.001-R27`: While the initial auto-population of R1/R16 is resolving the current position and its label, the system shall present a locating indication; the indication shall end with the loaded outcome or the unavailable outcome, and no other step's content shall be presented as the resolved location meanwhile.
 - `ADD.OFFER.LOCATION.001-R28`: `Use my location` shall, once per activation, obtain the current position and reverse-geocode its label as defined by R16, then set the draft location and address row from the result; permission denial or lookup failure shall show a plain-language error and leave the draft location unchanged.
 - `ADD.OFFER.LOCATION.001-R29`: There is no separate confirmation step for the draft location: presenting it in the address row (R12) is its confirmation, and moving to the next step or submitting uses the presented location.
+- `ADD.OFFER.LOCATION.001-R30`: Address labels from search suggestions and reverse geocoding shall follow the address convention of the result's country: in Argentina and the other Spanish-speaking countries the street shall precede its house number and the postal code shall precede the city or locality, followed by the province; in the United States the house number shall precede the street and the locality shall read city, state and ZIP code. The lookup shall use the user's language when one is provided, so names are presented in that language.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -56,6 +57,12 @@ Scenario: Auto-populate location when view opens
   And the location textbox value shall be set to the nearest resolved address label
   And raw latitude/longitude values shall not be shown in the location UI
   And the mini map shall show the current location as a red point
+
+Scenario: Argentine address labels put street and postal code first
+  Given a location result in Argentina with street, house number, CPA, city and province
+  When its label is presented in a suggestion or the address row
+  Then the label shall read street and house number before the postal code and city, followed by the province
+  And a United States result shall instead read house number and street, then city, state and ZIP code
 
 Scenario: Locating indication while auto-population resolves
   Given the user opens Add Offer view in create mode

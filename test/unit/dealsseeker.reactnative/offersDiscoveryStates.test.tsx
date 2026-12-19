@@ -349,6 +349,31 @@ describe('Offers discovery states', () => {
     await waitFor(() => expect(mockSearchOffers.mock.calls.length).toBeGreaterThan(calls));
   });
 
+  it('does not re-run the search when a footer destination closes back to Offers (APP.SHELL.001-R47)', async () => {
+    mockSearchOffers.mockResolvedValue({ offers: [offer], businesses: [] });
+    await render(<OffersScreen />);
+    await chooseFallbackArea();
+    await screen.findByText('Coffee');
+    const calls = mockSearchOffers.mock.calls.length;
+
+    // Favorites, Search (typed but never applied) and Suggestions all close
+    // the same way: back to Offers without an applied search.
+    for (const destination of ['favorites', 'search', 'suggestions']) {
+      await act(async () => {
+        mockSetActiveTab(destination);
+        if (destination === 'search') {
+          mockUpdateSearch({ query: 'coffee' });
+        }
+      });
+      await act(async () => {
+        mockSetActiveTab('offers');
+      });
+    }
+
+    expect(mockSearchOffers.mock.calls.length).toBe(calls);
+    expect(screen.getByText('Coffee')).toBeTruthy();
+  });
+
   it('offers to clear filters when a query returns no results', async () => {
     mockQuerySeed = 'coffee';
     await render(<OffersScreen />);

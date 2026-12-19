@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Password recovery request from Login
-- **Version**: `v1.1`
+- **Version**: `v1.2`
 - **Status**: Approved
 - **Context/View**: Login view
 - **Priority**: Medium
@@ -19,7 +19,7 @@ Let a user who cannot sign in request password recovery without revealing whethe
 ## Requirements
 - `ACCOUNT.AUTH.PASSWORD.001-R1`: The `Login` view shall present a `Forgot password` entry as a secondary action of the sign-in form.
 - `ACCOUNT.AUTH.PASSWORD.001-R2`: Selecting the entry shall open a recovery request surface with one email field, prefilled with the email typed on `Login` when it is a syntactically valid address.
-- `ACCOUNT.AUTH.PASSWORD.001-R3`: Submitting a syntactically valid email shall send one recovery request and show one neutral confirmation stating that instructions were sent when an account exists, without revealing whether the account exists.
+- `ACCOUNT.AUTH.PASSWORD.001-R3`: Submitting a syntactically valid email shall send one recovery request and show one neutral confirmation stating that instructions were sent when an account exists, without revealing whether the account exists; the request preamble shall not be shown alongside the confirmation, so the account-existence sentence appears only once.
 - `ACCOUNT.AUTH.PASSWORD.001-R4`: An empty or malformed email shall be rejected in place without sending a request and without dismissing the recovery surface.
 - `ACCOUNT.AUTH.PASSWORD.001-R5`: The recovery request shall not create, change, extend or end any session, and shall not reveal account existence through status code, response copy or the number of requests the client sends.
 - `ACCOUNT.AUTH.PASSWORD.001-R6`: The confirmation and the recovery surface shall be dismissible; dismissing shall return to `Login` with the typed email and password preserved.
@@ -38,6 +38,7 @@ Scenario: Request shows a neutral confirmation
   Given the recovery request surface is open with a valid email
   When the user submits it successfully
   Then one neutral confirmation is shown
+  And the request instructions are not repeated above it
   And it does not state whether an account exists
   And no session is created, changed or ended
 

@@ -13,6 +13,7 @@ Feature: Password recovery request from Login
     Given the recovery request surface is open with a valid email
     When the user submits it successfully
     Then one neutral confirmation is shown
+    And the request instructions are not repeated above it
     And it does not state whether an account exists
     And no session is created, changed or ended
 

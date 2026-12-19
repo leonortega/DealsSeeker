@@ -112,7 +112,7 @@ public sealed class StubLocationLookup : ILocationLookupService
         ReverseCalls = 0;
     }
 
-    public Task<IReadOnlyList<LocationSearchResultDto>> SearchAsync(string query, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<LocationSearchResultDto>> SearchAsync(string query, string? language, CancellationToken cancellationToken)
     {
         SearchCalls++;
         if (ThrowOnSearch)
@@ -123,7 +123,7 @@ public sealed class StubLocationLookup : ILocationLookupService
         return Task.FromResult(SearchResults);
     }
 
-    public Task<LocationSearchResultDto?> ReverseAsync(GeoPoint point, CancellationToken cancellationToken)
+    public Task<LocationSearchResultDto?> ReverseAsync(GeoPoint point, string? language, CancellationToken cancellationToken)
     {
         ReverseCalls++;
         return Task.FromResult(ReverseResult);

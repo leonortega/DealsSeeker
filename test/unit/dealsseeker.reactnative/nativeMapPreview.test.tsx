@@ -3,9 +3,19 @@ import { StyleSheet } from 'react-native';
 import { radius } from '../../../src/DealsSeeker.ReactNative/src/theme';
 import { NativeMapPreview } from '../../../src/DealsSeeker.ReactNative/src/components/NativeMapPreview';
 
+/** The resolved app appearance the mock shell reports (APP.THEME.001-R25). */
+let mockPaletteMode: 'light' | 'dark' = 'light';
+
 jest.mock('../../../src/DealsSeeker.ReactNative/src/hooks/useApp', () => ({
   useApp: () => ({
-    palette: { accent: '#b85c38', accentMuted: '#e9c9b8', card: '#fffdf8', danger: '#8d2f2f', success: '#2f6e46' },
+    palette: {
+      accent: '#b85c38',
+      accentMuted: '#e9c9b8',
+      card: '#fffdf8',
+      danger: '#8d2f2f',
+      mode: mockPaletteMode,
+      success: '#2f6e46',
+    },
   }),
 }));
 
@@ -21,6 +31,26 @@ const baseProps = {
 };
 
 describe('NativeMapPreview', () => {
+  beforeEach(() => {
+    mockPaletteMode = 'light';
+  });
+
+  it('takes its interface style from the app appearance, never the system default (APP.THEME.001-R25)', async () => {
+    await render(<NativeMapPreview {...baseProps} />);
+    expect(screen.getByTestId('rn-map').props.userInterfaceStyle).toBe('light');
+    expect(screen.getByTestId('rn-map').props.customMapStyle).toBeUndefined();
+  });
+
+  it('uses the branded dark style with the dark interface style in dark appearance (APP.THEME.001-R23/R25)', async () => {
+    mockPaletteMode = 'dark';
+    await render(<NativeMapPreview {...baseProps} />);
+
+    expect(screen.getByTestId('rn-map').props.userInterfaceStyle).toBe('dark');
+    expect(screen.getByTestId('rn-map').props.customMapStyle).toEqual(
+      expect.arrayContaining([expect.objectContaining({ elementType: 'geometry' })])
+    );
+  });
+
   it('renders a native map rather than a web view', async () => {
     await render(<NativeMapPreview {...baseProps} />);
 

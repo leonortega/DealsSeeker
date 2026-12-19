@@ -245,6 +245,15 @@ function extractErrorMessage(response: Response, responseText: string) {
   return trimmed.length > 160 ? fallback : `${fallback}: ${trimmed}`;
 }
 
+function extractErrorCode(responseText: string): string | null {
+  try {
+    const parsed = JSON.parse(responseText) as { code?: unknown };
+    return typeof parsed.code === 'string' && parsed.code.trim().length > 0 ? parsed.code : null;
+  } catch {
+    return null;
+  }
+}
+
 function extractFieldErrors(responseText: string): Record<string, string[]> {
   try {
     const parsed = JSON.parse(responseText) as { errors?: unknown };
@@ -337,6 +346,11 @@ async function request<TResponse>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  // Only a request that carried a session can expire one: a 401 without an
+  // Authorization header (a rejected sign-in attempt) is a credential
+  // failure, not a session expiry (ACCOUNT.AUTH.LOGIN.001-R16).
+  const sentAuthorization = headers.has('Authorization');
+
   const signal = requestOptions?.signal;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -344,7 +358,25 @@ async function request<TResponse>(
       const response = await fetchWithBaseUrlFallback(options.baseUrl, path, { ...init, headers }, signal);
 
       if (response.status === 401) {
-        await options.onUnauthorized?.();
+        if (sentAuthorization) {
+          await options.onUnauthorized?.();
+          throw new UnauthorizedError();
+        }
+
+        // An unauthenticated 401 may carry a machine-readable code (the
+        // sign-in attempt warning); surface it instead of a bare failure.
+        const bodyText = await response.text().catch(() => '');
+        if (extractErrorCode(bodyText)) {
+          throw new ApiRequestError(
+            response.status,
+            response.statusText,
+            extractErrorMessage(response, bodyText),
+            bodyText,
+            extractFieldErrors(bodyText),
+            null
+          );
+        }
+
         throw new UnauthorizedError();
       }
 
@@ -764,18 +796,20 @@ export function createDealsSeekerApi(options: ApiFactoryOptions) {
       );
     },
 
-    async searchLocations(query: string, requestOptions?: RequestOptions) {
-      const cacheKey = `locations:${query.trim().toLowerCase()}`;
+    async searchLocations(query: string, language?: string | null, requestOptions?: RequestOptions) {
+      const langKey = language ? `:${language}` : '';
+      const cacheKey = `locations${langKey}:${query.trim().toLowerCase()}`;
       const cached = findCachedLocation<LocationSearchResultDto[]>(cacheKey);
       if (cached) {
         return cached;
       }
 
       const encoded = encodeURIComponent(query);
+      const langParam = language ? `&lang=${encodeURIComponent(language)}` : '';
       const results = await coalescedRead(cacheKey, () =>
         request<LocationSearchResultDto[]>(
           options,
-          `/api/locations/search?query=${encoded}`,
+          `/api/locations/search?query=${encoded}${langParam}`,
           undefined,
           false,
           requestOptions
@@ -785,18 +819,20 @@ export function createDealsSeekerApi(options: ApiFactoryOptions) {
       return results;
     },
 
-    async reverseLocation(lat: number, lng: number, requestOptions?: RequestOptions) {
-      const cacheKey = `locations:reverse:${lat.toFixed(4)}:${lng.toFixed(4)}`;
+    async reverseLocation(lat: number, lng: number, language?: string | null, requestOptions?: RequestOptions) {
+      const langKey = language ? `:${language}` : '';
+      const cacheKey = `locations${langKey}:reverse:${lat.toFixed(4)}:${lng.toFixed(4)}`;
       if (locationResultCache.has(cacheKey)) {
         return findCachedLocation<LocationSearchResultDto | null>(cacheKey) ?? null;
       }
 
       try {
+        const langParam = language ? `&lang=${encodeURIComponent(language)}` : '';
         const response = await request<LocationSearchResultDto>(
           options,
           `/api/locations/reverse?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(
             String(lng)
-          )}`,
+          )}${langParam}`,
           undefined,
           false,
           requestOptions

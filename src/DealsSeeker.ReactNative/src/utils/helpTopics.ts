@@ -15,6 +15,7 @@ export const HELP_TOPIC_GROUPS = [
     topics: [
       'help.find',
       'help.mode',
+      'help.refresh',
       'help.filters',
       'help.feed',
       'help.detail',

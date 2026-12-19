@@ -307,7 +307,11 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.LocationAccuracy.Balanced,
       });
-      const reverse = await api.reverseLocation(position.coords.latitude, position.coords.longitude);
+      const reverse = await api.reverseLocation(
+        position.coords.latitude,
+        position.coords.longitude,
+        preferences.language
+      );
       return {
         label: reverse?.label || t('offers.currentLocation'),
         position: { lat: position.coords.latitude, lng: position.coords.longitude },
@@ -587,7 +591,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
 
       void (async () => {
         try {
-          const results = await api.searchLocations(trimmedQuery, { signal });
+          const results = await api.searchLocations(trimmedQuery, preferences.language, { signal });
           if (sequence !== locationSearchSequence.current) {
             return;
           }
@@ -762,7 +766,7 @@ export function AddOfferScreen({ onDismissGuard }: { onDismissGuard?: (guard: ()
     reportStatus(t('add.mapPinSelected'));
 
     try {
-      const reverse = await api.reverseLocation(position.lat, position.lng);
+      const reverse = await api.reverseLocation(position.lat, position.lng, preferences.language);
       if (sequence !== pinSequence.current) {
         return;
       }

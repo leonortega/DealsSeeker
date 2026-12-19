@@ -22,11 +22,13 @@ public static class ApiResults
 
     /// <summary>
     /// The caller exceeded its request allowance: 429 with a <c>Retry-After</c> header.
+    /// An optional machine-readable <paramref name="code"/> extension lets the
+    /// client tell an account block from a plain rate limit.
     /// </summary>
-    public static IResult RateLimited(TimeSpan retryAfter)
+    public static IResult RateLimited(TimeSpan retryAfter, string? code = null, string? title = null, string? detail = null)
     {
         var retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
-        return new RateLimitedResult(retryAfterSeconds);
+        return new RateLimitedResult(retryAfterSeconds, code, title, detail);
     }
 
     /// <summary>
@@ -40,7 +42,7 @@ public static class ApiResults
 }
 
 /// <summary>A 429 response that carries a <c>Retry-After</c> header.</summary>
-public sealed class RateLimitedResult(int retryAfterSeconds) : IResult
+public sealed class RateLimitedResult(int retryAfterSeconds, string? code = null, string? title = null, string? detail = null) : IResult
 {
     public Task ExecuteAsync(HttpContext httpContext)
     {
@@ -50,10 +52,15 @@ public sealed class RateLimitedResult(int retryAfterSeconds) : IResult
         var problem = new ProblemDetails
         {
             Status = StatusCodes.Status429TooManyRequests,
-            Title = "Too many requests.",
-            Detail = "The request allowance has been exceeded. Retry after the indicated delay.",
+            Title = title ?? "Too many requests.",
+            Detail = detail ?? "The request allowance has been exceeded. Retry after the indicated delay.",
             Type = "https://tools.ietf.org/html/rfc6585#section-4"
         };
+
+        if (code is not null)
+        {
+            problem.Extensions["code"] = code;
+        }
 
         httpContext.Response.ContentType = "application/problem+json";
         return httpContext.Response.WriteAsJsonAsync(
