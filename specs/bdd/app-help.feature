@@ -20,10 +20,16 @@ Feature: Contextual in-product help
     Given the user is on the Offers view
     When the user selects the help control
     Then a help surface is displayed over the current view
-    And it lists the fifteen topics grouped by view, Account first, from why an account is needed to sending a suggestion
+    And it lists the sixteen topics grouped by view, Account first, from why an account is needed to sending a suggestion
     And the Favorites topics cover viewing detail with the eye button and selecting several offers to remove them
     And every topic is reachable by scrolling the panel's topic list
     And the Offers view remains mounted underneath
+
+  Scenario: The offers update topic explains the pull gesture
+    Given the help surface is displayed
+    When the user reads the Offers topics
+    Then a topic shall explain holding in the top middle and pulling down to update the offers in Feed and Map
+    And it shall state that releasing early returns without refreshing
 
   Scenario: Help can be closed
     Given the help surface is displayed
@@ -46,7 +52,7 @@ Feature: Contextual in-product help
     When the help surface opens
     Then the same single dismissible surface is used
     And the relevant topic is shown first
-    And the fifteen essential topics remain listed
+    And the sixteen essential topics remain listed
     And the user has not navigated away
 
   Scenario: Dismissed contextual help returns focus and preserves context
@@ -70,6 +76,6 @@ Feature: Contextual in-product help
 
   Scenario: Contextual ordering does not change the topic set
     Given contextual help was opened with a relevant topic first
-    Then the same fifteen topics are listed
+    Then the same sixteen topics are listed
     And the relevant topic is shown first
     And no topic was added or renamed

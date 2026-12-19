@@ -13,6 +13,7 @@ public static class LocationEndpoints
 
         group.MapGet("/search", async (
                 string? query,
+                string? lang,
                 HttpContext httpContext,
                 ConditionalResponseService conditional,
                 ILocationLookupService lookup,
@@ -30,7 +31,8 @@ public static class LocationEndpoints
                         $"Query must be at most {RequestLimits.MaxLocationQueryLength} characters."));
                 }
 
-                var cacheKey = $"conditional:locations:search:{query.Trim().ToLowerInvariant()}";
+                var langKey = string.IsNullOrWhiteSpace(lang) ? string.Empty : $":{lang.Trim().ToLowerInvariant()}";
+                var cacheKey = $"conditional:locations:search{langKey}:{query.Trim().ToLowerInvariant()}";
                 if (await conditional.TryNotModifiedAsync(cacheKey, httpContext, TimeSpan.FromMinutes(5), cancellationToken))
                 {
                     return Results.Empty;
@@ -38,7 +40,7 @@ public static class LocationEndpoints
 
                 try
                 {
-                    var results = await lookup.SearchAsync(query, cancellationToken);
+                    var results = await lookup.SearchAsync(query, lang, cancellationToken);
                     return conditional.Respond(results, cacheKey, httpContext, TimeSpan.FromMinutes(5));
                 }
                 catch (LocationProviderUnavailableException ex)
@@ -53,6 +55,7 @@ public static class LocationEndpoints
         group.MapGet("/reverse", async (
                 double lat,
                 double lng,
+                string? lang,
                 ILocationLookupService lookup,
                 CancellationToken cancellationToken) =>
             {
@@ -68,7 +71,7 @@ public static class LocationEndpoints
 
                 try
                 {
-                    var result = await lookup.ReverseAsync(new GeoPoint(lat, lng), cancellationToken);
+                    var result = await lookup.ReverseAsync(new GeoPoint(lat, lng), lang, cancellationToken);
                     return result is null ? Results.NotFound() : Results.Ok(result);
                 }
                 catch (LocationProviderUnavailableException ex)

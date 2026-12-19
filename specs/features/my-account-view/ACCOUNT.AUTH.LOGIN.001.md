@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Login View and Authentication
-- **Version**: `v1.10`
+- **Version**: `v1.13`
 - **Status**: Approved
 - **Context/View**: Login View
 - **Priority**: High
@@ -31,9 +31,10 @@ Allow an existing user to authenticate from Login view and enter the app flow.
 - `ACCOUNT.AUTH.LOGIN.001-R11`: The `Login` view shall present a trailing help control in the header action slot — the same position the help control holds on every other view — that opens the single help surface defined in `APP.HELP.001` with the `why an account is needed` topic shown first, without navigating away from `Login`.
 - `ACCOUNT.AUTH.LOGIN.001-R12`: The `Login` view shall expose a `Forgot password` entry that starts the password recovery request flow defined in `ACCOUNT.AUTH.PASSWORD.001` without leaving `Login`.
 - `ACCOUNT.AUTH.LOGIN.001-R13`: `Login` shall always expose the Google sign-in action defined in `ACCOUNT.AUTH.GOOGLE.001` as a secondary sign-in action below the divider, whether or not its client identifiers are configured.
-- `ACCOUNT.AUTH.LOGIN.001-R14`: `Login` shall present its controls in one fixed order: the brand lockup, the guest entry presented as a button, a localized line introducing the sign-in form (in the default presentation, `or if you have an account`), the email and password fields, `Forgot password`, the primary sign-in action, a localized `or continue with` divider, the Google action, and last the create-account link.
+- `ACCOUNT.AUTH.LOGIN.001-R14`: `Login` shall present its controls in one fixed order: the brand lockup, the guest entry presented as a button, a localized line introducing the sign-in form (in the default presentation, `or if you already have one`), the email and password fields, `Forgot password`, the primary sign-in action, a localized `or continue with` divider, the Google action, and last the create-account link.
 - `ACCOUNT.AUTH.LOGIN.001-R15`: `Login` shall present the approved reference design of `APP.THEME.001-R21`, `APP.BRAND.001-R11` and `APP.M3E.001-R11` as its true appearance — authored backdrop and lockup, filled fields and authored action colors — with its light authored colors in light appearance and its dark authored counterpart (`APP.THEME.001-R23`) in dark appearance; the trailing help control of R11 remains available over that backdrop.
-- `ACCOUNT.AUTH.LOGIN.001-R16`: A failed sign-in shall not replace the `Login` view or present a separate validation view: the fields shall carry the error styling in place, the failure message shall be shown on `Login` beside the password field, and correcting either field shall clear the error in place, as defined by `APP.VALIDATION.001-R12` through `R14`.
+- `ACCOUNT.AUTH.LOGIN.001-R16`: A failed sign-in shall not replace the `Login` view or present a separate validation view: the fields shall carry the error styling in place, the failure message shall be shown on `Login` beside the password field, and correcting either field shall clear the error in place, as defined by `APP.VALIDATION.001-R12` through `R14`. A sign-in rejected with invalid credentials shall not be reported as an expired session: the failure message shall stay until corrected or dismissed, never swapped for a session-expired notice.
+- `ACCOUNT.AUTH.LOGIN.001-R17`: Consecutive failed sign-in attempts for one account shall be counted server-side: the third failure shall warn that one attempt remains, and the fourth failure shall block sign-in for that account for 15 minutes, during which every sign-in attempt — even with the correct password — shall be refused with an error stating the remaining block time and pointing to password recovery. A successful sign-in shall clear the count, and the count shall reset when the block expires.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -53,6 +54,17 @@ Scenario: Invalid login
   And an error message shall be shown on the same Login view
   And Login view shall remain displayed with the entered credentials preserved
   And correcting a field shall clear the error in place
+  And the error shall not be replaced by a session-expired notice
+
+Scenario: Repeated failed sign-ins warn then block the account
+  Given the user is on Login view
+  When the user submits a wrong password three times
+  Then the third failure shall warn that one attempt remains before a block
+  When the user submits a wrong password a fourth time
+  Then the account shall be blocked for 15 minutes
+  And the error shall say so and point to password recovery
+  When the user submits again while blocked, even with the correct password
+  Then sign-in shall still be refused until the block expires
 
 Scenario: Login view links to Create User
   Given the user is on Login view
@@ -115,7 +127,7 @@ Scenario: Login presents the reference composition in one order
   Then the approved reference design is presented identically in both
   And the controls appear in the order lockup, guest button, account line, email, password, Forgot password, Sign in, divider, Google, Create an account
   And the guest entry is presented as a button, not a text link
-  And the guest button is followed by the localized line "or if you have an account" introducing the sign-in form
+  And the guest button is followed by the localized line "or if you already have one" introducing the sign-in form
   And the trailing help control remains available
 ```
 

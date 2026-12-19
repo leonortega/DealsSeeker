@@ -89,7 +89,7 @@ const english: TranslationDictionary = {
   'auth.registerButton': 'Create User',
   'auth.createAccountLink': 'Create an account',
   'auth.browseGuest': 'Browse nearby without an account',
-  'auth.haveAccount': 'or if you have an account',
+  'auth.haveAccount': 'or if you already have one',
   'auth.signInToContribute': 'Sign in to add, favorite, vote, comment or report.',
   'offers.guest.browsing': 'Browsing as guest',
   'offers.guest.prompt': 'Sign in to add, favorite, vote or report.',
@@ -104,6 +104,9 @@ const english: TranslationDictionary = {
   'auth.loginLink': 'Back to login',
   'auth.invalidCredentials': 'Invalid credentials.',
   'auth.loginFailed': 'Login failed.',
+  'auth.loginWarning': 'Incorrect password. One attempt left before this account is blocked for 15 minutes.',
+  'auth.loginBlocked':
+    'Too many failed attempts. This account is blocked for {count} minutes. Try recovering your password.',
   'auth.registerFailed': 'Registration failed.',
   'auth.nameRequired': 'Display name is required.',
   'auth.emailRequired': 'A valid email is required.',
@@ -156,6 +159,9 @@ const english: TranslationDictionary = {
   'help.find.body': 'Search by tag or keyword, then set a coverage radius to see offers close to you.',
   'help.mode.title': 'Switch between Feed and Map',
   'help.mode.body': 'Use Feed for a full-screen photo feed or Map to browse offers and businesses on a map.',
+  'help.refresh.title': 'Update the offers',
+  'help.refresh.body':
+    'Hold in the top middle and pull down: the screen stretches, and releasing updates the offers in Feed and Map. Release early to return without refreshing.',
   'help.filters.title': 'Filter by distance and saved offers',
   'help.filters.body':
     'Tap Within under the switch for the 5 km maximum, Favorites for saved offers only.',
@@ -558,7 +564,7 @@ const spanish: TranslationDictionary = {
   'auth.registerButton': 'Crear usuario',
   'auth.createAccountLink': 'Crear un usuario',
   'auth.browseGuest': 'Explorar cerca sin una cuenta',
-  'auth.haveAccount': 'o si tienes una cuenta',
+  'auth.haveAccount': 'o si ya tiene una',
   'auth.signInToContribute': 'Ingresá para agregar, favoritar, votar, comentar o reportar.',
   'offers.guest.browsing': 'Explorando como invitado',
   'offers.guest.prompt': 'Ingresá para agregar, favoritar, votar o reportar.',
@@ -573,6 +579,9 @@ const spanish: TranslationDictionary = {
   'auth.loginLink': 'Volver al login',
   'auth.invalidCredentials': 'Credenciales inválidas.',
   'auth.loginFailed': 'No se pudo iniciar sesión.',
+  'auth.loginWarning': 'Contraseña incorrecta. Queda un intento antes de que esta cuenta se bloquee por 15 minutos.',
+  'auth.loginBlocked':
+    'Demasiados intentos fallidos. Esta cuenta está bloqueada por {count} minutos. Probá recuperar tu contraseña.',
   'auth.registerFailed': 'No se pudo registrar el usuario.',
   'auth.nameRequired': 'El nombre visible es obligatorio.',
   'auth.emailRequired': 'Se requiere un correo válido.',
@@ -625,6 +634,9 @@ const spanish: TranslationDictionary = {
   'help.find.body': 'Buscá por etiqueta o palabra y ajustá el radio de cobertura para ver ofertas cerca tuyo.',
   'help.mode.title': 'Cambiar entre Feed y Mapa',
   'help.mode.body': 'Usá Feed para ver fotos a pantalla completa o Mapa para explorar ofertas y comercios en el mapa.',
+  'help.refresh.title': 'Actualizar las ofertas',
+  'help.refresh.body':
+    'Mantené presionado en el centro superior y deslizá hacia abajo: la pantalla se estira y, al soltar, se actualizan las ofertas en Feed y Mapa. Soltá antes para volver sin actualizar.',
   'help.filters.title': 'Filtrar por distancia y guardadas',
   'help.filters.body':
     'Tocá Dentro bajo el selector para el máximo de 5 km, y Favoritos para ver solo guardadas.',

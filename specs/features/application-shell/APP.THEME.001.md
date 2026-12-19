@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: System-Aware Material 3 Theme with Verified Appearances
-- **Version**: `v2.0`
+- **Version**: `v2.1`
 - **Status**: Approved
 - **Context/View**: Application Shell (all screens)
 - **Priority**: High
@@ -42,6 +42,7 @@ Make Material 3 color roles the app's colors, with light and dark appearances tr
 - `APP.THEME.001-R22`: Every text field in the app — including the offer title, description and tag entry, the location and offer search bars, the suggestion and report messages, the contact field, and the comments composer — shall use the Login view's filled field treatment: the filled pill container with pill shape and no resting indicator, and a leading icon drawn inside a colored circle chip, independent of dynamic color within each appearance. In light appearance the container is the authored cream fill with a mint chip and green glyph; in dark appearance the same pill takes a tonal charcoal fill with light text, a dark green/mint chip and a mint glyph (R23). The bare search input inside a designed pill takes the same treatment through its pill surface (filled container and circled leading icon) rather than a second chrome of its own.
 - `APP.THEME.001-R23`: Every colored element shall have a designed dark-appearance color combination, resolved from the active Material 3 roles or the R21 dark authored counterpart, never by leaving a light value in place and never by pure inversion: page and scrollable backgrounds (deep charcoal, not pure black), raised/card/panel surfaces, filled (orange primary), tonal, outlined and text buttons, filter/assist/input chips, filter and tag pills, the Feed/Map segmented switch and its track, the floating create action, icon buttons and the circular top chips (help in a slate-blue dark container, back/close in a rose-brown dark container), search bars, text fields including their error state, switches, radios, sliders and progress/loading indicators, grouped list rows and cards, offer tags, the promoted marker, success/danger/highlight status colors, sheets, dialogs and the inverse snackbar surface, the shared footer pill and its selected indicator, state illustrations on their surface, the authored backdrop artwork, and the map surface (dark-styled tiles and labels in dark appearance, with orange business pins, the red promoted pin and a blue user-location marker). Text shall meet at least 4.5:1 against its surface and essential glyphs and large control labels at least 3:1 in the dark appearance (and in light), measured for both appearance sets of the single palette and for the reference light and dark sets, as defined by R17/R19.
 - `APP.THEME.001-R24`: Dark surfaces shall follow an ascending tonal ladder — background, background-raised, card, panel, panel-alt resolving to the surface-container low-to-highest roles in that order — so cards, fields, chips, sheets and navigation read as distinct tonal levels on the deep charcoal background, without pure-black surfaces and without a light gap showing between cards.
+- `APP.THEME.001-R25`: Every Google Maps surface (the standard Offers map, the adaptive presentations and the Add Offer mini-map) shall take its light or dark appearance from the resolved app appearance — the appearance selected in app settings, or the system appearance only while the app uses the system default (R1/R3/R5) — and shall never follow the Android system appearance directly when the app appearance differs from it. Changing the appearance in settings shall restyle every presented map surface immediately (R7).
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -61,6 +62,13 @@ Scenario: User resets to system default
   Given a manual theme override exists
   When the user selects use system appearance
   Then app appearance follows the current OS preference
+
+Scenario: Map surfaces follow the app appearance, not the Android system appearance
+  Given the device system appearance is dark
+  And the user has selected the light appearance in app settings
+  When the user views the standard Offers map or the Add Offer mini-map
+  Then the map tiles and labels use the light appearance
+  And the same holds in reverse when the device is light and the app appearance is dark
 
 Scenario: User changes appearance from My Account
   Given the app is using the light appearance

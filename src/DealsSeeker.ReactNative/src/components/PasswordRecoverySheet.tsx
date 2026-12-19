@@ -47,7 +47,9 @@ export function PasswordRecoverySheet({
       <M3eText size={20} bold testID="password-recovery-title">
         {t('auth.forgotPasswordTitle')}
       </M3eText>
-      <M3eText size={14}>{t('auth.forgotPasswordBody')}</M3eText>
+      {/* Once sent, the confirmation replaces the preamble: both repeat the
+          account-existence sentence (ACCOUNT.AUTH.PASSWORD.001-R3). */}
+      {sent ? null : <M3eText size={14}>{t('auth.forgotPasswordBody')}</M3eText>}
       {sent ? (
         <M3eText size={14} testID="password-recovery-sent">
           {t('auth.forgotPasswordSent')}

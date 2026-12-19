@@ -87,13 +87,15 @@ jest.mock('react-native-maps', () => {
   const { View } = require('react-native');
   return {
     __esModule: true,
-    default: ({ children, onPress, onRegionChangeComplete, initialRegion }) =>
+    default: ({ children, onPress, onRegionChangeComplete, initialRegion, customMapStyle, userInterfaceStyle }) =>
       React.createElement(
         View,
         {
           testID: 'rn-map',
           onPress,
           onRegionChangeComplete,
+          customMapStyle,
+          userInterfaceStyle,
           accessibilityLabel: initialRegion ? 'native-map-region' : undefined,
         },
         children

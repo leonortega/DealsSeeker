@@ -16,10 +16,13 @@ public static class CacheKeys
 
     public static string TagLexiconKey(string locale, string normalizedQuery) => $"{TagLexicon}:{locale}:{normalizedQuery}";
 
-    public static string GeocodeKey(string normalizedQuery) => $"{Geocode}:{normalizedQuery}";
+    public static string GeocodeKey(string normalizedQuery, string? language = null) =>
+        language is null ? $"{Geocode}:{normalizedQuery}" : $"{Geocode}:{language}:{normalizedQuery}";
 
-    public static string ReverseGeocodeKey(double lat, double lng) =>
-        $"{Geocode}:reverse:{lat:F4}:{lng:F4}";
+    public static string ReverseGeocodeKey(double lat, double lng, string? language = null) =>
+        language is null
+            ? $"{Geocode}:reverse:{lat:F4}:{lng:F4}"
+            : $"{Geocode}:{language}:reverse:{lat:F4}:{lng:F4}";
 }
 
 /// <summary>The time-to-live values used by the application.</summary>

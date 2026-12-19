@@ -112,6 +112,65 @@ describe('API client', () => {
     await expect(api.getMyProfile()).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
+  it('does not treat a rejected sign-in as an expired session (ACCOUNT.AUTH.LOGIN.001-R16)', async () => {
+    const onUnauthorized = jest.fn(async () => {});
+    const { createDealsSeekerApi, UnauthorizedError } = require(CLIENT_PATH);
+    const guestApi = createDealsSeekerApi({
+      baseUrl: 'http://api.test',
+      getAccessToken: () => null,
+      onUnauthorized,
+    });
+    jest.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({}, 401));
+
+    await expect(guestApi.login({ email: 'a@b.co', password: 'wrong-password' })).rejects.toBeInstanceOf(
+      UnauthorizedError
+    );
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('surfaces the attempt warning carried by a sign-in 401 (ACCOUNT.AUTH.LOGIN.001-R17)', async () => {
+    const { createDealsSeekerApi, ApiRequestError } = require(CLIENT_PATH);
+    const guestApi = createDealsSeekerApi({
+      baseUrl: 'http://api.test',
+      getAccessToken: () => null,
+      onUnauthorized: jest.fn(async () => {}),
+    });
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      jsonResponse(
+        { title: 'Invalid credentials.', status: 401, code: 'LOGIN_ATTEMPT_WARNING', attemptsRemaining: 1 },
+        401
+      )
+    );
+
+    const failure = await guestApi
+      .login({ email: 'a@b.co', password: 'wrong-password' })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiRequestError);
+    expect((failure as InstanceType<typeof ApiRequestError>).status).toBe(401);
+    expect((failure as InstanceType<typeof ApiRequestError>).responseText).toContain('LOGIN_ATTEMPT_WARNING');
+  });
+
+  it('surfaces the account-blocked 429 with its retry delay (ACCOUNT.AUTH.LOGIN.001-R17)', async () => {
+    const { api, ApiRequestError } = loadApi(() => null);
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      jsonResponse(
+        { title: 'Account blocked.', status: 429, code: 'ACCOUNT_BLOCKED', retryAfterSeconds: 900 },
+        429,
+        { 'Retry-After': '900' }
+      )
+    );
+
+    const failure = await api
+      .login({ email: 'a@b.co', password: 'wrong-password' })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiRequestError);
+    expect((failure as InstanceType<typeof ApiRequestError>).status).toBe(429);
+    expect((failure as InstanceType<typeof ApiRequestError>).retryAfterSeconds).toBe(900);
+    expect((failure as InstanceType<typeof ApiRequestError>).responseText).toContain('ACCOUNT_BLOCKED');
+  });
+
   it('maps validation errors and Retry-After into ApiRequestError', async () => {
     const { api, ApiRequestError } = loadApi();
     jest.spyOn(global, 'fetch').mockResolvedValue(

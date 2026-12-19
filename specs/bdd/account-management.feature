@@ -59,6 +59,16 @@ Feature: Account management for user lifecycle
     Then the user is authenticated
     And the Offers view is shown
 
+  Scenario: Repeated failed sign-ins warn then block the account
+    Given the user is on Login view
+    When the user submits a wrong password three times
+    Then the third failure shall warn that one attempt remains before a block
+    When the user submits a wrong password a fourth time
+    Then the account shall be blocked for 15 minutes
+    And the error shall say so and point to password recovery
+    When the user submits again while blocked, even with the correct password
+    Then sign-in shall still be refused until the block expires
+
   Scenario: Session persists across app relaunch
     Given the user is authenticated
     And the session was previously persisted on device
@@ -185,7 +195,7 @@ Feature: Account management for user lifecycle
     Then the approved reference design is presented identically in both
     And the controls appear in the order lockup, guest button, account line, email, password, Forgot password, Sign in, divider, Google, Create an account
     And the guest entry is presented as a button, not a text link
-    And the guest button is followed by the localized line "or if you have an account" introducing the sign-in form
+    And the guest button is followed by the localized line "or if you already have one" introducing the sign-in form
     And the leading help control remains available
   Scenario: Create User presents the reference design without the footer
     Given the user is not authenticated and is on Create User view

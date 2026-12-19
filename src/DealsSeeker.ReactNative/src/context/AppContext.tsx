@@ -352,14 +352,14 @@ export function AppProvider({ children }: PropsWithChildren) {
         runOperation(null, () => apiBase.updateOffer(offerId, requestBody, requestOptions)),
       deleteOffer: (offerId, requestOptions) =>
         runOperation(null, () => apiBase.deleteOffer(offerId, requestOptions)),
-      searchLocations: (query, requestOptions) =>
-        runOperation('locations-search', () => apiBase.searchLocations(query, requestOptions)),
+      searchLocations: (query, language, requestOptions) =>
+        runOperation('locations-search', () => apiBase.searchLocations(query, language, requestOptions)),
       // Scoped like the searches: a reverse lookup is a background refinement
       // of a label the caller already framed (skeleton, locating notice or a
       // pinned fallback), so it must never raise the blocking overlay over
       // another destination's loading state (APP.SHELL.001-R30).
-      reverseLocation: (lat, lng, requestOptions) =>
-        runOperation('reverse-location', () => apiBase.reverseLocation(lat, lng, requestOptions)),
+      reverseLocation: (lat, lng, language, requestOptions) =>
+        runOperation('reverse-location', () => apiBase.reverseLocation(lat, lng, language, requestOptions)),
       submitSuggestion: (requestBody, requestOptions) =>
         runOperation(null, () => apiBase.submitSuggestion(requestBody, requestOptions)),
       submitReport: (requestBody, requestOptions) =>

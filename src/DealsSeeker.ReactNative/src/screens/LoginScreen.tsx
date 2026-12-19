@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, type View } from 'react-native';
+import { ApiRequestError } from '../api/client';
 import { isGoogleSignInConfigured, requestGoogleIdToken } from '../auth/googleSignIn';
 import { HelpSheet } from '../components/HelpSheet';
 import type { PasswordRecoveryView } from '../components/PasswordRecoverySheet';
@@ -66,9 +67,33 @@ export function LoginScreen() {
       }
 
       await setSession(session);
-    } catch {
-      reportFailure(t('auth.loginFailed'));
+    } catch (error) {
+      reportFailure(loginFailureMessage(error));
     }
+  }
+
+  /** ACCOUNT.AUTH.LOGIN.001-R17: the attempt warning and the block, in place. */
+  function loginFailureMessage(error: unknown): string {
+    if (error instanceof ApiRequestError) {
+      let code: string | null = null;
+      try {
+        const parsed = JSON.parse(error.responseText) as { code?: unknown };
+        code = typeof parsed.code === 'string' ? parsed.code : null;
+      } catch {
+        code = null;
+      }
+
+      if (code === 'ACCOUNT_BLOCKED') {
+        const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 900) / 60));
+        return t('auth.loginBlocked').replace('{count}', String(minutes));
+      }
+
+      if (code === 'LOGIN_ATTEMPT_WARNING') {
+        return t('auth.loginWarning');
+      }
+    }
+
+    return t('auth.loginFailed');
   }
 
   /** ACCOUNT.AUTH.GOOGLE.001-R6: a cancelled flow stays silent; a failure is announced once. */

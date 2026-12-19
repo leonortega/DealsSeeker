@@ -34,7 +34,7 @@ public class OwaspSsrfTests(LocationApiFactory factory) : IClassFixture<Location
                 UserAgent = "OwaspTest/1.0"
             }));
 
-        await service.SearchAsync(SsrfPayload, CancellationToken.None);
+        await service.SearchAsync(SsrfPayload, null, CancellationToken.None);
 
         var uri = Assert.Single(handler.Requests);
         Assert.Equal("photon.komoot.io", uri.Host);

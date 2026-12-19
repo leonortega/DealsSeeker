@@ -1,6 +1,6 @@
 /**
  * The shared help topic rules (APP.HELP.001-R3/R9, APP.HELP.SEARCH.001-R2):
- * the same fifteen topics, the contextual ordering and the matching are shared by
+ * the same sixteen topics, the contextual ordering and the matching are shared by
  * every presentation of the single help surface.
  */
 import {
@@ -10,13 +10,14 @@ import {
 } from '../../../src/DealsSeeker.ReactNative/src/utils/helpTopics';
 
 describe('help topics', () => {
-  it('keeps exactly the fifteen essential topics grouped by view, Account first', () => {
+  it('keeps exactly the sixteen essential topics grouped by view, Account first', () => {
     expect(HELP_TOPICS).toEqual([
       'help.account',
       'help.settings',
       'help.suggestions',
       'help.find',
       'help.mode',
+      'help.refresh',
       'help.filters',
       'help.feed',
       'help.detail',
@@ -35,7 +36,7 @@ describe('help topics', () => {
     const ordered: readonly HelpTopic[] = orderedHelpTopics('help.report');
 
     expect(ordered[0]).toBe('help.report');
-    expect(ordered).toHaveLength(15);
+    expect(ordered).toHaveLength(16);
     expect(new Set(ordered)).toEqual(new Set(HELP_TOPICS));
   });
 });

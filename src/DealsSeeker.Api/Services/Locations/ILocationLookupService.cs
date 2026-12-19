@@ -5,7 +5,7 @@ namespace DealsSeeker.Api.Services.Locations;
 
 public interface ILocationLookupService
 {
-    Task<IReadOnlyList<LocationSearchResultDto>> SearchAsync(string query, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LocationSearchResultDto>> SearchAsync(string query, string? language, CancellationToken cancellationToken);
 
-    Task<LocationSearchResultDto?> ReverseAsync(GeoPoint point, CancellationToken cancellationToken);
+    Task<LocationSearchResultDto?> ReverseAsync(GeoPoint point, string? language, CancellationToken cancellationToken);
 }

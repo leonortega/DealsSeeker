@@ -187,7 +187,7 @@ export function AccountView(props: M3eAccountViewProps) {
       })}
       modifiers={[fillMaxSize()]}
     >
-      <Column modifiers={[fillMaxSize(), padding(12, 10, 12, 10)]} verticalArrangement={{ spacedBy: 2 }}>
+      <Column modifiers={[fillMaxSize(), padding(12, 14, 12, 14)]} verticalArrangement={{ spacedBy: 6 }}>
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
           <Surface
             color={chipColor}
@@ -336,23 +336,23 @@ export function AccountView(props: M3eAccountViewProps) {
                   x: 16,
                   y: 252,
                   width: 380,
-                  height: 76,
+                  height: 88,
                   render: () =>
                     propertyCard('person', t('account.name'), profileName, palette.accentMuted, palette.accent, palette.onAccent),
                 },
                 {
                   id: 'ac_profile:email-card',
                   x: 16,
-                  y: 340,
+                  y: 352,
                   width: 380,
-                  height: 76,
+                  height: 88,
                   render: () =>
                     propertyCard('mail', t('account.email'), profileEmail, palette.panelAlt, palette.accent, palette.onAccent),
                 },
                 {
                   id: 'ac_profile:offers',
                   x: 16,
-                  y: 432,
+                  y: 456,
                   width: 380,
                   height: 48,
                   render: () =>
@@ -374,7 +374,7 @@ export function AccountView(props: M3eAccountViewProps) {
                 {
                   id: 'ac_profile:logout',
                   x: 16,
-                  y: 492,
+                  y: 520,
                   width: 380,
                   height: 48,
                   render: () => (

@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Title**: Global Navigation and Session-Aware Landing View
-- **Version**: `v2.18`
+- **Version**: `v2.21`
 - **Status**: Approved
 - **Context/View**: Application Shell
 - **Priority**: High
@@ -75,6 +75,8 @@ Define global app sections and startup landing behavior based on session state.
 - `APP.SHELL.001-R44`: The shared footer shall be presented as a floating pill surface inset from the screen edges on all sides, with fully rounded corners, a shadow around it, and a transparent surround that shows the view behind showing through; the pill surface and shadow shall use the active Material 3 shape and elevation roles, and the footer shall keep the five destinations, their labels and icons, and the active indicator required by R21 and R42.
 - `APP.SHELL.001-R45`: When a later Offers search is in flight and no offers are standing in the result set, the Offers view shall present the content skeleton instead of an empty or no-results state until that search completes; standing offers shall remain visible while a later search is in flight, except during the foreground revalidation of R46.
 - `APP.SHELL.001-R46`: When the application returns to the foreground with the Offers destination active, the Offers view shall re-run the active search and present the content skeleton until it completes, then present the fresh result set or the matching state. The query, coverage radius, filters and presentation mode shall be preserved, and reopening the app shall never present a stale result set as current without that revalidation.
+- `APP.SHELL.001-R47`: Returning to Offers by closing a footer destination opened over it (`Favorites`, `Search` or `Suggestions`), or by switching back from another footer destination, shall present the standing result set without re-running the active search. Closing `Search` without applying a search shall not run one; a search applied while away shall still run on return. Explicit retry or refresh, the foreground revalidation of R46 and returning from `Add Offer` are unaffected.
+- `APP.SHELL.001-R48`: While a held press is pulled down in either loaded Offers presentation (Feed or Map), the presented surface shall stretch elastically with the finger, travelling less than the finger with resistance that grows as the pull increases. On release the surface shall spring back to rest; releasing beyond the pull distance threshold shall refresh the offers, and releasing below it shall return without refreshing. The pull shall be available from the top-middle zone of the presented surface in both presentations, in addition to any other area where the surface itself accepts it, so it never depends on finding a specific spot such as an offer photo or an empty map backdrop. When the system remove-animations preference is on, the surface shall not stretch, while the pull-to-refresh gesture itself remains available.
 
 ## Acceptance Criteria (BDD)
 ```gherkin
@@ -185,6 +187,28 @@ Scenario: Favorites and Search are footer destinations
   When the user selects Search in the footer
   Then the Search panel shall open over Offers with its title and close action
   And neither destination shall be presented with a back control
+
+Scenario: Closing a footer destination presents the standing Offers result set
+  Given the Offers destination shows a standing result set
+  When the user opens Favorites, Search or Suggestions from the footer
+  And the user closes it without applying a search
+  Then no new offers search shall run
+  And the standing result set, query, coverage radius, filters and presentation mode shall be preserved
+
+Scenario: Pulling down stretches the Offers surface and refreshes on release
+  Given the Offers destination shows a standing result set in the Feed or Map presentation
+  When the user holds a press and pulls down
+  Then the presented surface shall stretch elastically, travelling less than the finger
+  When the user releases beyond the pull distance threshold
+  Then the surface shall spring back to rest and the offers shall refresh
+  When the user releases below the threshold
+  Then the surface shall spring back without refreshing
+
+Scenario: The pull-to-refresh starts from the top-middle zone
+  Given the Offers destination shows a standing result set in the Feed or Map presentation
+  When the user holds a press in the top-middle zone below the header controls and pulls down
+  Then the presented surface shall stretch elastically even where the underlying photo, map, overlay or offer card would otherwise take the touch
+  And releasing beyond the pull distance threshold shall refresh the offers
 
 Scenario: Immersive feed keeps the same footer
   Given the authenticated user is on the immersive offers feed

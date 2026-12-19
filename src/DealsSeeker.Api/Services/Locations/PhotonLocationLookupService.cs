@@ -18,7 +18,7 @@ public sealed class PhotonLocationLookupService(
 {
     private readonly PhotonOptions _options = options.Value;
 
-    public async Task<IReadOnlyList<LocationSearchResultDto>> SearchAsync(string query, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LocationSearchResultDto>> SearchAsync(string query, string? language, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -26,7 +26,8 @@ public sealed class PhotonLocationLookupService(
         }
 
         var normalizedQuery = query.Trim();
-        var cacheKey = CacheKeys.GeocodeKey(normalizedQuery.ToLowerInvariant());
+        var normalizedLanguage = NormalizeLanguage(language);
+        var cacheKey = CacheKeys.GeocodeKey(normalizedQuery.ToLowerInvariant(), normalizedLanguage);
         var cached = await cache.GetAsync<IReadOnlyList<LocationSearchResultDto>>(cacheKey, cancellationToken);
         if (cached is not null)
         {
@@ -35,7 +36,7 @@ public sealed class PhotonLocationLookupService(
 
         try
         {
-            var results = await SearchInternalAsync(BuildSearchEndpoint(normalizedQuery), cancellationToken);
+            var results = await SearchInternalAsync(BuildSearchEndpoint(normalizedQuery, normalizedLanguage), cancellationToken);
             cache.Set(cacheKey, results, results.Count > 0 ? CacheTtl.Geocode : CacheTtl.GeocodeNegative);
             return results;
         }
@@ -46,9 +47,10 @@ public sealed class PhotonLocationLookupService(
         }
     }
 
-    public async Task<LocationSearchResultDto?> ReverseAsync(GeoPoint point, CancellationToken cancellationToken)
+    public async Task<LocationSearchResultDto?> ReverseAsync(GeoPoint point, string? language, CancellationToken cancellationToken)
     {
-        var cacheKey = CacheKeys.ReverseGeocodeKey(point.Lat, point.Lng);
+        var normalizedLanguage = NormalizeLanguage(language);
+        var cacheKey = CacheKeys.ReverseGeocodeKey(point.Lat, point.Lng, normalizedLanguage);
         var cached = await cache.GetAsync<LocationSearchResultDto>(cacheKey, cancellationToken);
         if (cached is not null)
         {
@@ -57,7 +59,7 @@ public sealed class PhotonLocationLookupService(
 
         try
         {
-            var result = await ReverseInternalAsync(BuildReverseEndpoint(point), cancellationToken);
+            var result = await ReverseInternalAsync(BuildReverseEndpoint(point, normalizedLanguage), cancellationToken);
             if (result is not null)
             {
                 cache.Set(cacheKey, result, CacheTtl.Geocode);
@@ -147,19 +149,62 @@ public sealed class PhotonLocationLookupService(
         string Read(string name) =>
             properties.TryGetProperty(name, out var value) ? value.GetString() ?? string.Empty : string.Empty;
 
+        static string JoinSpace(params string[] parts) =>
+            string.Join(" ", parts.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        static string JoinComma(params string[] parts) =>
+            string.Join(", ", parts.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        // Address labels follow the convention of the result's country
+        // (ADD.OFFER.LOCATION.001-R30): Spanish-speaking countries put the
+        // street before its house number ("Av. Colón 742"); the United States
+        // puts the number first ("742 Evergreen Terrace").
+        var countryCode = Read("countrycode").Trim().ToLowerInvariant();
         var houseNumber = Read("housenumber");
         var street = Read("street");
-        var streetLine = string.Join(" ", new[] { houseNumber, street }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var streetLine = NumberAfterStreetCountries.Contains(countryCode)
+            ? JoinSpace(street, houseNumber)
+            : JoinSpace(houseNumber, street);
 
-        var pieces = new[]
+        string[] pieces;
+        if (countryCode == "ar")
         {
-            Read("name"),
-            streetLine,
-            Read("postcode"),
-            Read("city"),
-            Read("state"),
-            Read("country")
+            // Argentina: postal code (CPA) and city precede the province
+            // ("X5000ABC Córdoba, Córdoba").
+            pieces =
+            [
+                Read("name"),
+                streetLine,
+                JoinSpace(Read("postcode"), Read("city")),
+                Read("state"),
+                Read("country")
+            ];
         }
+        else if (countryCode == "us")
+        {
+            // United States: city, state and ZIP code ("Miami, Florida 33101").
+            pieces =
+            [
+                Read("name"),
+                streetLine,
+                JoinComma(Read("city"), JoinSpace(Read("state"), Read("postcode"))),
+                Read("country")
+            ];
+        }
+        else
+        {
+            pieces =
+            [
+                Read("name"),
+                streetLine,
+                Read("postcode"),
+                Read("city"),
+                Read("state"),
+                Read("country")
+            ];
+        }
+
+        pieces = pieces
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -167,17 +212,37 @@ public sealed class PhotonLocationLookupService(
         return pieces.Length > 0 ? string.Join(", ", pieces) : "Unknown location";
     }
 
-    private string BuildSearchEndpoint(string query)
+    /// <summary>Spanish-speaking countries whose addresses put the street before the house number.</summary>
+    private static readonly HashSet<string> NumberAfterStreetCountries = new(StringComparer.OrdinalIgnoreCase)
     {
-        var maxResults = Math.Clamp(_options.MaxResults, 1, 25);
-        return $"{PhotonRoot()}/api?q={Uri.EscapeDataString(query)}&limit={maxResults}";
+        "ar", "bo", "cl", "co", "cr", "cu", "do", "ec", "es", "gt",
+        "hn", "mx", "ni", "pa", "pe", "py", "sv", "uy", "ve"
+    };
+
+    /// <summary>Only the app's languages are forwarded; anything else leaves Photon unlocalized.</summary>
+    private static string? NormalizeLanguage(string? language)
+    {
+        if (string.Equals(language?.Trim(), "es", StringComparison.OrdinalIgnoreCase))
+        {
+            return "es";
+        }
+
+        return string.Equals(language?.Trim(), "en", StringComparison.OrdinalIgnoreCase) ? "en" : null;
     }
 
-    private string BuildReverseEndpoint(GeoPoint point)
+    private string BuildSearchEndpoint(string query, string? language)
+    {
+        var maxResults = Math.Clamp(_options.MaxResults, 1, 25);
+        var lang = language is null ? string.Empty : $"&lang={Uri.EscapeDataString(language)}";
+        return $"{PhotonRoot()}/api?q={Uri.EscapeDataString(query)}&limit={maxResults}{lang}";
+    }
+
+    private string BuildReverseEndpoint(GeoPoint point, string? language)
     {
         var lat = point.Lat.ToString("G17", CultureInfo.InvariantCulture);
         var lng = point.Lng.ToString("G17", CultureInfo.InvariantCulture);
-        return $"{PhotonRoot()}/reverse?lat={lat}&lon={lng}";
+        var lang = language is null ? string.Empty : $"&lang={Uri.EscapeDataString(language)}";
+        return $"{PhotonRoot()}/reverse?lat={lat}&lon={lng}{lang}";
     }
 
     private string PhotonRoot()

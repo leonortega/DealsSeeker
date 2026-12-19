@@ -103,6 +103,11 @@ export function OffersScreen() {
   // re-issues it, so a load that is still resolving a location can never answer
   // with a query that has since been replaced (OFFERS.SEARCH.001-R3/R9).
   const lastRequestedSearch = useRef({ query, radiusMeters, favoritesOnly, showReported, showUnavailable });
+  // The initial load runs once per language (APP.SHELL.001-R47): closing a
+  // footer destination (Favorites, Search, Suggestions) back to Offers
+  // presents the standing result set instead of re-running the search, so an
+  // unapplied Search close never reaches the API.
+  const initialLoadLanguage = useRef<string | null>(null);
   const voteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   useEffect(() => {
     if (activeTab !== 'offers') {
@@ -178,7 +183,7 @@ export function OffersScreen() {
       setUserLocation(position);
       setLocationUnavailable(false);
       try {
-        const reverse = await api.reverseLocation(position.lat, position.lng);
+        const reverse = await api.reverseLocation(position.lat, position.lng, preferences.language);
         setUserLocationLabel(reverse?.label?.trim() || t('offers.currentLocation'));
       } catch {
         setUserLocationLabel(t('offers.currentLocation'));
@@ -340,9 +345,10 @@ export function OffersScreen() {
   }, [activeTab]);
 
   useEffect(() => {
-    if (activeTab !== 'offers') {
+    if (activeTab !== 'offers' || initialLoadLanguage.current === preferences.language) {
       return;
     }
+    initialLoadLanguage.current = preferences.language;
 
     // Scoped, not blocking: the first load must never cover the other destinations with a modal spinner.
     void runOperation('offers-initial-load', async () => {
@@ -837,6 +843,9 @@ export function OffersScreen() {
           pointerEvents={immersiveOffers ? 'none' : 'auto'}
           style={[
             styles.presentation,
+            // The backdrop shows through while the map surface stretches down
+            // during the pull-to-refresh (APP.SHELL.001-R48).
+            { backgroundColor: palette.backdrop },
             immersiveOffers ? undefined : styles.presentationActive,
             mapAnimatedStyle,
           ]}

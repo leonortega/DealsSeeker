@@ -245,6 +245,28 @@ Feature: Application shell and session-aware landing
     And the query, coverage radius, filters and presentation mode are preserved
     And the fresh result set or the matching state is presented when it completes
 
+  Scenario: Closing a footer destination presents the standing Offers result set
+    Given the Offers destination shows a standing result set
+    When the user opens Favorites, Search or Suggestions from the footer
+    And the user closes it without applying a search
+    Then no new offers search shall run
+    And the standing result set, query, coverage radius, filters and presentation mode shall be preserved
+
+  Scenario: Pulling down stretches the Offers surface and refreshes on release
+    Given the Offers destination shows a standing result set in the Feed or Map presentation
+    When the user holds a press and pulls down
+    Then the presented surface shall stretch elastically, travelling less than the finger
+    When the user releases beyond the pull distance threshold
+    Then the surface shall spring back to rest and the offers shall refresh
+    When the user releases below the threshold
+    Then the surface shall spring back without refreshing
+
+  Scenario: The pull-to-refresh starts from the top-middle zone
+    Given the Offers destination shows a standing result set in the Feed or Map presentation
+    When the user holds a press in the top-middle zone below the header controls and pulls down
+    Then the presented surface shall stretch elastically even where the underlying photo, map, overlay or offer card would otherwise take the touch
+    And releasing beyond the pull distance threshold shall refresh the offers
+
   Scenario: The create action belongs to the Offers destination
     Given the user is on the Offers destination
     When the shell chrome is rendered

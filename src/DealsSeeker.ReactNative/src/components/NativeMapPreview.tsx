@@ -78,6 +78,10 @@ export function NativeMapPreview({
   return (
     <View testID="native-map" style={[styles.container, height ? { height } : null]}>
       <MapView
+        // The map follows the resolved app appearance (the settings value),
+        // never the Android system appearance directly (APP.THEME.001-R25);
+        // without this the map defaults to the system interface style.
+        userInterfaceStyle={palette.mode}
         customMapStyle={palette.mode === 'dark' ? DARK_MAP_STYLE : undefined}
         style={styles.map}
         initialRegion={{

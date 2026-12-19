@@ -9,8 +9,9 @@
  * OFFERS.MAP.001, OFFERS.FEED.PROMOTED.001, OFFERS.LIST.ITEM.001).
  */
 import { useRef, useState } from 'react';
-import { Image as RNImage, View } from 'react-native';
+import { Image as RNImage, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Shape } from '@expo/ui/jetpack-compose';
 import { align, clickable, clip, onGloballyPositioned, rotate, semantics, weight } from '@expo/ui/jetpack-compose/modifiers';
@@ -51,8 +52,9 @@ import {
   referenceColorsForMode,
   referencePalette,
 } from './referenceDesign';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { offersStateSwitchExtra } from './offersStateSwitch';
-import { createOfferRefreshGesture } from './offerRefreshGesture';
+import { createOfferRefreshGesture, refreshZoneStyle } from './offerRefreshGesture';
 import { stateHeroExtras } from './stateHero';
 import {
   offersMapFrameBindings,
@@ -144,6 +146,14 @@ export function M3eOffersMapScreen({
   const listViewport = useRef<ListLayout | undefined>(undefined);
   const listContent = useRef<ListLayout | undefined>(undefined);
   const [listEdges, setListEdges] = useState({ above: false, below: false });
+  // The held pull-down stretches the presented surface elastically behind the
+  // finger (APP.SHELL.001-R48); reduced motion keeps the surface at rest.
+  const reduceMotion = useReduceMotion();
+  const viewport = useWindowDimensions();
+  const refreshStretch = useSharedValue(0);
+  const refreshStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: refreshStretch.value }],
+  }));
 
   function syncListEdges() {
     const viewport = listViewport.current;
@@ -319,8 +329,8 @@ export function M3eOffersMapScreen({
     // A held press pulled down refreshes the result set; the map and the offer
     // band keep their own scroll and drag because a normal drag fails this pan
     // before the hold elapses (APP.SHELL.001-R46).
-    <GestureDetector gesture={createOfferRefreshGesture(onRefresh)}>
-      <View style={{ flex: 1 }} testID="m3e-offers-map">
+    <GestureDetector gesture={createOfferRefreshGesture(onRefresh, reduceMotion ? undefined : refreshStretch)}>
+      <Animated.View style={[{ flex: 1 }, refreshStyle]} testID="m3e-offers-map">
         <RNImage
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -336,7 +346,13 @@ export function M3eOffersMapScreen({
           palette={surfacePalette}
           footer="native"
         />
-      </View>
+        {/* The guaranteed top-middle pull zone (APP.SHELL.001-R48): the map
+            surface and the offer band take their own drags, so this strip
+            sits above them where a pull-down naturally starts. */}
+        <GestureDetector gesture={createOfferRefreshGesture(onRefresh, reduceMotion ? undefined : refreshStretch)}>
+          <View pointerEvents="box-only" style={refreshZoneStyle(viewport)} testID="m3e-offers-map-refresh-zone" />
+        </GestureDetector>
+      </Animated.View>
     </GestureDetector>
   );
 }

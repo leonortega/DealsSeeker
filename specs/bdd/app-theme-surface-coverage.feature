@@ -41,6 +41,16 @@ Feature: Full surface coverage in dark theme
     And business pins are orange, promoted pins stay red and the user location marker is blue
     And the offer cards below use dark surfaces with light text and dark-container tags
 
+  Scenario: Map surfaces follow the app appearance, not the Android system appearance
+    Given the device system appearance is dark
+    And the user has selected the light appearance in app settings
+    When the standard Offers presentation shows its map or the Add Offer mini-map is shown
+    Then the map tiles and labels use the light appearance
+    Given the device system appearance is light
+    And the user has selected the dark appearance in app settings
+    When the same map surfaces are shown
+    Then the map tiles and labels use the dark appearance
+
   Scenario: Dark authored backdrop replaces the light artwork
     Given the dark theme is active
     When any view but the immersive feed is displayed
